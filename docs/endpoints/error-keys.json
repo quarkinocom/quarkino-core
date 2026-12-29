@@ -6618,6 +6618,18 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "media.rescan_not_needed",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "media.scanning_off",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "media.svg_too_large",
       "unit": "kernel",
       "statuses": [422],

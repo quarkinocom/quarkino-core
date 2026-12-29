@@ -87448,6 +87448,29 @@
                           "linesCounted": {
                             "type": "integer"
                           },
+                          "location": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "key": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "key",
+                              "name"
+                            ],
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
                           "note": {
                             "type": [
                               "string",
@@ -87481,6 +87504,7 @@
                           "id",
                           "state",
                           "note",
+                          "location",
                           "openedAt",
                           "completedAt",
                           "openedBy",
@@ -87562,7 +87586,7 @@
         "x-stability": "experimental"
       },
       "post": {
-        "description": "Writes down what the system believes is on the shelf, line by line. Stock goes on moving while the count runs; the close takes what moved into account.",
+        "description": "Writes down what the system believes is on the shelf of one location, line by line: the one named, or the organisation's default. Stock goes on moving while the count runs; the close takes what moved into account.",
         "operationId": "openStocktake",
         "parameters": [
           {
@@ -87586,7 +87610,7 @@
                     ]
                   },
                   "productUnitIds": {
-                    "description": "Count only these units. Without it, every unit whose quantity is tracked.",
+                    "description": "Count only these units. Without it, every unit whose quantity is tracked at the default location, and at another the ones it holds.",
                     "items": {
                       "maxLength": 64,
                       "minLength": 1,
@@ -87596,6 +87620,12 @@
                     "minItems": 1,
                     "type": "array",
                     "uniqueItems": true
+                  },
+                  "stockLocationId": {
+                    "description": "The place counted; the organisation's default location when left out. What is expected, what moved and every correction are that place's.",
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
                   }
                 },
                 "type": "object"
@@ -87643,6 +87673,29 @@
                         "linesCounted": {
                           "type": "integer"
                         },
+                        "location": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "key",
+                            "name"
+                          ],
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
                         "note": {
                           "type": [
                             "string",
@@ -87676,6 +87729,7 @@
                         "id",
                         "state",
                         "note",
+                        "location",
                         "openedAt",
                         "completedAt",
                         "openedBy",
@@ -87829,6 +87883,29 @@
                         "linesCounted": {
                           "type": "integer"
                         },
+                        "location": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "key",
+                            "name"
+                          ],
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
                         "note": {
                           "type": [
                             "string",
@@ -87862,6 +87939,7 @@
                         "id",
                         "state",
                         "note",
+                        "location",
                         "openedAt",
                         "completedAt",
                         "openedBy",
@@ -88005,6 +88083,29 @@
                         "linesCounted": {
                           "type": "integer"
                         },
+                        "location": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "key",
+                            "name"
+                          ],
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
                         "note": {
                           "type": [
                             "string",
@@ -88038,6 +88139,7 @@
                         "id",
                         "state",
                         "note",
+                        "location",
                         "openedAt",
                         "completedAt",
                         "openedBy",
@@ -88191,6 +88293,29 @@
                         "linesCounted": {
                           "type": "integer"
                         },
+                        "location": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "key",
+                            "name"
+                          ],
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
                         "note": {
                           "type": [
                             "string",
@@ -88224,6 +88349,7 @@
                         "id",
                         "state",
                         "note",
+                        "location",
                         "openedAt",
                         "completedAt",
                         "openedBy",
@@ -88446,6 +88572,29 @@
                         "linesCounted": {
                           "type": "integer"
                         },
+                        "location": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "key",
+                            "name"
+                          ],
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
                         "note": {
                           "type": [
                             "string",
@@ -88479,6 +88628,7 @@
                         "id",
                         "state",
                         "note",
+                        "location",
                         "openedAt",
                         "completedAt",
                         "openedBy",
@@ -89213,6 +89363,17 @@
             }
           },
           {
+            "description": "Only the units this location holds, each with what it holds there in `quantityAtLocation`. `stock` and the sort still read the unit's whole stock.",
+            "in": "query",
+            "name": "locationId",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "$ref": "#/components/parameters/AcceptLanguage"
           },
           {
@@ -89320,6 +89481,13 @@
                           "quantity": {
                             "type": "integer"
                           },
+                          "quantityAtLocation": {
+                            "description": "What the location of `locationId` holds; null without that filter.",
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
                           "retiredAt": {
                             "format": "date-time",
                             "type": [
@@ -89381,7 +89549,8 @@
                           "widthMm",
                           "lengthMm",
                           "weightGrams",
-                          "product"
+                          "product",
+                          "quantityAtLocation"
                         ],
                         "type": "object"
                       },
@@ -99704,6 +99873,107 @@
         "x-rate-limit-tier": "authenticated-write"
       }
     },
+    "/admin/media/{id}/rescan": {
+      "post": {
+        "description": "For a file whose check failed (`scan.status` `FAILED`) or was never made (`SKIPPED`). It goes back to `PENDING` and is served to nobody until the verdict, which the worker writes. 409 `media.rescan_not_needed` in any other state, `details.status` saying which, and 409 `media.scanning_off` while the instance checks nothing.",
+        "operationId": "rescanMedia",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "asset": {
+                      "$ref": "#/components/schemas/Asset"
+                    }
+                  },
+                  "required": [
+                    "asset"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Check a file for malware again",
+        "tags": [
+          "admin-media"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "media.edit",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
     "/admin/media/{id}/usages": {
       "get": {
         "description": "What a deletion has to answer for (M36 T36.2c). An operator told they cannot delete an asset needs to know where it is; hunting for it by hand through six domains is how people learn to pass `force` reflexively.",
@@ -104858,6 +105128,160 @@
         "x-authorization": "permission",
         "x-permission": "newsletter.list",
         "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/newsletter/subscribers/{id}/unsubscribe": {
+      "post": {
+        "description": "For a person who asked by another way than their link. The same end state as the link's: `UNSUBSCRIBED`, and the account of that address no longer consents to marketing. The reason is kept in the audit log with who did it. One who had already left is answered as they are, and nothing is written. Nobody can be subscribed from here.",
+        "operationId": "unsubscribeNewsletterSubscriber",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "reason": {
+                    "maxLength": 500,
+                    "minLength": 3,
+                    "pattern": "\\S",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "reason"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "confirmedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "consentStatus": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "type": "string"
+                    },
+                    "unsubscribedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "user": {
+                      "$ref": "#/components/schemas/Actor"
+                    },
+                    "userId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Unsubscribe somebody who asked for it",
+        "tags": [
+          "admin-newsletter"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "newsletter.edit",
+        "x-rate-limit-tier": "authenticated-write",
         "x-stability": "experimental"
       }
     },
@@ -111153,6 +111577,7 @@
     },
     "/admin/notifications/events/{key}/test": {
       "post": {
+        "description": "Tries one route of the event: with no body, the first that is on, a user's before an administrator's. `channelKind` and `audience` name another. 400 where that kind cannot reach the caller, such as an SMS with no verified phone.",
         "operationId": "testNotificationEvent",
         "parameters": [
           {
@@ -111170,6 +111595,39 @@
             "$ref": "#/components/parameters/ActingOrganization"
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "audience": {
+                    "enum": [
+                      "USER",
+                      "ADMIN"
+                    ],
+                    "type": "string"
+                  },
+                  "channelKind": {
+                    "enum": [
+                      "email",
+                      "inbox",
+                      "sms",
+                      "push",
+                      "chat"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": [
+                  "object",
+                  "null"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -111231,6 +111689,16 @@
               }
             },
             "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           },
           "401": {
             "content": {
@@ -114207,6 +114675,18 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "address": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "city": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "date": {
                             "type": "string"
                           },
@@ -114243,6 +114723,18 @@
                             ],
                             "type": "object"
                           },
+                          "phone": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "recipient": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "slotId": {
                             "type": "string"
                           },
@@ -114264,6 +114756,10 @@
                           "slotLabel",
                           "methodId",
                           "methodTitle",
+                          "recipient",
+                          "phone",
+                          "city",
+                          "address",
                           "order"
                         ],
                         "type": "object"
@@ -175212,7 +175708,7 @@
                             ]
                           },
                           "refundReportedAt": {
-                            "description": "When the refund of the whole payment was acted on. Set on a deposit still `PAID`: the credit was already spent, so nothing was taken back and the wallet was frozen; what is owed is `amountMinor` less `reversedMinor`.",
+                            "description": "When the refund of the whole payment was acted on, on a `REVERSED` deposit too, whose credit was taken back whole. Set on a deposit still `PAID`: the credit was already spent, so nothing was taken back and the wallet was frozen; what is owed is `amountMinor` less `reversedMinor`.",
                             "format": "date-time",
                             "type": [
                               "string",
@@ -175658,7 +176154,7 @@
                           ]
                         },
                         "refundReportedAt": {
-                          "description": "When the refund of the whole payment was acted on. Set on a deposit still `PAID`: the credit was already spent, so nothing was taken back and the wallet was frozen; what is owed is `amountMinor` less `reversedMinor`.",
+                          "description": "When the refund of the whole payment was acted on, on a `REVERSED` deposit too, whose credit was taken back whole. Set on a deposit still `PAID`: the credit was already spent, so nothing was taken back and the wallet was frozen; what is owed is `amountMinor` less `reversedMinor`.",
                           "format": "date-time",
                           "type": [
                             "string",
@@ -230872,6 +231368,7 @@
     "documents.acceptance_is_personal",
     "documents.acceptance_required",
     "documents.acceptance_required_at_registration",
+    "documents.draft_changed",
     "documents.invalid_version",
     "documents.key_taken",
     "documents.not_found",
@@ -231748,6 +232245,7 @@
     "storage.endpoint_invalid",
     "storage.instance_only",
     "storage.location_holds_objects",
+    "storage.location_in_migration",
     "storage.location_in_use",
     "storage.location_name_invalid",
     "storage.location_name_taken",

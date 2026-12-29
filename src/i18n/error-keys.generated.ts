@@ -898,6 +898,8 @@ export const ERROR_KEYS: readonly string[] = [
   "media.private_link_public_file",
   "media.private_link_withheld",
   "media.private_on_public_location",
+  "media.rescan_not_needed",
+  "media.scanning_off",
   "media.svg_too_large",
   "media.svg_with_a_doctype_or_entity",
   "media.unsupported_image_type",

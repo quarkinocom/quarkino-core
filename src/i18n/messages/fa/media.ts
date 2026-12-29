@@ -74,6 +74,10 @@ export const faMedia: Readonly<Record<string, string>> = {
   "media.private_link_case_document": "سند پرونده از خود پرونده و با پیوند یک‌بارمصرف باز می‌شود.",
   "media.private_link_opened_elsewhere": "این فایل از رکوردی که به آن تعلق دارد باز می‌شود.",
   "media.private_link_public_file": "این فایل عمومی است؛ از نشانی معمول آن استفاده کنید.",
+  "media.scanning_off":
+    "بررسی بدافزار فایل‌ها خاموش است، برای همین این فایل بررسی نمی‌شود. ابتدا آن را در تنظیمات روشن کنید.",
+  "media.rescan_not_needed":
+    "فقط فایلی را می‌توان دوباره بررسی کرد که بررسی‌اش ناموفق بوده یا هرگز بررسی نشده است.",
   "media.private_link_being_checked": "این فایل هنوز در حال بررسی است. کمی بعد دوباره تلاش کنید.",
   "media.private_link_withheld":
     "این فایل در بررسی پذیرفته نشده یا بررسی آن ممکن نبوده است، برای همین در اختیار کسی گذاشته نمی‌شود.",

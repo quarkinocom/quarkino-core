@@ -11,9 +11,9 @@ A key marked `field` arrives in `error.details.fieldKeys`, under the path of the
 refuses; one marked `key, field` arrives in either. One with no mark is an `error.key` only.
 A field whose value was refused with a sentence and no key answers `validation.invalid`.
 
-1995 keys, 1712 of them in `error.key`.
+1997 keys, 1714 of them in `error.key`.
 
-## kernel (850)
+## kernel (852)
 
 | Key                                                  | Status   | Code                                      | In         |
 | ---------------------------------------------------- | -------- | ----------------------------------------- | ---------- |
@@ -410,6 +410,8 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `media.private_link_public_file`                     | 409      | `CONFLICT`                                |            |
 | `media.private_link_withheld`                        | 409      | `CONFLICT`                                |            |
 | `media.private_on_public_location`                   | 409      | `CONFLICT`                                |            |
+| `media.rescan_not_needed`                            | 409      | `CONFLICT`                                |            |
+| `media.scanning_off`                                 | 409      | `CONFLICT`                                |            |
 | `media.svg_too_large`                                | 422      | `MEDIA_TOO_LARGE`                         |            |
 | `media.svg_with_a_doctype_or_entity`                 | 400      | `BAD_REQUEST`                             |            |
 | `media.unsupported_image_type`                       | 422      | `MEDIA_UNSUPPORTED`                       |            |

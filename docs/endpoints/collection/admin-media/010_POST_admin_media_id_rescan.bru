@@ -1,13 +1,17 @@
 meta {
-  name: Upload media from the rich-text editor (multipart/form-data, field: file)
+  name: Check a file for malware again
   type: http
   seq: 10
 }
 
 post {
-  url: {{baseUrl}}/admin/media/editor
+  url: {{baseUrl}}/admin/media/:id/rescan
   body: json
   auth: none
+}
+
+params:path {
+  id: replace-me-id
 }
 
 headers {
@@ -19,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/media/editor
+  POST /admin/media/{id}/rescan
   Tier: authenticated-write · Auth: admin
 }

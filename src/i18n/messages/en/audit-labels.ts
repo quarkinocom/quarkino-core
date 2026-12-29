@@ -145,6 +145,7 @@ export const enKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.media.focal_point_set": "Media focal point set",
   "kernel_audit.media.force_deleted": "Media force deleted",
   "kernel_audit.media.metadata_update": "Media metadata update",
+  "kernel_audit.media.rescan": "Media malware check asked again",
   "kernel_audit.media.poster_set": "Media poster set",
   "kernel_audit.media.private_link_downloaded": "Media private link downloaded",
   "kernel_audit.media.private_link_minted": "Media private link minted",

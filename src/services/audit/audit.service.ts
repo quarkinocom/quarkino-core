@@ -879,6 +879,8 @@ export const AuditAction = {
   ExportScheduleRetarget: "export_schedule.retarget",
   /** An operator unsubscribed somebody who asked them to; `metadata.reason` says why. */
   NewsletterSubscriberUnsubscribe: "newsletter_subscriber.unsubscribe",
+  /** An operator asked for a file's malware check again; `metadata.from` is the state it was in. */
+  MediaRescan: "media.rescan",
 } as const;
 
 /**

@@ -7354,6 +7354,17 @@ endpoints:
     dependsOn: []
     settings:
       - media_private_link_ttl_seconds
+  - id: POST /admin/media/{id}/rescan
+    method: POST
+    path: /admin/media/{id}/rescan
+    tier: 4
+    area: admin-media
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/media/
+    settings:
+      - media_scan_enabled
   - id: GET /admin/media/{id}/usages
     method: GET
     path: /admin/media/{id}/usages
@@ -7636,6 +7647,16 @@ endpoints:
   - id: GET /admin/newsletter/subscribers/{id}
     method: GET
     path: /admin/newsletter/subscribers/{id}
+    tier: 4
+    area: admin-newsletter
+    auth: admin
+    featureFlag: newsletter
+    dependsOn:
+      - GET /admin/newsletter/subscribers
+    settings: []
+  - id: POST /admin/newsletter/subscribers/{id}/unsubscribe
+    method: POST
+    path: /admin/newsletter/subscribers/{id}/unsubscribe
     tier: 4
     area: admin-newsletter
     auth: admin

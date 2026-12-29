@@ -145,6 +145,7 @@ export const faKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.media.focal_point_set": "تعیین نقطهٔ کانونی رسانه",
   "kernel_audit.media.force_deleted": "حذف اجباری رسانه",
   "kernel_audit.media.metadata_update": "ویرایش اطلاعات رسانه",
+  "kernel_audit.media.rescan": "درخواست بررسی دوبارهٔ فایل",
   "kernel_audit.media.poster_set": "تعیین پوستر رسانه",
   "kernel_audit.media.private_link_downloaded": "دانلود با پیوند خصوصی رسانه",
   "kernel_audit.media.private_link_minted": "ساخت پیوند خصوصی رسانه",
