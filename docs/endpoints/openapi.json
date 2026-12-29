@@ -3104,6 +3104,18 @@
               "null"
             ]
           },
+          "latitude": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "longitude": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "phone": {
             "type": [
               "string",
@@ -3111,6 +3123,12 @@
             ]
           },
           "province": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "secondPhone": {
             "type": [
               "string",
               "null"
@@ -4762,6 +4780,18 @@
                     "null"
                   ]
                 },
+                "latitude": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "longitude": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
                 "phone": {
                   "type": [
                     "string",
@@ -4769,6 +4799,12 @@
                   ]
                 },
                 "province": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "secondPhone": {
                   "type": [
                     "string",
                     "null"
@@ -114268,6 +114304,18 @@
                               "null"
                             ]
                           },
+                          "latitude": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "longitude": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
                           "phone": {
                             "type": [
                               "string",
@@ -114275,6 +114323,12 @@
                             ]
                           },
                           "province": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "secondPhone": {
                             "type": [
                               "string",
                               "null"
@@ -114975,6 +115029,23 @@
                           "null"
                         ]
                       },
+                      "latitude": {
+                        "description": "The map pin, in degrees. Sent with `longitude`, never alone; both null clears it.",
+                        "maximum": 90,
+                        "minimum": -90,
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "longitude": {
+                        "maximum": 180,
+                        "minimum": -180,
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
                       "phone": {
                         "maxLength": 40,
                         "type": [
@@ -114984,6 +115055,17 @@
                       },
                       "province": {
                         "maxLength": 120,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "secondPhone": {
+                        "description": "A second number for the courier. May be a landline: nothing is sent to it. A national number is completed with the shop's calling code, and it is stored in E.164.",
+                        "examples": [
+                          "+390212345678"
+                        ],
+                        "maxLength": 32,
                         "type": [
                           "string",
                           "null"
@@ -118683,6 +118765,23 @@
                           "null"
                         ]
                       },
+                      "latitude": {
+                        "description": "The map pin, in degrees. Sent with `longitude`, never alone; both null clears it.",
+                        "maximum": 90,
+                        "minimum": -90,
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "longitude": {
+                        "maximum": 180,
+                        "minimum": -180,
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
                       "phone": {
                         "maxLength": 40,
                         "type": [
@@ -118692,6 +118791,17 @@
                       },
                       "province": {
                         "maxLength": 120,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "secondPhone": {
+                        "description": "A second number for the courier. May be a landline: nothing is sent to it. A national number is completed with the shop's calling code, and it is stored in E.164.",
+                        "examples": [
+                          "+390212345678"
+                        ],
+                        "maxLength": 32,
                         "type": [
                           "string",
                           "null"
@@ -171838,6 +171948,18 @@
                               "null"
                             ]
                           },
+                          "latitude": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "longitude": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
                           "phone": {
                             "type": [
                               "string",
@@ -171845,6 +171967,12 @@
                             ]
                           },
                           "province": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "secondPhone": {
                             "type": [
                               "string",
                               "null"
@@ -184313,6 +184441,21 @@
             }
           },
           {
+            "description": "The products filed under a category, by the category's slug, or under any category below it. Repeatable: any of them (`category=bags&category=shoes`). The slugs are the facets' `categories`. One that is unknown or not active matches nothing, so alone it is an empty list, never an error.",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "items": {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              "maxItems": 20,
+              "type": "array"
+            }
+          },
+          {
             "in": "query",
             "name": "collectionId",
             "required": false,
@@ -184363,6 +184506,7 @@
             }
           },
           {
+            "description": "`newest` when omitted. `best_selling`: units sold in paid orders over the setting `best_selling_window_days`, less those that came back. `popular`: how many people keep it as a favourite, then its average review. Both are worked out hourly, and end in the newest order, so a product with no sales or no favourites comes after the rest and equal ones keep their place from page to page.",
             "in": "query",
             "name": "sort",
             "required": false,
@@ -184371,7 +184515,9 @@
                 "newest",
                 "price_asc",
                 "price_desc",
-                "featured"
+                "featured",
+                "best_selling",
+                "popular"
               ],
               "type": "string"
             }
@@ -184407,7 +184553,7 @@
             }
           },
           {
-            "description": "`default` (when omitted): every count is over the products all the filters match, as before. `disjunctive`: each group's counts (brand, availability, each attribute, collections) ignore that group's own filter and keep every other, so a multi-select panel can show what ticking one more value of a group would add. `total` is always the products all the filters match.",
+            "description": "`default` (when omitted): every count is over the products all the filters match, as before. `disjunctive`: each group's counts (brand, availability, each attribute, collections, categories) ignore that group's own filter and keep every other, so a multi-select panel can show what ticking one more value of a group would add. `total` is always the products all the filters match.",
             "in": "query",
             "name": "facetMode",
             "required": false,
@@ -184515,6 +184661,53 @@
                       },
                       "type": "array"
                     },
+                    "categories": {
+                      "description": "The categories the matching products are in, as a flat tree: each one before those below it, in the operator's order. A category's count includes the products of every category below it, each product once: the list's `total` with that category applied. One that holds no matching product is left out.",
+                      "items": {
+                        "properties": {
+                          "count": {
+                            "type": "integer"
+                          },
+                          "depth": {
+                            "description": "0 for a top category.",
+                            "type": "integer"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "description": "In the reader's language.",
+                            "type": "string"
+                          },
+                          "parentId": {
+                            "description": "The `id` of the one above it.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "slug": {
+                            "description": "What `?category=` takes.",
+                            "type": "string"
+                          },
+                          "taxonomyKey": {
+                            "description": "The vocabulary the category is of.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "slug",
+                          "name",
+                          "taxonomyKey",
+                          "parentId",
+                          "depth",
+                          "count"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "collections": {
                       "description": "The published collections the matching products are in, through the product type's REFERENCE fields, most products first; each count is the list's `total` with that collection applied. Empty when none is.",
                       "items": {
@@ -184553,6 +184746,7 @@
                     "availability",
                     "attributes",
                     "collections",
+                    "categories",
                     "total"
                   ],
                   "type": "object"
@@ -184619,6 +184813,21 @@
             }
           },
           {
+            "description": "The products filed under a category, by the category's slug, or under any category below it. Repeatable: any of them (`category=bags&category=shoes`). The slugs are the facets' `categories`. One that is unknown or not active matches nothing, so alone it is an empty list, never an error.",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "items": {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              "maxItems": 20,
+              "type": "array"
+            }
+          },
+          {
             "in": "query",
             "name": "collectionId",
             "required": false,
@@ -184669,6 +184878,7 @@
             }
           },
           {
+            "description": "`newest` when omitted. `best_selling`: units sold in paid orders over the setting `best_selling_window_days`, less those that came back. `popular`: how many people keep it as a favourite, then its average review. Both are worked out hourly, and end in the newest order, so a product with no sales or no favourites comes after the rest and equal ones keep their place from page to page.",
             "in": "query",
             "name": "sort",
             "required": false,
@@ -184677,7 +184887,9 @@
                 "newest",
                 "price_asc",
                 "price_desc",
-                "featured"
+                "featured",
+                "best_selling",
+                "popular"
               ],
               "type": "string"
             }
@@ -185674,6 +185886,23 @@
                           "null"
                         ]
                       },
+                      "latitude": {
+                        "description": "The map pin, in degrees. Sent with `longitude`, never alone; both null clears it.",
+                        "maximum": 90,
+                        "minimum": -90,
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "longitude": {
+                        "maximum": 180,
+                        "minimum": -180,
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
                       "phone": {
                         "maxLength": 32,
                         "type": [
@@ -185683,6 +185912,17 @@
                       },
                       "province": {
                         "maxLength": 120,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "secondPhone": {
+                        "description": "A second number for the courier. May be a landline: nothing is sent to it. A national number is completed with the shop's calling code, and it is stored in E.164.",
+                        "examples": [
+                          "+390212345678"
+                        ],
+                        "maxLength": 32,
                         "type": [
                           "string",
                           "null"
@@ -186160,6 +186400,23 @@
                           "null"
                         ]
                       },
+                      "latitude": {
+                        "description": "The map pin, in degrees. Sent with `longitude`, never alone; both null clears it.",
+                        "maximum": 90,
+                        "minimum": -90,
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "longitude": {
+                        "maximum": 180,
+                        "minimum": -180,
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
                       "phone": {
                         "maxLength": 32,
                         "type": [
@@ -186169,6 +186426,17 @@
                       },
                       "province": {
                         "maxLength": 120,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "secondPhone": {
+                        "description": "A second number for the courier. May be a landline: nothing is sent to it. A national number is completed with the shop's calling code, and it is stored in E.164.",
+                        "examples": [
+                          "+390212345678"
+                        ],
+                        "maxLength": 32,
                         "type": [
                           "string",
                           "null"
@@ -198598,6 +198866,18 @@
                               "null"
                             ]
                           },
+                          "latitude": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "longitude": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
                           "phone": {
                             "type": [
                               "string",
@@ -198605,6 +198885,12 @@
                             ]
                           },
                           "province": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "secondPhone": {
                             "type": [
                               "string",
                               "null"
@@ -198783,6 +199069,23 @@
                       "null"
                     ]
                   },
+                  "latitude": {
+                    "description": "The map pin, in degrees. Sent with `longitude`, never alone; both null clears it.",
+                    "maximum": 90,
+                    "minimum": -90,
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "longitude": {
+                    "maximum": 180,
+                    "minimum": -180,
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
                   "phone": {
                     "examples": [
                       "+393401234567"
@@ -198795,6 +199098,17 @@
                   },
                   "province": {
                     "maxLength": 100,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "secondPhone": {
+                    "description": "A second number for the courier. May be a landline: nothing is sent to it. A national number is completed with the shop's calling code, and it is stored in E.164.",
+                    "examples": [
+                      "+390212345678"
+                    ],
+                    "maxLength": 32,
                     "type": [
                       "string",
                       "null"
@@ -198884,6 +199198,18 @@
                             "null"
                           ]
                         },
+                        "latitude": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "longitude": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
                         "phone": {
                           "type": [
                             "string",
@@ -198891,6 +199217,12 @@
                           ]
                         },
                         "province": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "secondPhone": {
                           "type": [
                             "string",
                             "null"
@@ -199111,6 +199443,23 @@
                       "null"
                     ]
                   },
+                  "latitude": {
+                    "description": "The map pin, in degrees. Sent with `longitude`, never alone; both null clears it.",
+                    "maximum": 90,
+                    "minimum": -90,
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "longitude": {
+                    "maximum": 180,
+                    "minimum": -180,
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
                   "phone": {
                     "examples": [
                       "+393401234567"
@@ -199123,6 +199472,17 @@
                   },
                   "province": {
                     "maxLength": 100,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "secondPhone": {
+                    "description": "A second number for the courier. May be a landline: nothing is sent to it. A national number is completed with the shop's calling code, and it is stored in E.164.",
+                    "examples": [
+                      "+390212345678"
+                    ],
+                    "maxLength": 32,
                     "type": [
                       "string",
                       "null"
@@ -199206,6 +199566,18 @@
                             "null"
                           ]
                         },
+                        "latitude": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "longitude": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
                         "phone": {
                           "type": [
                             "string",
@@ -199213,6 +199585,12 @@
                           ]
                         },
                         "province": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "secondPhone": {
                           "type": [
                             "string",
                             "null"
@@ -199372,6 +199750,18 @@
                             "null"
                           ]
                         },
+                        "latitude": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "longitude": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
                         "phone": {
                           "type": [
                             "string",
@@ -199379,6 +199769,12 @@
                           ]
                         },
                         "province": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "secondPhone": {
                           "type": [
                             "string",
                             "null"
@@ -229314,6 +229710,7 @@
     "account.phone_unchanged",
     "account.phone_verification_unavailable",
     "account.preference_invalid",
+    "address.location_incomplete",
     "address.not_found",
     "admin.a_saved_view_needs_a_name",
     "admin.a_saved_view_with_that_name",

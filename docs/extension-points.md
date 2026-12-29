@@ -1905,6 +1905,7 @@ No entries yet.
 | `featured`      | commerce |
 | `search`        | commerce |
 | `collection_id` | commerce |
+| `category`      | commerce |
 
 ## `sitemap`
 
