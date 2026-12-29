@@ -273,6 +273,8 @@ const SILENT_WRITES: Readonly<Record<string, string>> = {
     "creates an Asset from a FILE value. A new asset is in no menu",
   "src/services/media/media.service.ts::createAssetDeduped":
     "creates an Asset. Nothing references it yet — the dedupe may return an EXISTING row, and that row's menus are unchanged by a second upload of the same bytes",
+  "src/services/media/media.service.ts::rescanMedia":
+    "puts an asset back to waiting for its scan's verdict and writes nothing else; the media route withholds it on each read until then, and what is cached is only the URL that route answers, as for `recordVerdict`",
   "src/services/media/media.service.ts::setFocalPoint":
     "rebuilds an image's cropping renditions IN PLACE, under the same object keys, so cached markup still points at the right objects. The bytes behind them change, which is a CDN's question and not this cache's",
   "src/services/order/claim/claim.service.ts::raiseOnOrder":
@@ -358,6 +360,8 @@ const SILENT_OF_PAGE: Readonly<Record<string, string>> = {
     "as above: no public page composes from a template",
   "src/services/media/media.service.ts::createAssetDeduped":
     "a new asset is on no page yet, and the dedupe branch returns an EXISTING row whose pages are unchanged by a second upload of the same bytes",
+  "src/services/media/media.service.ts::rescanMedia":
+    "puts an asset back to waiting for its scan's verdict and writes nothing else; the media route withholds it on each read until then, and what is cached is only the URL that route answers, as for `recordVerdict`",
   "src/services/media/media.service.ts::setFocalPoint":
     "the cropping renditions are rebuilt IN PLACE under the same object keys, so cached markup still points at the right objects. The bytes behind them changed, which is a CDN's question and not this cache's",
   "src/services/content/content-field-admin.service.ts::createContentFieldDef":

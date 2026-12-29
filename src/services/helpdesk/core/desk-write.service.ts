@@ -219,11 +219,12 @@ export interface PostMessageInput {
 export async function uploadAttachment(
   scope: OperatorScope,
   id: string,
-  file: ConversationUpload,
+  /** Reads the request's file: only once the conversation is known to be the operator's to write in. */
+  readFile: () => Promise<ConversationUpload>,
   logger?: FastifyBaseLogger,
 ) {
   const { conversation, elsewhere } = await writable(scope, id, "intervention");
-  const attachment = await uploadConversationFile(conversation, scope.userId, file);
+  const attachment = await uploadConversationFile(conversation, scope.userId, await readFile());
   if (elsewhere) await auditIntervention(scope, conversation, "attachment", logger);
   return attachment;
 }

@@ -332,6 +332,13 @@ it("🔴 a card charged for the total before an edit settles the order, which ow
     paidCents: 1000,
     totalCents: 1250,
   });
+  const changed = await prisma.changeField.findMany({
+    where: { record: { targetType: "order", targetId: order.id }, field: "paymentStatus" },
+  });
+  expect(
+    changed.map(({ oldValue, newValue }) => [oldValue, newValue]),
+    "the history says it was paid, and owes again",
+  ).toContainEqual(["PAID", "PARTIALLY_PAID"]);
 });
 
 it("🔴 an edit and a payment at one moment leave what is paid and owed agreeing", async () => {

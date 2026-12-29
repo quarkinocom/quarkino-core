@@ -88,7 +88,8 @@ the thread reaches the desk at least once. A claim notifies nobody: the claimer 
    `cannedReplyId`: the composer sends the reply's text as `body`, and the server fills its
    `{{requester.name}}`, `{{agent.name}}` and `{{conversation.number}}` from the conversation and
    the operator before it is stored (#182 C11).
-3. With a file (#329): each one first → `POST …/attachments` (multipart `file`) → 201
+3. With a file (#329): each one first → `POST …/attachments` (multipart `file`; 404 before the file
+   is read where they may not see the conversation) → 201
    `{ id, name, size, mime, state }`; then the message names them in `attachmentIds`, at most 5.
 4. Within ten minutes, the note's author may correct it → `PATCH …/messages/{mid} { body }`.
 

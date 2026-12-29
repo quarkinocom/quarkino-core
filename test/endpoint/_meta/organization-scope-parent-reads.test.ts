@@ -143,6 +143,10 @@ const UNDERIVABLE_PARENT_LINK: Record<string, string> = {
  * two is how a defect acquires the appearance of a design.
  */
 const DELIBERATELY_UNNARROWED: Record<string, string> = {
+  "src/services/cart/reservation-admin.service.ts → pageOfHolds":
+    "narrowed by its only caller, though the scan cannot see it: `listHoldsForAdmin` hands it the " +
+    "`where` that ANDs `holdOrgWhere(scope)`, the same one its count runs with, and each of the " +
+    "two parts it reads ANDs that `where` with one condition more (#358).",
   "src/repositories/helpdesk/lifecycle.repository.ts → detachRequesterFiles":
     "a person's erasure (#182 C12): the messages they wrote as a requester, in EVERY organisation, " +
     "because erasing a person is not one organisation's act; it runs inside the account's erasure " +

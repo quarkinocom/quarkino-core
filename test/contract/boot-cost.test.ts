@@ -211,13 +211,13 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/labels": 9,
   "/admin/layout-templates": 6,
   "/admin/links": 20,
-  "/admin/media": 14,
+  "/admin/media": 15,
   "/admin/membership-plans": 9,
   "/admin/memberships": 1,
   "/admin/menus": 9,
   "/admin/privacy": 1,
   "/admin/navigation": 2,
-  "/admin/newsletter": 3,
+  "/admin/newsletter": 4,
   "/admin/notifications/channels": 10,
   "/admin/notifications/providers": 1,
   "/admin/notifications/deliveries": 2,
@@ -376,7 +376,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #222: + the terms of every vocabulary.
   content: 196,
   // F-246: + the case documents waiting for review.
-  engagement: 76,
+  engagement: 77,
   // M81 T81.12: + the operator's merge of two accounts.
   // M81 T81.13: + the six of the service clients' desk.
   // M81 T81.17: + the eight of a broadcast.
@@ -397,7 +397,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #20 D14: + the system's messages (four).
   // #222: + the two of a broadcast, and the kinds a caller may translate.
   // + the step-up's phone code.
-  kernel: 415,
+  kernel: 416,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 22,

@@ -89,6 +89,10 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "the sweep that asks the gateways about attempts with no answer. It acts as the system, over every organisation.",
   "src/services/order/money-by-hand.ts → moneyByHand":
     "what was taken and given back by hand on one order the caller has already read in the operator's organisation.",
+  "src/services/order/money-by-hand.ts → ledgerOf":
+    "one order's confirmed payments, summed by direction, of an order its caller holds already: an operator's read and an edit found it in the operator's organisation, a gateway's notice by the gateway's own reference. A payment carries its order's organisation, so narrowing again would add nothing.",
+  "src/services/order/order-payment-settlement.service.ts → restateIfItOwes":
+    "the order that was settled the line before, read again under its row lock to compare what it owes with what it holds (#79). A gateway's confirmation settles one too, and has no organisation to narrow by.",
   "src/services/order/order-payment-record.service.ts → receivedCentsOf":
     "one order's confirmed payments, summed. The caller has read the order in the operator's organisation, or is the reconciliation, which acts as the system.",
   "src/services/order/order-payment-record.service.ts → recordOrderPayment":
@@ -168,9 +172,6 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
   "src/repositories/helpdesk/lifecycle.repository.ts → closedConversationIds":
     "the retention sweep over every organisation (#182 C12): one instance window " +
     "(`helpdesk_retention_days`), as the registry's own purge reads every row.",
-  "src/repositories/helpdesk/lifecycle.repository.ts → deleteConversationsWithFiles":
-    "the files of conversations a retention purge has already chosen (#182 C12), read by the " +
-    "conversations' own upload intent; the purge is the instance's, across organisations.",
   "src/repositories/helpdesk/lifecycle.repository.ts → helpdeskFilesOfOrganization":
     "the files of the organisation being deleted (#182 C12): narrowed by that organisation's " +
     "id in its own where, which is the delete's subject rather than an acting organisation.",
@@ -209,6 +210,9 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "narrowed, though the scan cannot see it: `conversationWhere(scope)` is the first term of its " +
     "`AND`, so the search box never finds, nor counts, a conversation of another organisation " +
     "(admin-search S3 and M1, and the derived-surfaces matrix, fail when it is dropped).",
+  "src/repositories/helpdesk/desk.repository.ts → findVisibleFollowUps":
+    "narrowed the same way: both reads take the ticket through `conversationWhere(scope)`, so a " +
+    "follow-up in another organisation, or with another team, is not named (#340).",
   "src/repositories/helpdesk/desk.repository.ts → countOtherConversationsOf":
     "narrowed the same way: `conversationWhere(scope)` is the first term of its `AND`, so the " +
     "requester panel never counts a conversation of another organisation (conversation-get S5).",
@@ -396,8 +400,6 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "ledger is called, so from that caller the read never happens.",
   "stock-adjust.service.ts → settleAvailability":
     "reads whether one unit, addressed by id, counts a quantity, after `adjustUnitStock` resolved it with `whereForOrg` or a stocktake's close took it from that document's own lines (#8: F-092).",
-  "stocktake.service.ts → openStocktake":
-    "snapshots the units of one explicit organisation; the id is in the `where`.",
   "stocktake.service.ts → recordCount":
     "reads one stocktake by primary key to check it is still open. The document was resolved " +
     "and authorised by the route that handed its id over.",

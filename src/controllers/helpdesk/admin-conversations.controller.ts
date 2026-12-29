@@ -201,16 +201,14 @@ export async function postConversationAttachment(
   reply: FastifyReply,
 ) {
   const scope = await scopeOf(request);
-  const file = await request.file();
-  if (!file) throw new BadRequestError({ messageKey: "media.file_required" });
-  const body = await file.toBuffer();
-  if (file.file.truncated) throw new MediaTooLargeError({ messageKey: "media.file_too_large" });
-  const attachment = await uploadAttachment(
-    scope,
-    request.params.id,
-    { body, contentType: file.mimetype, originalName: file.filename },
-    request.log,
-  );
+  const readFile = async () => {
+    const file = await request.file();
+    if (!file) throw new BadRequestError({ messageKey: "media.file_required" });
+    const body = await file.toBuffer();
+    if (file.file.truncated) throw new MediaTooLargeError({ messageKey: "media.file_too_large" });
+    return { body, contentType: file.mimetype, originalName: file.filename };
+  };
+  const attachment = await uploadAttachment(scope, request.params.id, readFile, request.log);
   return reply.code(201).send(attachment);
 }
 

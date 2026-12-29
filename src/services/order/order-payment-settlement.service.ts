@@ -14,6 +14,7 @@ import { prisma } from "../../database/prisma.js";
 import { ConflictError } from "../../utils/app-error.js";
 import { heldMinorOf, wasSettled } from "./money-by-hand.js";
 import { logger } from "../../lib/logger.js";
+import { captureChange } from "../history/capture.js";
 import { cancelRemindersFor } from "../notifications/reminders/scheduler.js";
 
 /**
@@ -140,10 +141,11 @@ async function restateIfItOwes(orderId: string): Promise<void> {
     if (order?.paymentStatus !== "PAID") return;
     const held = Math.max(order.paidCents, await heldMinorOf(order, tx));
     if (held === 0 || order.totalCents - order.walletAppliedCents <= held) return;
-    await tx.order.update({
+    const after = await tx.order.update({
       where: { id: orderId },
       data: { paymentStatus: "PARTIALLY_PAID", paidCents: held },
     });
+    await captureChange(tx, "order", { before: order, after });
   });
 }
 

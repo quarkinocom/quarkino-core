@@ -105,6 +105,9 @@ const CORE_CAPTURING: Readonly<Record<string, string>> = {
   "src/services/membership/renewal.service.ts":
     "a renewal moves `endsAt`, `paidAt`, `graceEndsAt` and, on a restart, `startsAt` (#1040) — " +
     "all tracked — and captures the before and after of the row it renewed.",
+  "src/services/order/order-payment-settlement.service.ts":
+    "an order settled for less than an edit had made it cost reads PARTIALLY_PAID again (#79): " +
+    "`paymentStatus` is captured with what it said before, on the transaction client.",
   "src/services/order/order-recompose.ts":
     "computes a placed order's money again after a line is added or removed or a code released " +
     "(F-113, F-114): `subtotalCents`, `discountCents`, `totalCents`, `vatCents` and `couponCode` " +

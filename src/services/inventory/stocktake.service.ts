@@ -2,6 +2,7 @@ import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { AppError, ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { ERROR_CODES } from "../../i18n/error-codes.js";
+import { whereForOrg } from "../authz/scope.js";
 import { recordMovement } from "./ledger.js";
 import { settleAvailability } from "./stock-adjust.service.js";
 
@@ -89,7 +90,11 @@ export async function openStocktake(input: OpenStocktakeInput): Promise<{ id: st
   const named = input.productUnitIds?.length ? [...new Set(input.productUnitIds)] : null;
   const heldHere =
     named === null && place && !place.isDefault
-      ? (await ledgerSums(prisma, { stockLocationId: place.id }))
+      ? (
+          await ledgerSums(prisma, whereForOrg("own_org", input.organizationId), {
+            stockLocationId: place.id,
+          })
+        )
           .filter((row) => row.quantity !== 0)
           .map((row) => row.productUnitId)
       : null;
@@ -199,7 +204,7 @@ type Place = { id: string; isDefault: boolean } | null;
 async function placeToCount(input: OpenStocktakeInput): Promise<Place> {
   const place = await prisma.stockLocation.findFirst({
     where: {
-      organizationId: input.organizationId,
+      ...whereForOrg("own_org", input.organizationId),
       ...(input.stockLocationId ? { id: input.stockLocationId } : { isDefault: true }),
     },
     select: { id: true, isDefault: true, retiredAt: true },
@@ -210,14 +215,15 @@ async function placeToCount(input: OpenStocktakeInput): Promise<Place> {
   throw new ConflictError({ messageKey: "inventory.location_retired" });
 }
 
-/** What the movements that match add up to, unit by unit. */
+/** What the movements of these units that match add up to, unit by unit. */
 async function ledgerSums(
   db: Prisma.TransactionClient,
+  productUnit: Prisma.ProductUnitWhereInput,
   where: Prisma.StockMovementWhereInput,
 ): Promise<{ productUnitId: string; quantity: number }[]> {
   const rows = await db.stockMovement.groupBy({
     by: ["productUnitId"],
-    where,
+    where: { ...where, productUnit },
     _sum: { quantity: true },
   });
   return rows.map((row) => ({
@@ -239,10 +245,11 @@ async function balancesAt(
   if (place === null) return new Map(units.map((unit) => [unit.id, unit.quantity]));
   const sums = new Map(
     (
-      await ledgerSums(db, {
-        productUnitId: { in: units.map((unit) => unit.id) },
-        stockLocationId: place.isDefault ? { not: place.id } : place.id,
-      })
+      await ledgerSums(
+        db,
+        { id: { in: units.map((unit) => unit.id) } },
+        { stockLocationId: place.isDefault ? { not: place.id } : place.id },
+      )
     ).map((row) => [row.productUnitId, row.quantity]),
   );
   return new Map(
