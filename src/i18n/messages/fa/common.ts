@@ -2,6 +2,7 @@
 export const faCommon: Readonly<Record<string, string>> = {
   INTERNAL_SERVER_ERROR: "خطایی رخ داد.",
   SERVICE_UNAVAILABLE: "این سرویس در حال حاضر در دسترس نیست.",
+  "database.took_too_long": "این کار بیش از حد طول کشید و متوقف شد. لطفاً کمی بعد دوباره تلاش کنید.",
   BAD_GATEWAY:
     "سرویسی که این درخواست به آن وابسته است با خطا روبه‌رو شد. کمی بعد دوباره تلاش کنید.",
   REQUEST_VALIDATION: "درخواست نامعتبر است. لطفاً فیلدهای مشخص‌شده را بررسی کنید.",

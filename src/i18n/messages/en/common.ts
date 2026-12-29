@@ -7,6 +7,7 @@
 export const enCommon: Readonly<Record<string, string>> = {
   INTERNAL_SERVER_ERROR: "Something went wrong.",
   SERVICE_UNAVAILABLE: "This service is not available right now.",
+  "database.took_too_long": "This took too long and was stopped. Please try again in a moment.",
   BAD_GATEWAY: "A service this request depends on failed. Try again shortly.",
   REQUEST_VALIDATION: "The request is invalid. Please check the highlighted fields.",
 

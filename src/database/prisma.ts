@@ -6,10 +6,11 @@
  * wrapping the `pg` package) instead of managing the connection itself.
  */
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "../generated/prisma/client.js";
+import { PrismaClient, type Prisma } from "../generated/prisma/client.js";
 import { trackConnection } from "../lib/open-connections.js";
 import { currentVisitReads } from "../lib/request-context.js";
 import { witnessRead } from "../services/security/support-visit-recording.js";
+import { NO_SESSION_LIMITS, raisedLimits, type SessionLimits } from "./session-limits.js";
 
 declare global {
   var __prisma: PrismaClient | undefined;
@@ -21,17 +22,80 @@ function opened(client: PrismaClient): PrismaClient {
   return client;
 }
 
+/**
+ * What each connection is opened with. `DATABASE_POOL_MAX` caps this process's
+ * share of Postgres' `max_connections`. It matters wherever many processes point
+ * at one server — the sharded test suite (M30 T30.1) is the case that forced it,
+ * but a multi-replica deployment has the same arithmetic. Unset means the pg
+ * default.
+ *
+ * The adapter keeps this object and reads it when the pool is made, at the
+ * first query, which is what lets `limitDatabaseSessions` add to it.
+ */
+const poolMax = Number(process.env.DATABASE_POOL_MAX);
+const connection: ConstructorParameters<typeof PrismaPg>[0] & object = {
+  connectionString: process.env.DATABASE_URL,
+  ...(Number.isInteger(poolMax) && poolMax > 0 ? { max: poolMax } : {}),
+};
+
+let sessionLimits: SessionLimits = NO_SESSION_LIMITS;
+
+/**
+ * Give every connection of this process its limits (`session-limits.ts`, #292).
+ * Called by `server.ts` and `worker.ts` before their first query, and by nothing
+ * else. A limit of 0 is not sent at all, which is what a transaction pooler
+ * needs: PgBouncer refuses a connection that names one.
+ */
+export function limitDatabaseSessions(limits: SessionLimits): void {
+  sessionLimits = limits;
+  const sent = {
+    statement_timeout: limits.statementSeconds * 1000,
+    lock_timeout: limits.lockSeconds * 1000,
+    idle_in_transaction_session_timeout: limits.idleInTransactionSeconds * 1000,
+  };
+  Object.assign(
+    connection,
+    Object.fromEntries(Object.entries(sent).filter(([, milliseconds]) => milliseconds > 0)),
+  );
+}
+
 function createPrismaClient() {
-  // `DATABASE_POOL_MAX` caps this process's share of Postgres' `max_connections`.
-  // It matters wherever many processes point at one server — the sharded test
-  // suite (M30 T30.1) is the case that forced it, but a multi-replica deployment
-  // has the same arithmetic. Unset means the pg default.
-  const poolMax = Number(process.env.DATABASE_POOL_MAX);
-  const adapter = new PrismaPg({
-    connectionString: process.env.DATABASE_URL,
-    ...(Number.isInteger(poolMax) && poolMax > 0 ? { max: poolMax } : {}),
+  return new PrismaClient({ adapter: new PrismaPg(connection) });
+}
+
+type InteractiveTransaction = (
+  work: (tx: Prisma.TransactionClient) => Promise<unknown>,
+  options?: {
+    maxWait?: number;
+    timeout?: number;
+    isolationLevel?: Prisma.TransactionIsolationLevel;
+  },
+) => Promise<unknown>;
+
+/**
+ * A transaction whose caller gave it longer than the session's limits gets that
+ * long from PostgreSQL too (`raisedLimits`). Done here, for every caller, since
+ * a budget two layers disagree on is one nobody reads. `SET LOCAL` in effect:
+ * it ends with the transaction, on a pooler as well.
+ */
+function withRaisedLimits(client: PrismaClient): PrismaClient {
+  const begin = client.$transaction.bind(client) as unknown as InteractiveTransaction;
+  const transaction: InteractiveTransaction = (work, options) => {
+    const raised =
+      typeof work === "function" ? raisedLimits(sessionLimits, options?.timeout) : null;
+    if (!raised) return begin(work, options);
+    return begin(async (tx) => {
+      await tx.$executeRaw`
+        SELECT set_config('statement_timeout', ${String(raised.statementMs)}, true),
+               set_config('lock_timeout', ${String(raised.lockMs)}, true)`;
+      return work(tx);
+    }, options);
+  };
+  return Object.defineProperty(client, "$transaction", {
+    value: transaction,
+    configurable: true,
+    writable: true,
   });
-  return new PrismaClient({ adapter });
 }
 
 /**
@@ -99,7 +163,8 @@ export function witnessRawRead(model: string, rows: readonly unknown[]): void {
 // In dev, tsx watch reloads this module on every file change. Without this
 // global cache, every reload would spin up a brand new connection pool and
 // leak connections against the local Postgres instance.
-export const prisma = globalThis.__prisma ?? opened(withReadWitness(createPrismaClient()));
+export const prisma =
+  globalThis.__prisma ?? opened(withRaisedLimits(withReadWitness(createPrismaClient())));
 
 if (process.env.NODE_ENV !== "production") {
   globalThis.__prisma = prisma;

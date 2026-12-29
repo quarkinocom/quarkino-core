@@ -12,6 +12,8 @@ import "dotenv/config";
 import { pathToFileURL } from "node:url";
 import { requireEnv } from "./config/load-env.js";
 import { assertSmsTestNumbersAllowed } from "./config/sms-test-numbers.js";
+import { limitDatabaseSessions } from "./database/prisma.js";
+import { sessionLimitsOf } from "./database/session-limits.js";
 import { logger } from "./lib/logger.js";
 import { shutdownGraceSeconds, stopOnSignals } from "./lib/shutdown.js";
 import { startWorker } from "./worker/start.js";
@@ -30,6 +32,10 @@ export async function main(): Promise<void> {
   requireEnv("ENCRYPTION_KEY");
   // As the API refuses it: test phone numbers are never in production.
   assertSmsTestNumbersAllowed(process.env);
+
+  // Before the first query, as the API does, with the worker's own limit on a
+  // statement: none, unless the environment says so (#292).
+  limitDatabaseSessions(sessionLimitsOf("worker"));
 
   const worker = await startWorker();
 
