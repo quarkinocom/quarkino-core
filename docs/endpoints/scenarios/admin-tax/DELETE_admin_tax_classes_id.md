@@ -19,7 +19,7 @@ notes: "Delete a tax class nothing names. Audited as tax_class.delete. A named c
 A class is named by its KEY from places no foreign key reaches: a product's `tax_class`, a shipping
 method's `taxClassKey` and a content type's sale config. A rate names it by id with `onDelete: Restrict`.
 The service counts all four first and answers 409 `tax.class_in_use`, whose message says which and how many
-(`rates:1, shippingMethods:1, products:1`). The default class is refused (`tax.default_class_required`).
+(`rates:1, shippingMethods:1, products:1`, and `trashedProducts:1` for one in the trash, which can be restored). The default class is refused (`tax.default_class_required`).
 A class is the instance's, like a zone: an operator acting for one organisation is refused with 403
 `tax.classes_are_the_instances`. Retire a named class with `PATCH` and `isActive: false` instead.
 
