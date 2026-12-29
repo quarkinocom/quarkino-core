@@ -1,8 +1,10 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import { composedEntries } from "../../modules/composed.js";
 import {
+  countTiedPeople,
   isPersonTied,
   listTiedPeople,
+  nextTiedPeople,
   readTies,
   type PeopleSort,
   type PersonRow,
@@ -97,6 +99,10 @@ export async function assertPersonInReach(userId: string, reach: OrgReach): Prom
   }
 }
 
+/** What a search looks for: the words, and a number's digits however it was typed. */
+const searchFor = async (q: string | undefined) =>
+  q ? { q, phoneDigits: phoneSearchDigits(q, (await otpPolicy()).defaultCallingCode) } : {};
+
 /** The organisation's people, a page of them, whoever asks. */
 export const peopleOf = async (
   organizationId: string,
@@ -106,10 +112,21 @@ export const peopleOf = async (
     sort: "name",
     skip: 0,
     ...query,
-    ...(query.q
-      ? { phoneDigits: phoneSearchDigits(query.q, (await otpPolicy()).defaultCallingCode) }
-      : {}),
+    ...(await searchFor(query.q)),
   });
+
+/** How many people the list has for this search. */
+export const countPeopleOf = async (
+  organizationId: string,
+  { q }: { q?: string },
+): Promise<number> => countTiedPeople(recordsIn(organizationId), await searchFor(q));
+
+/** The same people in the order of their ids, the next of them after one: an export's walk. */
+export const peopleOfById = async (
+  organizationId: string,
+  { q, after, take }: { q?: string; after: string | null; take: number },
+): Promise<PersonRow[]> =>
+  nextTiedPeople(recordsIn(organizationId), { ...(await searchFor(q)), after, take });
 
 /** One of the organisation's people, or null. */
 export async function personOf(userId: string, organizationId: string): Promise<PersonRow | null> {

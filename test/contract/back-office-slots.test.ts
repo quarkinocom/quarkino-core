@@ -231,6 +231,7 @@ const SLOTS: readonly {
       "system.audit_logs",
       // The kernel's places, which an operator loads from a spreadsheet and takes out again.
       "geo.divisions",
+      "people.of_organization",
       "content.entries",
       "seo.redirects",
       "catalog.prices",

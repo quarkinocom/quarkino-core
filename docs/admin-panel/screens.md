@@ -727,7 +727,10 @@ page per person. There is nothing to edit.
 - `relations` says how each is related, by key, with the first and last time. Words for a key are the panel's; show the key where you have none.
 - A person without a name reads "Unnamed account" and a short reference wherever an answer carries `displayName` to an organisation's
   operator: it is not an id and opens nothing. `/admin/people` answers `firstName` and `lastName` null instead: write "Unnamed account" yourself.
-- **Not yet for one organisation:** taking its people out as a file, bringing some in, saved views of them
+- **As a file:** offer "Export" where `GET /admin/exports/` lists `people.of_organization`: `POST /admin/exports/` with the search as
+  `filters: {q}`, or a view's `savedViewId`. Names, emails and phones are its personal columns, with the reason they ask for.
+- **Views:** `resource: "people"` in saved views, with `q` and the sort.
+- **Not yet for one organisation:** bringing people in from a file
   (quarkinocom/quarkino-core#296), and writing to them together.
 
 ### `users`

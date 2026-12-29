@@ -11,6 +11,7 @@ import { systemWidgets } from "../../services/dashboard/widgets/system.widgets.j
 import { usersWidgets } from "../../services/dashboard/widgets/users.widgets.js";
 import { auditLogsExport } from "../../services/export/definitions/audit-logs.export.js";
 import { divisionsExport } from "../../services/export/definitions/divisions.export.js";
+import { peopleExport } from "../../services/export/definitions/people.export.js";
 import { divisionsImport } from "../../services/import/definitions/divisions.import.js";
 import { notificationReports } from "../../services/reports/definitions/notification.reports.js";
 import { KERNEL_WIDGET_CATEGORIES } from "../../services/dashboard/widgets/categories.js";
@@ -36,7 +37,7 @@ export const KERNEL_BACK_OFFICE = {
   reportDatasets: KERNEL_REPORT_DATASETS,
   reportCategories: KERNEL_REPORT_CATEGORIES,
   reports: [...notificationReports],
-  exporters: [auditLogsExport, divisionsExport],
+  exporters: [auditLogsExport, divisionsExport, peopleExport],
   // An operator's own places, from a spreadsheet: the tree is the kernel's.
   importers: [divisionsImport],
 } satisfies Contributions;

@@ -26,6 +26,8 @@ flowchart TD
   L -->|"a row"| D["GET /admin/people/{id}"]
   L -->|"an address nobody here holds"| Z["Empty, as for one nobody has"]
   D -->|"did nothing here, or never existed"| N["404 user.not_found"]
+  L -->|"a filter worth keeping"| V["POST /admin/saved-views/, resource people"]
+  L -->|"as a file"| X["POST /admin/exports/, people.of_organization"]
   D --> O["Their orders, forms, tickets, notes: this organisation's"]
 ```
 
@@ -88,10 +90,39 @@ list when the last record that ties them is purged.
 
 **Can it be taken back.** Nothing to take back.
 
+### J3. An operator takes the organisation's people out, or keeps a search of them
+
+**Where they are.** The list, with a search in it or without one.
+
+1. They keep the search → `POST /admin/saved-views/` with `resource: "people"` and `query: {filters: {q}, sort}` → 201. It is
+   in the menu of views next time ([saved views](../03-governance/saved-views.md)).
+2. They ask for a file → `POST /admin/exports/` with `definitionKey: "people.of_organization"`, and `filters: {q}` or the
+   view's `savedViewId` → 202, and the file comes as every other does ([exporting a list](../15-data-support/exporting-a-list.md)).
+   A row says how each is related and since when, first and last, and how many orders they have here.
+
+**Result.** The people of the page, all of them, as a file. It is read from the same records, so it holds no address the page
+does not show: two organisations that share a customer each take out the address they were given.
+
+**If, and else.**
+
+| What is different                                 | The answer                        | What the person sees        | What next                               |
+| ------------------------------------------------- | --------------------------------- | --------------------------- | --------------------------------------- |
+| They may not take personal data out               | 202, without name, email or phone | A file of dates and figures | An owner grants `users.personal.export` |
+| They ask for one of those columns all the same    | 403                               | The refusal's message       | The same                                |
+| They may, and give no reason                      | 400 `transfer.reason_required`    | A field for the reason      | They write one                          |
+| They may not read orders                          | 202, without the column of orders | A file without it           | Nothing                                 |
+| They do not hold `users.export`                   | 404 `transfer.unknown_definition` | The exporter is not offered | Nothing                                 |
+| A view with a filter of the accounts, as `status` | 422 at `query.filters.status`     | The filter's own message    | There is none here                      |
+
+**What else changes.** The export is a job, audited with who asked and why.
+
+**Order and time.** The rows are read page by page while the job runs; somebody who becomes a customer meanwhile may be in it or not.
+
+**Can it be taken back.** The file goes after seven days; a copy somebody downloaded does not.
+
 ## Seen as a product
 
-1. An organisation cannot take its people out as a file, bring some in, or keep a filtered list yet
-   (quarkinocom/quarkino-core#296).
+1. An organisation cannot bring its people in from a file yet (quarkinocom/quarkino-core#296).
 2. Nor can it write to them together: broadcasts and newsletter subscribers are the instance's.
 3. Nothing tells the operator that a guest's order belongs to somebody who signed in elsewhere since. The order is seen, the
    person is not.

@@ -8,7 +8,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "../../utils/app-error.js";
-import { assertResourceAllowed } from "./admin-resources.js";
+import { assertViewResourceAllowed } from "./admin-resources.js";
 import { perViewReach } from "./saved-view-reach.js";
 import {
   countByName,
@@ -113,7 +113,7 @@ function assertQuerySize(query: unknown): void {
  */
 function assertScreen(resource: string, actor: Actor): void {
   if (perViewReach(resource)) return;
-  assertResourceAllowed(resource, actor.capabilities);
+  assertViewResourceAllowed(resource, actor.capabilities);
 }
 
 /**
