@@ -246,7 +246,7 @@ const RETURNED: MovementKind = "returned_in";
  * - **Everything else** is the default. Where a piece broke, or was counted, is
  *   something the operator knows and this does not (`stock-adjust.service.ts`).
  *
- * The unit's row is locked first, so two sales at once do not both read the last
+ * The unit's row is locked before the sums are read, so two sales at once do not both read the last
  * piece of one place. `recordMovement` writes that row anyway.
  *
  * The organisation is read off the UNIT, which carries it itself since D38.5 — a
@@ -262,9 +262,10 @@ async function locationFor(
   kind: string,
 ): Promise<string> {
   const { productUnitId } = input;
-  const [unit] = await tx.$queryRaw<{ organizationId: string }[]>`
-    SELECT organization_id AS "organizationId" FROM product_units
-    WHERE id = ${productUnitId} FOR NO KEY UPDATE`;
+  const unit = await tx.productUnit.findUnique({
+    where: { id: productUnitId },
+    select: { organizationId: true },
+  });
   if (!unit) throw new NotFoundError({ messageKey: "inventory.unit_not_found" });
 
   const open = await tx.stockLocation.findMany({
@@ -281,6 +282,8 @@ async function locationFor(
   // One place, which is most shops: nothing to choose, and no sum to pay for.
   if (open.length === 1 || (kind !== SOLD && kind !== RETURNED)) return fallback.id;
 
+  await tx.$executeRaw`
+    SELECT 1 FROM product_units WHERE id = ${productUnitId} FOR NO KEY UPDATE`;
   const itemId = input.inventoryItemId ?? null;
   const ids = open.map((location) => location.id);
   const [chosen] =
