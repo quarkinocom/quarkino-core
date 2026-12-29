@@ -1011,3 +1011,183 @@ describe("#1383 — an account with no email is named by its phone", () => {
     );
   });
 });
+
+describe("#66: the default address in the customers file", () => {
+  const ADDRESS_HEADER =
+    ",Address first name,Address last name,Address country (code),Address province,Address city," +
+    "Address place (id),Address line 1,Address line 2,Address postal code,Address phone," +
+    "Address second phone,Address latitude,Address longitude";
+  const HOME = {
+    firstName: "Sara",
+    lastName: "",
+    country: "IT",
+    province: "",
+    city: "Rome",
+    place: "",
+    line1: "Via Roma 1",
+    line2: "",
+    zip: "00100",
+    phone: "+393401234567",
+    secondPhone: "+390688776655",
+    latitude: "41.902782",
+    longitude: "12.496366",
+  };
+  const withAddress = (rows: [string, Partial<typeof HOME>][]) =>
+    Buffer.from(
+      `${HEADER}${ADDRESS_HEADER}\r\n${rows
+        .map(([customerRow, address]) =>
+          [
+            customerRow,
+            ...Object.keys(HOME).map((k) => address[k as keyof typeof HOME] ?? ""),
+          ].join(","),
+        )
+        .join("\r\n")}\r\n`,
+      "utf8",
+    );
+  const ada = row({ email: "ada@example.test" });
+  /** As a run does it: the changes carry the operator who asked for them. */
+  const run = (who: Awaited<ReturnType<typeof operator>>, bytes: Buffer) =>
+    withImportAttribution(who.actor.id, randomUUID(), () => importCustomers(who, bytes));
+  const book = async (email: string) =>
+    prisma.address.findMany({ where: { user: { email } }, orderBy: { createdAt: "asc" } });
+
+  beforeEach(async () => {
+    await prisma.country.createMany({ data: [{ code: "IT", name: "Italy", isEu: true }] });
+  });
+
+  it("makes it with the account, writes it again as an update of the one it made, and adds no second", async () => {
+    const who = await operator(fullAccess);
+    const first = await run(who, withAddress([[ada, HOME]]));
+    expect(first.result.counts).toMatchObject({ created: 1, failed: 0 });
+    const [made, ...others] = await book("ada@example.test");
+    expect(others).toEqual([]);
+    expect(made).toMatchObject({
+      firstName: "Sara",
+      lastName: null,
+      countryCode: "IT",
+      city: "Rome",
+      address1: "Via Roma 1",
+      zip: "00100",
+      phone: "+393401234567",
+      secondPhone: "+390688776655",
+      latitude: 41.902782,
+      longitude: 12.496366,
+      isDefault: true,
+    });
+
+    expect((await run(who, withAddress([[ada, HOME]]))).result.counts).toMatchObject({
+      skipped: 1,
+    });
+    // A blank cell leaves the stored value; a moved street without a pin drops the pin.
+    const moved = await run(who, withAddress([[ada, { line1: "Via Milano 9" }]]));
+    expect(moved.preview.counts).toMatchObject({ update: 1 });
+    expect(moved.result.counts).toMatchObject({ updated: 1 });
+    const after = await book("ada@example.test");
+    expect(after).toHaveLength(1);
+    expect(after[0]).toMatchObject({
+      id: made!.id,
+      address1: "Via Milano 9",
+      city: "Rome",
+      phone: "+393401234567",
+      latitude: null,
+    });
+  });
+
+  it("leaves an address its customer changed since, or made, and the row says so", async () => {
+    const who = await operator(fullAccess);
+    await run(who, withAddress([[ada, HOME]]));
+    const [made] = await book("ada@example.test");
+    const user = await prisma.user.findUniqueOrThrow({ where: { email: "ada@example.test" } });
+    const cookie = `access_token=${app.jwt.sign({ userId: user.id })}`;
+    const edited = await app.inject({
+      method: "PATCH",
+      url: `/me/addresses/${made!.id}`,
+      headers: { cookie },
+      payload: { label: "Home" },
+    });
+    expect(edited.statusCode, edited.body).toBe(200);
+
+    const own = await customer("own@example.test");
+    await prisma.address.create({
+      data: {
+        userId: own.id,
+        address1: "Own 1",
+        city: "Milan",
+        zip: "20100",
+        countryCode: "IT",
+        isDefault: true,
+      },
+    });
+    const { result } = await run(
+      who,
+      withAddress([
+        [ada, { ...HOME, line1: "Via Milano 9" }],
+        [row({ email: "own@example.test" }), HOME],
+      ]),
+    );
+    expect(result.counts).toMatchObject({ updated: 0, skipped: 2, failed: 0 });
+    expect(result.skipCounts).toEqual({ "transfer.import.customer.address_kept": 2 });
+    expect((await book("ada@example.test"))[0]!.address1).toBe("Via Roma 1");
+    expect((await book("own@example.test")).map((a) => a.address1)).toEqual(["Own 1"]);
+  });
+
+  it("refuses a part of an address as the address book does, by the cell, and writes no account", async () => {
+    const who = await operator(fullAccess);
+    const refusedFor = async (address: Partial<typeof HOME>) => {
+      const { preview, result } = await run(who, withAddress([[ada, address]]));
+      expect(result.counts).toMatchObject({ created: 0, failed: 1 });
+      return preview.samples.error[0]!.errors!.map((e) => `${e.column} ${e.key}`).sort();
+    };
+    expect(await refusedFor({ city: "Rome" })).toEqual([
+      "addressCountry validation.required",
+      "addressFirstName validation.required",
+      "addressLine1 validation.required",
+      "addressZip validation.required",
+    ]);
+    expect(await refusedFor({ ...HOME, city: "" })).toEqual(["addressCity validation.required"]);
+    expect(await refusedFor({ ...HOME, longitude: "" })).toEqual([
+      "addressLongitude address.location_incomplete",
+    ]);
+    expect(await refusedFor({ ...HOME, latitude: "91" })).toEqual([
+      "addressLatitude validation.invalid",
+    ]);
+    expect(await refusedFor({ ...HOME, country: "ZZ" })).toEqual([
+      "addressCountry account.country_unknown",
+    ]);
+    expect(await refusedFor({ ...HOME, secondPhone: "12" })).toEqual([
+      "addressSecondPhone transfer.import.customer.invalid_phone",
+    ]);
+    expect(await refusedFor({ ...HOME, place: "nowhere" })).toEqual(["addressPlace geo.not_found"]);
+    expect(await prisma.user.count({ where: { role: "CUSTOMER" } })).toBe(0);
+  });
+
+  it("is in the export only with the personal-data right, and an unmodified file changes nothing", async () => {
+    const who = await operator(fullAccess);
+    await run(who, withAddress([[ada, HOME]]));
+    const own = await customer("own@example.test");
+    // As an old row may be: no first name, a phone never put in the storage form.
+    await prisma.address.create({
+      data: {
+        userId: own.id,
+        address1: "Own 1",
+        city: "Milan",
+        zip: "20100",
+        countryCode: "IT",
+        phone: "02 1234",
+        isDefault: true,
+      },
+    });
+    const bytes = await exportCustomers(who);
+    expect(bytes.toString("utf8")).toContain("41.902782");
+    expect(bytes.toString("utf8")).toContain("Address second phone");
+    const { result } = await run(who, bytes);
+    expect(result.counts).toEqual({ created: 0, updated: 0, skipped: 2, failed: 0 });
+    expect(result.skipCounts).toEqual({});
+
+    const exporter = getExporter("people.customers")!;
+    const { columnIsPersonal } = await import("../../src/services/export/personal-columns.js");
+    const address = exporter.columns.filter((column) => column.key.startsWith("address"));
+    expect(address).toHaveLength(13);
+    expect(address.every((column) => columnIsPersonal(column))).toBe(true);
+  });
+});

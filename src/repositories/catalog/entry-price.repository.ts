@@ -141,6 +141,17 @@ export function findEntryPricesForEntries(
         ? { OR: [{ priceListId: { in: [...lists] } }, { priceListId: null }] }
         : { priceListId: null }),
     },
+    // What the resolver reads (`AuthoredPrice`) and the entry each row is of (#334).
+    select: {
+      entryId: true,
+      currencyCode: true,
+      priceListId: true,
+      productUnitId: true,
+      amountMinor: true,
+      compareAtMinor: true,
+      validFrom: true,
+      validTo: true,
+    },
   });
 }
 

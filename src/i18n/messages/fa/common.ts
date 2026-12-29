@@ -2,6 +2,7 @@
 export const faCommon: Readonly<Record<string, string>> = {
   INTERNAL_SERVER_ERROR: "خطایی رخ داد.",
   SERVICE_UNAVAILABLE: "این سرویس در حال حاضر در دسترس نیست.",
+  "database.took_too_long": "این کار بیش از حد طول کشید و متوقف شد. لطفاً کمی بعد دوباره تلاش کنید.",
   BAD_GATEWAY:
     "سرویسی که این درخواست به آن وابسته است با خطا روبه‌رو شد. کمی بعد دوباره تلاش کنید.",
   REQUEST_VALIDATION: "درخواست نامعتبر است. لطفاً فیلدهای مشخص‌شده را بررسی کنید.",
@@ -136,6 +137,8 @@ export const faCommon: Readonly<Record<string, string>> = {
   "documents.version_not_found": "این نسخه از سند وجود ندارد.",
   "documents.key_taken": "سندی با این کلید از قبل وجود دارد.",
   "documents.version_conflict": "هم‌زمان نسخهٔ دیگری افزوده شد. دوباره تلاش کنید.",
+  "documents.draft_changed":
+    "این پیش‌نویس هنگام انتشار ویرایش شد. دوباره آن را بخوانید و بعد منتشر کنید.",
   "documents.version_never_in_force":
     "نسخهٔ {version} پس از تاریخ این نسخه به اجرا درآمده است، پس این یکی هرگز به اجرا درنمی‌آید. تاریخ دیرتری انتخاب کنید، یا تاریخ را خالی بگذارید تا همین حالا به اجرا درآید.",
   "documents.version_published": "نسخهٔ منتشرشده قابل تغییر نیست. به‌جای آن نسخهٔ تازه‌ای بیفزایید.",

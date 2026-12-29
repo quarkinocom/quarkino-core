@@ -1,5 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma, resetDatabase } from "../helpers/db.js";
 import {
   linkCheckQueue,
@@ -17,6 +17,8 @@ import { ROOT_ORGANIZATION_ID } from "../../src/services/organization/constants.
 import { requeueStalePendingScans } from "../../src/services/media/scan/scan.service.js";
 import { processMediaScan } from "../../src/lib/queue/workers/media-scan.worker.js";
 import { Worker, type Job } from "bullmq";
+import { createRedisConnection } from "../../src/lib/queue/connection.js";
+import { QueueName } from "../../src/lib/queue/queue-names.js";
 
 /**
  * The three producers whose job ids BullMQ refused (F-196, F-197, F-198), run
@@ -221,6 +223,26 @@ describe("Q3 F-198: a scan", () => {
 
     const jobs = await waiting(mediaScanQueue);
     expect(jobs.map((job) => job.id)).toEqual(["scan-asset-1"]);
+  });
+
+  it("🔴 is queued again after one that failed for good, whose job is kept", async () => {
+    await mediaScanQueue.add(
+      "scan",
+      { assetId: "asset-2" },
+      { jobId: "scan-asset-2", attempts: 1 },
+    );
+    const worker = new Worker(QueueName.MediaScan, () => Promise.reject(new Error("no verdict")), {
+      connection: createRedisConnection()!,
+    });
+    try {
+      await vi.waitFor(async () => expect(await mediaScanQueue.getFailedCount()).toBe(1), {
+        timeout: 10_000,
+      });
+    } finally {
+      await worker.close();
+    }
+    await scheduleMediaScan("asset-2");
+    expect((await waiting(mediaScanQueue)).map((job) => job.id)).toEqual(["scan-asset-2"]);
   });
 });
 

@@ -109,6 +109,36 @@ export function findContentTypeByKey(key: string): Promise<ContentTypeWithFields
   return prisma.contentType.findUnique({ where: { key }, include: contentTypeInclude });
 }
 
+/** A type's config, with only the fields `namesIn` finds named in it. */
+export type ContentTypeNamedFields = Pick<ContentTypeWithFields, "config" | "fields">;
+
+/**
+ * A type with the few fields its own config names, for a read that serves those
+ * and no others (#334). The product type carries some twenty-four fields, each
+ * a wide row of its own, and a product list read and built all of them on every
+ * request to serve the ones on its cards, which by default are none: then this
+ * is one read of one row.
+ */
+export async function findContentTypeNamedFields(
+  key: string,
+  namesIn: (config: unknown) => readonly string[],
+): Promise<ContentTypeNamedFields | null> {
+  const type = await prisma.contentType.findUnique({
+    where: { key },
+    select: { id: true, config: true },
+  });
+  if (!type) return null;
+  const names = namesIn(type.config);
+  const fields =
+    names.length === 0
+      ? []
+      : await prisma.contentTypeField.findMany({
+          where: { contentTypeId: type.id, field: { key: { in: [...names] } } },
+          ...contentTypeInclude.fields,
+        });
+  return { config: type.config, fields };
+}
+
 /** The subset of the given keys that exist (batch existence check). */
 export async function existingContentTypeKeys(keys: string[]): Promise<Set<string>> {
   if (keys.length === 0) return new Set();

@@ -682,6 +682,14 @@ export function readSettingSpecs(): Declared[] {
       },
     },
     {
+      key: "best_selling_window_days",
+      group: "commerce",
+      label: "Days of paid orders the best-selling sort counts (1 to 365)",
+      type: "NUMBER",
+      value: 90,
+      config: whole(1, 365),
+    },
+    {
       key: "order_number_prefix",
       group: "commerce",
       label: "Prefix of every order number (capital letters, digits and hyphens)",

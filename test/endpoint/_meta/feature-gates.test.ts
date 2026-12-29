@@ -106,8 +106,10 @@ describe("every optional feature is read by something (M72 T72.9)", () => {
     ]);
     expect(where("image_description")).toEqual(["src/services/assist/assist.service.ts"]);
     // …and the attachment upload, which either of the two keeps open (F-085).
+    // The `popular` sort counts ratings only while reviews are on (#65).
     expect(where("reviews")).toEqual([
       "src/routes/ugc/ugc-content.routes.ts",
+      "src/services/catalog/product-ranking.service.ts",
       "src/services/ugc/ugc-attachment.service.ts",
     ]);
     expect(where("comments")).toEqual([

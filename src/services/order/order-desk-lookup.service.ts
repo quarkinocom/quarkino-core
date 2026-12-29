@@ -268,6 +268,9 @@ export interface CustomerAddress {
   zip: string;
   countryCode: string;
   phone: string | null;
+  secondPhone: string | null;
+  latitude: number | null;
+  longitude: number | null;
   isDefault: boolean;
 }
 
@@ -304,6 +307,9 @@ export async function listCustomerAddresses(
     zip: row.zip,
     countryCode: row.countryCode,
     phone: row.phone,
+    secondPhone: row.secondPhone,
+    latitude: row.latitude,
+    longitude: row.longitude,
     isDefault: row.isDefault,
   }));
 }
@@ -321,7 +327,7 @@ async function addressesOnOrders(
   });
   const seen = new Set<string>();
   return orders.flatMap(({ id, shipTo }) => {
-    const to = shipTo as Partial<Record<keyof CustomerAddress, string | null>> | null;
+    const to = shipTo as Partial<CustomerAddress> | null;
     if (!to?.address1 || !to.city || !to.zip || !to.countryCode) return [];
     const address = {
       firstName: to.firstName ?? null,
@@ -334,6 +340,9 @@ async function addressesOnOrders(
       zip: to.zip,
       countryCode: to.countryCode,
       phone: to.phone ?? null,
+      secondPhone: to.secondPhone ?? null,
+      latitude: to.latitude ?? null,
+      longitude: to.longitude ?? null,
     };
     const key = JSON.stringify(address);
     if (seen.has(key)) return [];

@@ -41,7 +41,11 @@ import {
 } from "../realtime/state-events.js";
 import type { SettableStatus, TicketEvent } from "../ticket/ticket-status.js";
 import { canTakeChat, targetUnavailable, teamCanTakeChat } from "../chat/lifecycle/availability.js";
-import { getConversation, visibleConversationOrThrow } from "./conversation.service.js";
+import {
+  getConversation,
+  getConversationIfVisible,
+  visibleConversationOrThrow,
+} from "./conversation.service.js";
 import { staffAuthorId } from "./message-author.js";
 import {
   appendMessage,
@@ -53,7 +57,12 @@ import { noticeAppended } from "../notify/dispatcher.js";
 import type { OperatorScope } from "./operator-scope.js";
 import type { BULK_ACTION_NAMES } from "../../../models/helpdesk/admin-conversations.schemas.js";
 import { fillFromCannedReply } from "../canned/canned-reply.service.js";
-import { attachmentsOfMessages } from "../requester/attachments.service.js";
+import {
+  attachmentsOfMessages,
+  linkAttachments,
+  uploadConversationFile,
+  type ConversationUpload,
+} from "../requester/attachments.service.js";
 import { removeHelpdeskFiles } from "../lifecycle/files.js";
 
 /**
@@ -195,6 +204,29 @@ export interface PostMessageInput {
   setStatus?: SettableStatus;
   /** #182 C11: the canned reply `body` came from; its placeholders are filled from the conversation. */
   cannedReplyId?: string;
+  /** #329: files the caller uploaded to this conversation (`uploadAttachment`) and has not sent. */
+  attachmentIds?: readonly string[];
+}
+
+/**
+ * `POST …/attachments` (#329, D-011 §9.4): a file the caller will send on their
+ * reply or note here. Whoever may write in the conversation may upload to it,
+ * so an overseer's upload into another organisation's is an intervention, and
+ * audited as one. The file is that organisation's, private, bound to the
+ * conversation and to its uploader; until a message carries it no reader opens
+ * it, and one never sent goes with the conversation's purge, as a requester's does.
+ */
+export async function uploadAttachment(
+  scope: OperatorScope,
+  id: string,
+  /** Reads the request's file: only once the conversation is known to be the operator's to write in. */
+  readFile: () => Promise<ConversationUpload>,
+  logger?: FastifyBaseLogger,
+) {
+  const { conversation, elsewhere } = await writable(scope, id, "intervention");
+  const attachment = await uploadConversationFile(conversation, scope.userId, await readFile());
+  if (elsewhere) await auditIntervention(scope, conversation, "attachment", logger);
+  return attachment;
 }
 
 /**
@@ -206,7 +238,9 @@ export interface PostMessageInput {
  * the status; only a CLOSED conversation refuses, at C3's append.
  *
  * A retry with the same `clientMessageId` answers the stored message with
- * `created: false`, and the ticket event is not applied twice.
+ * `created: false`, and the ticket event is not applied twice. Its files are
+ * linked with the message that is created, in the same transaction, so a retry
+ * links none again and answers the stored message's.
  */
 export async function postMessage(
   scope: OperatorScope,
@@ -246,6 +280,9 @@ export async function postMessage(
       const by = { userId: scope.userId };
       const appended = await appendMessageInTransaction(tx, append);
       if (!appended.created) return { ...appended, status: null, moved: null };
+      if (input.attachmentIds?.length) {
+        await linkAttachments(tx, conversation, by, appended.message.id, input.attachmentIds);
+      }
       const applied = await applyDeskTicketEvent(tx, conversation.id, event, by);
       return { ...appended, status: applied.event, moved: applied.moved };
     });
@@ -274,6 +311,7 @@ export async function postMessage(
           visibility: written.message.visibility,
           seq: written.message.seq,
           ...(input.setStatus ? { setStatus: input.setStatus } : {}),
+          ...(input.attachmentIds?.length ? { files: new Set(input.attachmentIds).size } : {}),
         },
       },
       logger,
@@ -425,6 +463,31 @@ async function moveAndAct(
   return moved;
 }
 
+/**
+ * What a move answers (#333): the conversation as the caller now sees it, with
+ * `moved: null`. A move may take it out of the caller's sight (to a team they
+ * are not on, or given back in one), and it is done all the same: then every
+ * part of the conversation is null and `moved` says where this move put it, as
+ * the transfer's answer does. It names only what the caller asked for or could
+ * read before the move.
+ */
+async function afterMove(scope: OperatorScope, move: AssignmentMove, logger?: FastifyBaseLogger) {
+  const seen = await getConversationIfVisible(scope, move.conversationId, logger);
+  if (seen) return { ...seen, moved: null };
+  return {
+    conversation: null,
+    ticket: null,
+    related: null,
+    session: null,
+    requester: null,
+    moved: {
+      conversationId: move.conversationId,
+      assigneeId: move.to.assigneeId,
+      departmentId: move.to.departmentId,
+    },
+  };
+}
+
 /** `POST …/claim`: take it. Lost to somebody first: 409 `helpdesk.already_claimed`. */
 export async function claimConversation(
   scope: OperatorScope,
@@ -444,7 +507,8 @@ export async function claimConversation(
 /**
  * `POST …/release`: back to the team's queue. One's own with `helpdesk:work`;
  * somebody else's only with `helpdesk:assign` (409 `helpdesk.not_assigned_to_you`
- * otherwise).
+ * otherwise). Answered by {@link afterMove}: their own in a team they are not on
+ * leaves their sight with it.
  */
 export async function releaseConversation(
   scope: OperatorScope,
@@ -455,7 +519,7 @@ export async function releaseConversation(
   const { conversation } = await writable(scope, id, "work");
   const by = { userId: scope.userId };
   const othersOwn = conversation.assigneeId !== null && conversation.assigneeId !== scope.userId;
-  await moveAndAct(
+  const move = await moveAndAct(
     scope,
     conversation.id,
     (tx) =>
@@ -464,7 +528,7 @@ export async function releaseConversation(
         : release(tx, conversation.id, { by }),
     logger,
   );
-  return getConversation(scope, conversation.id, logger);
+  return afterMove(scope, move, logger);
 }
 
 export interface AssignRequest {
@@ -509,7 +573,8 @@ async function assertHandOverTaken(
  * `helpdesk:work` alone may hand over a chat it is serving (the conversation is
  * theirs and has a live session), and nothing else: 403
  * `helpdesk.transfer_not_allowed`. That hand-over meets the transfer's own test
- * ({@link assertHandOverTaken}).
+ * ({@link assertHandOverTaken}). Answered by {@link afterMove}: a move out of the
+ * caller's sight is a move made, never a 404.
  */
 export async function assignConversation(
   scope: OperatorScope,
@@ -527,7 +592,7 @@ export async function assignConversation(
     if (!ownChat) throw new ForbiddenError({ messageKey: "helpdesk.transfer_not_allowed" });
     await assertHandOverTaken(scope, conversation, input);
   }
-  await moveAndAct(
+  const move = await moveAndAct(
     scope,
     conversation.id,
     (tx) =>
@@ -539,7 +604,7 @@ export async function assignConversation(
       }),
     logger,
   );
-  return getConversation(scope, conversation.id, logger);
+  return afterMove(scope, move, logger);
 }
 
 // ---------------------------------------------------------------------------

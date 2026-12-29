@@ -32,6 +32,11 @@ model StorageConfig {
   /// A second location every write is copied to (decision B). Null when off.
   mirrorLocation String? @map("mirror_location")
 
+  /// Locations that were the mirror and are not any more (#346). The copies
+  /// written while they were are named by no row, so every delete is repeated
+  /// here for as long as the list says so.
+  formerMirrors String[] @default([]) @map("former_mirrors")
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 

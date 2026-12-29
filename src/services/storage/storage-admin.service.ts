@@ -340,8 +340,8 @@ export async function updateLocation(
     (await migrationInFlightNames(name))
   ) {
     throw new ConflictError({
-      messageKey: "storage.location_in_use",
-      params: { name, by: "migration" },
+      messageKey: "storage.location_in_migration",
+      params: { name },
     });
   }
   if (data.isPublicBucket === true && (await receivesPrivateFiles(name))) {
@@ -375,10 +375,16 @@ export async function removeLocation(name: string): Promise<void> {
   const row = await findStorageLocation(name);
   if (!row) throw new NotFoundError({ messageKey: "storage.location_not_found" });
   const pointers = await pointersAt(name);
+  // Nothing to point elsewhere there: the move ends, or is cancelled (#358).
+  if (pointers.includes("migration")) {
+    throw new ConflictError({ messageKey: "storage.location_in_migration", params: { name } });
+  }
   if (pointers.length > 0) {
     throw new ConflictError({
       messageKey: "storage.location_in_use",
-      params: { name, by: pointers.join(", ") },
+      params: { name },
+      terms: { by: pointers.map((use) => `storage.location_use.${use}`) },
+      details: { by: pointers },
     });
   }
   if (await holdsObjects(name)) {
@@ -514,6 +520,7 @@ export interface StorageStatus {
   environmentLocation: string;
   fallbackLocation: string | null;
   mirrorLocation: string | null;
+  formerMirrors: string[];
   locations: LocationStatus[];
   /** Rows that still name no location (zero after an upgrade), per kind. */
   unrecorded: Record<string, number>;
@@ -575,6 +582,7 @@ export async function storageStatus(): Promise<StorageStatus> {
     environmentLocation: envBaseLocation(),
     fallbackLocation: config?.fallbackLocation ?? null,
     mirrorLocation: config?.mirrorLocation ?? null,
+    formerMirrors: config?.formerMirrors ?? [],
     locations: sorted.map((name, i) => ({
       name,
       source: runtime.panelLocations.has(name) ? "panel" : "environment",

@@ -16,6 +16,7 @@ export const faOrderEvent = {
   "order.event.payment_cancelled_at_gateway": "پرداخت در درگاه لغو شد.",
   "order.event.payment_receipt_submitted": "رسید پرداخت آفلاین فرستاده شد.",
   "order.event.nothing_to_pay": "مبلغی برای پرداخت نبود؛ سفارش همان هنگام ثبت پرداخت‌شده شد.",
+  "order.event.paid_after_edit": "پس از ویرایش، مبلغی برای پرداخت نماند؛ سفارش پرداخت‌شده شد.",
   "order.event.paid_from_store_credit": "تمام مبلغ از اعتبار فروشگاهی پرداخت شد.",
   "order.event.refunded": "مبلغ پرداخت بازپرداخت شد.",
   "order.event.partially_refunded": "بخشی از مبلغ پرداخت در درگاه بازپرداخت شد.",

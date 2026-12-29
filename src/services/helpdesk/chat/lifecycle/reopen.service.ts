@@ -9,11 +9,20 @@ import {
   moveChatSession,
   type ChatSessionRow,
 } from "../../../../repositories/helpdesk/chat-lifecycle.repository.js";
+import {
+  findOfferedDepartments,
+  findWidgetTeamsOf,
+} from "../../../../repositories/helpdesk/widget-api.repository.js";
 import { NotFoundError } from "../../../../utils/app-error.js";
 import { appendMessageInTransaction } from "../../core/message.service.js";
 import { publishAndMark } from "../../realtime/republish.js";
 import { publishConversationChanged } from "../../realtime/state-events.js";
-import { settleMove, unassign, type AssignmentMove } from "../../routing/assignment.service.js";
+import {
+  assign,
+  settleMove,
+  unassign,
+  type AssignmentMove,
+} from "../../routing/assignment.service.js";
 import { requestRouting } from "../../routing/triggers.js";
 import { nextChatState } from "../chat-state.js";
 import { canTakeChat } from "./availability.js";
@@ -46,6 +55,12 @@ import { chatTimingsOf } from "./settings.js";
  * conversation's team, the conversation is taken back from them through the
  * assignment service (`unassign`, by the system, never a direct write), and
  * routing is asked to look at it.
+ *
+ * A conversation with NO team takes one as a new chat does (#340): the widget's
+ * only offered team, if it offers exactly one now. The assignment service moves
+ * it there and routing takes it up. With none to choose, it waits in the
+ * organisation's unrouted queue, where the visitor's message tells whoever may
+ * take it (`notify/chat.ts`).
  */
 
 type Tx = Prisma.TransactionClient;
@@ -63,6 +78,16 @@ export type ReopenOutcome =
   | { kind: "refused"; reason: ReopenRefusal };
 
 const NOTHING = async () => {};
+
+/** The one active team the conversation's widget offers now; null for none, or a choice nobody made. */
+async function onlyTeamOffered(
+  organizationId: string,
+  conversationId: string,
+): Promise<string | null> {
+  const ids = await findWidgetTeamsOf(organizationId, conversationId);
+  const offered = await findOfferedDepartments(organizationId, ids);
+  return offered.length === 1 ? offered[0]!.id : null;
+}
 
 /** Reopen in `tx` (above). The caller calls the outcome's `settle` after its commit. */
 export async function reopenChatInTransaction(
@@ -118,8 +143,21 @@ export async function reopenChatInTransaction(
       });
       session = { ...session, state: outcome.t.to, agentId: servedBy, acceptedAt: now };
     }
-  } else if (servedBy !== null) {
-    move = await unassign(tx, conversationId, { by: "system", onlyIfAssigneeIs: servedBy });
+  } else {
+    const team =
+      conversation.departmentId === null
+        ? await onlyTeamOffered(conversation.organizationId, conversationId)
+        : null;
+    if (team !== null) {
+      move = await assign(tx, conversationId, {
+        assigneeId: null,
+        departmentId: team,
+        by: "system",
+      });
+      session = { ...session, departmentId: team };
+    } else if (servedBy !== null) {
+      move = await unassign(tx, conversationId, { by: "system", onlyIfAssigneeIs: servedBy });
+    }
   }
 
   const queued = session.state === "QUEUED";

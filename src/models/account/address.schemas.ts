@@ -1,4 +1,8 @@
-import { paginationMetaProperties } from "../common.schemas.js";
+import {
+  addressExtrasBodyProperties,
+  addressExtrasProperties,
+  paginationMetaProperties,
+} from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { paginationQueryProperties } from "../common.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
@@ -38,6 +42,7 @@ const addressProps = {
   zip: { type: "string", minLength: 1, maxLength: 20 },
   countryCode: { type: "string", pattern: COUNTRY_CODE, examples: ["IT"] },
   phone: { type: ["string", "null"], pattern: E164, examples: ["+393401234567"] },
+  ...addressExtrasBodyProperties,
   // Which of the account's own contact numbers to ring for this delivery (M54
   // T54.1). The service checks it belongs to the caller — a shape check cannot.
   userPhoneId: { type: ["string", "null"], maxLength: 64 },
@@ -91,6 +96,7 @@ const addressSchema = {
     zip: { type: "string" },
     countryCode: { type: "string" },
     phone: { type: ["string", "null"] },
+    ...addressExtrasProperties,
     userPhoneId: { type: ["string", "null"] },
     divisionId: { type: ["string", "null"] },
     isDefault: { type: "boolean" },

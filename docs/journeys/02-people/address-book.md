@@ -37,6 +37,10 @@ flowchart TD
    ([site bootstrap](../04-instance/site-bootstrap.md), J4 and J5), names, street, city, postcode,
    label, company, phone, contact number, "make default". With a place picked, `city` and `province`
    may be left out: they are read from the place (the city's name, the province's ISO code).
+   Where the page has a map, the pin they drop is `latitude` and `longitude`, in degrees; the server asks no
+   map service and does not compare the pin with the text. `secondPhone` is another number for the courier,
+   often a landline: written the national way it is completed with the shop's calling code, and nothing is
+   ever sent to it.
 3. → `POST /me/addresses/` → 201 and the address. It can be chosen at once.
 
 **Result.** The address is in the book; the first one is the default whatever was ticked.
@@ -46,6 +50,9 @@ flowchart TD
 | What is different                                                  | The answer                                                      | What the person sees             | What next                                                                                                                                      |
 | ------------------------------------------------------------------ | --------------------------------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | A first name, street, city, postcode or country missing            | 400 naming it                                                   | By the field                     | —                                                                                                                                              |
+| Half a pin (one of `latitude`, `longitude`)                        | 422 `address.location_incomplete` by the missing one            | By the map                       | Send both, or neither; the same on an edit                                                                                                     |
+| A pin off the globe                                                | 400                                                             | —                                | -90 to 90, -180 to 180                                                                                                                         |
+| A `secondPhone` that is no complete number                         | 422 `contact.phone_malformed` by `secondPhone`                  | By the field                     | Add the area or country code                                                                                                                   |
 | No family name (`lastName`)                                        | 201, `lastName` null                                            | —                                | A shop that requires one (`customer_required_fields`) asks at checkout: 422 by `last_name`                                                     |
 | No city, and a place with a city above it                          | 201, the city read from the place                               | The city's name                  | —                                                                                                                                              |
 | No city, and a place with none above it                            | 422 `validation.required` by `city`                             | By the field                     | Type the city                                                                                                                                  |
@@ -82,7 +89,9 @@ person (`addresses_one_default_per_user`).
 **Where they are.** The address page, with the old address marked as default.
 
 1. They edit → `PATCH /me/addresses/{id}` with what changed; `null` clears an optional, a key left out
-   stays → 200.
+   stays → 200. The pin is sent whole, both numbers or both `null`. An edit that changes the street, city,
+   province, postcode, country or place and says nothing of the pin **removes the pin**: a courier follows it,
+   and it would lead to the old door. The page sends the new pin with the new address.
 2. Or they add the new one and press "default" → `POST /me/addresses/{id}/default` → 200.
 3. They remove the old → `DELETE /me/addresses/{id}` → 204.
 

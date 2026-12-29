@@ -7,7 +7,7 @@ import {
 import { resolveMessage } from "../../i18n/message-catalog.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { errorRef } from "../../models/common.schemas.js";
-import { instanceOnly } from "../../plugins/instance-guard.js";
+import { instanceOnly, rootOnly } from "../../plugins/instance-guard.js";
 import { buildFreshStepUpGuard } from "../../plugins/step-up-guard.js";
 import { postRetentionPurge } from "../../controllers/retention/retention-purge.controller.js";
 
@@ -237,7 +237,13 @@ export default function adminRetentionRoutes(fastify: FastifyInstance) {
   fastify.post(
     "/purge",
     {
-      onRequest: [guard, buildFreshStepUpGuard(fastify)],
+      // Whose purge it is before the proof of who asks: nobody confirms their
+      // password to be refused for the organisation they act in (#356).
+      onRequest: [
+        guard,
+        rootOnly("retention.purge_is_the_instances"),
+        buildFreshStepUpGuard(fastify),
+      ],
       schema: {
         tags: ["admin-retention"],
         summary: "Run every registered purge now",

@@ -25,12 +25,18 @@ import type { BulkActionDefinition } from "./types.js";
  * workflow that an operator may choose (`allowAdmin`) leads to. "Paid" is the
  * payment's to say, and a draft is finalised or abandoned at the order desk, so
  * a move out of an entry state counts for nothing here. Not a refund either: it
- * is one order at a time, from its own page (#348).
+ * is one order at a time, from its own page (#348). Nor a move that asks for a
+ * confirmation, which a batch cannot give (#358): every order of it was refused.
  */
 function targetsOf(workflow: OrderWorkflow): string[] {
   const byHand = new Set(
     workflow.transitions
-      .filter((move) => move.allowAdmin && !workflow.stateByKey.get(move.fromKey)?.isEntry)
+      .filter(
+        (move) =>
+          move.allowAdmin &&
+          !move.guardKeys.includes("guard.customer_confirmed") &&
+          !workflow.stateByKey.get(move.fromKey)?.isEntry,
+      )
       .map((move) => move.toKey),
   );
   return workflow.states

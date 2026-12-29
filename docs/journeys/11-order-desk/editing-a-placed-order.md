@@ -34,25 +34,26 @@ flowchart TD
 **Where they are.** One order, "Edit".
 
 1. `GET /admin/orders/{id}/edit-policy` → the policy (which buttons, and the reason for each that is grey) and `owedCents` / `refundableCents`.
-2. `PUT /admin/orders/{id}/address` with the whole address → 200 with the order.
+2. `PUT /admin/orders/{id}/address` with the whole address → 200 with the order. Whole includes the map pin and `secondPhone` it had: what is not sent back is gone.
 3. The customer gets `order.edited`, "corrected the delivery address" in their own language, unless the order is silent.
 
 **Result.** A new destination. Tax, fee, courier and amounts are the old ones, also when the country changed.
 
 **If, and else.**
 
-| What is different            | Answer                                       | What the person sees         | What next                                                                                      |
-| ---------------------------- | -------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------- |
-| The parcel has gone          | 409 `order_desk.edit_address_frozen`         | Grey button with that reason | Call the courier                                                                               |
-| Finished or cancelled        | 409 `order_desk.edit_terminal`               | —                            | Close and [reopen](closing-and-reopening.md): the address may then be corrected, the lines not |
-| Closed                       | 409 `order_close.edit_closed`                | —                            | [Reopen](closing-and-reopening.md)                                                             |
-| State removed from the graph | 409 `order_desk.edit_state_unknown`          | —                            | The owner                                                                                      |
-| `address: null`              | 400 `validation.failed`                      | —                            | An address is corrected, not cleared                                                           |
-| Another country              | 200, old tax                                 | Nothing warns                | Look at the tax by hand                                                                        |
-| Two operators at once        | 200 and 200, the second stands               | There is no version here     | —                                                                                              |
-| Second click, same address   | 200; nothing is written and nobody is mailed | —                            | Every real correction is mailed                                                                |
-| It is a draft                | 409 `order_desk.edit_draft`                  | —                            | Change it on the draft                                                                         |
-| Unknown, other organisation  | 404 `order.not_found`                        | —                            | —                                                                                              |
+| What is different                                    | Answer                                                        | What the person sees         | What next                                                                                      |
+| ---------------------------------------------------- | ------------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------- |
+| The parcel has gone                                  | 409 `order_desk.edit_address_frozen`                          | Grey button with that reason | Call the courier                                                                               |
+| Finished or cancelled                                | 409 `order_desk.edit_terminal`                                | —                            | Close and [reopen](closing-and-reopening.md): the address may then be corrected, the lines not |
+| Closed                                               | 409 `order_close.edit_closed`                                 | —                            | [Reopen](closing-and-reopening.md)                                                             |
+| State removed from the graph                         | 409 `order_desk.edit_state_unknown`                           | —                            | The owner                                                                                      |
+| `address: null`                                      | 400 `validation.failed`                                       | —                            | An address is corrected, not cleared                                                           |
+| Half a map pin, or a `secondPhone` that is no number | 422 `address.location_incomplete` / `contact.phone_malformed` | The field marked             | Correct it (#66)                                                                               |
+| Another country                                      | 200, old tax                                                  | Nothing warns                | Look at the tax by hand                                                                        |
+| Two operators at once                                | 200 and 200, the second stands                                | There is no version here     | —                                                                                              |
+| Second click, same address                           | 200; nothing is written and nobody is mailed                  | —                            | Every real correction is mailed                                                                |
+| It is a draft                                        | 409 `order_desk.edit_draft`                                   | —                            | Change it on the draft                                                                         |
+| Unknown, other organisation                          | 404 `order.not_found`                                         | —                            | —                                                                                              |
 
 **What else changes.** Change record "address changed" without its value, because a fiscal record must not keep a copy of a person's old address. The courier is not told.
 
@@ -66,6 +67,8 @@ flowchart TD
 2. The whole order is computed again: subtotal, total, net and VAT, and every line's share of them. Discount and fee stay.
 3. The page shows "owed", which is what is not paid yet. Any live payment link now reads `amount_changed`; mint another ([taking the money](taking-the-money.md)).
 4. The seeded `pending_payment` counts as stock-committed, so the piece is **held for this order** with the line, in one transaction: the payment sells it, a cancellation lets it go. On a paid order it is sold at once. A piece the order cannot have refuses the edit and nothing is written.
+
+5. **What is paid and owed is written with the total** (#79). An order that was paid now reads `PARTIALLY_PAID` and owes the difference; it stays in its state, and its stock and its settling are not undone. The balance is recorded at the desk ([taking the money](taking-the-money.md)), which makes it `PAID` again. No link can be minted for it: 409 `checkout.order_not_payable`.
 
 **Result.** A line, a larger total, a piece off the shelf.
 
@@ -92,6 +95,8 @@ flowchart TD
 
 **Where they are.** The same order. **Result.** One line fewer; "refundable" if more was paid than is now owed. No money moves.
 
+What is paid and owed is written with the total (#79). An unpaid order whose deposit now covers it, or with nothing left to pay, is **settled at once**, as by a recorded payment: `PAID`, its next state, its pieces sold, its invoice. One that was paid stays paid; what it holds past its total is `settlement.refundableCents`, and the part a person took is in `moneyByHand.dueCents` ([refunds](refunds.md), J3). What a card paid past the total stays at the gateway, never sent back by the edit: a cancel or a full refund of the order gives back the whole charge.
+
 **If, and else.**
 
 | What is different            | Answer                                                  | What the person sees | What next                                                                 |
@@ -111,7 +116,7 @@ flowchart TD
 
 1. `POST /admin/orders/{id}/coupons/{code}/release` → 200 with the order and `restoredCents`: the code is off, its use is free again, and **the total rises** by what it was worth, with the VAT inside it.
 
-**Result.** Owed grows; the customer may use the code elsewhere.
+**Result.** Owed grows, and a paid order reads `PARTIALLY_PAID` (#79); the customer may use the code elsewhere.
 
 **If, and else.**
 
@@ -136,9 +141,10 @@ flowchart TD
 4. **Fixed (F-113):** the release of a code refuses an invoiced and a closed order, knows every code the order carries, and gives back the VAT inside the discount.
 5. **Fixed (F-123):** `address: null` is refused.
 6. **Fixed (F-637):** the mail's summary is in the customer's language, and each change is mailed once.
-7. The address edit changes no tax. Decide: refuse another country, or warn.
-8. The price of an added line should come from the catalogue, with the discounts power for another one. As it stands the desk's whole discount rule has a side door.
-9. After an invoice there is no way to correct lines. A credit note is the missing piece.
+7. **Fixed (#79):** an edit left the payment status as it was: covered and still "partly paid", or owing and still "paid". A refund made as a favour before an edit is not asked back by it.
+8. The address edit changes no tax. Decide: refuse another country, or warn.
+9. The price of an added line should come from the catalogue, with the discounts power for another one. As it stands the desk's whole discount rule has a side door.
+10. After an invoice there is no way to correct lines. A credit note is the missing piece.
 
 ## Operations told here
 

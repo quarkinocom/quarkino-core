@@ -413,7 +413,7 @@ define({
       // sale already took them out of stock: a damaged piece written off
       // WITHOUT first coming back was taken out twice (#8: F-095), and the
       // ledger's sum fell one below the shelf.
-      await recordMovement(ctx.tx, {
+      const back = await recordMovement(ctx.tx, {
         ...movement,
         quantity: item.acceptedQty,
         kind: "returned_in",
@@ -422,6 +422,8 @@ define({
       if (!sellable) {
         await recordMovement(ctx.tx, {
           ...movement,
+          // Thrown away where it came back to, not where nothing arrived.
+          stockLocationId: back.stockLocationId,
           quantity: -item.acceptedQty,
           kind: "written_off",
           reasonKey: STOCK_REASON.damaged,

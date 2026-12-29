@@ -57,7 +57,7 @@ const HELPDESK_LIVE =
   "shipped with #183 D7 and no panel calls it yet; a typing preview of the requester's text (a per-organisation setting) and the widget's own typing route (D3) may still add to what it says";
 
 const HELPDESK_WRITES =
-  "shipped with #182 C5b and no panel calls it yet; attachments, custom fields, mentions and the realtime edit event are still to come, and the SLA and routing lanes may add to what a move or a status change answers";
+  "shipped with #182 C5b and no panel calls it yet; custom fields, mentions and the realtime edit event are still to come, and the SLA and routing lanes may add to what a move or a status change answers";
 
 const HELPDESK_REQUESTER =
   "new with #182, in an opt-in module, and no storefront calls it yet: what a requester's thread and a guest's link carry follow the first portal built on them";
@@ -118,6 +118,8 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "DELETE /admin/tax/rates/{id}": PANEL_GAPS,
   "DELETE /admin/tax/classes/{id}": PANEL_GAPS,
   "GET /admin/newsletter/subscribers/{id}": PANEL_GAPS,
+  "POST /admin/newsletter/subscribers/{id}/unsubscribe": PANEL_GAPS,
+  "POST /admin/media/{id}/rescan": PANEL_GAPS,
   "GET /admin/inventory/locations": PANEL_GAPS,
   "POST /admin/inventory/locations": PANEL_GAPS,
   "PATCH /admin/inventory/locations/{id}": PANEL_GAPS,
@@ -241,6 +243,7 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "POST /admin/helpdesk/conversations/{id}/presence": HELPDESK_DESK,
   "POST /admin/helpdesk/conversations/{id}/typing": HELPDESK_LIVE,
   "POST /admin/helpdesk/conversations/{id}/messages": HELPDESK_WRITES,
+  "POST /admin/helpdesk/conversations/{id}/attachments": HELPDESK_WRITES,
   "PATCH /admin/helpdesk/conversations/{id}/messages/{mid}": HELPDESK_WRITES,
   "POST /admin/helpdesk/conversations/{id}/messages/{mid}/redact": HELPDESK_WRITES,
   "POST /admin/helpdesk/conversations/{id}/claim": HELPDESK_WRITES,
@@ -363,6 +366,18 @@ export const ENV: Readonly<Record<string, Mark>> = {
   EMAIL_REPLY_TO: stable("the Reply-To of outgoing mail"),
   DATABASE_URL: stable("Postgres"),
   REDIS_URL: stable("Redis"),
+  DATABASE_STATEMENT_TIMEOUT_SECONDS: experimental(
+    "new in #292: the default will follow the first instances that run with it",
+  ),
+  DATABASE_WORKER_STATEMENT_TIMEOUT_SECONDS: experimental(
+    "new in #292: the default will follow the first instances that run with it",
+  ),
+  DATABASE_LOCK_TIMEOUT_SECONDS: experimental(
+    "new in #292: the default will follow the first instances that run with it",
+  ),
+  DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_SECONDS: experimental(
+    "new in #292: the default will follow the first instances that run with it",
+  ),
   RATE_LIMIT_MAX: stable("the base of the rate-limit tiers"),
   EXPECTED_INSTANCES: stable("how many API processes share the limits"),
   SHUTDOWN_GRACE_SECONDS: experimental(

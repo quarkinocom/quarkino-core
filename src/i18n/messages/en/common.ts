@@ -7,6 +7,7 @@
 export const enCommon: Readonly<Record<string, string>> = {
   INTERNAL_SERVER_ERROR: "Something went wrong.",
   SERVICE_UNAVAILABLE: "This service is not available right now.",
+  "database.took_too_long": "This took too long and was stopped. Please try again in a moment.",
   BAD_GATEWAY: "A service this request depends on failed. Try again shortly.",
   REQUEST_VALIDATION: "The request is invalid. Please check the highlighted fields.",
 
@@ -113,6 +114,8 @@ export const enCommon: Readonly<Record<string, string>> = {
   "documents.version_not_found": "This version of the document does not exist.",
   "documents.key_taken": "A document with this key already exists.",
   "documents.version_conflict": "Another version was added at the same time. Try again.",
+  "documents.draft_changed":
+    "This draft was edited while it was being published. Read it again, then publish it.",
   "documents.version_never_in_force":
     "Version {version} took effect after the date of this one, so this one would never be in force. Choose a later date, or none to put it in force now.",
   "documents.version_published":

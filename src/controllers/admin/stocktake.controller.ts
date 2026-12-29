@@ -38,7 +38,9 @@ export async function getStocktakes(
 }
 
 export async function postStocktake(
-  request: FastifyRequest<{ Body: { note?: string | null; productUnitIds?: string[] } }>,
+  request: FastifyRequest<{
+    Body: { note?: string | null; stockLocationId?: string; productUnitIds?: string[] };
+  }>,
   reply: FastifyReply,
 ) {
   return reply

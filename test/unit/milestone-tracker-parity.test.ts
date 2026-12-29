@@ -205,6 +205,18 @@ const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>
       "the delivery seats that orders hold over a range of days (#348) are the admin orders of T30.50, " +
       "which is at its ten-endpoint cap; the work is tracked on GitHub's #348, which carries its checklist.",
   },
+  "T30.262": {
+    by: "T30.64",
+    reason:
+      "an operator takes a subscriber off on request, on the list T30.64 covers; the owner approved it " +
+      "with the work of #358, on the new tracker.",
+  },
+  "T30.263": {
+    by: "T30.37",
+    reason:
+      "a file's malware check is asked for again, in the media library; the owner approved it with the " +
+      "work of #358, on the new tracker.",
+  },
   "T30.259": {
     by: "T30.39",
     reason:

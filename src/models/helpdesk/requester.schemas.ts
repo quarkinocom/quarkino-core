@@ -25,6 +25,11 @@ const clientMessageIdProperty = {
     "The caller's UUID for this message. A retry with the same one stores nothing new and is answered with what the first stored (200).",
 } as const;
 
+const ticketLinkProperties = {
+  id: { type: "string" },
+  number: { type: "integer" },
+} as const;
+
 export const requesterTicketSchema = {
   type: "object",
   additionalProperties: false,
@@ -40,6 +45,8 @@ export const requesterTicketSchema = {
     "unread",
     "solvedAt",
     "closedAt",
+    "followUpOf",
+    "followUps",
   ],
   properties: {
     id: { type: "string" },
@@ -66,6 +73,41 @@ export const requesterTicketSchema = {
     unread: { type: "integer", description: "Messages after the requester's read place." },
     solvedAt: nullableDateTime,
     closedAt: nullableDateTime,
+    followUpOf: {
+      type: ["object", "null"],
+      additionalProperties: false,
+      description: 'The closed ticket this one was opened from (`source: {type: "ticket"}`).',
+      properties: ticketLinkProperties,
+      required: ["id", "number"],
+    },
+    followUps: {
+      type: "array",
+      description: "The requester's tickets opened from this one, by number.",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        properties: ticketLinkProperties,
+        required: ["id", "number"],
+      },
+    },
+  },
+} as const;
+
+/** What a guest's link opens: their ticket, or their chat (#340). */
+export const guestConversationSchema = {
+  ...requesterTicketSchema,
+  required: ["kind", ...requesterTicketSchema.required],
+  properties: {
+    kind: {
+      type: "string",
+      enum: ["ticket", "chat"],
+      description:
+        "`chat`: a live chat that was answered while the guest was away. It has no `number` and no " +
+        "`subject`, and `status` is `open` or `closed`.",
+    },
+    ...requesterTicketSchema.properties,
+    number: { type: ["integer", "null"], description: "The ticket's number; null for a chat." },
+    subject: { type: ["string", "null"], description: "Null for a chat." },
   },
 } as const;
 
@@ -188,9 +230,9 @@ export const openTicketBodySchema = {
       additionalProperties: false,
       required: ["type", "id"],
       description:
-        "What the ticket is about. `order`: the caller's own order; the ticket goes to the organisation the order was placed with.",
+        "What the ticket is about. `order`: the caller's own order; the ticket goes to the organisation the order was placed with. `ticket`: a closed ticket of the caller's this one follows; it goes to that ticket's organisation, and each names the other.",
       properties: {
-        type: { type: "string", enum: ["order"] },
+        type: { type: "string", enum: ["order", "ticket"] },
         id: { type: "string", minLength: 1, maxLength: 64 },
       },
     },
@@ -233,7 +275,8 @@ export const receiptBodySchema = {
       type: "integer",
       minimum: 0,
       maximum: 2_147_483_647,
-      description: "The newest `seq` read. A lower one than already recorded changes nothing.",
+      description:
+        "The newest `seq` read. A lower one than already recorded changes nothing. Send the last one again every 30 s while the thread is open and on screen: it says so, and an answer is then not pushed.",
     },
   },
 } as const;
@@ -255,6 +298,17 @@ export const guestOpenBodySchema = {
     subject: { type: "string", minLength: 1, maxLength: SUBJECT_MAX },
     body: { type: "string", minLength: 1, maxLength: BODY_MAX },
     clientMessageId: clientMessageIdProperty,
+    source: {
+      type: "object",
+      additionalProperties: false,
+      required: ["type", "id"],
+      description:
+        "The closed ticket this one follows: the one the `X-Helpdesk-Guest` token opens, by its `id`. The new ticket is in its organisation and under its name and address; the `name` and `email` sent are not used.",
+      properties: {
+        type: { type: "string", enum: ["ticket"] },
+        id: { type: "string", minLength: 1, maxLength: 64 },
+      },
+    },
   },
 } as const;
 

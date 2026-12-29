@@ -1,3 +1,4 @@
+import { withdrawConsent } from "./newsletter.service.js";
 import { NotFoundError } from "../../../../utils/app-error.js";
 import {
   findNewsletterSubscriberById,
@@ -131,4 +132,18 @@ export async function exportSubscribersCsv(
     s.createdAt.toISOString(),
   ]);
   return { csv: toCsvDocument([header, ...body]), rowCount: body.length };
+}
+
+/**
+ * Unsubscribe somebody who asked for it by another way than their link (a call,
+ * a letter): what the link does, no more. There is no way here to subscribe
+ * anybody. `changed` is false for one who had already left.
+ */
+export async function unsubscribeOnRequest(
+  id: string,
+): Promise<{ subscriber: AdminSubscriberDTO; changed: boolean }> {
+  const row = await findNewsletterSubscriberById(id);
+  if (!row) throw new NotFoundError({ messageKey: "newsletter.subscriber_not_found" });
+  const changed = await withdrawConsent(row);
+  return { subscriber: await getSubscriberForAdmin(id), changed };
 }

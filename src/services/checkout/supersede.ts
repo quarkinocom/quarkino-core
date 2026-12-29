@@ -1,4 +1,4 @@
-import { findUnpaidOrdersFromCart } from "../../repositories/order/order.repository.js";
+import { listOrdersFromCart } from "../../repositories/order/order.repository.js";
 import { hasOpenPaymentFor } from "../../modules/payments/public/index.js";
 import { availableTransitions, transitionOrder } from "../order/workflow/transition.service.js";
 import { resolveOrderState } from "../order/workflow/workflow.service.js";
@@ -36,6 +36,9 @@ const SYSTEM = { kind: "system", reason: "checkout:superseded" } as const;
  * Two checkouts of one basket at once both find the earlier order; the
  * workflow's move is a conditional write, so one cancels it and the other is
  * answered 409 `checkout.in_progress`, never a second order beside the first.
+ * Two FIRST checkouts find no earlier order to move, so `known`, every order the
+ * basket had when this one looked, is returned: the order's own transaction
+ * refuses when there is one more (`cartOrderedMeanwhile`, #356).
  *
  * Runs after the refusals that need nothing the earlier order holds (consent,
  * email, the address's place, a membership, a retired variant), so those leave
@@ -48,16 +51,15 @@ const SYSTEM = { kind: "system", reason: "checkout:superseded" } as const;
 export async function supersedeUnpaidOrders(
   cart: { id: string; token: string | null },
   userId: string | null,
-): Promise<string[]> {
-  const owner = userId
-    ? { userId }
-    : cart.token
-      ? { guestTokenHash: hashOpaqueToken(cart.token) }
-      : null;
-  if (!owner) return [];
-  const candidates = await findUnpaidOrdersFromCart(cart.id, owner);
+): Promise<{ superseded: string[]; known: string[] }> {
+  const guestTokenHash = cart.token ? hashOpaqueToken(cart.token) : null;
+  const fromCart = await listOrdersFromCart(cart.id);
   const superseded: string[] = [];
-  for (const order of candidates) {
+  for (const order of fromCart) {
+    const theirs = userId
+      ? order.userId === userId
+      : guestTokenHash !== null && order.userId === null && order.guestTokenHash === guestTokenHash;
+    if (!theirs || !["PENDING", "PARTIALLY_PAID"].includes(order.paymentStatus)) continue;
     const state = await resolveOrderState(order.stateKey);
     if (state?.category !== "PENDING") continue;
     const refuse = () =>
@@ -98,5 +100,5 @@ export async function supersedeUnpaidOrders(
     }
     superseded.push(order.id);
   }
-  return superseded;
+  return { superseded, known: fromCart.map((order) => order.id) };
 }

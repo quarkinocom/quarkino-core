@@ -33,6 +33,7 @@ import {
   redactMessage,
   releaseConversation,
   runBulk,
+  uploadAttachment,
   type AssignRequest,
   type BulkAction,
   type BulkParams,
@@ -44,7 +45,7 @@ import {
   type OnBehalfInput,
   type TicketPatch,
 } from "../../services/helpdesk/ticket/desk-ticket.service.js";
-import { ForbiddenError } from "../../utils/app-error.js";
+import { BadRequestError, ForbiddenError, MediaTooLargeError } from "../../utils/app-error.js";
 
 /**
  * `/admin/helpdesk/conversations` (#182 C5a): the operator's reads.
@@ -192,6 +193,23 @@ export async function postConversationMessage(
   return reply
     .code(result.created ? 201 : 200)
     .send({ message: result.message, ticket: result.ticket });
+}
+
+/** `POST …/attachments` (#329): one file, for the caller's next reply or note here. */
+export async function postConversationAttachment(
+  request: FastifyRequest<{ Params: Params }>,
+  reply: FastifyReply,
+) {
+  const scope = await scopeOf(request);
+  const readFile = async () => {
+    const file = await request.file();
+    if (!file) throw new BadRequestError({ messageKey: "media.file_required" });
+    const body = await file.toBuffer();
+    if (file.file.truncated) throw new MediaTooLargeError({ messageKey: "media.file_too_large" });
+    return { body, contentType: file.mimetype, originalName: file.filename };
+  };
+  const attachment = await uploadAttachment(scope, request.params.id, readFile, request.log);
+  return reply.code(201).send(attachment);
 }
 
 export async function patchConversationMessage(

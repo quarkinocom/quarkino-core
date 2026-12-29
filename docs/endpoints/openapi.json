@@ -3104,6 +3104,18 @@
               "null"
             ]
           },
+          "latitude": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "longitude": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "phone": {
             "type": [
               "string",
@@ -3111,6 +3123,12 @@
             ]
           },
           "province": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "secondPhone": {
             "type": [
               "string",
               "null"
@@ -4762,6 +4780,18 @@
                     "null"
                   ]
                 },
+                "latitude": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "longitude": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
                 "phone": {
                   "type": [
                     "string",
@@ -4769,6 +4799,12 @@
                   ]
                 },
                 "province": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "secondPhone": {
                   "type": [
                     "string",
                     "null"
@@ -64129,7 +64165,7 @@
     },
     "/admin/helpdesk/conversations/bulk": {
       "post": {
-        "description": "The action's verb is asked once (403 for the whole request); each id is then the single-record write on its own, so one failing never stops the rest, and each success is audited by its own write. An id the caller may not see fails as `helpdesk.conversation_not_found`, exactly as a missing one. A bulk takes no `If-Match`: it acts on each conversation as it finds it. Missing `params` for the action are 422 `helpdesk.bulk_params_invalid`. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`).",
+        "description": "The action's verb is asked once (403 for the whole request); each id is then the single-record write on its own, so one failing never stops the rest, and each success is audited by its own write. An id the caller may not see fails as `helpdesk.conversation_not_found`, exactly as a missing one. A bulk takes no `If-Match`: it acts on each conversation as it finds it. An id whose move took it out of the caller's sight is `ok: true`: it was moved. Missing `params` for the action are 422 `helpdesk.bulk_params_invalid`. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`).",
         "operationId": "bulkHelpdeskConversations",
         "parameters": [
           {
@@ -64678,6 +64714,59 @@
                       ],
                       "type": "object"
                     },
+                    "related": {
+                      "additionalProperties": false,
+                      "description": "The tickets linked to this one, each only where the caller may see it. A closed ticket takes no reply: its requester opens a new one from it.",
+                      "properties": {
+                        "followUpOf": {
+                          "additionalProperties": false,
+                          "description": "The closed ticket this one was opened from.",
+                          "properties": {
+                            "conversationId": {
+                              "type": "string"
+                            },
+                            "number": {
+                              "description": "The ticket's number in its organisation.",
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "conversationId",
+                            "number"
+                          ],
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "followUps": {
+                          "description": "The tickets opened from this one, by number.",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "conversationId": {
+                                "type": "string"
+                              },
+                              "number": {
+                                "description": "The ticket's number in its organisation.",
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "conversationId",
+                              "number"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "followUpOf",
+                        "followUps"
+                      ],
+                      "type": "object"
+                    },
                     "requester": {
                       "additionalProperties": false,
                       "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. For a site's visitor at a `jwt` widget, the name its site's signed token gave fills an empty name. `identity` says who vouches for the `name` and `email` shown. `previousCount` counts only conversations the caller may see.",
@@ -64948,6 +65037,7 @@
                   "required": [
                     "conversation",
                     "ticket",
+                    "related",
                     "session",
                     "requester"
                   ],
@@ -65241,6 +65331,59 @@
                       ],
                       "type": "object"
                     },
+                    "related": {
+                      "additionalProperties": false,
+                      "description": "The tickets linked to this one, each only where the caller may see it. A closed ticket takes no reply: its requester opens a new one from it.",
+                      "properties": {
+                        "followUpOf": {
+                          "additionalProperties": false,
+                          "description": "The closed ticket this one was opened from.",
+                          "properties": {
+                            "conversationId": {
+                              "type": "string"
+                            },
+                            "number": {
+                              "description": "The ticket's number in its organisation.",
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "conversationId",
+                            "number"
+                          ],
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "followUps": {
+                          "description": "The tickets opened from this one, by number.",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "conversationId": {
+                                "type": "string"
+                              },
+                              "number": {
+                                "description": "The ticket's number in its organisation.",
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "conversationId",
+                              "number"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "followUpOf",
+                        "followUps"
+                      ],
+                      "type": "object"
+                    },
                     "requester": {
                       "additionalProperties": false,
                       "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. For a site's visitor at a `jwt` widget, the name its site's signed token gave fills an empty name. `identity` says who vouches for the `name` and `email` shown. `previousCount` counts only conversations the caller may see.",
@@ -65511,6 +65654,7 @@
                   "required": [
                     "conversation",
                     "ticket",
+                    "related",
                     "session",
                     "requester"
                   ],
@@ -65594,7 +65738,7 @@
     },
     "/admin/helpdesk/conversations/{id}/assign": {
       "post": {
-        "description": "`helpdesk:assign`, or `helpdesk:work` handing over a chat the caller is serving (theirs, with a live session); anything else is 403 `helpdesk.transfer_not_allowed`. That hand-over meets the transfer's test: the operator named, or somebody on the other team, must be able to take a chat now, else 422 `helpdesk.transfer_target_unavailable`; `helpdesk:assign` goes past an operator's chat limit. A team must be the organisation's and active (422 `helpdesk.department_inactive`); a person must hold `helpdesk:work` there and be on the team it ends up with (422 `helpdesk.assignee_not_eligible`); a move to another team needs a `note` (422 `helpdesk.transfer_note_required`). Written on the thread with the note, and audited without it. Answers the conversation as `GET` does. Another organisation's conversation (`helpdesk:oversee@all_orgs`, at the root): 403 `helpdesk.cross_organization_write`, its own operators' to do. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
+        "description": "`helpdesk:assign`, or `helpdesk:work` handing over a chat the caller is serving (theirs, with a live session); anything else is 403 `helpdesk.transfer_not_allowed`. That hand-over meets the transfer's test: the operator named, or somebody on the other team, must be able to take a chat now, else 422 `helpdesk.transfer_target_unavailable`; `helpdesk:assign` goes past an operator's chat limit. A team must be the organisation's and active (422 `helpdesk.department_inactive`); a person must hold `helpdesk:work` there and be on the team it ends up with (422 `helpdesk.assignee_not_eligible`); a move to another team needs a `note` (422 `helpdesk.transfer_note_required`). Written on the thread with the note, and audited without it. Answers the conversation as `GET` does; when the move took it out of the caller's sight, `conversation` is null and `moved` says where it went. Another organisation's conversation (`helpdesk:oversee@all_orgs`, at the root): 403 `helpdesk.cross_organization_write`, its own operators' to do. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
         "operationId": "assignHelpdeskConversation",
         "parameters": [
           {
@@ -65671,6 +65815,7 @@
                   "properties": {
                     "conversation": {
                       "additionalProperties": false,
+                      "description": "As `GET` reads it after the move. Null when the caller no longer sees it: the move is done, and `moved` says where it went.",
                       "properties": {
                         "assignee": {
                           "additionalProperties": false,
@@ -65826,11 +65971,102 @@
                         "createdAt",
                         "updatedAt"
                       ],
-                      "type": "object"
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "moved": {
+                      "additionalProperties": false,
+                      "description": "Set exactly when `conversation` is null: where this move put the conversation, under the names a transfer answers with. Null while the caller still sees it.",
+                      "properties": {
+                        "assigneeId": {
+                          "description": "Who owns it; null: nobody.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "conversationId": {
+                          "type": "string"
+                        },
+                        "departmentId": {
+                          "description": "Its team; null: none.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "conversationId",
+                        "assigneeId",
+                        "departmentId"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "related": {
+                      "additionalProperties": false,
+                      "description": "As `GET` reads it; null exactly when `conversation` is.",
+                      "properties": {
+                        "followUpOf": {
+                          "additionalProperties": false,
+                          "description": "The closed ticket this one was opened from.",
+                          "properties": {
+                            "conversationId": {
+                              "type": "string"
+                            },
+                            "number": {
+                              "description": "The ticket's number in its organisation.",
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "conversationId",
+                            "number"
+                          ],
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "followUps": {
+                          "description": "The tickets opened from this one, by number.",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "conversationId": {
+                                "type": "string"
+                              },
+                              "number": {
+                                "description": "The ticket's number in its organisation.",
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "conversationId",
+                              "number"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "followUpOf",
+                        "followUps"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
                     },
                     "requester": {
                       "additionalProperties": false,
-                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. For a site's visitor at a `jwt` widget, the name its site's signed token gave fills an empty name. `identity` says who vouches for the `name` and `email` shown. `previousCount` counts only conversations the caller may see.",
+                      "description": "As `GET` reads it; null exactly when `conversation` is.",
                       "properties": {
                         "email": {
                           "type": [
@@ -65892,7 +66128,10 @@
                         "identity",
                         "previousCount"
                       ],
-                      "type": "object"
+                      "type": [
+                        "object",
+                        "null"
+                      ]
                     },
                     "session": {
                       "additionalProperties": false,
@@ -66098,8 +66337,10 @@
                   "required": [
                     "conversation",
                     "ticket",
+                    "related",
                     "session",
-                    "requester"
+                    "requester",
+                    "moved"
                   ],
                   "type": "object"
                 }
@@ -66184,6 +66425,196 @@
           "admin-helpdesk"
         ],
         "x-authorization": "target",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/helpdesk/conversations/{id}/attachments": {
+      "post": {
+        "description": "Accepts one file under the `helpdesk_attachment` policy (private; images and PDF, 10 MB), bound to this conversation and to the caller. Send it by naming its id in `attachmentIds` of the caller's own reply or note. Nobody opens it before that, and one never sent is removed with the conversation. Another organisation's conversation (`helpdesk:oversee@all_orgs`, at the root): allowed, and audited as an intervention. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
+        "operationId": "uploadHelpdeskConversationAttachment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "description": "The file: an image or a PDF.",
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "mime": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "size": {
+                      "description": "Bytes.",
+                      "type": "integer"
+                    },
+                    "state": {
+                      "description": "`pending` until the file's scan clears it; an infected file is never listed.",
+                      "enum": [
+                        "available",
+                        "pending"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "size",
+                    "mime",
+                    "state"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Upload a file to send on a reply or a note",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_conversations.create",
+        "x-rate-limit-bespoke": {
+          "max": 60,
+          "timeWindow": "10 minutes"
+        },
         "x-rate-limit-tier": "authenticated-write",
         "x-stability": "experimental"
       }
@@ -66504,6 +66935,59 @@
                       ],
                       "type": "object"
                     },
+                    "related": {
+                      "additionalProperties": false,
+                      "description": "The tickets linked to this one, each only where the caller may see it. A closed ticket takes no reply: its requester opens a new one from it.",
+                      "properties": {
+                        "followUpOf": {
+                          "additionalProperties": false,
+                          "description": "The closed ticket this one was opened from.",
+                          "properties": {
+                            "conversationId": {
+                              "type": "string"
+                            },
+                            "number": {
+                              "description": "The ticket's number in its organisation.",
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "conversationId",
+                            "number"
+                          ],
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "followUps": {
+                          "description": "The tickets opened from this one, by number.",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "conversationId": {
+                                "type": "string"
+                              },
+                              "number": {
+                                "description": "The ticket's number in its organisation.",
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "conversationId",
+                              "number"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "followUpOf",
+                        "followUps"
+                      ],
+                      "type": "object"
+                    },
                     "requester": {
                       "additionalProperties": false,
                       "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. For a site's visitor at a `jwt` widget, the name its site's signed token gave fills an empty name. `identity` says who vouches for the `name` and `email` shown. `previousCount` counts only conversations the caller may see.",
@@ -66774,6 +67258,7 @@
                   "required": [
                     "conversation",
                     "ticket",
+                    "related",
                     "session",
                     "requester"
                   ],
@@ -67073,6 +67558,59 @@
                       ],
                       "type": "object"
                     },
+                    "related": {
+                      "additionalProperties": false,
+                      "description": "The tickets linked to this one, each only where the caller may see it. A closed ticket takes no reply: its requester opens a new one from it.",
+                      "properties": {
+                        "followUpOf": {
+                          "additionalProperties": false,
+                          "description": "The closed ticket this one was opened from.",
+                          "properties": {
+                            "conversationId": {
+                              "type": "string"
+                            },
+                            "number": {
+                              "description": "The ticket's number in its organisation.",
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "conversationId",
+                            "number"
+                          ],
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "followUps": {
+                          "description": "The tickets opened from this one, by number.",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "conversationId": {
+                                "type": "string"
+                              },
+                              "number": {
+                                "description": "The ticket's number in its organisation.",
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "conversationId",
+                              "number"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "followUpOf",
+                        "followUps"
+                      ],
+                      "type": "object"
+                    },
                     "requester": {
                       "additionalProperties": false,
                       "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. For a site's visitor at a `jwt` widget, the name its site's signed token gave fills an empty name. `identity` says who vouches for the `name` and `email` shown. `previousCount` counts only conversations the caller may see.",
@@ -67343,6 +67881,7 @@
                   "required": [
                     "conversation",
                     "ticket",
+                    "related",
                     "session",
                     "requester"
                   ],
@@ -67612,6 +68151,59 @@
                       ],
                       "type": "object"
                     },
+                    "related": {
+                      "additionalProperties": false,
+                      "description": "The tickets linked to this one, each only where the caller may see it. A closed ticket takes no reply: its requester opens a new one from it.",
+                      "properties": {
+                        "followUpOf": {
+                          "additionalProperties": false,
+                          "description": "The closed ticket this one was opened from.",
+                          "properties": {
+                            "conversationId": {
+                              "type": "string"
+                            },
+                            "number": {
+                              "description": "The ticket's number in its organisation.",
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "conversationId",
+                            "number"
+                          ],
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "followUps": {
+                          "description": "The tickets opened from this one, by number.",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "conversationId": {
+                                "type": "string"
+                              },
+                              "number": {
+                                "description": "The ticket's number in its organisation.",
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "conversationId",
+                              "number"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "followUpOf",
+                        "followUps"
+                      ],
+                      "type": "object"
+                    },
                     "requester": {
                       "additionalProperties": false,
                       "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. For a site's visitor at a `jwt` widget, the name its site's signed token gave fills an empty name. `identity` says who vouches for the `name` and `email` shown. `previousCount` counts only conversations the caller may see.",
@@ -67882,6 +68474,7 @@
                   "required": [
                     "conversation",
                     "ticket",
+                    "related",
                     "session",
                     "requester"
                   ],
@@ -68285,7 +68878,7 @@
         "x-stability": "experimental"
       },
       "post": {
-        "description": "Appended in order (C3): 201 with the message, or 200 with the one a retry of the same `clientMessageId` stored. A public reply moves the ticket as an operator's reply does (NEW becomes OPEN, `setStatus` if given, the first response recorded once); a note is an operator acting, or `setStatus`. A note is never shown to the requester. A closed conversation is 409 `helpdesk.closed_read_only` unless `setStatus` reopens it. Another organisation's conversation (`helpdesk:oversee@all_orgs`, at the root): allowed, and audited as an intervention. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
+        "description": "Appended in order (C3): 201 with the message, or 200 with the one a retry of the same `clientMessageId` stored. A public reply moves the ticket as an operator's reply does (NEW becomes OPEN, `setStatus` if given, the first response recorded once); a note is an operator acting, or `setStatus`. A note is never shown to the requester. A closed conversation is 409 `helpdesk.closed_read_only` unless `setStatus` reopens it. `attachmentIds` sends files the caller uploaded here first; a note's stay the desk's. Another organisation's conversation (`helpdesk:oversee@all_orgs`, at the root): allowed, and audited as an intervention. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
         "operationId": "postHelpdeskConversationMessage",
         "parameters": [
           {
@@ -68311,6 +68904,17 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "attachmentIds": {
+                    "description": "Files the caller uploaded to this conversation (`POST …/attachments`) and has not sent yet, in the order to show them. One that is not theirs, not this conversation's, sent already or found infected is 422 `helpdesk.attachment_not_usable`, and nothing is written.",
+                    "items": {
+                      "maxLength": 64,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 5,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
                   "basedOnSeq": {
                     "description": "The last `seq` the caller had read. A public reply behind somebody else's newer public message is 409 `helpdesk.stale_reply` (`details.latestSeq`) unless `force`.",
                     "maximum": 2147483647,
@@ -70186,7 +70790,7 @@
     },
     "/admin/helpdesk/conversations/{id}/release": {
       "post": {
-        "description": "One's own. Somebody else's only with `helpdesk:assign`; without it, 409 `helpdesk.not_assigned_to_you`, as is an unowned one. Written on the thread and audited. Answers the conversation as `GET` does. Another organisation's conversation (`helpdesk:oversee@all_orgs`, at the root): 403 `helpdesk.cross_organization_write`, its own operators' to do. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
+        "description": "One's own. Somebody else's only with `helpdesk:assign`; without it, 409 `helpdesk.not_assigned_to_you`, as is an unowned one. Written on the thread and audited. Answers the conversation as `GET` does; when the move took it out of the caller's sight, `conversation` is null and `moved` says where it went. Another organisation's conversation (`helpdesk:oversee@all_orgs`, at the root): 403 `helpdesk.cross_organization_write`, its own operators' to do. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
         "operationId": "releaseHelpdeskConversation",
         "parameters": [
           {
@@ -70215,6 +70819,7 @@
                   "properties": {
                     "conversation": {
                       "additionalProperties": false,
+                      "description": "As `GET` reads it after the move. Null when the caller no longer sees it: the move is done, and `moved` says where it went.",
                       "properties": {
                         "assignee": {
                           "additionalProperties": false,
@@ -70370,11 +70975,102 @@
                         "createdAt",
                         "updatedAt"
                       ],
-                      "type": "object"
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "moved": {
+                      "additionalProperties": false,
+                      "description": "Set exactly when `conversation` is null: where this move put the conversation, under the names a transfer answers with. Null while the caller still sees it.",
+                      "properties": {
+                        "assigneeId": {
+                          "description": "Who owns it; null: nobody.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "conversationId": {
+                          "type": "string"
+                        },
+                        "departmentId": {
+                          "description": "Its team; null: none.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "conversationId",
+                        "assigneeId",
+                        "departmentId"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "related": {
+                      "additionalProperties": false,
+                      "description": "As `GET` reads it; null exactly when `conversation` is.",
+                      "properties": {
+                        "followUpOf": {
+                          "additionalProperties": false,
+                          "description": "The closed ticket this one was opened from.",
+                          "properties": {
+                            "conversationId": {
+                              "type": "string"
+                            },
+                            "number": {
+                              "description": "The ticket's number in its organisation.",
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "conversationId",
+                            "number"
+                          ],
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "followUps": {
+                          "description": "The tickets opened from this one, by number.",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "conversationId": {
+                                "type": "string"
+                              },
+                              "number": {
+                                "description": "The ticket's number in its organisation.",
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "conversationId",
+                              "number"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "followUpOf",
+                        "followUps"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
                     },
                     "requester": {
                       "additionalProperties": false,
-                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. For a site's visitor at a `jwt` widget, the name its site's signed token gave fills an empty name. `identity` says who vouches for the `name` and `email` shown. `previousCount` counts only conversations the caller may see.",
+                      "description": "As `GET` reads it; null exactly when `conversation` is.",
                       "properties": {
                         "email": {
                           "type": [
@@ -70436,7 +71132,10 @@
                         "identity",
                         "previousCount"
                       ],
-                      "type": "object"
+                      "type": [
+                        "object",
+                        "null"
+                      ]
                     },
                     "session": {
                       "additionalProperties": false,
@@ -70642,8 +71341,10 @@
                   "required": [
                     "conversation",
                     "ticket",
+                    "related",
                     "session",
-                    "requester"
+                    "requester",
+                    "moved"
                   ],
                   "type": "object"
                 }
@@ -70929,6 +71630,59 @@
                       ],
                       "type": "object"
                     },
+                    "related": {
+                      "additionalProperties": false,
+                      "description": "The tickets linked to this one, each only where the caller may see it. A closed ticket takes no reply: its requester opens a new one from it.",
+                      "properties": {
+                        "followUpOf": {
+                          "additionalProperties": false,
+                          "description": "The closed ticket this one was opened from.",
+                          "properties": {
+                            "conversationId": {
+                              "type": "string"
+                            },
+                            "number": {
+                              "description": "The ticket's number in its organisation.",
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "conversationId",
+                            "number"
+                          ],
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "followUps": {
+                          "description": "The tickets opened from this one, by number.",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "conversationId": {
+                                "type": "string"
+                              },
+                              "number": {
+                                "description": "The ticket's number in its organisation.",
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "conversationId",
+                              "number"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "followUpOf",
+                        "followUps"
+                      ],
+                      "type": "object"
+                    },
                     "requester": {
                       "additionalProperties": false,
                       "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. For a site's visitor at a `jwt` widget, the name its site's signed token gave fills an empty name. `identity` says who vouches for the `name` and `email` shown. `previousCount` counts only conversations the caller may see.",
@@ -71199,6 +71953,7 @@
                   "required": [
                     "conversation",
                     "ticket",
+                    "related",
                     "session",
                     "requester"
                   ],
@@ -86780,6 +87535,29 @@
                           "linesCounted": {
                             "type": "integer"
                           },
+                          "location": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "key": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "key",
+                              "name"
+                            ],
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
                           "note": {
                             "type": [
                               "string",
@@ -86813,6 +87591,7 @@
                           "id",
                           "state",
                           "note",
+                          "location",
                           "openedAt",
                           "completedAt",
                           "openedBy",
@@ -86894,7 +87673,7 @@
         "x-stability": "experimental"
       },
       "post": {
-        "description": "Writes down what the system believes is on the shelf, line by line. Stock goes on moving while the count runs; the close takes what moved into account.",
+        "description": "Writes down what the system believes is on the shelf of one location, line by line: the one named, or the organisation's default. Stock goes on moving while the count runs; the close takes what moved into account.",
         "operationId": "openStocktake",
         "parameters": [
           {
@@ -86918,7 +87697,7 @@
                     ]
                   },
                   "productUnitIds": {
-                    "description": "Count only these units. Without it, every unit whose quantity is tracked.",
+                    "description": "Count only these units. Without it, every unit whose quantity is tracked at the default location, and at another the ones it holds.",
                     "items": {
                       "maxLength": 64,
                       "minLength": 1,
@@ -86928,6 +87707,12 @@
                     "minItems": 1,
                     "type": "array",
                     "uniqueItems": true
+                  },
+                  "stockLocationId": {
+                    "description": "The place counted; the organisation's default location when left out. What is expected, what moved and every correction are that place's.",
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
                   }
                 },
                 "type": "object"
@@ -86975,6 +87760,29 @@
                         "linesCounted": {
                           "type": "integer"
                         },
+                        "location": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "key",
+                            "name"
+                          ],
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
                         "note": {
                           "type": [
                             "string",
@@ -87008,6 +87816,7 @@
                         "id",
                         "state",
                         "note",
+                        "location",
                         "openedAt",
                         "completedAt",
                         "openedBy",
@@ -87161,6 +87970,29 @@
                         "linesCounted": {
                           "type": "integer"
                         },
+                        "location": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "key",
+                            "name"
+                          ],
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
                         "note": {
                           "type": [
                             "string",
@@ -87194,6 +88026,7 @@
                         "id",
                         "state",
                         "note",
+                        "location",
                         "openedAt",
                         "completedAt",
                         "openedBy",
@@ -87337,6 +88170,29 @@
                         "linesCounted": {
                           "type": "integer"
                         },
+                        "location": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "key",
+                            "name"
+                          ],
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
                         "note": {
                           "type": [
                             "string",
@@ -87370,6 +88226,7 @@
                         "id",
                         "state",
                         "note",
+                        "location",
                         "openedAt",
                         "completedAt",
                         "openedBy",
@@ -87523,6 +88380,29 @@
                         "linesCounted": {
                           "type": "integer"
                         },
+                        "location": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "key",
+                            "name"
+                          ],
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
                         "note": {
                           "type": [
                             "string",
@@ -87556,6 +88436,7 @@
                         "id",
                         "state",
                         "note",
+                        "location",
                         "openedAt",
                         "completedAt",
                         "openedBy",
@@ -87778,6 +88659,29 @@
                         "linesCounted": {
                           "type": "integer"
                         },
+                        "location": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "key",
+                            "name"
+                          ],
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
                         "note": {
                           "type": [
                             "string",
@@ -87811,6 +88715,7 @@
                         "id",
                         "state",
                         "note",
+                        "location",
                         "openedAt",
                         "completedAt",
                         "openedBy",
@@ -88545,6 +89450,17 @@
             }
           },
           {
+            "description": "Only the units this location holds, each with what it holds there in `quantityAtLocation`. `stock` and the sort still read the unit's whole stock.",
+            "in": "query",
+            "name": "locationId",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "$ref": "#/components/parameters/AcceptLanguage"
           },
           {
@@ -88652,6 +89568,13 @@
                           "quantity": {
                             "type": "integer"
                           },
+                          "quantityAtLocation": {
+                            "description": "What the location of `locationId` holds; null without that filter.",
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
                           "retiredAt": {
                             "format": "date-time",
                             "type": [
@@ -88713,7 +89636,8 @@
                           "widthMm",
                           "lengthMm",
                           "weightGrams",
-                          "product"
+                          "product",
+                          "quantityAtLocation"
                         ],
                         "type": "object"
                       },
@@ -99170,6 +100094,107 @@
         "x-rate-limit-tier": "authenticated-write"
       }
     },
+    "/admin/media/{id}/rescan": {
+      "post": {
+        "description": "For a file whose check failed (`scan.status` `FAILED`) or was never made (`SKIPPED`). It goes back to `PENDING` and is served to nobody until the verdict, which the worker writes. 409 `media.rescan_not_needed` in any other state, `details.status` saying which, and 409 `media.scanning_off` while the instance checks nothing.",
+        "operationId": "rescanMedia",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "asset": {
+                      "$ref": "#/components/schemas/Asset"
+                    }
+                  },
+                  "required": [
+                    "asset"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Check a file for malware again",
+        "tags": [
+          "admin-media"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "media.edit",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
     "/admin/media/{id}/usages": {
       "get": {
         "description": "What a deletion has to answer for (M36 T36.2c). An operator told they cannot delete an asset needs to know where it is; hunting for it by hand through six domains is how people learn to pass `force` reflexively.",
@@ -104324,6 +105349,160 @@
         "x-authorization": "permission",
         "x-permission": "newsletter.list",
         "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/newsletter/subscribers/{id}/unsubscribe": {
+      "post": {
+        "description": "For a person who asked by another way than their link. The same end state as the link's: `UNSUBSCRIBED`, and the account of that address no longer consents to marketing. The reason is kept in the audit log with who did it. One who had already left is answered as they are, and nothing is written. Nobody can be subscribed from here.",
+        "operationId": "unsubscribeNewsletterSubscriber",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "reason": {
+                    "maxLength": 500,
+                    "minLength": 3,
+                    "pattern": "\\S",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "reason"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "confirmedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "consentStatus": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "type": "string"
+                    },
+                    "unsubscribedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "user": {
+                      "$ref": "#/components/schemas/Actor"
+                    },
+                    "userId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Unsubscribe somebody who asked for it",
+        "tags": [
+          "admin-newsletter"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "newsletter.edit",
+        "x-rate-limit-tier": "authenticated-write",
         "x-stability": "experimental"
       }
     },
@@ -110732,6 +111911,7 @@
     },
     "/admin/notifications/events/{key}/test": {
       "post": {
+        "description": "Tries one route of the event: with no body, the first that is on, a user's before an administrator's. `channelKind` and `audience` name another. 400 where that kind cannot reach the caller, such as an SMS with no verified phone.",
         "operationId": "testNotificationEvent",
         "parameters": [
           {
@@ -110749,6 +111929,39 @@
             "$ref": "#/components/parameters/ActingOrganization"
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "audience": {
+                    "enum": [
+                      "USER",
+                      "ADMIN"
+                    ],
+                    "type": "string"
+                  },
+                  "channelKind": {
+                    "enum": [
+                      "email",
+                      "inbox",
+                      "sms",
+                      "push",
+                      "chat"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": [
+                  "object",
+                  "null"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -110810,6 +112023,16 @@
               }
             },
             "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           },
           "401": {
             "content": {
@@ -113807,11 +115030,35 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "address": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "city": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "date": {
                             "type": "string"
                           },
                           "endTime": {
                             "type": "string"
+                          },
+                          "latitude": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "longitude": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           },
                           "methodId": {
                             "type": "string"
@@ -113843,6 +115090,24 @@
                             ],
                             "type": "object"
                           },
+                          "phone": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "recipient": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "secondPhone": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "slotId": {
                             "type": "string"
                           },
@@ -113864,6 +115129,13 @@
                           "slotLabel",
                           "methodId",
                           "methodTitle",
+                          "recipient",
+                          "phone",
+                          "city",
+                          "address",
+                          "secondPhone",
+                          "latitude",
+                          "longitude",
                           "order"
                         ],
                         "type": "object"
@@ -114587,6 +115859,18 @@
                               "null"
                             ]
                           },
+                          "latitude": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "longitude": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
                           "phone": {
                             "type": [
                               "string",
@@ -114594,6 +115878,12 @@
                             ]
                           },
                           "province": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "secondPhone": {
                             "type": [
                               "string",
                               "null"
@@ -115294,6 +116584,23 @@
                           "null"
                         ]
                       },
+                      "latitude": {
+                        "description": "The map pin, in degrees. Sent with `longitude`, never alone; both null clears it.",
+                        "maximum": 90,
+                        "minimum": -90,
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "longitude": {
+                        "maximum": 180,
+                        "minimum": -180,
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
                       "phone": {
                         "maxLength": 40,
                         "type": [
@@ -115303,6 +116610,17 @@
                       },
                       "province": {
                         "maxLength": 120,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "secondPhone": {
+                        "description": "A second number for the courier. May be a landline: nothing is sent to it. A national number is completed with the shop's calling code, and it is stored in E.164.",
+                        "examples": [
+                          "+390212345678"
+                        ],
+                        "maxLength": 32,
                         "type": [
                           "string",
                           "null"
@@ -119002,6 +120320,23 @@
                           "null"
                         ]
                       },
+                      "latitude": {
+                        "description": "The map pin, in degrees. Sent with `longitude`, never alone; both null clears it.",
+                        "maximum": 90,
+                        "minimum": -90,
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "longitude": {
+                        "maximum": 180,
+                        "minimum": -180,
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
                       "phone": {
                         "maxLength": 40,
                         "type": [
@@ -119011,6 +120346,17 @@
                       },
                       "province": {
                         "maxLength": 120,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "secondPhone": {
+                        "description": "A second number for the courier. May be a landline: nothing is sent to it. A national number is completed with the shop's calling code, and it is stored in E.164.",
+                        "examples": [
+                          "+390212345678"
+                        ],
+                        "maxLength": 32,
                         "type": [
                           "string",
                           "null"
@@ -119119,6 +120465,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
             "content": {
               "application/json": {
                 "schema": {
@@ -153670,6 +155026,13 @@
                         "null"
                       ]
                     },
+                    "formerMirrors": {
+                      "description": "Locations that were the mirror and are not any more. They keep the copies written then, and every delete is repeated there.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
                     "locations": {
                       "items": {
                         "additionalProperties": false,
@@ -153930,6 +155293,7 @@
                     "environmentLocation",
                     "fallbackLocation",
                     "mirrorLocation",
+                    "formerMirrors",
                     "locations",
                     "unrecorded",
                     "migration"
@@ -156203,7 +157567,7 @@
     },
     "/admin/storage/mirror": {
       "put": {
-        "description": "#158 B. Every object written from now on (an upload, a rendition, a generated document, a confirmed direct upload) is written here too, and every delete is repeated, so an erased file does not survive in the mirror. The primary write is the one that counts: a mirror that refuses is counted in `quarkino_storage_mirror_failures_total` and logged, never failing the write. Copies nothing written before it was set. A public location is refused (409 `storage.mirror_public`), as is the active location. Null turns it off. Answers the status read. Audited.",
+        "description": "#158 B. Every object written from now on (an upload, a rendition, a generated document, a confirmed direct upload) is written here too, and every delete is repeated, so an erased file does not survive in the mirror. The primary write is the one that counts: a mirror that refuses is counted in `quarkino_storage_mirror_failures_total` and logged, never failing the write. Copies nothing written before it was set. A public location is refused (409 `storage.mirror_public`), as is the active location. Null turns it off: the copies written so far stay there, the location joins `formerMirrors`, and a file deleted or erased later is still deleted there. Answers the status read. Audited.",
         "operationId": "setStorageMirrorLocation",
         "parameters": [
           {
@@ -156262,6 +157626,13 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "formerMirrors": {
+                      "description": "Locations that were the mirror and are not any more. They keep the copies written then, and every delete is repeated there.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
                     },
                     "locations": {
                       "items": {
@@ -156523,6 +157894,7 @@
                     "environmentLocation",
                     "fallbackLocation",
                     "mirrorLocation",
+                    "formerMirrors",
                     "locations",
                     "unrecorded",
                     "migration"
@@ -156666,6 +158038,13 @@
                         "null"
                       ]
                     },
+                    "formerMirrors": {
+                      "description": "Locations that were the mirror and are not any more. They keep the copies written then, and every delete is repeated there.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
                     "locations": {
                       "items": {
                         "additionalProperties": false,
@@ -156926,6 +158305,7 @@
                     "environmentLocation",
                     "fallbackLocation",
                     "mirrorLocation",
+                    "formerMirrors",
                     "locations",
                     "unrecorded",
                     "migration"
@@ -157040,6 +158420,13 @@
                         "null"
                       ]
                     },
+                    "formerMirrors": {
+                      "description": "Locations that were the mirror and are not any more. They keep the copies written then, and every delete is repeated there.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
                     "locations": {
                       "items": {
                         "additionalProperties": false,
@@ -157300,6 +158687,7 @@
                     "environmentLocation",
                     "fallbackLocation",
                     "mirrorLocation",
+                    "formerMirrors",
                     "locations",
                     "unrecorded",
                     "migration"
@@ -160917,7 +162305,7 @@
     },
     "/admin/tax/classes/{id}": {
       "delete": {
-        "description": "Refused with 409 while a rate, a shipping method, a product or a content type's sale config names the class (the message says which, and how many), and for the default class, and with 403 to an operator acting in another organisation. Retire a class that is named with `PATCH` and `isActive: false`: it stays where it is and is refused to what does not have it yet.",
+        "description": "Refused with 409 while a rate, a shipping method, a product (one in the trash too) or a content type's sale config names the class (the message says which, and how many), and for the default class, and with 403 to an operator acting in another organisation. Retire a class that is named with `PATCH` and `isActive: false`: it stays where it is and is refused to what does not have it yet.",
         "operationId": "deleteTaxClass",
         "parameters": [
           {
@@ -172161,6 +173549,18 @@
                               "null"
                             ]
                           },
+                          "latitude": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "longitude": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
                           "phone": {
                             "type": [
                               "string",
@@ -172168,6 +173568,12 @@
                             ]
                           },
                           "province": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "secondPhone": {
                             "type": [
                               "string",
                               "null"
@@ -174816,7 +176222,7 @@
                             ]
                           },
                           "refundReportedAt": {
-                            "description": "When the refund of the whole payment was acted on. Set on a deposit still `PAID`: the credit was already spent, so nothing was taken back and the wallet was frozen; what is owed is `amountMinor` less `reversedMinor`.",
+                            "description": "When the refund of the whole payment was acted on, on a `REVERSED` deposit too, whose credit was taken back whole. Set on a deposit still `PAID`: the credit was already spent, so nothing was taken back and the wallet was frozen; what is owed is `amountMinor` less `reversedMinor`.",
                             "format": "date-time",
                             "type": [
                               "string",
@@ -175262,7 +176668,7 @@
                           ]
                         },
                         "refundReportedAt": {
-                          "description": "When the refund of the whole payment was acted on. Set on a deposit still `PAID`: the credit was already spent, so nothing was taken back and the wallet was frozen; what is owed is `amountMinor` less `reversedMinor`.",
+                          "description": "When the refund of the whole payment was acted on, on a `REVERSED` deposit too, whose credit was taken back whole. Set on a deposit still `PAID`: the credit was already spent, so nothing was taken back and the wallet was frozen; what is owed is `amountMinor` less `reversedMinor`.",
                           "format": "date-time",
                           "type": [
                             "string",
@@ -184636,6 +186042,21 @@
             }
           },
           {
+            "description": "The products filed under a category, by the category's slug, or under any category below it. Repeatable: any of them (`category=bags&category=shoes`). The slugs are the facets' `categories`. One that is unknown or not active matches nothing, so alone it is an empty list, never an error.",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "items": {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              "maxItems": 20,
+              "type": "array"
+            }
+          },
+          {
             "in": "query",
             "name": "collectionId",
             "required": false,
@@ -184686,6 +186107,7 @@
             }
           },
           {
+            "description": "`newest` when omitted. `best_selling`: units sold in paid orders over the setting `best_selling_window_days`, less those that came back. `popular`: how many people keep it as a favourite, then its average review. Both are worked out hourly, and end in the newest order, so a product with no sales or no favourites comes after the rest and equal ones keep their place from page to page.",
             "in": "query",
             "name": "sort",
             "required": false,
@@ -184694,7 +186116,9 @@
                 "newest",
                 "price_asc",
                 "price_desc",
-                "featured"
+                "featured",
+                "best_selling",
+                "popular"
               ],
               "type": "string"
             }
@@ -184730,7 +186154,7 @@
             }
           },
           {
-            "description": "`default` (when omitted): every count is over the products all the filters match, as before. `disjunctive`: each group's counts (brand, availability, each attribute, collections) ignore that group's own filter and keep every other, so a multi-select panel can show what ticking one more value of a group would add. `total` is always the products all the filters match.",
+            "description": "`default` (when omitted): every count is over the products all the filters match, as before. `disjunctive`: each group's counts (brand, availability, each attribute, collections, categories) ignore that group's own filter and keep every other, so a multi-select panel can show what ticking one more value of a group would add. `total` is always the products all the filters match.",
             "in": "query",
             "name": "facetMode",
             "required": false,
@@ -184838,6 +186262,53 @@
                       },
                       "type": "array"
                     },
+                    "categories": {
+                      "description": "The categories the matching products are in, as a flat tree: each one before those below it, in the operator's order. A category's count includes the products of every category below it, each product once: the list's `total` with that category applied. One that holds no matching product is left out.",
+                      "items": {
+                        "properties": {
+                          "count": {
+                            "type": "integer"
+                          },
+                          "depth": {
+                            "description": "0 for a top category.",
+                            "type": "integer"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "description": "In the reader's language.",
+                            "type": "string"
+                          },
+                          "parentId": {
+                            "description": "The `id` of the one above it.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "slug": {
+                            "description": "What `?category=` takes.",
+                            "type": "string"
+                          },
+                          "taxonomyKey": {
+                            "description": "The vocabulary the category is of.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "slug",
+                          "name",
+                          "taxonomyKey",
+                          "parentId",
+                          "depth",
+                          "count"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "collections": {
                       "description": "The published collections the matching products are in, through the product type's REFERENCE fields, most products first; each count is the list's `total` with that collection applied. Empty when none is.",
                       "items": {
@@ -184876,6 +186347,7 @@
                     "availability",
                     "attributes",
                     "collections",
+                    "categories",
                     "total"
                   ],
                   "type": "object"
@@ -184942,6 +186414,21 @@
             }
           },
           {
+            "description": "The products filed under a category, by the category's slug, or under any category below it. Repeatable: any of them (`category=bags&category=shoes`). The slugs are the facets' `categories`. One that is unknown or not active matches nothing, so alone it is an empty list, never an error.",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "items": {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              "maxItems": 20,
+              "type": "array"
+            }
+          },
+          {
             "in": "query",
             "name": "collectionId",
             "required": false,
@@ -184992,6 +186479,7 @@
             }
           },
           {
+            "description": "`newest` when omitted. `best_selling`: units sold in paid orders over the setting `best_selling_window_days`, less those that came back. `popular`: how many people keep it as a favourite, then its average review. Both are worked out hourly, and end in the newest order, so a product with no sales or no favourites comes after the rest and equal ones keep their place from page to page.",
             "in": "query",
             "name": "sort",
             "required": false,
@@ -185000,7 +186488,9 @@
                 "newest",
                 "price_asc",
                 "price_desc",
-                "featured"
+                "featured",
+                "best_selling",
+                "popular"
               ],
               "type": "string"
             }
@@ -185997,6 +187487,23 @@
                           "null"
                         ]
                       },
+                      "latitude": {
+                        "description": "The map pin, in degrees. Sent with `longitude`, never alone; both null clears it.",
+                        "maximum": 90,
+                        "minimum": -90,
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "longitude": {
+                        "maximum": 180,
+                        "minimum": -180,
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
                       "phone": {
                         "maxLength": 32,
                         "type": [
@@ -186006,6 +187513,17 @@
                       },
                       "province": {
                         "maxLength": 120,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "secondPhone": {
+                        "description": "A second number for the courier. May be a landline: nothing is sent to it. A national number is completed with the shop's calling code, and it is stored in E.164.",
+                        "examples": [
+                          "+390212345678"
+                        ],
+                        "maxLength": 32,
                         "type": [
                           "string",
                           "null"
@@ -186483,6 +188001,23 @@
                           "null"
                         ]
                       },
+                      "latitude": {
+                        "description": "The map pin, in degrees. Sent with `longitude`, never alone; both null clears it.",
+                        "maximum": 90,
+                        "minimum": -90,
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "longitude": {
+                        "maximum": 180,
+                        "minimum": -180,
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
                       "phone": {
                         "maxLength": 32,
                         "type": [
@@ -186492,6 +188027,17 @@
                       },
                       "province": {
                         "maxLength": 120,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "secondPhone": {
+                        "description": "A second number for the courier. May be a landline: nothing is sent to it. A national number is completed with the shop's calling code, and it is stored in E.164.",
+                        "examples": [
+                          "+390212345678"
+                        ],
+                        "maxLength": 32,
                         "type": [
                           "string",
                           "null"
@@ -193507,7 +195053,7 @@
     },
     "/helpdesk/guest/tickets/current": {
       "get": {
-        "description": "The one ticket the `X-Helpdesk-Guest` token names. An unknown, revoked or expired token is one 401.",
+        "description": "The one conversation the `X-Helpdesk-Guest` token names: a ticket, or a live chat answered while the guest was away (`kind`). An unknown, revoked or expired token is one 401.",
         "operationId": "getGuestHelpdeskTicket",
         "parameters": [
           {
@@ -193542,7 +195088,55 @@
                       "format": "date-time",
                       "type": "string"
                     },
+                    "followUpOf": {
+                      "additionalProperties": false,
+                      "description": "The closed ticket this one was opened from (`source: {type: \"ticket\"}`).",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "number": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "number"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "followUps": {
+                      "description": "The requester's tickets opened from this one, by number.",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "number": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "number"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "description": "`chat`: a live chat that was answered while the guest was away. It has no `number` and no `subject`, and `status` is `open` or `closed`.",
+                      "enum": [
+                        "ticket",
+                        "chat"
+                      ],
                       "type": "string"
                     },
                     "lastMessageAt": {
@@ -193557,8 +195151,11 @@
                       "type": "integer"
                     },
                     "number": {
-                      "description": "The ticket's number in its organisation.",
-                      "type": "integer"
+                      "description": "The ticket's number; null for a chat.",
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
                     },
                     "organization": {
                       "additionalProperties": false,
@@ -193594,7 +195191,11 @@
                       "type": "string"
                     },
                     "subject": {
-                      "type": "string"
+                      "description": "Null for a chat.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "unread": {
                       "description": "Messages after the requester's read place.",
@@ -193602,6 +195203,7 @@
                     }
                   },
                   "required": [
+                    "kind",
                     "id",
                     "number",
                     "subject",
@@ -193612,7 +195214,9 @@
                     "lastSeq",
                     "unread",
                     "solvedAt",
-                    "closedAt"
+                    "closedAt",
+                    "followUpOf",
+                    "followUps"
                   ],
                   "type": "object"
                 }
@@ -193857,7 +195461,7 @@
         "x-stability": "experimental"
       },
       "post": {
-        "description": "Appends the guest's message, reopening a ticket awaiting them, on hold or solved; a closed ticket is read-only (409). A retry with the same `clientMessageId` answers 200 with the stored message.",
+        "description": "Appends the guest's message, reopening a ticket awaiting them, on hold or solved; a closed ticket is read-only (409). On a chat (`kind: chat`) the message goes on with it, or 409 `helpdesk.chat_ended` past the reopen window. A retry with the same `clientMessageId` answers 200 with the stored message.",
         "operationId": "replyToGuestHelpdeskTicket",
         "parameters": [
           {
@@ -194183,7 +195787,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "readSeq": {
-                    "description": "The newest `seq` read. A lower one than already recorded changes nothing.",
+                    "description": "The newest `seq` read. A lower one than already recorded changes nothing. Send the last one again every 30 s while the thread is open and on screen: it says so, and an answer is then not pushed.",
                     "maximum": 2147483647,
                     "minimum": 0,
                     "type": "integer"
@@ -194253,9 +195857,19 @@
     },
     "/helpdesk/tickets": {
       "post": {
-        "description": "Opens a ticket for somebody without an account, in the organisation the request's storefront key names (else the instance's), and emails the address a link to it. Always 202 with the same body: the answer never says whether the address has an account. A retry with the same `clientMessageId` opens and sends nothing.",
+        "description": "Opens a ticket for somebody without an account, in the organisation the request's storefront key names (else the instance's), and emails the address a link to it. Always 202 with the same body: the answer never says whether the address has an account. A retry with the same `clientMessageId` opens and sends nothing. With `source: {type: \"ticket\", id}` and the `X-Helpdesk-Guest` token of a closed ticket, the new one follows it: a dead token is 401, another ticket's id 404, one still open 409 `helpdesk.follow_up_not_closed`.",
         "operationId": "openGuestHelpdeskTicket",
         "parameters": [
+          {
+            "description": "The token from the guest's emailed link (the part after `#`). Unknown, revoked and expired tokens are one 401.",
+            "in": "header",
+            "name": "x-helpdesk-guest",
+            "required": false,
+            "schema": {
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
           {
             "$ref": "#/components/parameters/AcceptLanguage"
           }
@@ -194285,6 +195899,28 @@
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
+                  },
+                  "source": {
+                    "additionalProperties": false,
+                    "description": "The closed ticket this one follows: the one the `X-Helpdesk-Guest` token opens, by its `id`. The new ticket is in its organisation and under its name and address; the `name` and `email` sent are not used.",
+                    "properties": {
+                      "id": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "type": {
+                        "enum": [
+                          "ticket"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "id"
+                    ],
+                    "type": "object"
                   },
                   "subject": {
                     "maxLength": 250,
@@ -194338,7 +195974,27 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
             "content": {
               "application/json": {
                 "schema": {
@@ -197610,6 +199266,7 @@
             "application/json": {
               "schema": {
                 "additionalProperties": false,
+                "description": "Send the last receipt again every 30 s while the chat is open and on screen: it raises nothing and says the visitor is there, so an answer is not pushed or emailed.",
                 "minProperties": 1,
                 "properties": {
                   "deliveredSeq": {
@@ -197629,6 +199286,7 @@
               }
             }
           },
+          "description": "Send the last receipt again every 30 s while the chat is open and on screen: it raises nothing and says the visitor is there, so an answer is not pushed or emailed.",
           "required": true
         },
         "responses": {
@@ -198921,6 +200579,18 @@
                               "null"
                             ]
                           },
+                          "latitude": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "longitude": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
                           "phone": {
                             "type": [
                               "string",
@@ -198928,6 +200598,12 @@
                             ]
                           },
                           "province": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "secondPhone": {
                             "type": [
                               "string",
                               "null"
@@ -199106,6 +200782,23 @@
                       "null"
                     ]
                   },
+                  "latitude": {
+                    "description": "The map pin, in degrees. Sent with `longitude`, never alone; both null clears it.",
+                    "maximum": 90,
+                    "minimum": -90,
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "longitude": {
+                    "maximum": 180,
+                    "minimum": -180,
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
                   "phone": {
                     "examples": [
                       "+393401234567"
@@ -199118,6 +200811,17 @@
                   },
                   "province": {
                     "maxLength": 100,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "secondPhone": {
+                    "description": "A second number for the courier. May be a landline: nothing is sent to it. A national number is completed with the shop's calling code, and it is stored in E.164.",
+                    "examples": [
+                      "+390212345678"
+                    ],
+                    "maxLength": 32,
                     "type": [
                       "string",
                       "null"
@@ -199207,6 +200911,18 @@
                             "null"
                           ]
                         },
+                        "latitude": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "longitude": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
                         "phone": {
                           "type": [
                             "string",
@@ -199214,6 +200930,12 @@
                           ]
                         },
                         "province": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "secondPhone": {
                           "type": [
                             "string",
                             "null"
@@ -199434,6 +201156,23 @@
                       "null"
                     ]
                   },
+                  "latitude": {
+                    "description": "The map pin, in degrees. Sent with `longitude`, never alone; both null clears it.",
+                    "maximum": 90,
+                    "minimum": -90,
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "longitude": {
+                    "maximum": 180,
+                    "minimum": -180,
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
                   "phone": {
                     "examples": [
                       "+393401234567"
@@ -199446,6 +201185,17 @@
                   },
                   "province": {
                     "maxLength": 100,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "secondPhone": {
+                    "description": "A second number for the courier. May be a landline: nothing is sent to it. A national number is completed with the shop's calling code, and it is stored in E.164.",
+                    "examples": [
+                      "+390212345678"
+                    ],
+                    "maxLength": 32,
                     "type": [
                       "string",
                       "null"
@@ -199529,6 +201279,18 @@
                             "null"
                           ]
                         },
+                        "latitude": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "longitude": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
                         "phone": {
                           "type": [
                             "string",
@@ -199536,6 +201298,12 @@
                           ]
                         },
                         "province": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "secondPhone": {
                           "type": [
                             "string",
                             "null"
@@ -199695,6 +201463,18 @@
                             "null"
                           ]
                         },
+                        "latitude": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "longitude": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
                         "phone": {
                           "type": [
                             "string",
@@ -199702,6 +201482,12 @@
                           ]
                         },
                         "province": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "secondPhone": {
                           "type": [
                             "string",
                             "null"
@@ -202324,6 +204110,46 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "followUpOf": {
+                            "additionalProperties": false,
+                            "description": "The closed ticket this one was opened from (`source: {type: \"ticket\"}`).",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "number": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "number"
+                            ],
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
+                          "followUps": {
+                            "description": "The requester's tickets opened from this one, by number.",
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "number": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "number"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
                           "id": {
                             "type": "string"
                           },
@@ -202394,7 +204220,9 @@
                           "lastSeq",
                           "unread",
                           "solvedAt",
-                          "closedAt"
+                          "closedAt",
+                          "followUpOf",
+                          "followUps"
                         ],
                         "type": "object"
                       },
@@ -202465,7 +204293,7 @@
         "x-stability": "experimental"
       },
       "post": {
-        "description": "Opens a ticket with its first message, in the organisation the request's storefront key names (else the instance's). With `source: {type: \"order\", id}` it is about one of the caller's orders and goes to the organisation the order was placed with; another person's order is the same 404 as a missing one. A retry with the same `clientMessageId` opens nothing new and answers 200 with the first ticket; the same key used by another account is a 409.",
+        "description": "Opens a ticket with its first message, in the organisation the request's storefront key names (else the instance's). With `source: {type: \"order\", id}` it is about one of the caller's orders and goes to the organisation the order was placed with; another person's order is the same 404 as a missing one. With `source: {type: \"ticket\", id}` it follows a closed ticket of the caller's, in that ticket's organisation, and each names the other (`followUpOf`, `followUps`); one that is still open is 409 `helpdesk.follow_up_not_closed`: reply on it. A retry with the same `clientMessageId` opens nothing new and answers 200 with the first ticket; the same key used by another account is a 409.",
         "operationId": "openMyHelpdeskTicket",
         "parameters": [
           {
@@ -202490,7 +204318,7 @@
                   },
                   "source": {
                     "additionalProperties": false,
-                    "description": "What the ticket is about. `order`: the caller's own order; the ticket goes to the organisation the order was placed with.",
+                    "description": "What the ticket is about. `order`: the caller's own order; the ticket goes to the organisation the order was placed with. `ticket`: a closed ticket of the caller's this one follows; it goes to that ticket's organisation, and each names the other.",
                     "properties": {
                       "id": {
                         "maxLength": 64,
@@ -202499,7 +204327,8 @@
                       },
                       "type": {
                         "enum": [
-                          "order"
+                          "order",
+                          "ticket"
                         ],
                         "type": "string"
                       }
@@ -202545,6 +204374,46 @@
                       "format": "date-time",
                       "type": "string"
                     },
+                    "followUpOf": {
+                      "additionalProperties": false,
+                      "description": "The closed ticket this one was opened from (`source: {type: \"ticket\"}`).",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "number": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "number"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "followUps": {
+                      "description": "The requester's tickets opened from this one, by number.",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "number": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "number"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "id": {
                       "type": "string"
                     },
@@ -202615,7 +204484,9 @@
                     "lastSeq",
                     "unread",
                     "solvedAt",
-                    "closedAt"
+                    "closedAt",
+                    "followUpOf",
+                    "followUps"
                   ],
                   "type": "object"
                 }
@@ -202640,6 +204511,46 @@
                       "format": "date-time",
                       "type": "string"
                     },
+                    "followUpOf": {
+                      "additionalProperties": false,
+                      "description": "The closed ticket this one was opened from (`source: {type: \"ticket\"}`).",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "number": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "number"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "followUps": {
+                      "description": "The requester's tickets opened from this one, by number.",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "number": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "number"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "id": {
                       "type": "string"
                     },
@@ -202710,7 +204621,9 @@
                     "lastSeq",
                     "unread",
                     "solvedAt",
-                    "closedAt"
+                    "closedAt",
+                    "followUpOf",
+                    "followUps"
                   ],
                   "type": "object"
                 }
@@ -202818,6 +204731,46 @@
                       "format": "date-time",
                       "type": "string"
                     },
+                    "followUpOf": {
+                      "additionalProperties": false,
+                      "description": "The closed ticket this one was opened from (`source: {type: \"ticket\"}`).",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "number": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "number"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "followUps": {
+                      "description": "The requester's tickets opened from this one, by number.",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "number": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "number"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "id": {
                       "type": "string"
                     },
@@ -202888,7 +204841,9 @@
                     "lastSeq",
                     "unread",
                     "solvedAt",
-                    "closedAt"
+                    "closedAt",
+                    "followUpOf",
+                    "followUps"
                   ],
                   "type": "object"
                 }
@@ -203344,7 +205299,7 @@
         "x-stability": "experimental"
       },
       "post": {
-        "description": "Appends the requester's message. A ticket awaiting the requester, on hold or solved becomes open again (from solved, a reopen); a closed ticket is read-only (409) and a new ticket is opened instead. A retry with the same `clientMessageId` answers 200 with the stored message and moves nothing.",
+        "description": "Appends the requester's message. A ticket awaiting the requester, on hold or solved becomes open again (from solved, a reopen); a closed ticket is read-only (409), and a new ticket is opened from it instead (`source: {type: \"ticket\"}`). A retry with the same `clientMessageId` answers 200 with the stored message and moves nothing.",
         "operationId": "replyToMyHelpdeskTicket",
         "parameters": [
           {
@@ -203709,7 +205664,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "readSeq": {
-                    "description": "The newest `seq` read. A lower one than already recorded changes nothing.",
+                    "description": "The newest `seq` read. A lower one than already recorded changes nothing. Send the last one again every 30 s while the thread is open and on screen: it says so, and an answer is then not pushed.",
                     "maximum": 2147483647,
                     "minimum": 0,
                     "type": "integer"
@@ -203832,6 +205787,46 @@
                       "format": "date-time",
                       "type": "string"
                     },
+                    "followUpOf": {
+                      "additionalProperties": false,
+                      "description": "The closed ticket this one was opened from (`source: {type: \"ticket\"}`).",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "number": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "number"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "followUps": {
+                      "description": "The requester's tickets opened from this one, by number.",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "number": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "number"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "id": {
                       "type": "string"
                     },
@@ -203902,7 +205897,9 @@
                     "lastSeq",
                     "unread",
                     "solvedAt",
-                    "closedAt"
+                    "closedAt",
+                    "followUpOf",
+                    "followUps"
                   ],
                   "type": "object"
                 }
@@ -221295,7 +223292,7 @@
     },
     "/media/private/{token}": {
       "get": {
-        "description": "The link is minted by `POST /admin/media/{id}/private-link` and is the whole credential: no session is asked for. Never cached; audited in the minter's name. Every failure, an expired, altered or foreign link included, is the same 404.",
+        "description": "The link is minted by `POST /admin/media/{id}/private-link` and is the whole credential: no session is asked for. Never cached; audited in the minter's name, and a file a person sent is answered 503 when that record cannot be written. Every failure, an expired, altered or foreign link included, is the same 404.",
         "operationId": "streamPrivateMedia",
         "parameters": [
           {
@@ -221335,6 +223332,16 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "summary": "Download a private file through a signed, short-lived link",
@@ -229637,6 +231644,7 @@
     "account.phone_unchanged",
     "account.phone_verification_unavailable",
     "account.preference_invalid",
+    "address.location_incomplete",
     "address.not_found",
     "admin.a_saved_view_needs_a_name",
     "admin.a_saved_view_with_that_name",
@@ -230136,6 +232144,7 @@
     "dashboard.widget_no_config",
     "dashboard.widget_title_too_long",
     "dashboard.widget_unknown_config_option",
+    "database.took_too_long",
     "department.already_a_member",
     "department.has_open_work",
     "department.in_use",
@@ -230153,6 +232162,7 @@
     "documents.acceptance_is_personal",
     "documents.acceptance_required",
     "documents.acceptance_required_at_registration",
+    "documents.draft_changed",
     "documents.invalid_version",
     "documents.key_taken",
     "documents.not_found",
@@ -230313,6 +232323,7 @@
     "helpdesk.conversation_not_found",
     "helpdesk.cross_organization_write",
     "helpdesk.department_inactive",
+    "helpdesk.follow_up_not_closed",
     "helpdesk.guest_link_invalid",
     "helpdesk.guest_link_not_sent",
     "helpdesk.guest_tickets_off",
@@ -230503,10 +232514,13 @@
     "media.private_link_being_checked",
     "media.private_link_case_document",
     "media.private_link_invalid",
+    "media.private_link_not_recorded",
     "media.private_link_opened_elsewhere",
     "media.private_link_public_file",
     "media.private_link_withheld",
     "media.private_on_public_location",
+    "media.rescan_not_needed",
+    "media.scanning_off",
     "media.svg_too_large",
     "media.svg_with_a_doctype_or_entity",
     "media.unsupported_image_type",
@@ -231029,6 +233043,7 @@
     "storage.endpoint_invalid",
     "storage.instance_only",
     "storage.location_holds_objects",
+    "storage.location_in_migration",
     "storage.location_in_use",
     "storage.location_name_invalid",
     "storage.location_name_taken",

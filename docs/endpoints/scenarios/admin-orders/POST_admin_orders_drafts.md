@@ -58,7 +58,7 @@ inventing one at a price nobody published. Pointing the gate at `orders.create` 
 | S7  | a malformed email                                       | 400                                                               | validation         |
 | S8  | a piece id that is not an entry                         | refused, and `order.count()` is unchanged                         | notfound           |
 | P1  | 🔴 a customer with a confirmed phone and no email (#68) | 201; the draft has the phone, no email                            | happy + round-trip |
-| P2  | 🔒 an unconfirmed phone; a typed word; a typed phone    | 422 `order_desk.email_required`; 422 naming `phone`; 201 in E.164 | validation         |
+| P2  | 🔒 an unconfirmed phone; a typed word; a typed phone    | 400 `order_desk.email_required`; 422 naming `phone`; 201 in E.164 | validation         |
 | S9  | no cookie; a garbage token; `orders:manage` only        | 401, 401, 403                                                     | unauth + forbidden |
 
 **Not applicable:** `list`, `ownership` (the desk is not owner-scoped), `feature-gate`, `locale`,

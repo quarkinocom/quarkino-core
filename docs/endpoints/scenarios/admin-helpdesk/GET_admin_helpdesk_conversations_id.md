@@ -17,7 +17,7 @@ notes: "The conversation, its ticket, its chat session that has not ended, and t
 - **Auth:** admin, `helpdesk_conversations.view`, and the conversation within the caller's scope
 - **Test:** `test/endpoint/admin/helpdesk/conversation-get.test.ts`
 
-One conversation (#182 C5a, §9.1): `{ conversation, ticket, session, requester }`. It is loaded only through `findVisibleConversation`, and a conversation outside the caller's scope answers byte for byte as one that does not exist (S3): 404 `helpdesk.conversation_not_found`. `test/endpoint/_meta/helpdesk-visible-loads.test.ts` fails on a handler that reaches one any other way.
+One conversation (#182 C5a, §9.1): `{ conversation, ticket, related, session, requester }`. It is loaded only through `findVisibleConversation`, and a conversation outside the caller's scope answers byte for byte as one that does not exist (S3): 404 `helpdesk.conversation_not_found`. `test/endpoint/_meta/helpdesk-visible-loads.test.ts` fails on a handler that reaches one any other way.
 
 ## What can go wrong that a status code does not describe
 
@@ -26,6 +26,8 @@ The requester panel's `previousCount` is a number about other conversations. Cou
 The requester's name, email, phone and locale are the snapshot the conversation was opened with: what the person gave the organisation they wrote to (#182 T1). Only an operator who speaks for the instance (acting at the root, or holding `helpdesk:oversee@all_orgs` there; the kernel's `speaksForTheInstance`) sees the account fill an empty field. A seller's operator in a marketplace never does: a customer's account is the instance's, not the seller's, so a portal ticket opened in organisation A shows A's operators the name copied onto it and no email or phone (S9), while what the conversation itself holds, a form's contact details for one, they see (S10). Orders add nothing: the kernel's order port says whose order it is, never its contact details. Every desk write that answers with this detail (claim, release, assign, PATCH, spam) answers the same panel.
 
 `requester.identity` says who vouches for the name and email shown (`shownRequester`, `services/helpdesk/core/requester-identity.ts`): a value is labelled by the writer that put it there, never by what else the conversation names, so a stranger who typed "Sara, sara@…" at a pre-chat form and whose chat a later sign-in linked to an account still reads `typed` (S15). `account` (S11, S16), `site` for a `jwt` site user named by its token (S13), `typed` otherwise (S12, S14, S10). It is the weaker of the two shown values; `test/unit/requester-identity.test.ts` holds the writers no route reaches in one test (a signed-in form's typed name, an operator's ticket).
+
+`related` (#340) names the closed ticket this one was opened from and those opened from it, by conversation id and number, each through the same predicate: one that went to another team is left out (S17), so it tells nothing a list would not.
 
 Operators appear by `{ id, firstName, lastName }` only: the assignee and the session's agent. Participants come with the participants' routes (C5b).
 
@@ -47,6 +49,7 @@ Operators appear by `{ id, firstName, lastName }` only: the assignee and the ses
 | S14 | the same, with a name and an address typed at the pre-chat form                               | `identity: typed`, the typed words; the visitor keeps no typed name                                                | pii        |
 | S15 | an anonymous chat typed at a pre-chat form, then linked by a sign-in                          | `identity: typed` beside the account's `userId`                                                                    | pii        |
 | S16 | an anonymous chat with nothing typed, then linked by a sign-in                                | `identity: account`                                                                                                | pii        |
+| S17 | a ticket opened from a closed one; then the closed one moves to another team                  | each names the other; then neither `followUpOf` nor a hint of it                                                   | ownership  |
 
 **Not applicable.** `round-trip`, `conflict`: a read. `locale`: nothing translated. `list`: one record. `feature-gate`: the module's, held by the list's S11. `ratelimit`: the admin surface's general limit.
 

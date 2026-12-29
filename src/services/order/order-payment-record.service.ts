@@ -125,7 +125,16 @@ async function finishRecordedPayment(
   order: OrderWithDetail,
   actor: TransitionActor,
 ): Promise<{ paidCents: number; status: string }> {
-  const paidCents = await recomputePaidCents(order.id);
+  // What was stored under the lock counts too: an order square at an older total
+  // may have more to its name than its ledger holds (#79).
+  const paidCents = Math.max(order.paidCents, await receivedCentsOf(order.id));
+  // A request that died between the money and this left the order without it (#255).
+  if (paidCents !== order.paidCents) {
+    await prisma.order.updateMany({
+      where: { id: order.id, paidCents: { lt: paidCents } },
+      data: { paidCents },
+    });
+  }
   const status = paymentStatusFor(paidCents, order.totalCents - order.walletAppliedCents);
   if (await mayStillBePaid(order)) {
     if (status === "PAID") {
@@ -205,7 +214,7 @@ export async function recordOrderPayment(
   if (!state || state.isTerminal) {
     throw new ConflictError({
       messageKey: "order_payment.order_ended",
-      params: { state: order.stateKey },
+      details: { status: order.stateKey },
     });
   }
 
@@ -290,6 +299,7 @@ export async function recordOrderPayment(
       ...now,
       paidCents: Math.max(now.paidCents, await receivedCentsOf(orderId, tx)),
     });
+    const payableNow = now.totalCents - now.walletAppliedCents;
     if (owedNow === 0 || now.paymentStatus === "PAID") {
       throw new ConflictError({ messageKey: "checkout.order_not_payable" });
     }
@@ -325,37 +335,19 @@ export async function recordOrderPayment(
       },
       select: { id: true },
     });
+    await tx.order.update({
+      where: { id: orderId },
+      data: { paidCents: payableNow - owedNow + input.amountCents },
+    });
     return { id: row.id, replayed: false };
   });
-  if (recorded.replayed) {
-    return { transactionId: recorded.id, ...(await finishRecordedPayment(order, operatorActor)) };
-  }
-
-  const paidNow = await recomputePaidCents(orderId);
-  const status = paymentStatusFor(paidNow, order.totalCents - order.walletAppliedCents);
-
-  if (status === "PAID") {
-    // The same transition a webhook drives — stock commit, coupon count, both
-    // notifications — rather than a direct write of `paymentStatus`.
-    // 🔒 An `operator` move, not a system one (#987). This is the third path
-    // through `driveOrderToPaid` and the second with a person behind it: the
-    // operator recorded the MONEY and the workflow chose the state, so the
-    // order's event names them and the settling transition's own capability is
-    // put to them. It said `{ kind: "system" }` here until the census, and the
-    // reason string it passed — "operator-recorded-payment" — said so.
-    await driveOrderToPaid(orderId, operatorActor, "order.event.payment_recorded_at_desk");
-  } else {
-    // A deposit. The order is NOT paid and must not read as though it is; the
-    // workflow stays where it is and the balance is owed.
-    // Through the repository's edit path, which reads the before-state inside
-    // the write's own transaction and captures (#756). `paymentStatus` is
-    // tracked with its values, and a deposit recorded at the desk moved it —
-    // the one paymentStatus writer that recorded nothing while the Stripe
-    // refund beside it already went through this same function.
-    await updateOrder(orderId, { paymentStatus: status });
-  }
-
-  return { transactionId: recorded.id, paidCents: paidNow, status };
+  // Read again: an edit may have changed what is owed since the first read (#79).
+  // The order then settles by the transition a webhook drives, as an `operator`
+  // move and not a system one (#987): the operator recorded the money, and the
+  // workflow chose the state. Less than the whole is a deposit, and the workflow
+  // stays where it is.
+  const fresh = (await findOrderInOrganization(orderId, access)) ?? order;
+  return { transactionId: recorded.id, ...(await finishRecordedPayment(fresh, operatorActor)) };
 }
 
 /**

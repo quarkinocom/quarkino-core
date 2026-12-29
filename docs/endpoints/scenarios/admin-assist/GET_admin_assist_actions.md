@@ -99,6 +99,6 @@ addressed by id. `round-trip` — a read. `conflict`, `ownership` — the catalo
 not a row anybody owns. `list` — it is a **vocabulary, not a page**, and
 `test/endpoint/_meta/list-pagination-contract.test.ts` carries that exemption with its reason;
 note the reason there still says "a code-declared vocabulary of five" and there have been six since
-M61 T61.8 added `describe_image`. `locale` — the labels are English in code today. `feature-gate` —
+M61 T61.8 added `describe_image`. `locale` — labels and descriptions are in the reader's language (#358, tested). `feature-gate` —
 see the dismissal above. `ratelimit` — the admin read tier applies, proved for every route at once
 in `test/endpoint/_meta/rate-limit-policy.test.ts`.

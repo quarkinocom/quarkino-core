@@ -90,6 +90,18 @@ export async function findStalePendingScanAssetIds(before: Date, take: number): 
   return rows.map((row) => row.id);
 }
 
+/**
+ * Put an asset back to waiting for a verdict, only from a state with none: of
+ * two asked at once, or a verdict landing meanwhile, one wins. False otherwise.
+ */
+export async function claimAssetForRescan(id: string): Promise<boolean> {
+  const { count } = await prisma.asset.updateMany({
+    where: { id, scanStatus: { in: ["FAILED", "SKIPPED"] } },
+    data: { scanStatus: "PENDING", scannedAt: null, scanDetail: null },
+  });
+  return count > 0;
+}
+
 export function findAssetById(id: string) {
   return prisma.asset.findUnique({ where: { id } });
 }
@@ -164,6 +176,13 @@ export async function markAssetIntentsUsed(ids: string[]): Promise<number> {
 export function findAssetsByIds(ids: string[]) {
   if (ids.length === 0) return Promise.resolve([]);
   return prisma.asset.findMany({ where: { id: { in: ids } } });
+}
+
+/** Which of these assets still exist: for a card, whose picture's address is made of the id alone (#334). */
+export async function findPresentAssetIds(ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const rows = await prisma.asset.findMany({ where: { id: { in: ids } }, select: { id: true } });
+  return new Set(rows.map((row) => row.id));
 }
 
 /** Full asset rows for a set of ids, those the named organisation owns (F-222). */

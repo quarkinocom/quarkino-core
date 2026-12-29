@@ -177,7 +177,7 @@ export const faTransfer: Readonly<Record<string, string>> = {
   "transfer.schedule.creator_lacks_right":
     "این زمان‌بندی به نام سازنده‌اش اجرا می‌شود و او دیگر اینجا {permission} را ندارد. کسی که این اجازه را دارد باید زمان‌بندی تازه‌ای بسازد.",
   "transfer.schedule.duplicate":
-    "زمان‌بندی یکسانی از پیش وجود دارد ({schedule}). دو تای آن یک پرونده را دو بار تحویل می‌دهد.",
+    "زمان‌بندی یکسانی از پیش وجود دارد: «{schedule}». دو تای آن یک پرونده را دو بار تحویل می‌دهد.",
 
   // --- one row, at apply (T42.2c) -------------------------------------------
   "transfer.import.row.out_of_scope":
@@ -250,6 +250,8 @@ export const faTransfer: Readonly<Record<string, string>> = {
     "مشتری دیگری همین پاسخ را دارد و این فیلد باید یکتا باشد.",
   "transfer.import.customer.phone_taken":
     "“{value}” هم‌اکنون شماره تلفن مشتری دیگری است. هر شماره فقط یک حساب را مشخص می‌کند.",
+  "transfer.import.customer.address_kept":
+    "نشانی این ردیف با نشانی خود مشتری فرق دارد و ورود فایل آن را بازنویسی نمی‌کند. چیزی تغییر نکرد.",
   "transfer.import.customer.phone_required":
     "این ردیف یک حساب تازه می‌سازد و حساب در این سامانه به شمارهٔ تلفن نیاز دارد.",
   "transfer.import.customer.invalid_phone":

@@ -2,6 +2,7 @@ import { toOrderDTO } from "../../models/order/order.mappers.js";
 import type { OperatorOrderDTO } from "../../models/order/order.types.js";
 import {
   findBookedSlotsForOrders,
+  findChosenSlots,
   findCouponCodesForOrders,
   listDeliveriesInOrganization,
   type DeliveryRange,
@@ -10,23 +11,28 @@ import {
 import { ValidationError } from "../../utils/app-error.js";
 import { pageMeta, resolvePage, type PageRequest } from "../../utils/pagination.js";
 import type { OrgReach } from "../authz/org-reach.js";
-import { moneyByHand } from "./money-by-hand.js";
+import { wholeName } from "../user/person-reach.js";
+import { dueByHandOf, heldMinorOf, moneyByHand, type HeldFigures } from "./money-by-hand.js";
+import type { AddressSnapshot } from "./order-composition.js";
+import { DRAFT_STATE_KEY } from "./order-desk.service.js";
 import { loadOrderWorkflow } from "./workflow/workflow.service.js";
 
 /**
  * What an operator's reads say of an order beside its own row (#348): the
- * delivery seat it holds and every code on it. One query each for a page.
+ * delivery seat it holds and every code on it. One query each for a page. A draft
+ * holds no seat before it is finalised, so its slot is the one chosen (#358).
  */
 export async function presentOrdersForOperator(
   orders: readonly OrderWithDetail[],
 ): Promise<OperatorOrderDTO[]> {
-  const [slots, codes] = await Promise.all([
+  const [slots, chosen, codes] = await Promise.all([
     findBookedSlotsForOrders(orders.map((order) => order.id)),
+    findChosenSlots(orders.filter((order) => order.stateKey === DRAFT_STATE_KEY)),
     findCouponCodesForOrders(orders),
   ]);
   return orders.map((order) => ({
     ...toOrderDTO(order),
-    deliverySlot: slots.get(order.id) ?? null,
+    deliverySlot: slots.get(order.id) ?? chosen.get(order.id) ?? null,
     couponCodes: codes.get(order.id) ?? [],
   }));
 }
@@ -35,23 +41,21 @@ export async function presentOrdersForOperator(
  * Money on the order that only a person can give back (#9: F-101): what is held,
  * and what of it is due now. An order that ended without the sale (cancelled or
  * refunded) owes all of it, a deposit included. Any other owes what its accepted
- * returns said was due (`refund_due`), less what was given back by hand since.
+ * returns said was due (`refund_due`), less what was given back by hand since, or
+ * what it holds past its total once an edit brought that down (#79): whichever is
+ * more. What a gateway or the wallet holds of it is not money by hand.
  */
 export async function moneyByHandOf(
-  order: Pick<OrderWithDetail, "id" | "stateKey" | "events">,
+  order: Pick<OrderWithDetail, "stateKey" | "events"> & HeldFigures,
 ): Promise<{ heldCents: number; dueCents: number }> {
   const [{ heldMinor }, workflow] = await Promise.all([moneyByHand(order.id), loadOrderWorkflow()]);
   const category = workflow.stateByKey.get(order.stateKey)?.category;
   if (category === "CANCELLED" || category === "REFUNDED") {
     return { heldCents: heldMinor, dueCents: heldMinor };
   }
-  let due = 0;
-  for (const event of order.events) {
-    const amount = Number((event.metadata as { amountMinor?: unknown } | null)?.amountMinor ?? 0);
-    if (event.type === "refund_due") due += amount;
-    if (event.type === "payment_returned") due = Math.max(0, due - amount);
-  }
-  return { heldCents: heldMinor, dueCents: Math.min(due, heldMinor) };
+  const due = dueByHandOf(order.events);
+  const over = (await heldMinorOf(order)) - (order.totalCents - order.walletAppliedCents);
+  return { heldCents: heldMinor, dueCents: Math.max(0, Math.min(Math.max(due, over), heldMinor)) };
 }
 
 /** The most days one read of the deliveries may span: a quarter. */
@@ -87,6 +91,7 @@ export async function listDeliveries(range: DeliveryRange & PageRequest, access:
   return {
     deliveries: rows.map(({ slotDate, slot, order }) => ({
       date: slotDate,
+      ...deliveredTo(order.shipTo),
       startTime: slot.startTime,
       endTime: slot.endTime,
       slotId: slot.id,
@@ -101,6 +106,21 @@ export async function listDeliveries(range: DeliveryRange & PageRequest, access:
       },
     })),
     ...pageMeta(total, page),
+  };
+}
+
+/** Whom and where a round goes to, as the order froze it; all null on one with no address. */
+function deliveredTo(shipTo: unknown) {
+  const to = (shipTo ?? {}) as Partial<AddressSnapshot>;
+  const address = [to.address1, to.address2].filter(Boolean).join(", ");
+  return {
+    recipient: wholeName(to),
+    phone: to.phone || null,
+    city: to.city || null,
+    address: address || null,
+    secondPhone: to.secondPhone || null,
+    latitude: to.latitude ?? null,
+    longitude: to.longitude ?? null,
   };
 }
 

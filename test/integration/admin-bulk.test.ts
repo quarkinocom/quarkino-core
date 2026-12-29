@@ -291,7 +291,6 @@ describe("bulk actions (M21 T21.5)", () => {
         "shipped",
         "out_for_delivery",
         "delivered",
-        "cancelled",
       ]);
       // It follows the workflow: an owner who lets staff pick "paid" is offered it.
       await prisma.orderTransition.updateMany({

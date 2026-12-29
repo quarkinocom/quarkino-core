@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Prisma } from "../../../generated/prisma/client.js";
 import {
   PRIVATE_FILE_DOORS,
@@ -21,18 +22,20 @@ import { acceptUpload } from "../../media/media.service.js";
 import { FORM_FILE_MIME, MAX_FORM_FILE_BYTES } from "../../media/policy-defaults.js";
 import { mintDoorLink, type MintedLink } from "../../media/private-link.service.js";
 import { defineStrategy } from "../../strategies/define.js";
-import type { RequesterAuthor } from "./thread.service.js";
 import type { RequesterAttachmentView } from "./ticket-view.js";
 
 /**
- * The files of a ticket's thread, as its requester sends and reads them
- * (#182 C6, D-011 §9.4).
+ * The files of a conversation's thread, as its requester and its operators send
+ * and read them (#182 C6, #329, D-011 §9.4).
  *
  * - **Upload** is bound to the conversation: the asset is accepted under the
  *   `helpdesk_attachment` policy (private, 10 MB, images and PDF), in the
- *   conversation's organisation, with the intent `helpdesk_message:<id>`.
+ *   conversation's organisation, with the intent
+ *   `helpdesk_message:<id>:<this upload's own id>`.
  * - **Attach**: a reply names its files by id; each must have been uploaded by
- *   this requester for this conversation, not yet attached, and not infected.
+ *   whoever sends it, for this conversation, not yet attached, and not infected.
+ *   So an operator cannot send what the requester uploaded and thought better
+ *   of, and a requester cannot send, and so open, an operator's file.
  *   The rows are written in the reply's transaction.
  * - **Read**: the thread lists a message's files (an infected one never; one
  *   not yet scanned as `pending`), and a file opens only through the kernel's
@@ -71,28 +74,47 @@ export const helpdeskAttachmentPolicy = defineUploadPolicy({
 /** What a helpdesk upload is for: one conversation. */
 export const helpdeskMessageIntent = defineAssetIntent({
   key: "helpdesk_message",
-  description: "A file for a message on one helpdesk conversation: the conversation's id.",
+  description:
+    "A file for a message on one helpdesk conversation: the conversation's id, then the upload's own.",
 });
 
+/**
+ * What one upload is bound to: the conversation, and itself. The kernel answers
+ * an upload of the same bytes for the same intent with the row it already has,
+ * whoever uploaded it. Two sides and several operators upload to one
+ * conversation, so with the conversation alone the second person to send a
+ * file, or the same one sending it twice, was handed a row that is somebody
+ * else's or already spent, and could never send it (#329). The stored object
+ * is still shared: it is named by its bytes.
+ */
 const intentFor = (conversationId: string) =>
-  assetIntent(helpdeskMessageIntent.key, conversationId);
+  assetIntent(helpdeskMessageIntent.key, conversationId, randomUUID());
 
-export interface RequesterUpload {
+/**
+ * Whether this upload is bound to the conversation. One accepted before #329
+ * names the conversation alone, and is still its uploader's to send.
+ */
+function boundTo(conversationId: string, uploadIntent: string): boolean {
+  const conversation = assetIntent(helpdeskMessageIntent.key, conversationId);
+  return uploadIntent === conversation || uploadIntent.startsWith(`${conversation}:`);
+}
+
+export interface ConversationUpload {
   body: Buffer;
   contentType: string;
   originalName: string;
 }
 
 /**
- * Accept a file the requester will send on their conversation: a signed-in
- * account's (`userId`), or a widget visitor's (#183 D3), uploaded as nobody
+ * Accept a file somebody will send on the conversation: a signed-in
+ * requester's or an operator's (`userId`), or a widget visitor's (#183 D3), uploaded as nobody
  * (null) unless the visitor acts as their linked account. The asset is bound to
  * the conversation, and only its uploader may then send it.
  */
-export async function uploadRequesterAttachment(
+export async function uploadConversationFile(
   conversation: Pick<RequesterTicketRow, "id" | "organizationId">,
   userId: string | null,
-  file: RequesterUpload,
+  file: ConversationUpload,
 ): Promise<RequesterAttachmentView> {
   const asset = await acceptUpload({
     organizationId: conversation.organizationId,
@@ -132,19 +154,20 @@ const notUsable = () => new ValidationError({ attachmentIds: "helpdesk.attachmen
 export async function linkAttachments(
   tx: Prisma.TransactionClient,
   conversation: Pick<RequesterTicketRow, "id" | "organizationId">,
-  author: RequesterAuthor,
+  /** Who sends the message: the account, or nobody's (a visitor with no account). */
+  author: { userId?: string | null },
   messageId: string,
   ids: readonly string[],
   now: Date = new Date(),
 ): Promise<void> {
   const unique = [...new Set(ids)];
   const assets = await findAttachableAssets(tx, conversation.organizationId, unique);
-  const intent = intentFor(conversation.id);
   const usable = assets.filter(
     (asset) =>
       asset.scanStatus !== "INFECTED" &&
       asset.scanStatus !== "FAILED" &&
-      mayReferenceAsset(asset, intent, author.userId ?? null),
+      boundTo(conversation.id, asset.uploadIntent) &&
+      mayReferenceAsset(asset, asset.uploadIntent, author.userId ?? null),
   );
   if (usable.length !== unique.length) throw notUsable();
   // A second reply racing this one for the same file spends nothing.

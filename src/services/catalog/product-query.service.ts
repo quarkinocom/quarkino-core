@@ -1,6 +1,7 @@
 import {
   attributeDimension,
   countProducts,
+  facetCategories,
   facetCollections,
   facetProducts,
   queryProducts,
@@ -8,11 +9,18 @@ import {
   type ProductRow,
   type ProductSort,
 } from "../../repositories/catalog/product-query.repository.js";
+import {
+  categoryNames,
+  categoryTree,
+  termsUnder,
+} from "../../modules/content/public/categories.js";
 import { entryReaderGate, type EntryReaderGate } from "../../modules/content/public/readers.js";
 import { findPublishedEntrySummaries } from "../../repositories/content/entry.repository.js";
 import { cachedFacets } from "../../lib/cache/catalog-facets-cache.js";
 import { parseIdSet } from "../../utils/list-query.js";
+import { getDefaultLocale } from "../i18n/locale-settings.js";
 import { BadRequestError } from "../../utils/app-error.js";
+import { PRODUCT_TYPE_KEY } from "./product-type-key.js";
 import { catalogFacetFields, catalogFacetKeys, facetKeysOf } from "./facet-fields.js";
 
 /**
@@ -21,7 +29,14 @@ import { catalogFacetFields, catalogFacetKeys, facetKeysOf } from "./facet-field
  * layer normalizes/whitelists the inputs.
  */
 
-const SORTS: ProductSort[] = ["newest", "price_asc", "price_desc", "featured"];
+const SORTS: ProductSort[] = [
+  "newest",
+  "price_asc",
+  "price_desc",
+  "featured",
+  "best_selling",
+  "popular",
+];
 const MAX_PAGE_SIZE = 100;
 const DEFAULT_PAGE_SIZE = 24;
 
@@ -82,12 +97,18 @@ function canonicalAttributes(raw: ProductSearchInput["attribute"]): string[] | u
     : (items as string[]);
 }
 
+/** `category` as one canonical list, so the same categories are one cache entry. */
+function canonicalCategories(raw: ProductSearchInput["category"]): string[] | undefined {
+  return raw === undefined ? undefined : [...new Set([raw].flat())].sort();
+}
+
 /** Pull just the filter fields out of the raw input (drops sort/paging). */
 function pickFilters(input: ProductSearchInput): ProductQueryFilters {
   return {
     brand: input.brand,
     attribute: canonicalAttributes(input.attribute),
     availability: input.availability,
+    category: canonicalCategories(input.category),
     collectionId: input.collectionId,
     priceMin: input.priceMin,
     priceMax: input.priceMax,
@@ -135,11 +156,19 @@ export async function searchProducts(
   const reader = await entryReaderGate(userId);
   const filters = pickFilters(input);
   const { rows, total } = await queryProducts({
-    ...(ids ? { ids } : {}),
+    ...(ids ? { ids } : { locale: await getDefaultLocale() }),
     ...filters,
     // Read only when an attribute is asked for: the plain listing is the
     // storefront's busiest request, and without one there is nothing to check.
     ...(filters.attribute !== undefined ? await catalogFacetKeys() : {}),
+    ...(filters.category !== undefined
+      ? {
+          categoryTermIds: termsUnder(
+            await categoryTree(PRODUCT_TYPE_KEY),
+            [filters.category].flat(),
+          ),
+        }
+      : {}),
     readable: reader.sql("entries"),
     storefront,
     sort: normalizeSort(input.sort),
@@ -174,6 +203,11 @@ export interface ProductFacets {
    * many, most first: `value` is what `?collectionId=` takes.
    */
   collections: CollectionFacet[];
+  /**
+   * The categories the matching products are in, each parent before its
+   * children: `slug` is what `?category=` takes (#64).
+   */
+  categories: CategoryFacet[];
   /** How many products the filters match: the list's `total` for the same query. */
   total: number;
 }
@@ -183,6 +217,17 @@ export interface CollectionFacet {
   id: string;
   slug: string;
   title: string;
+  count: number;
+}
+
+/** A category the matching products are in, its descendants' products included. */
+export interface CategoryFacet {
+  id: string;
+  slug: string;
+  name: string;
+  taxonomyKey: string;
+  parentId: string | null;
+  depth: number;
   count: number;
 }
 
@@ -200,6 +245,8 @@ export async function getProductFacets(
   // disclosure.
   const reader = await entryReaderGate(userId);
   const filters = pickFilters(input);
+  // The language the grid lists in, not the reader's: `locale` is only the labels'.
+  const shown = await getDefaultLocale();
   const mode: FacetMode = input.facetMode === "disjunctive" ? "disjunctive" : "default";
   // Keyed by everything the answer depends on: the filters, what this reader
   // may see and the shop (#1138). Two readers who may see different pieces
@@ -207,8 +254,8 @@ export async function getProductFacets(
   // The labels are in the answer, so the language is in the key, and the counts
   // depend on the mode, so the mode is too.
   return cachedFacets(
-    { filters, entitlements: [...reader.fingerprint].sort(), storefront, locale, mode },
-    () => computeFacets(filters, reader, storefront, locale, mode),
+    { filters, entitlements: [...reader.fingerprint].sort(), storefront, locale, mode, shown },
+    () => computeFacets(filters, reader, storefront, locale, shown, mode),
   );
 }
 
@@ -226,18 +273,33 @@ async function computeFacets(
   reader: EntryReaderGate,
   storefront: string | null,
   locale: string | null,
+  /** The language of the products counted (#356). */
+  shown: string,
   mode: FacetMode = "default",
 ): Promise<ProductFacets> {
-  const fields = await catalogFacetFields(locale ?? undefined);
+  const [fields, tree] = await Promise.all([
+    catalogFacetFields(locale ?? undefined),
+    categoryTree(PRODUCT_TYPE_KEY),
+  ]);
   const keys = fields.map((field) => field.key);
-  const narrowing = { ...facetKeysOf(fields), readable: reader.sql("entries"), storefront };
+  const narrowing = {
+    ...facetKeysOf(fields),
+    ...(filters.category !== undefined
+      ? { categoryTermIds: termsUnder(tree, [filters.category].flat()) }
+      : {}),
+    readable: reader.sql("entries"),
+    storefront,
+    locale: shown,
+  };
   const all = { ...filters, ...narrowing };
-  const [raw, collectionBuckets, total] = await Promise.all([
+  const [raw, collectionBuckets, categoryBuckets, total] = await Promise.all([
     facetProducts(all, keys),
     facetCollections(all),
+    facetCategories(all, tree.covers),
     countProducts(all),
   ]);
   let collectionCounts = collectionBuckets;
+  let categoryCounts = categoryBuckets;
 
   if (mode === "disjunctive") {
     // Only a group whose own filter is applied counts differently, so this is
@@ -259,6 +321,9 @@ async function computeFacets(
     if (filters.collectionId !== undefined) {
       collectionCounts = await facetCollections({ ...all, collectionId: undefined });
     }
+    if (filters.category !== undefined) {
+      categoryCounts = await facetCategories({ ...all, category: undefined }, tree.covers);
+    }
   }
 
   // Brand facet values are brand-entry ids, and collection ones collection
@@ -272,6 +337,11 @@ async function computeFacets(
   const collectionById = new Map(
     summaries.filter((s) => s.type === "collection").map((s) => [s.id, s]),
   );
+
+  // Only a category that holds a product this reader may see is named, so its
+  // parents, which count it too, are always there above it.
+  const counted = tree.terms.filter((term) => categoryCounts.has(term.id));
+  const categoryName = await categoryNames(counted, locale);
 
   const plain = (label: string): FacetOption[] =>
     (raw[label] ?? []).map((b) => ({ value: b.value, count: b.count }));
@@ -306,6 +376,15 @@ async function computeFacets(
         ? [{ id: summary.id, slug: summary.slug, title: summary.title, count: c.count }]
         : [];
     }),
+    categories: counted.map((term) => ({
+      id: term.id,
+      slug: term.slug,
+      name: categoryName.get(term.id) ?? term.name,
+      taxonomyKey: term.taxonomyKey,
+      parentId: term.parentId,
+      depth: term.depth,
+      count: categoryCounts.get(term.id) ?? 0,
+    })),
     total,
   };
 }

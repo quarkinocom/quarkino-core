@@ -47,6 +47,9 @@ const REQUEST_SCHEMA = /(?:Body|Query|Querystring|Params)\w*Schema$/;
  * an exemption from a MISCLASSIFICATION belongs in `NOT_A_LIST` instead.
  */
 const EXEMPT: Readonly<Record<string, string>> = {
+  requesterTicketSchema:
+    "one ticket as its requester reads it (#340), with the `followUps` opened from it: each its id and " +
+    "number, a handful at most, since each is a new ticket the requester wrote after this one closed.",
   // The shop's search box: a few matches per keystroke, never a page to walk.
   suggestResponseSchema:
     "the shop's search box suggestions: at most `limit` (default 5, at most 10) collections and " +

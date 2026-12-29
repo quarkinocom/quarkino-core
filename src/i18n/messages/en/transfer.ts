@@ -216,7 +216,7 @@ export const enTransfer: Readonly<Record<string, string>> = {
   "transfer.schedule.creator_lacks_right":
     "This schedule runs as the person who made it, and they no longer hold {permission} here. Somebody who holds it must make a new one.",
   "transfer.schedule.duplicate":
-    "An identical schedule already exists ({schedule}). Two of them would deliver the same file twice.",
+    'An identical schedule already exists: "{schedule}". Two of them would deliver the same file twice.',
 
   // --- one row, at apply (T42.2c) -------------------------------------------
   //
@@ -302,6 +302,8 @@ export const enTransfer: Readonly<Record<string, string>> = {
     "Another customer already has this answer, and the field must be unique.",
   "transfer.import.customer.phone_taken":
     "“{value}” is already another customer's phone number. A number identifies one account, so this row would have to take it from them.",
+  "transfer.import.customer.address_kept":
+    "The address in this row differs from the customer's own, which an import does not overwrite. Nothing was changed.",
   "transfer.import.customer.phone_required":
     "This row would create an account, and an account here needs a phone number.",
   "transfer.import.customer.invalid_phone":

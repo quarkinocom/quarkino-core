@@ -53,13 +53,14 @@ and closes the object. The route declared 200, 401 and 403 only until W7.6. All 
 `/admin/reservations` are in this state, and the derivation is in the test file beside these
 scenarios, with the skipped assertion that turns green when they are fixed.
 
-| #   | Given / When                                     | Then                                                         | Class              |
-| --- | ------------------------------------------------ | ------------------------------------------------------------ | ------------------ |
-| S1  | 🔴 a guest hold, token `guest-token-do-not-leak` | 200; the token nowhere in the body; exactly four holder keys | happy + pii        |
-| S2  | a hold whose cart was deleted                    | still listed, `kind: "orphaned"`                             | happy              |
-| S3  | 🔴 a hold past its expiry, sweep not yet run     | absent from `?status=active`                                 | list               |
-| S4  | 🔴 `?status=whatever`                            | **400** — declared since #994                                | validation         |
-| S5  | no cookie; a garbage token; `orders:manage`      | 401, 401, 403                                                | unauth + forbidden |
+| #   | Given / When                                                                                 | Then                                                         | Class              |
+| --- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------ |
+| S1  | 🔴 a guest hold, token `guest-token-do-not-leak`                                             | 200; the token nowhere in the body; exactly four holder keys | happy + pii        |
+| S2  | a hold whose cart was deleted                                                                | still listed, `kind: "orphaned"`                             | happy              |
+| S3  | 🔴 a hold past its expiry, sweep not yet run                                                 | absent from `?status=active`                                 | list               |
+| S4  | 🔴 `?status=whatever`                                                                        | **400** — declared since #994                                | validation         |
+| S5  | no cookie; a garbage token; `orders:manage`                                                  | 401, 401, 403                                                | unauth + forbidden |
+| S6  | a placed order's hold beside two that end, by `expiry` and `-expiry`, whole and paged (#358) | the placed order's last either way, on its page once         | list               |
 
 **Not applicable:** `notfound`, `conflict`, `round-trip` (a read), `ownership`, `feature-gate`,
 `locale`, `ratelimit`.

@@ -15,7 +15,7 @@ notes: "A reply or a note through C3's append; a public reply drives C4's agent_
 - **Auth:** admin; `helpdesk_conversations.create` (`helpdesk:work`), and the conversation must be within the caller's scope
 - **Test:** `test/endpoint/admin/helpdesk/conversation-message-post.test.ts`
 
-An operator's reply or note (#182 C5b, D-011 §9.1): `{ body, visibility, clientMessageId, basedOnSeq?, force?, setStatus? }` → `{ message, ticket }`. The message is appended by C3's `appendMessageInTransaction` and the ticket moved by C4's `applyTicketEvent` in the same transaction: `agent_replied` for a public reply, `set` for a note with `setStatus`, `agent_acted` otherwise. The event is published after commit through C3's outbox.
+An operator's reply or note (#182 C5b, D-011 §9.1): `{ body, visibility, clientMessageId, basedOnSeq?, force?, setStatus?, attachmentIds? }` → `{ message, ticket }`. The message is appended by C3's `appendMessageInTransaction` and the ticket moved by C4's `applyTicketEvent` in the same transaction: `agent_replied` for a public reply, `set` for a note with `setStatus`, `agent_acted` otherwise. The event is published after commit through C3's outbox.
 
 ## What can go wrong that a status code does not describe
 
@@ -46,6 +46,6 @@ An operator's reply or note (#182 C5b, D-011 §9.1): `{ body, visibility, client
 | S21 | the same braces without `cannedReplyId`                                                                                 | 201; sent as typed                                                                                                               | happy      |
 | S22 | another operator's own reply, another organisation's, another team's                                                    | 404 `helpdesk.canned_reply_not_found`; nothing written                                                                           | notfound   |
 
-**Not applicable.** `locale`: a message is stored as written. `list`: none. `feature-gate`: the module's, held by the list's S11. `ratelimit`: not limited; the idempotency key holds a double submit. `attachmentIds` is not taken yet: the files are the kernel's `Attachment` rows, and the operator has no upload route (D-011 §9.1 names one; it is not built).
+**Not applicable.** `locale`: a message is stored as written. `list`: none. `feature-gate`: the module's, held by the list's S11. `ratelimit`: not limited; the idempotency key holds a double submit.
 
-**The message's files.** The answer's `message` carries `attachments`, the files the desk lists for it (`id`, `name`, `size`, `mime`, `state`). A new reply has none, since the operator cannot attach one yet, so it is `[]`. That is proved in `test/endpoint/admin/helpdesk/conversation-attachment-link.test.ts` (the messages' S2).
+**The message's files.** The answer's `message` carries `attachments`, the files the desk lists for it (`id`, `name`, `size`, `mime`, `state`). `attachmentIds` (at most 5, #329) sends files the caller uploaded to this conversation, linked in the message's own transaction and only when it is created; one that cannot be sent is 422 `helpdesk.attachment_not_usable` and nothing is written. Proved in `test/endpoint/admin/helpdesk/conversation-attachment-post.test.ts`.

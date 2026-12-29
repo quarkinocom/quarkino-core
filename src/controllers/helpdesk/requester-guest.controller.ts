@@ -30,11 +30,15 @@ function tokenOf(request: FastifyRequest): string | undefined {
 }
 
 export async function postGuestTicket(
-  request: FastifyRequest<{ Body: Omit<GuestOpening, "locale"> }>,
+  request: FastifyRequest<{ Body: Omit<GuestOpening, "locale" | "token"> }>,
   reply: FastifyReply,
 ) {
   await openGuestTicket(
-    { ...request.body, locale: await resolveRequestLocale(request) },
+    {
+      ...request.body,
+      locale: await resolveRequestLocale(request),
+      token: tokenOf(request),
+    },
     storefrontOrganization(request),
   );
   return noStore(reply).code(202).send({ accepted: true });

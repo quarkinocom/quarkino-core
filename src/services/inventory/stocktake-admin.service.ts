@@ -37,6 +37,7 @@ const VIEW = {
   organizationId: true,
   state: true,
   note: true,
+  stockLocation: { select: { id: true, key: true, name: true } },
   openedAt: true,
   completedAt: true,
   openedById: true,
@@ -59,6 +60,7 @@ async function views(rows: readonly Row[]) {
     id: row.id,
     state: row.state,
     note: row.note,
+    location: row.stockLocation,
     openedAt: row.openedAt.toISOString(),
     completedAt: row.completedAt?.toISOString() ?? null,
     openedBy: actor(row.openedById),
@@ -187,7 +189,7 @@ export async function listStocktakeLines(
 }
 
 export async function openStocktakeForAdmin(
-  body: { note?: string | null; productUnitIds?: readonly string[] },
+  body: { note?: string | null; stockLocationId?: string; productUnitIds?: readonly string[] },
   access: AdminAccess,
   actorId: string,
 ) {
@@ -195,11 +197,13 @@ export async function openStocktakeForAdmin(
     organizationId: access.organizationId,
     actorId,
     note: body.note ?? null,
+    ...(body.stockLocationId !== undefined ? { stockLocationId: body.stockLocationId } : {}),
     ...(body.productUnitIds ? { productUnitIds: body.productUnitIds } : {}),
   });
   const answer = await getStocktake(id, access);
   await audit(AuditAction.StocktakeOpened, id, access.organizationId, actorId, {
     lines: answer.stocktake.lines,
+    stockLocationId: answer.stocktake.location?.id ?? null,
   });
   return answer;
 }

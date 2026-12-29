@@ -2,6 +2,7 @@ import { QueueName } from "../queue-names.js";
 import { logger } from "../../logger.js";
 import type { JobHandler } from "../job-handlers.js";
 import { samplePricesForDay } from "../../../services/catalog/price-history.service.js";
+import { runProductRankings } from "../../../services/catalog/product-ranking.service.js";
 import { sweepWatchlistAlerts } from "../../../services/catalog/price-alert.service.js";
 import { sweepClaimSla } from "../../../services/order/claim/claim-sla.service.js";
 import { WATCHLIST_ALERT_INTERVAL_MS } from "../../../config/constants.js";
@@ -29,6 +30,15 @@ export const COMMERCE_REMINDER_JOBS: readonly JobHandler[] = [
     run: async () => {
       const report = await samplePricesForDay();
       if (report.observed > 0) logger.info({ ...report }, "price sample folded");
+    },
+  },
+  // #65: what the catalogue's `best_selling` and `popular` sorts read.
+  {
+    queue: QueueName.NotificationReminder,
+    name: "product-rankings",
+    run: async () => {
+      const moved = await runProductRankings();
+      if (moved > 0) logger.info({ moved }, "product rankings refreshed");
     },
   },
   // M55 T55.5 (#556). Detection is a sweep and never the price write: a price

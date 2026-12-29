@@ -55,15 +55,16 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                    | Answer                             | What the person sees  | Next              |
-| ------------------------------------ | ---------------------------------- | --------------------- | ----------------- |
-| A colleague claimed it a moment ago  | 409 `helpdesk.already_claimed`     | "Somebody took it"    | Refresh the queue |
-| They claim one they already own      | 200, nothing written               | Nothing changes       | —                 |
-| A waiting live chat (#183 D5)        | 200; its session is served by them | The chat opens        | Answer it         |
-| A chat, at their chat limit          | 409 `helpdesk.over_capacity`       | "Finish a chat first" | End one first     |
-| The conversation is closed           | 409 `helpdesk.closed_read_only`    | "Closed"              | —                 |
-| They release one that is not theirs  | 409 `helpdesk.not_assigned_to_you` | "Not yours"           | Ask a lead        |
-| A lead (`assign`) releases another's | 200; the event says `unassign`     | Back in the queue     | —                 |
+| What is different                                  | Answer                                                                           | What the person sees       | Next              |
+| -------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------- | ----------------- |
+| A colleague claimed it a moment ago                | 409 `helpdesk.already_claimed`                                                   | "Somebody took it"         | Refresh the queue |
+| They claim one they already own                    | 200, nothing written                                                             | Nothing changes            | —                 |
+| A waiting live chat (#183 D5)                      | 200; its session is served by them                                               | The chat opens             | Answer it         |
+| A chat, at their chat limit                        | 409 `helpdesk.over_capacity`                                                     | "Finish a chat first"      | End one first     |
+| The conversation is closed                         | 409 `helpdesk.closed_read_only`                                                  | "Closed"                   | —                 |
+| They release one that is not theirs                | 409 `helpdesk.not_assigned_to_you`                                               | "Not yours"                | Ask a lead        |
+| A lead (`assign`) releases another's               | 200; the event says `unassign`                                                   | Back in the queue          | —                 |
+| They give one back in a team they are no longer on | 200; `conversation: null`, `moved: { conversationId, assigneeId, departmentId }` | "Given back"; the row goes | The next one      |
 
 **What else changes.** `helpdesk.conversation.claimed` or `.released` in the audit log. After the
 commit the open screens are told (C9): the desk's `conversation` (its new owner), `agent.assigned` on
@@ -87,25 +88,30 @@ the thread reaches the desk at least once. A claim notifies nobody: the claimer 
    `cannedReplyId`: the composer sends the reply's text as `body`, and the server fills its
    `{{requester.name}}`, `{{agent.name}}` and `{{conversation.number}}` from the conversation and
    the operator before it is stored (#182 C11).
-3. Within ten minutes, the note's author may correct it → `PATCH …/messages/{mid} { body }`.
+3. With a file (#329): each one first → `POST …/attachments` (multipart `file`; 404 before the file
+   is read where they may not see the conversation) → 201
+   `{ id, name, size, mime, state }`; then the message names them in `attachmentIds`, at most 5.
+4. Within ten minutes, the note's author may correct it → `PATCH …/messages/{mid} { body }`.
 
 **Result.** The message at the next `seq`. A public reply is the requester's to read, with the
 operator named by first and last name only; a note never reaches the requester. Every message
 these writes answer (the post, the note's correction) carries its files as the thread lists them
-(`attachments`); the operator cannot attach a file of their own yet, so a new reply answers
-`attachments: []`, and a redaction answers none, since its files go with it (J5).
+(`attachments`), the operator's own included. A reply's file the requester opens as their own; a
+note's only the desk does. A redaction answers none, since its files go with it (J5).
 
 **If, and else.**
 
-| What is different                         | Answer                                  | What the person sees         | Next                |
-| ----------------------------------------- | --------------------------------------- | ---------------------------- | ------------------- |
-| The requester wrote after `basedOnSeq`    | 409 `helpdesk.stale_reply`, `latestSeq` | "New messages"               | Read; "send anyway" |
-| The ticket was auto-closed after SOLVED   | 409 `helpdesk.closed_read_only`         | "Closed"                     | A new ticket        |
-| `setStatus` on a CLOSED ticket            | 409 `helpdesk.invalid_transition`       | "Closed tickets stay closed" | A new ticket        |
-| Editing a note after ten minutes          | 409 `helpdesk.note_not_editable`        | "Too late to edit"           | Write another note  |
-| A canned reply they may not use           | 404 `helpdesk.canned_reply_not_found`   | "That reply is gone"         | Pick another        |
-| A canned reply filled past a message      | 422 `helpdesk.canned_reply_too_long`    | The composer marked          | Shorten it          |
-| Editing a public reply, or another's note | 409; 403 `helpdesk.not_message_author`  | No edit button               | —                   |
+| What is different                                                            | Answer                                                                   | What the person sees         | Next                  |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------------- | --------------------- |
+| The requester wrote after `basedOnSeq`                                       | 409 `helpdesk.stale_reply`, `latestSeq`                                  | "New messages"               | Read; "send anyway"   |
+| The ticket was auto-closed after SOLVED                                      | 409 `helpdesk.closed_read_only`                                          | "Closed"                     | A new ticket          |
+| `setStatus` on a CLOSED ticket                                               | 409 `helpdesk.invalid_transition`                                        | "Closed tickets stay closed" | A new ticket          |
+| Editing a note after ten minutes                                             | 409 `helpdesk.note_not_editable`                                         | "Too late to edit"           | Write another note    |
+| A file that is not theirs, not this conversation's, sent already or infected | 422 `helpdesk.attachment_not_usable` on `attachmentIds`; nothing written | "Attach it again"            | Upload and send again |
+| A file type the policy refuses; one over 10 MB                               | 422 `upload.type_not_allowed`; 422 `MEDIA_TOO_LARGE`                     | The refusal, beside the file | Another file          |
+| A canned reply they may not use                                              | 404 `helpdesk.canned_reply_not_found`                                    | "That reply is gone"         | Pick another          |
+| A canned reply filled past a message                                         | 422 `helpdesk.canned_reply_too_long`                                     | The composer marked          | Shorten it            |
+| Editing a public reply, or another's note                                    | 409; 403 `helpdesk.not_message_author`                                   | No edit button               | —                     |
 
 **What else changes.** The first public reply sets the ticket's `firstResponseAt`. The message is
 published after commit, at least once (C9): to the desk's topic, and a public reply also to the
@@ -113,15 +119,24 @@ requester's thread; a note never reaches the thread. Then `desk.ticket` carries 
 and `thread.ticket` the status the requester is shown, only when that one changed (a public reply that
 leaves the ticket waiting on them); a note, a claim of a NEW ticket or a priority tells them nothing. `helpdesk.message.posted` in the audit log. A public reply tells
 the requester (#182 C10): an account's devices at once by push, without the words
-(`helpdesk.reply_waiting`); then one email after `helpdesk_email_delay_seconds` (120 by default)
+(`helpdesk.reply_waiting`), unless they have it open now (#340); then one email after `helpdesk_email_delay_seconds` (120 by default)
 quoting up to the three newest answers, and **none if the requester has read them meanwhile**. A
 guest's email is `helpdesk.reply_waiting_guest`, with a new link to the ticket that ends the older
 ones once it is delivered. A note notifies nobody.
 On a **live chat** (no ticket, a session not ended, #183 D8) a public reply tells a signed-in
 requester instead by `helpdesk.chat_agent_replied`: a push **ten seconds later**, without the words
 and only for answers their chat has not received, never while the chat is open in their widget, at
-most once in 30 s; then the same delayed email. Both still go if the chat ended meanwhile. A guest's chat is not told (an address nobody
-proved; the widget's rules decide what may go there).
+most once in 30 s; then the same delayed email. Both still go if the chat ended meanwhile. A **guest** who
+left an address and is away is told by email alone (`helpdesk.chat_reply_waiting_guest`, #340), after the
+same delay: a link that opens the chat and none of the words, since nobody proved the address. **Once per
+absence**: however many answers follow, nothing more until they come back. Not while they have the chat
+open, and not with `helpdesk_tickets` off, whose page
+the link opens.
+
+**A file's life.** Uploaded, it is private to nobody but the store: no reader opens it until a message
+carries it, and only whoever uploaded it can send it, once. A retry of the message links nothing twice.
+One never sent goes with the conversation when retention purges it. An overseer's upload into another
+organisation's conversation is audited there as an intervention, as their reply is.
 
 **Order and time.** A reply is on the thread before the status event it caused. A SOLVED ticket's
 conversation stays open: a reply to it is taken, and the ticket moves as C4's machine says.
@@ -156,14 +171,20 @@ on the new team. The note is on the thread for the next team, not in the audit l
 
 **If, and else.**
 
-| What is different                                                                                                                          | Answer                                         | What the person sees | Next                        |
-| ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- | -------------------- | --------------------------- |
-| The person is not on that team, or cannot work                                                                                             | 422 `helpdesk.assignee_not_eligible`           | "Cannot take it"     | Pick another                |
-| The team is inactive or another organisation's                                                                                             | 422 `helpdesk.department_inactive`             | "No such team"       | —                           |
-| The team is being deactivated at that moment                                                                                               | Waits, then 422 `helpdesk.department_inactive` | "No such team"       | Pick another team           |
-| A team change without a note                                                                                                               | 422 `helpdesk.transfer_note_required`          | "Say why"            | Add a note                  |
-| `work` alone, their own live chat, to a colleague who is away, absent or at their limit; to another team where nobody else can take a chat | 422 `helpdesk.transfer_target_unavailable`     | The field marked     | Pick another, or ask a lead |
-| `work` alone, not their own live chat                                                                                                      | 403 `helpdesk.transfer_not_allowed`            | No assign            | Ask a lead                  |
+| What is different                                                                                                                          | Answer                                                                                                            | What the person sees             | Next                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | -------------------------------- | --------------------------- |
+| The person is not on that team, or cannot work                                                                                             | 422 `helpdesk.assignee_not_eligible`                                                                              | "Cannot take it"                 | Pick another                |
+| The team is inactive or another organisation's                                                                                             | 422 `helpdesk.department_inactive`                                                                                | "No such team"                   | —                           |
+| The team is being deactivated at that moment                                                                                               | Waits, then 422 `helpdesk.department_inactive`                                                                    | "No such team"                   | Pick another team           |
+| A team change without a note                                                                                                               | 422 `helpdesk.transfer_note_required`                                                                             | "Say why"                        | Add a note                  |
+| `work` alone, their own live chat, to a colleague who is away, absent or at their limit; to another team where nobody else can take a chat | 422 `helpdesk.transfer_target_unavailable`                                                                        | The field marked                 | Pick another, or ask a lead |
+| `work` alone, not their own live chat                                                                                                      | 403 `helpdesk.transfer_not_allowed`                                                                               | No assign                        | Ask a lead                  |
+| It goes where they do not see it: a team they are not on, without `helpdesk:oversee`                                                       | 200; `conversation`, `ticket`, `session`, `requester` null; `moved: { conversationId, assigneeId, departmentId }` | "Moved to Billing"; the row goes | The next one                |
+
+**Moved out of sight.** The answer is the conversation as the caller sees it after the move, with
+`moved: null`; where they see it no more, `moved` says where it went. A 404 here always means they did
+not see it before, and nothing was written (#333; until 1.0.0-rc.4 a move out of sight was done and
+answered 404, and the bulk counted it as failed).
 
 **The limit.** A lead's assignment does not count the operator's chat limit: going past it is what
 `helpdesk:assign` allows. An agent's hand-over meets the transfer's own test (`canTakeChat`,
@@ -235,7 +256,8 @@ received it before the redaction still has it, which nothing can undo.
 
 ### J6. Many at once, and a ticket for somebody
 
-1. Many → `POST /admin/helpdesk/conversations/bulk { action, ids, params }` → one result per id.
+1. Many → `POST /admin/helpdesk/conversations/bulk { action, ids, params }` → one result per id; one
+   moved out of the caller's sight is `ok: true`.
 2. A caller on the phone → `POST /admin/helpdesk/tickets { requester: { userId } | { email, name },
 subject, body, clientMessageId }` → 201 `{ conversationId, ticket }`, OPEN.
 
@@ -262,10 +284,12 @@ accounts exist or reach a stranger with a notification (#182 T1). An operator of
 
 **What else changes.** A guest address is stored as given and never matched to an account. A
 public opening message is an answer to the requester, told as J2's public reply is (#182 C10).
+Its team is told of the ticket at once, and with no team whoever may assign it is, but never the
+operator who opened it (#340).
 
 ## Seen as a product
 
-1. No attachments, mentions, custom fields or categories yet.
+1. No mentions, custom fields or categories yet.
 2. Spam does not block the sender: there is no block list yet.
 3. Bulk has no undo; its results say what was done.
 
@@ -276,6 +300,7 @@ public opening message is an answer to the requester, told as J2's public reply 
 | `POST /admin/helpdesk/conversations/{id}/claim`                 | J1      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_claim.md)               |
 | `POST /admin/helpdesk/conversations/{id}/release`               | J1      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_release.md)             |
 | `POST /admin/helpdesk/conversations/{id}/messages`              | J2      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_messages.md)            |
+| `POST /admin/helpdesk/conversations/{id}/attachments`           | J2      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_attachments.md)         |
 | `PATCH /admin/helpdesk/conversations/{id}/messages/{mid}`       | J2      | [scenario](../../endpoints/scenarios/admin-helpdesk/PATCH_admin_helpdesk_conversations_id_messages_mid.md)       |
 | `POST /admin/helpdesk/conversations/{id}/assign`                | J3      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_assign.md)              |
 | `PATCH /admin/helpdesk/conversations/{id}`                      | J4      | [scenario](../../endpoints/scenarios/admin-helpdesk/PATCH_admin_helpdesk_conversations_id.md)                    |

@@ -6,7 +6,7 @@ Keep this file current: it is the first thing a new contributor or agent reads a
 
 ## Released
 
-- **`v1.0.0-rc.1` to `-rc.4`**, published to `ghcr.io/quarkinocom/quarkino-core`. `main` releases
+- **`v1.0.0-rc.1` to `-rc.5`**, published to `ghcr.io/quarkinocom/quarkino-core`. `main` releases
   candidates until the maintainer cuts the stable `1.0.0` ([`releasing.md`](releasing.md)). Each one passed
   install, upgrade and rollback from the one before it on the release's own runners.
 - Before the move to GitHub, a private pre-release line reached `2.0.0-rc.6`. No instance outside it
@@ -47,23 +47,33 @@ Keep this file current: it is the first thing a new contributor or agent reads a
   and `Order.email` may be null. Texts about an order are off until an operator turns them on.
 - **What the panel's design found** (#348, #349), **the small findings** (#341, #190), stopping an import (#274).
 
+## What `1.0.0-rc.5` brought (written 2026-12-30)
+
+- **Round 2 of the roadmap**, what the panel and the desk meet: #210, #212, #260, #296 (export and views), #304,
+  #329, #333, #340, #352, and what the panel's design found on rc.4 (#358).
+- **Round 3, speed**: the product list (#334), a stored search text (#297), and a limit on how long a statement,
+  a lock and an open transaction may last (#292).
+- **For the first shop**: the category filter (#64), best-selling and popular sorts (#65), a map pin and a second
+  phone on an address (#66), and what is paid and owed after an order is edited (#79).
+- **Most of the findings of #356**, and #346.
+
 The panel's designer and then its builder work from what changed: `npm run changes -- --since <tag> --to
 <tag>` lists it by screen.
 
 ## Next: `1.0.0`
 
-The pinned roadmap, **#22**, holds the order of work and every open issue: what is left is speed, the few
-findings of #356, and the verification with real accounts, which the first real shop will do. What the
-maintainer has to decide is listed there too.
+The pinned roadmap, **#22**, holds the order of work and every open issue. What is left is the rest of #356, an
+organisation's import of its customers (#296), and the verification with real accounts, which the first real shop
+will do. What the maintainer has to decide is listed there too.
 
 - **Findings:** the rows of [`FINDINGS.md`](journeys/FINDINGS.md) are the first reading and are not updated.
   What is fixed or open today is marked in the journeys (`**Fixed (F-n):**`, `**Found (F-n):**`).
-- **Speed:** the product list costs about 1.5 times what it did at rc.2 (#334), measured by running both
-  releases in turn on one machine. The recorded budgets need a machine nothing else uses.
+- **Speed:** compared with the release before on GitHub, never on a workstation: `gh workflow run perf.yml`. A run that
+  is green in four minutes compared nothing: read its `summary.md`.
 - **Payment gateways:** fourteen Iranian gateways, none tried against a live terminal yet (#19).
 
-**Do not start** the product issues #64 to #80 until the maintainer says so (roadmap #80); #68 and #69 were
-approved and are done.
+**Do not start** the product issues #64 to #80 until the maintainer says so (roadmap #80); #64, #65, #66,
+#68, #69 and #79 were approved and are done.
 
 ## Decisions that are easy to undo by mistake
 

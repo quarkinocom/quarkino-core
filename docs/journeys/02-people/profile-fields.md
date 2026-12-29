@@ -153,9 +153,9 @@ is stored as any undeclared key is.
    (`src/services/user/profile-fields/definitions.service.ts`).
 4. **Fixed (F-292):** `countUsersHoldingProfileValue` counts only answers that are not null, so cleared
    answers no longer block the delete (`src/repositories/user/profile-field.repository.ts`).
-5. **Found (F-066):** a field for operators only is not hidden from the person: `GET /me/profile` returns the
-   whole `metadata` (`src/services/account/profile.service.ts:91`). What an operator notes in such a
-   field, the person reads in the answer.
+5. **Kept on purpose (F-066, #1126):** a field for operators only is not hidden from the person: `GET /me/profile`
+   returns the whole `metadata`. A surface says who writes an answer, not who reads it: a person may read what is
+   held about them, and their data export carries it anyway. The field's own documentation tells the operator.
 6. Undeclared keys are accepted and stored without limit of their own. Checked. A person can store
    anything, and a later declaration adopts it.
 7. No trace of who declared, changed or removed a question. Checked: no audit, no history.

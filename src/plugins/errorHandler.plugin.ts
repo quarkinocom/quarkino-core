@@ -1,8 +1,14 @@
 import fp from "fastify-plugin";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { AppError, BadGatewayError, LimitReachedError } from "../utils/app-error.js";
+import { limitThatEnded } from "../database/session-limits.js";
+import {
+  AppError,
+  BadGatewayError,
+  LimitReachedError,
+  ServiceUnavailableError,
+} from "../utils/app-error.js";
 import { ProviderError } from "../services/automation/providers/types.js";
-import type { FieldParams } from "../utils/app-error.js";
+import type { FieldParams, MessageTerms } from "../utils/app-error.js";
 import { StoredObjectMissingError } from "../lib/storage/media-storage.js";
 import { ERROR_CODES } from "../i18n/error-codes.js";
 import { resolveErrorMessage } from "../i18n/error-catalog.js";
@@ -70,13 +76,18 @@ function ajvFieldPath(err: AjvError): string {
  */
 function withTerms(
   params: Record<string, string | number> | undefined,
-  terms: Readonly<Record<string, string>> | undefined,
+  terms: MessageTerms | undefined,
   locale: string,
 ): Record<string, string | number> | undefined {
   if (!terms) return params;
   const named: Record<string, string> = {};
-  for (const [name, key] of Object.entries(terms)) {
-    named[name] = resolveMessage(key, locale, { fallback: key.slice(key.lastIndexOf(".") + 1) });
+  const word = (key: string) =>
+    resolveMessage(key, locale, { fallback: key.slice(key.lastIndexOf(".") + 1) });
+  for (const [name, keys] of Object.entries(terms)) {
+    named[name] =
+      typeof keys === "string"
+        ? word(keys)
+        : new Intl.ListFormat(locale, { type: "conjunction" }).format(keys.map(word));
   }
   return { ...params, ...named };
 }
@@ -448,17 +459,29 @@ export function frameworkErrorResponse(
  */
 const answerNotFound: NotFoundCall = () => Promise.resolve(NOT_FOUND);
 
+/** What a client is asked to wait before it sends a request the database gave up on again. */
+const DATABASE_RETRY_AFTER_SECONDS = 5;
+
 export default fp(function errorHandlerPlugin(fastify: FastifyInstance) {
   fastify.setErrorHandler(async (thrown: Error, request: FastifyRequest, reply: FastifyReply) => {
     // F-313: a model provider's failure is a 502 with a registered key and its
     // CLASS (never the vendor's words, which can carry a credential).
+    // #292: a statement PostgreSQL ended at one of the session's limits is a
+    // 503 the client may send again, and not a defect of the request.
+    const limit = limitThatEnded(thrown);
     const error: Error =
       thrown instanceof ProviderError
         ? new BadGatewayError(
             { errorClass: thrown.errorClass },
             { messageKey: "automation.provider_failed", params: { errorClass: thrown.errorClass } },
           )
-        : thrown;
+        : limit
+          ? new ServiceUnavailableError({ messageKey: "database.took_too_long" })
+          : thrown;
+    if (limit) {
+      error.cause = thrown;
+      void reply.header("retry-after", String(DATABASE_RETRY_AFTER_SECONDS));
+    }
     /**
      * 🔒 A 429 resolves its language from the header alone — no cache read, no
      * query (#685 AC1, kept working through #683).

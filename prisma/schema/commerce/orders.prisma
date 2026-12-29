@@ -474,6 +474,8 @@ model Order {
 
   @@index([userId, createdAt])
   @@index([stateKey])
+  /// The orders of one basket: what a new checkout of it reads (#275, #356).
+  @@index([cartId])
   @@index([organizationId])
   /// Every M43 report narrows by the acting organisation and then by the
   /// settlement window, in that order — so the composite is in that order.
@@ -934,6 +936,11 @@ model OrderRefundAttempt {
   /// there.
   amountMinor  Int    @map("amount_minor")
   currencyCode String @map("currency_code")
+
+  /// The part of `amountMinor` that was held past the order's total, because an
+  /// edit had brought the total down (#79). Money of no sale: `refundedCents`
+  /// counts it, the revenue figures do not.
+  pastTotalMinor Int @default(0) @map("past_total_minor")
 
   /// `refundedCents` immediately BEFORE this claim, under the lock. Two facts
   /// in one column: it reconstructs the order of attempts independently of any

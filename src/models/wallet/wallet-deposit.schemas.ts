@@ -122,7 +122,8 @@ const staffDepositSchema = {
       type: ["string", "null"],
       format: "date-time",
       description:
-        "When the refund of the whole payment was acted on. Set on a deposit still `PAID`: the " +
+        "When the refund of the whole payment was acted on, on a `REVERSED` deposit too, whose " +
+        "credit was taken back whole. Set on a deposit still `PAID`: the " +
         "credit was already spent, so nothing was taken back and the wallet was frozen; what is " +
         "owed is `amountMinor` less `reversedMinor`.",
     },

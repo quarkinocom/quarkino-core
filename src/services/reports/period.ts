@@ -56,10 +56,19 @@ export const UTC_GREGORIAN: PeriodOptions = {
   calendar: DEFAULT_REPORT_CALENDAR,
 };
 
+/**
+ * The zones ICU has recognised. Asking it builds a formatter, about 30 µs, and
+ * the answer never changes while a process lives. Only a zone ICU knows is
+ * kept, so a wrong one cannot fill the set.
+ */
+const supportedTimeZones = new Set<string>();
+
 /** Whether ICU recognises this zone. A report never fails for want of config. */
 export function isSupportedTimeZone(timeZone: string): boolean {
+  if (supportedTimeZones.has(timeZone)) return true;
   try {
     new Intl.DateTimeFormat("en", { timeZone });
+    supportedTimeZones.add(timeZone);
     return true;
   } catch {
     return false;

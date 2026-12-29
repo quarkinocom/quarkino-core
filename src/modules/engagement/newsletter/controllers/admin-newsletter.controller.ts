@@ -3,8 +3,14 @@ import {
   exportSubscribersCsv,
   getSubscriberForAdmin,
   listSubscribersForAdmin,
+  unsubscribeOnRequest,
   type ListSubscribersQuery,
 } from "../services/newsletter-admin.service.js";
+import {
+  AuditAction,
+  AuditTargetType,
+  recordAudit,
+} from "../../../../services/audit/audit.service.js";
 import { recordBulkExport } from "../../../../services/audit/bulk-export-audit.js";
 
 export async function getSubscribers(
@@ -19,6 +25,27 @@ export async function getSubscriberById(
   reply: FastifyReply,
 ) {
   return reply.code(200).send(await getSubscriberForAdmin(request.params.id));
+}
+
+/** POST /admin/newsletter/subscribers/{id}/unsubscribe — somebody asked an operator to be taken off. */
+export async function postSubscriberUnsubscribe(
+  request: FastifyRequest<{ Params: { id: string }; Body: { reason: string } }>,
+  reply: FastifyReply,
+) {
+  const { subscriber, changed } = await unsubscribeOnRequest(request.params.id);
+  if (changed) {
+    await recordAudit(
+      {
+        actorId: request.user.userId,
+        action: AuditAction.NewsletterSubscriberUnsubscribe,
+        targetType: AuditTargetType.NewsletterSubscriber,
+        targetId: subscriber.id,
+        metadata: { reason: request.body.reason.trim() },
+      },
+      request.log,
+    );
+  }
+  return reply.code(200).send(subscriber);
 }
 
 export async function getSubscribersExport(

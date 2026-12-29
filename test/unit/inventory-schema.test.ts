@@ -113,7 +113,11 @@ describe("inventory schema rules (M38 T38.1a, D38.1)", () => {
   });
 
   it("no field anywhere is a Float (AC3)", () => {
-    const floats = FIELDS.filter((f) => f.type === "Float").map((f) => `${f.model}.${f.name}`);
+    // A point on the map (#66): degrees, neither money nor a count, and never summed.
+    const POINT = new Set(["Address.latitude", "Address.longitude"]);
+    const floats = FIELDS.filter((f) => f.type === "Float")
+      .map((f) => `${f.model}.${f.name}`)
+      .filter((name) => !POINT.has(name));
     expect(
       floats,
       "A float cannot hold money or stock exactly. Money is integer minor units " +

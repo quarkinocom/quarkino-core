@@ -113,6 +113,8 @@ export type FilterAudience =
       fieldKeys: ReadonlySet<string>;
       /** Those of `fieldKeys` that are variant options; none where it is left out. */
       variantFieldKeys?: ReadonlySet<string>;
+      /** The live terms the requested categories cover (#64); none where it is left out. */
+      categoryTermIds?: readonly string[];
       admin?: boolean;
     }
   | {
@@ -120,6 +122,7 @@ export type FilterAudience =
       contentTypeKey?: undefined;
       fieldKeys?: undefined;
       variantFieldKeys?: undefined;
+      categoryTermIds?: undefined;
       admin?: boolean;
     };
 
@@ -182,6 +185,7 @@ export function compileFilters(
     const sql = filter.toSql(filter.parse(raw), {
       fieldKeys: audience.fieldKeys ?? new Set(),
       variantFieldKeys: audience.variantFieldKeys ?? new Set(),
+      categoryTermIds: audience.categoryTermIds ?? [],
     });
     clauses.push(Prisma.sql`(${sql})`);
   }

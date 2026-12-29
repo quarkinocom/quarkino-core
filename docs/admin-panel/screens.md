@@ -184,6 +184,8 @@ and a heading carry `labelKey`, null for the operator's own words (#20 D14). Sen
 operator edits it: a label sent back as read is not written.
 A setting with `isSecret` has no value to show: draw "set" or "not set" from `isSet`, an empty box to
 type a new one, and "clear" only where `clearable`; leave `value` out of the change to keep it (#349).
+`best_selling_window_days` (group `commerce`, 1 to 365, 90) is how many days of paid orders the shop's
+`best_selling` sort counts; a change shows within the hour (#65).
 
 ### `features`
 
@@ -246,7 +248,7 @@ not on root.
 returned: leave it out of the PATCH to keep it, and ask for it again when a field it belongs to, such as
 SMTP's `host`, changes, which is otherwise 422), verify and test; events
 with their channels, order and fallback steps; templates per channel and language with preview, reset
-and test send (the preview's `collapseKey` is declared for a push and never filled: it is set at send); reminders. **Test send delivers for real.**
+and test send (the preview's `collapseKey` is declared for a push and never filled: it is set at send); reminders. **Test send delivers for real.** An event's test takes `{channelKind, audience}`: a "Test" on each route sends its own, and one on the event sends none (#358).
 An event's `label` and `description` come in the request's language, with `labelKey` and `descriptionKey` (null
 for a row the code no longer declares); every response that returns an event does so, the PATCH and route
 echoes included. The description says what sends the message and who receives it: show it beside the switch,
@@ -299,7 +301,8 @@ matches the English label (#20 D14).
   | `inventory.back_in_stock` | `product`, `shopUrl`, `leaveUrl`, `unsubscribeToken`          |
 
   `order.placed` and `order.refunded` are seeded with every route off, the email's and the inbox's
-  too (#69): show them as events the shop has not switched on yet.
+  too (#69), and `isEnabled: true`: the event's own switch is not what holds them. Read an event as switched on
+  only with a route whose `isEnabled` is true, and show these as not switched on yet (#358).
 
   A gateway without patterns sends the written text. An operator who wants free text on a pattern
   gateway sets the event's form to `either` or `text` (`PATCH /admin/notifications/events/{key}`).
@@ -379,9 +382,9 @@ fingerprint). Send `revision` with a change. A location that holds objects keeps
 bucket and cannot be removed: say so before the operator types. A key id and its secret are sent
 together (400 `storage.credentials_pair`); a location that receives private files cannot be declared
 publicly readable (409 `storage.location_receives_private_files`); removing one that is the active,
-private, fallback or mirror location or a rule's target, or one a migration that is not over names (its
-bucket, endpoint and public flag are held then too), is 409 `storage.location_in_use` (`by` names
-which), and one rows still name 409 `storage.location_holds_objects`. **Test** answers which of write,
+private, fallback or mirror location or a rule's target is 409 `storage.location_in_use` (`details.by`:
+`active`, `private`, `fallback`, `mirror`, `upload_policies`), one a migration that is not over names (its
+bucket, endpoint and public flag are held then too) 409 `storage.location_in_migration` (link to the migration), and one rows still name 409 `storage.location_holds_objects`. **Test** answers which of write,
 look up and delete failed; show `put.error` etc. as the store said it. **Private location** takes a
 private location or null (follow the active one); a public one, or null while the active one is public,
 is 409 `storage.private_location_public`. The active location has no control here: it changes when a
@@ -390,7 +393,9 @@ migration between locations completes. Only an operator acting for the instance 
 
 **Fallback** and **Mirror** (`storage.config`) each take a location other than the active one, or null.
 Say what each does next to it: the fallback answers reads a location is missing (counted, logged), and
-the mirror repeats every write and delete from then on, never copying older files. The active location
+the mirror repeats every write and delete from then on, never copying older files. Before switching it off,
+say that its copies stay there: the location joins `formerMirrors` in the status, and a file deleted later is
+deleted there too. The active location
 is 409 `storage.window_location_invalid` for either, a public mirror 409 `storage.mirror_public`. **Migrations** (`storage.process`,
 from `storage:migrate`): a form with source, target, "count only" (`dryRun`) and "switch to the target
 when done" (`activate`; dropped from a dry run). Offer the dry run first and show its per-kind counts
@@ -550,8 +555,8 @@ a zone no rate names is deleted (`DELETE /admin/tax/zones/{id}`).
   `tax.default_class_required`). A retired class stays on what names it, and a product that does not
   have it yet is refused it (422 `tax.class_inactive` on `tax_class`): grey it out in the product's
   picker. **A class nothing names is deleted** (`DELETE /admin/tax/classes/{id}`, experimental); while a
-  rate, a shipping method, a product or a sale config names it the answer is 409 `tax.class_in_use`,
-  whose message says which and how many. Offer "retire" beside "delete".
+  rate, a shipping method, a product (one in the trash is told apart, as `trashedProducts`) or a sale
+  config names it the answer is 409 `tax.class_in_use`, whose message says which and how many. Offer "retire" beside "delete".
 - **A rate made by mistake is deleted** (`DELETE /admin/tax/rates/{id}`, experimental); to change a
   rate from a date on, end it with `validTo` and add the next. Overlapping rates are 409
   `tax.rate_overlap`.
@@ -821,7 +826,9 @@ it. A public file can be shown from the panel's own origin (#192). Its record ma
 address is then 404, so give every image a fallback. Alt text, title and caption (a map per locale) and the folder are edited with `PATCH /admin/media/{id}`;
 the library is searched with `q`, `folder`, `unfiled` and `mimeFamily`, its "missing alt text" tab is
 `missingAltText=true`, and `GET /admin/media/folders`
-feeds a folder picker. Experimental. Every asset carries `isPrivate`; a private one answers `url` null,
+feeds a folder picker. Experimental. On a file whose `scan.status` is `FAILED` or `SKIPPED`, "Check again" (`media.edit`) →
+`POST /admin/media/{id}/rescan` → 202, `PENDING`: say first that the file is served to nobody until the
+verdict. 409 `media.scanning_off` while `media_scan_enabled` is off: offer no button then. Every asset carries `isPrivate`; a private one answers `url` null,
 and so do each size and the video's cover (#178). Branch on `isPrivate`, never build an `<img>` from a
 private asset, and draw an icon by kind in the library and the picker. A private file has no public address: to open one, `POST /admin/media/{id}/private-link`
 (`private_links.create`, from the capability `media:private_link`, plus the permission of the file's
@@ -879,12 +886,18 @@ also declares `statusCategory`, `statusLabel`, `lastPayment` and, on a line, `va
 `image`, as optional: the customer's reads fill them and the admin's do not, so the panel does not rely
 on them.
 
+**The map pin and the second phone (#66).** An address, on the order (`shipTo`), in the desk's lookup and in
+a person's book (`people`), may have `latitude` and `longitude`, both or neither, and `secondPhone`, often a
+landline. Show the pin on a map or as a link, and copy all three when an address is picked for a draft: both
+address writes replace the whole address, so what is not sent back is gone. Half a pin is 422
+`address.location_incomplete` by the missing half.
+
 **When it is due (#348).** The list, the order page and every draft answer fill `deliverySlot` (the booked
-day and hours, null without a seat) and `couponCodes` (every code; `couponCode` is the first). A draft
+day and hours, null without a seat; a draft's is the one chosen, not yet booked, #358) and `couponCodes` (every code; `couponCode` is the first). A draft
 also has what was chosen, to redraw the form: `shippingMethodId`, `shippingMethodKey`, `deliverySlotId`,
 `deliveryDate`; a storefront order has its method as a title and courier only. `deliveryFormAnswers` is on
 the page and the draft, not the list. `GET /admin/orders/deliveries?from=&to=` (at most 92 days,
-`methodId`) is the day's round. **Money to give back by hand:** the page's `moneyByHand.dueCents`; show it
+`methodId`) is the day's round, each with `recipient`, `phone`, `city`, `address`, and for the courier `secondPhone`, `latitude` and `longitude` (#66) (null on an order with no address). **An edit moves what is paid (#79):** read `paymentStatus` and `settlement` again after adding or removing a line or releasing a code. A paid order can become `PARTIALLY_PAID` in the state it is in: offer "Record a payment" for the balance, not a link (409). An unpaid one can become `PAID` and move on. **Money to give back by hand:** the page's `moneyByHand.dueCents`; show it
 until it is 0, and prefill the return with it.
 
 - **Whom an order is for.** `email` may be null: then `phone` (E.164) is there, and at least one of the
@@ -896,7 +909,8 @@ until it is 0, and prefill the return with it.
   from the order's state: render the move buttons from it, none on a closed order. `payment` is the
   paid attempt, else the latest. `customerUserId` (null for a guest) links the customer, and
   `agreedTerms` (`key`, `version`, `versionId`, or null) opens the terms it was placed under
-  ([documents](#documents)). `refundSupported: false` means the gateway cannot give the money back:
+  ([documents](#documents)). `refundedCents` can pass `totalCents`: a refund gives back the whole charge, an overpayment left by an edit
+  included (#79). `refundSupported: false` means the gateway cannot give the money back:
   offer no gateway refund.
 - **The history.** Each of `events` is `{ type, message, note, createdAt }`. `message` is in the
   reader's language, made when it is read (#312); an event stored before keeps its English sentence.
@@ -935,7 +949,7 @@ until it is 0, and prefill the return with it.
   (settings, a path with `{token}` once) under `storefront_url`; null while the path is empty: say where to set it,
   and offer no copy button. An order paid, or with nothing left to pay, is 409 `checkout.order_not_payable`, an
   ended one 409 `order_payment.order_ended` (#348): offer no link there.
-- **A selection of orders** is never refunded together: a refunded state is not among the bulk move's values, and
+- **A selection of orders** is never refunded together: neither a refunded nor a cancelled state is among the bulk move's values, and
   an order whose move would give money back fails alone with `order.refund_one_at_a_time` (#348). Link to its page.
 - **Refunds.** While a refund attempt is left unanswered, a move that refunds is 409
   `refund_resolution.attempt_unanswered`: link to the attempt ([transactions](#transactions)) to resolve
@@ -949,7 +963,7 @@ until it is 0, and prefill the return with it.
   `…address_has_account` and `…phone_has_account` (an operator of one organisation) mean: make the draft out to the
   address or the number, with no `userId`. A customer with a phone alone needs that `phone` on the draft too.
 - **The desk.** A draft for a customer with an email or a confirmed phone needs neither typed; else send
-  `email` or `phone` (422 `order_desk.email_required`). A draft records who opened it: `?status=draft&createdBy=<me>` lists "my open drafts".
+  `email` or `phone` (400 `order_desk.email_required`). A draft records who opened it: `?status=draft&createdBy=<me>` lists "my open drafts".
   Its `problems` (`key`, `fields`, `message`) say why it could not be priced again; the draft is still
   answered 200 so that shipping can be changed: show them above the totals. Every draft answer carries
   `couponsDropped`, the codes the change took off: say which. A status move on a draft is 409
@@ -1010,7 +1024,8 @@ still at the gateway is 409 `refund_resolution.attempt_in_flight`.
 **Nav** `commerce.inventory`. Per product: units, movements, thresholds, reasons; find an item by serial. Retire rather than delete.
 Beside a unit's thresholds, "at most per order" (`maxPerOrder`, 1–999, empty for none) on the same
 `PATCH …/units/{id}/thresholds`; each unit row reads it back.
-Stock across every product, and stocktakes: open, count, close, abandon.
+Stock across every product, and stocktakes: open, count, close, abandon. `?locationId=` on the stock list
+leaves what one location holds, with `quantityAtLocation`: show it beside the total (#358).
 
 - **Show a reason by `label` and edit it by `name`** (#212): `label` is the shipped name in the reader's language, or
   the operator's own word (`labelKey` null); a form that puts `label` into `name` stores a translation. The
@@ -1021,8 +1036,8 @@ Stock across every product, and stocktakes: open, count, close, abandon.
 - **Stock locations** (experimental, `inventory.config`): the list with `?includeRetired=true`, retired ones
   greyed. Add with a key and a name (`POST /admin/inventory/locations`; the key is chosen once: say so),
   rename, retire and bring back (`PATCH …/locations/{id}`). Retiring is 409 for the default one (offer no
-  button), one that holds stock (`inventory.location_holds_stock`, `details.units`: link to the transfer
-  form) and one being counted.
+  button), one that holds stock (`inventory.location_holds_stock`, `details.units`: link to the stock
+  list with its `locationId`) and one being counted.
 - **Move stock between locations**: a form with unit, from, to and quantity, the locations from
   `GET /admin/inventory/locations` (experimental, the default first), narrowed to the unit's `organizationId`.
   With only the default there, offer "Add a location" instead.
@@ -1041,7 +1056,9 @@ Stock across every product, and stocktakes: open, count, close, abandon.
   several organisations is 409 `inventory.serial_in_several_organizations` (act in one).
 - **A piece's warranty**: `GET /admin/inventory/items/{serial}/warranty`, 404
   `inventory.warranty_not_found` when none is registered.
-- **Stocktakes**: a unit on another open count is 409 `inventory.stocktake_unit_already_counted`; units
+- **Stocktakes**: with more than one location, ask which is counted (`stockLocationId`, the default one
+  preselected) and name it on the count's page and list (`location`; null on a count opened before 1.0.0-rc.5,
+  which is of every place, #358). A unit on another open count of the same location is 409 `inventory.stocktake_unit_already_counted`; units
   that cannot be counted are 422 `inventory.stocktake_units_not_countable` (`details.productUnitIds`); a batch
   with counts of units not on this count is 422 `inventory.stocktake_line_not_in_count`, all of them in
   `details.lines`, and none of it is kept (#267). A
@@ -1085,7 +1102,8 @@ wallets list is empty until one is made. A ledger entry about an order has `refe
 order's number, beside its `type` and `id`: show the number and link it to the order.
 `GET /admin/wallets/` without `userId` browses every wallet, each
 with its owner in `user`. `GET /admin/wallet/deposits/count` is the deposits' number for the list's filters
-(experimental). A deposit's `reversedMinor` is what was taken back of it; `refundReportedAt` on one still `PAID` means the
+(experimental). A deposit's `reversedMinor` is what was taken back of it; `refundReportedAt` says when the refund of the whole payment was
+acted on, on a `REVERSED` one too (#358), so read it with `status`: on one still `PAID` it means the
 credit was spent before the refund, the wallet was frozen and `amountMinor` less `reversedMinor` is owed: show it before
 offering to unfreeze. Freezing takes an optional `reason`; a wallet's `freeze` is `{ at, reason, by, depositId }`, `by` null for the
 system's own, and null on a wallet frozen before it was kept. Every wallet and deposit page is for an operator who speaks for the instance (the root organisation, or a grant
@@ -1125,9 +1143,11 @@ audited.
 **Nav** `engagement.newsletter`. Subscribers and export (`text/csv`, `newsletter.export`; `newsletter:view`
 reads the list without it). One subscriber is read by id
 (`GET /admin/newsletter/subscribers/{id}`, experimental, the list row's shape; the list is the
-instance's: an operator of one organisation is 403 `newsletter.instance_only`, and has no menu item). The screen is read only: there is no unsubscribe on a
-person's behalf and no removal; each needs a decision (a new permission, and whether removing an address
-may drop the proof of its opt-out).
+instance's: an operator of one organisation is 403 `newsletter.instance_only`, and has no menu item). On a subscriber who has not
+left, "Unsubscribe" for somebody who asked (`newsletter.edit`): a dialog with a required reason →
+`POST /admin/newsletter/subscribers/{id}/unsubscribe` (experimental), which answers the row. Say that it
+cannot be undone here: only the person subscribes again. Offer no "subscribe" and no removal; whether
+removing an address may drop the proof of its opt-out is not decided.
 
 ### `cases`
 
@@ -1180,12 +1200,25 @@ others see: it is good for a few minutes and opens the file for whoever holds it
 fresh link on every click. A note's files are the desk's alone and open the same way. A 404
 `media.media_not_found` is a file that is not on this conversation, is not scanned yet, or was
 found infected: say "This file can't be opened", and refresh the thread. A link opened after the
-operator left the team or lost the conversation is a 404 `media.private_link_invalid`. The operator
-cannot attach a file of their own yet: offer no attach button in the composer.
+operator left the team or lost the conversation is a 404 `media.private_link_invalid`.
+
+**A follow-up** (#340). A closed ticket takes no reply; its requester opens a new one from it. The detail's
+`related` names both ways: over the ticket, "Follows #<number>" from `followUpOf`, and on the closed one
+"Continued in #<number>" for each of `followUps`, each opening that conversation. Null or empty shows nothing:
+there is none, or the operator may not see it.
+
+**Attaching a file** (#329). An attach button in the composer, for a reply and for a note, wherever the
+operator may write: each file at once → `POST …/conversations/{id}/attachments` (multipart `file`; JPEG,
+PNG, WebP or PDF, 10 MB) → 201 `{ id, name, size, mime, state }`, shown as a chip the operator can take
+off (nothing to call: one never sent is cleaned later). Sending names the ids in `attachmentIds`, in the
+order shown, at most 5. A 422 `MEDIA_UNSUPPORTED` or `MEDIA_TOO_LARGE` belongs beside the file. A 422 `helpdesk.attachment_not_usable` on
+`attachmentIds` means one was sent already or was found infected: say so, drop the chips and let them
+attach again; the text is kept, nothing was sent. The composer's switch from reply to note keeps the
+chips, so say which it is on the button: a reply's files are the requester's to open, a note's never.
 
 The writes (#182 C5b):
 
-- **Reply and note**: `POST …/messages { body, visibility, clientMessageId, basedOnSeq, setStatus? }`.
+- **Reply and note**: `POST …/messages { body, visibility, clientMessageId, basedOnSeq, setStatus?, attachmentIds? }`.
   Send the `seq` the operator last saw as `basedOnSeq`: a 409 `helpdesk.stale_reply` means the
   requester wrote meanwhile; show the new messages and offer "send anyway" (`force: true`). A new
   `clientMessageId` per composed message, kept across retries: a retry answers 200 with the same
@@ -1198,7 +1231,10 @@ The writes (#182 C5b):
   row; on a waiting chat it is the pickup, and a 409 `helpdesk.over_capacity` with
   `details: { load, capacity }` means the operator serves their chat limit: say "finish a chat
   first"), `…/release`, and `…/assign { assigneeId?, departmentId?, note }`; a move to another team
-  needs a note. Fill the assignee picker from `GET /admin/helpdesk/operators?conversationId={id}`
+  needs a note. A release and an assignment answer the conversation, and `moved: null`; when the move
+  took it out of the operator's sight (a team they are not on, without `helpdesk:oversee`) every part
+  is null and `moved: { conversationId, assigneeId, departmentId }` says where it went (#333): say
+  "Moved to <team>", drop the row and close the conversation, never an error. Fill the assignee picker from `GET /admin/helpdesk/operators?conversationId={id}`
   (with `departmentId` when the team changes, #183): for a lead (`helpdesk:assign`) whoever it lists,
   the assignment accepts, and anyone else is the 422 `helpdesk.assignee_not_eligible`, so offer
   exactly those rows. An agent without `helpdesk:assign` may only hand over the live chat they serve,
@@ -1211,7 +1247,7 @@ priority, subject }`, each with `If-Match` (the conversation's `version`, the ti
   conversation open (a reply is still taken); CLOSED, reached by `auto_close`, is final and read only.
 - **Follow, spam, bulk**: `POST`/`DELETE …/participants`; `…/spam { isSpam }` (`moderate`);
   `POST /conversations/bulk { action, ids, params }` answers one result per id: show the failures
-  beside their rows, never as one error.
+  beside their rows, never as one error. A row moved out of the operator's sight is `ok: true`: drop it.
 - **A guest's new link** (#182 C11): on a guest's ticket (no `requesterUserId`, an address), a
   "Send a new link" action → `POST /admin/helpdesk/tickets/{conversationId}/guest-link` → 201
   `{ guestLink: { expiresAt } }`; say "Sent; the older links no longer open the ticket". A 503
@@ -1435,7 +1471,9 @@ headers stay English, and a column's `key` joins the two (#20 D14).
 ### `imports`
 
 **Nav** `data.imports`. Template, upload, preview with a result per row, then apply. Never skip the preview. A customer row
-that changes a phone leaves that number unverified (#253): say so on the preview of such a row.
+that changes a phone leaves that number unverified (#253): say so on the preview of such a row. It may carry the
+default address (#66); one the customer made or changed is not overwritten, which the skipped rows say with
+`transfer.import.customer.address_kept`.
 A preview once the job started is 409 `transfer.import.preview.not_previewable`. Offer "download the
 refused rows": `GET /admin/imports/jobs/{id}/failures` answers the operator's own file, only the failed
 rows, with a column saying why (XLSX for a spreadsheet, CSV otherwise), to correct and upload again; 404

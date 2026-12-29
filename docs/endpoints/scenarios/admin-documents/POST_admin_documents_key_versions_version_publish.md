@@ -29,5 +29,6 @@ accepted it, including those who accepted the version before.
 | S3  | a version already published                          | 409 `documents.version_published`; its `publishedAt` stands                        | conflict           |
 | S4  | an unknown version; an unknown document              | 404; 404                                                                           | notfound           |
 | S5  | no session; an operator without the grant            | 401; 403; the draft is still a draft                                               | unauth + forbidden |
+| S6  | the draft is edited while it is being published      | 409 `documents.draft_changed`; still a draft                                       | conflict           |
 
 **Not applicable:** `validation` beyond the path (there is no body), `list`, `locale`, `pii`.

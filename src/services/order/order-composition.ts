@@ -131,6 +131,10 @@ export interface AddressSnapshot {
   zip: string;
   countryCode: string;
   phone?: string | null;
+  /** The second number and the map pin, as the address gave them (#66): what the courier uses. */
+  secondPhone?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   /**
    * The place this address resolves to, by `Division.id` (M54 T54.5/T54.6).
    * Optional and frozen onto the order beside the free text, so a quote can be

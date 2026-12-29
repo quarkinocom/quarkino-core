@@ -1,5 +1,7 @@
 /** Persian catalogue: the settings' labels, option labels and group headings (#20 D14). */
 export const faCommerceSettingLabels: Readonly<Record<string, string>> = {
+  "commerce_setting.best_selling_window_days.label":
+    "روزهایی که مرتب‌سازی پرفروش‌ها سفارش‌های پرداخت‌شده را می‌شمارد (۱ تا ۳۶۵)",
   "commerce_setting.checkout_auto_reserve.label":
     "(منسوخ، قاعده‌های فروش را ببینید) رزرو خودکار قطعه‌ها هنگام پرداخت",
   "commerce_setting.checkout_guest_contact.label": "خرید مهمان چه راه تماسی می‌خواهد",

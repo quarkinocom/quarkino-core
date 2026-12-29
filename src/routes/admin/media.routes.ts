@@ -9,6 +9,7 @@ import {
   getOrphanAssets,
   getMediaUsagesById,
   patchMediaMetadata,
+  postMediaRescan,
   postEditorMedia,
   postMedia,
   putMediaFocalPoint,
@@ -306,6 +307,34 @@ export default function adminMediaRoutes(fastify: FastifyInstance) {
       },
     },
     patchMediaMetadata,
+  );
+
+  fastify.post<{ Params: { id: string } }>(
+    "/:id/rescan",
+    {
+      onRequest: can_edit,
+      schema: {
+        "x-stability": "experimental",
+        tags: ["admin-media"],
+        summary: "Check a file for malware again",
+        operationId: "rescanMedia",
+        description:
+          "For a file whose check failed (`scan.status` `FAILED`) or was never made (`SKIPPED`). It " +
+          "goes back to `PENDING` and is served to nobody until the verdict, which the worker " +
+          "writes. 409 `media.rescan_not_needed` in any other state, `details.status` saying " +
+          "which, and 409 `media.scanning_off` while the instance checks nothing.",
+        security: [{ cookieAuth: [] }],
+        params: idParamsSchema,
+        response: {
+          202: assetResponseSchema,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+          409: errorRef,
+        },
+      },
+    },
+    postMediaRescan,
   );
 
   fastify.put<{ Params: { id: string }; Body: { focalPoint: { x: number; y: number } | null } }>(

@@ -14,9 +14,10 @@ import { PUSH_PREVIEW_CHARS } from "./chat-events.js";
  *   snapshot, read by `reach.ts`). That is the one test, at send time: a
  *   notice that waited and finds the operator now viewing is dropped.
  * - **A requester** is looking while `hd:req-online:<conversationId>` is alive
- *   (D-011 §5.5): the widget's receipts and its ping write it, which is D3's.
- *   Until that writer exists the key is absent and the requester's push goes;
- *   what they have already received is still left out by their receipt.
+ *   (D-011 §5.5): each receipt of theirs writes it for 75 s
+ *   ({@link requesterSeen}, #340), and a page left open sends its last receipt
+ *   again every 30 s. What they have already received is left out by the
+ *   receipt itself, whether or not they still look.
  *
  * ## One notice per person per conversation per window
  *
@@ -40,8 +41,26 @@ export const CHAT_NOTICE_WINDOW_MS = 30_000;
 /** The key of a person's window on a conversation. `who` is an account id. */
 const windowKey = (conversationId: string, who: string) => `hd:notice:${conversationId}:${who}`;
 
-/** The requester's "thread open" key (D-011 §5.5), written by the widget (D3). */
+/** The requester's "thread open" key (D-011 §5.5). */
 export const requesterOnlineKey = (conversationId: string) => `hd:req-online:${conversationId}`;
+
+/** How long one receipt says the thread is open: two missed 30 s pings and a margin (D-011 §5.5). */
+export const REQUESTER_ONLINE_SECONDS = 75;
+
+/**
+ * The requester has the thread open: called by every receipt of theirs (the
+ * widget's, an account's, a guest's). Best-effort: with Redis away nobody reads
+ * as looking, and the receipt itself stands.
+ */
+export async function requesterSeen(conversationId: string): Promise<void> {
+  const redis = presenceStore();
+  if (!redis) return;
+  try {
+    await redis.set(requesterOnlineKey(conversationId), "1", "EX", REQUESTER_ONLINE_SECONDS);
+  } catch (error) {
+    logger.warn({ err: error, conversationId }, "helpdesk requester presence not written");
+  }
+}
 
 /** Whether the requester has the conversation open now. */
 export async function requesterLooking(conversationId: string): Promise<boolean> {

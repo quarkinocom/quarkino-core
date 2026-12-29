@@ -134,8 +134,11 @@ const ADDRESS_KEYS = [
   "isDefault",
   "label",
   "lastName",
+  "latitude",
+  "longitude",
   "phone",
   "province",
+  "secondPhone",
   "userPhoneId",
   "zip",
 ];

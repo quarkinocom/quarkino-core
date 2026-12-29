@@ -13,16 +13,21 @@ import { isShortSearch } from "../../utils/short-search.js";
 /**
  * A part of a word in a title, folded on both sides by `text_search_normalise`
  * as the grid's `search` is, so Persian and Arabic letters, digits, marks,
- * spaces and ZWNJ fold alike. Over the title alone: a word deep in a product's
- * text makes a poor suggestion, and folding one short title is what keeps a
- * keystroke cheap. A query of fewer than three letters holds no trigram, so it
- * is answered by `strpos`, as the grid's short search is.
+ * spaces and ZWNJ fold alike. The title alone: a word deep in a product's text
+ * makes a poor suggestion. It is the first part of `search_text`, up to its "|",
+ * so nothing is folded here but the query (#297). A title that holds a "|" of
+ * its own is folded as it was: most databases strip the sign with the other
+ * punctuation, and one with an ICU locale keeps it. The whole text is asked
+ * first, because that is what the trigram index holds. A query of fewer than
+ * three letters holds no trigram, so it is answered by `strpos`, as the grid's
+ * short search is.
  */
-function titleSearchSql(query: string, column: Prisma.Sql = Prisma.sql`title`): Prisma.Sql {
+function titleSearchSql(query: string): Prisma.Sql {
   const value = query.trim();
+  const title = Prisma.sql`(CASE WHEN strpos(title, '|') = 0 THEN split_part(search_text, '|', 1) ELSE text_search_normalise(title) END)`;
   return isShortSearch(value)
-    ? Prisma.sql`(text_search_normalise(${value}) <> '' AND strpos(text_search_normalise(${column}), text_search_normalise(${value})) > 0)`
-    : Prisma.sql`(text_search_normalise(${value}) <> '' AND text_search_normalise(${column}) LIKE '%' || text_search_normalise(${value}) || '%')`;
+    ? Prisma.sql`(text_search_normalise(${value}) <> '' AND strpos(${title}, text_search_normalise(${value})) > 0)`
+    : Prisma.sql`(text_search_normalise(${value}) <> '' AND search_text LIKE '%' || text_search_normalise(${value}) || '%' AND ${title} LIKE '%' || text_search_normalise(${value}) || '%')`;
 }
 
 /**
@@ -34,13 +39,18 @@ function titleSearchSql(query: string, column: Prisma.Sql = Prisma.sql`title`): 
  * input), so this is injection-safe.
  */
 
-export type ProductSort = "newest" | "price_asc" | "price_desc" | "featured";
+export type ProductSort =
+  "newest" | "price_asc" | "price_desc" | "featured" | "best_selling" | "popular";
 
 export interface ProductQueryFilters {
   brand?: string;
   /** `key:value`, repeatable: the product type's own facet fields (#1286). */
   attribute?: readonly string[] | string;
   availability?: string;
+  /** Term slugs: the products under any of them, or under a descendant (#64). */
+  category?: readonly string[] | string;
+  /** The live terms `category` covers, resolved by the caller; absent means none. */
+  categoryTermIds?: readonly string[];
   collectionId?: string;
   priceMin?: number;
   priceMax?: number;
@@ -69,6 +79,13 @@ export interface ProductQueryFilters {
    * listing and its facet counts must narrow to the same shop.
    */
   storefront?: string | null;
+  /**
+   * The language a product is shown in: the instance's default, which its page
+   * looks a slug up in. Each translation is a row of its own, so without it one
+   * product is a card and a count per language, and every card but one opens a
+   * 404 (#356). Left out for a list of ids, which name the rows themselves.
+   */
+  locale?: string;
 }
 
 export interface ProductQueryParams extends ProductQueryFilters {
@@ -90,7 +107,7 @@ export interface ProductQueryParams extends ProductQueryFilters {
   /**
    * A part of a word in the product's TITLE alone, folded as `search` folds:
    * what the search box suggests from. Not a query parameter. Bounded as
-   * `search` is, and read off `entries_title_search_trgm_idx`.
+   * `search` is, and read off the same index.
    */
   titleSearch?: string;
   skip?: number;
@@ -143,6 +160,7 @@ function requestedFilters(f: ProductQueryFilters): Record<string, unknown> {
     ...(f.featured ? { featured: true } : {}),
     search: f.search?.trim() ? f.search.trim() : undefined,
     collection_id: f.collectionId,
+    category: f.category,
   };
 }
 
@@ -198,6 +216,7 @@ function buildWhere(f: ProductQueryFilters): Prisma.Sql {
   // other reports the existence of what the listing hid.
   if (f.readable) conds.push(f.readable);
   if (f.storefront) conds.push(Prisma.sql`organization_id = ${f.storefront}`);
+  if (f.locale) conds.push(Prisma.sql`locale = ${f.locale}`);
   const filters = compileFilters(requestedFilters(f), {
     surface: "catalog_list",
     contentTypeKey: "product",
@@ -206,6 +225,7 @@ function buildWhere(f: ProductQueryFilters): Prisma.Sql {
     // every attribute as unknown: the fail-closed direction.
     fieldKeys: f.facetFieldKeys ?? new Set<string>(),
     variantFieldKeys: f.variantFieldKeys ?? new Set<string>(),
+    categoryTermIds: f.categoryTermIds ?? [],
   });
   if (filters) conds.push(filters);
   return Prisma.join(conds, " AND ");
@@ -214,8 +234,8 @@ function buildWhere(f: ProductQueryFilters): Prisma.Sql {
 /**
  * Each order is the column list of an index on the listing's predicate (#11),
  * so the first page is read off the index instead of ranking every document:
- * `entries_published_listing_idx`, `_price_asc_idx`, `_price_desc_idx` and
- * `_featured_idx`. An expression here must stay the same expression tree as the
+ * `entries_published_listing_idx`, `_price_asc_idx`, `_price_desc_idx`,
+ * `_featured_idx`, `_best_selling_idx` and `_popular_idx`. An expression here must stay the same expression tree as the
  * one in `20260922110000_entries_published_listing_index`, or the planner
  * cannot match it and quietly goes back to sorting — `catalog-sort-plan.test.ts`
  * is what notices.
@@ -232,6 +252,10 @@ const SORTS: Record<ProductSort, Prisma.Sql> = {
   price_asc: Prisma.sql`${intKeySql("price_cents")} ASC NULLS LAST, id ASC`,
   price_desc: Prisma.sql`${intKeySql("price_cents")} DESC NULLS LAST, id DESC`,
   featured: Prisma.sql`(CASE data->>'featured' WHEN 'true' THEN true WHEN 'false' THEN false END) DESC NULLS LAST, published_at DESC NULLS LAST, id DESC`,
+  // Worked out by the worker (`product-ranking.service.ts`, #65), never here. Each
+  // ends in the newest order, so equal products keep one place across pages.
+  best_selling: Prisma.sql`units_sold DESC, published_at DESC NULLS LAST, id DESC`,
+  popular: Prisma.sql`favourite_count DESC, rating_hundredths DESC NULLS LAST, published_at DESC NULLS LAST, id DESC`,
 };
 
 /**
@@ -476,6 +500,29 @@ export async function facetCollections(filters: ProductQueryFilters): Promise<Fa
   `);
 }
 
+/**
+ * How many of the matching products each category holds, its descendants'
+ * included and each product once: the `total` the list answers for
+ * `category=<that term>` beside the same filters (#64). `covers` is what each
+ * category is made of, as (category, term) pairs, the category itself among them.
+ */
+export async function facetCategories(
+  filters: ProductQueryFilters,
+  covers: readonly { categoryId: string; termId: string }[],
+): Promise<Map<string, number>> {
+  if (covers.length === 0) return new Map();
+  const rows = await prisma.$queryRaw<FacetBucket[]>(Prisma.sql`
+    SELECT cover.category_id AS value, COUNT(DISTINCT et.entry_id)::int AS count
+    FROM unnest(
+      ${covers.map((c) => c.categoryId)}::text[], ${covers.map((c) => c.termId)}::text[]
+    ) AS cover(category_id, term_id)
+    JOIN entry_terms et ON et.term_id = cover.term_id
+    WHERE et.entry_id IN (SELECT id FROM entries WHERE ${buildWhere(filters)})
+    GROUP BY cover.category_id
+  `);
+  return new Map(rows.map((row) => [row.value, row.count]));
+}
+
 export interface SuggestedEntry {
   id: string;
   slug: string;
@@ -505,22 +552,24 @@ export async function suggestEntriesByTitle(
   storefront: string | null,
   /** A guest's gate over `entries`: its entitlement and its dates. */
   readableByAnybody: Prisma.Sql,
+  /** The language their pages look a slug up in, as the products' (#356). */
+  locale: string,
 ): Promise<SuggestedEntry[]> {
   if (!query.trim()) return [];
-  // The search is tested on this type's rows alone. Left to the planner, it
-  // reads a trigram index whose matches are mostly PRODUCTS, and folds each
-  // one's text before the type filter drops it: 70 ms for a word every product
-  // holds, against a shop's few collections. Materialised, the type's rows are
-  // read first and the title folded for them only. A shop has tens of
+  // The search is tested on this type's rows alone. Left to the planner, it may
+  // read a trigram index whose matches are mostly PRODUCTS, thousands for a
+  // word every product holds, against a shop's few collections. Materialised,
+  // the type's rows are read first, off their own index. A shop has tens of
   // collections and brands, not thousands.
   return prisma.$queryRaw<SuggestedEntry[]>(Prisma.sql`
     WITH visible AS MATERIALIZED (
-      SELECT id, slug, title
+      SELECT id, slug, title, search_text
       FROM entries
       WHERE content_type_id = (SELECT id FROM content_types WHERE key = ${SUGGESTED_TYPES[typeKey]})
         AND status = 'PUBLISHED'
         AND deleted_at IS NULL
         AND is_template = false
+        AND locale = ${locale}
         AND ${sqlFor(PUBLIC_VIEWER)}
         AND ${readableByAnybody}
         ${storefront ? Prisma.sql`AND organization_id = ${storefront}` : Prisma.empty}

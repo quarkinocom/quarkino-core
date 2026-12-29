@@ -26,8 +26,8 @@ import { spendRecipient } from "../notify/recipient-limit.js";
 import { threadTopic } from "../realtime/events.js";
 import {
   mintAttachmentLink,
-  uploadRequesterAttachment,
-  type RequesterUpload,
+  uploadConversationFile,
+  type ConversationUpload,
 } from "../requester/attachments.service.js";
 import type { RequesterAttachmentView } from "../requester/ticket-view.js";
 import { CHAT_TRANSCRIPT_EVENT } from "./events.js";
@@ -76,7 +76,7 @@ function offered(config: WidgetConfig, feature: string): void {
 export async function uploadWidgetFile(
   call: WidgetCall,
   conversationId: string,
-  file: RequesterUpload,
+  file: ConversationUpload,
 ): Promise<RequesterAttachmentView> {
   const conversation = await findVisitorConversation(readKey(call), conversationId);
   if (!conversation) throw NOT_FOUND();
@@ -84,7 +84,7 @@ export async function uploadWidgetFile(
   if (!conversation.isOpen) throw new ConflictError({ messageKey: "helpdesk.closed_read_only" });
   await spendVisitorLimit("upload", call.visitor.id, call.ip);
   const userId = await actingAccount(call);
-  return uploadRequesterAttachment(conversation, userId, file);
+  return uploadConversationFile(conversation, userId, file);
 }
 
 /**

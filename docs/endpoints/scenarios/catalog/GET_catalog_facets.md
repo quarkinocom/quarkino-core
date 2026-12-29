@@ -158,3 +158,22 @@ whatever else is chosen. Held in `test/endpoint/public/product-variants.test.ts`
 The facets are counted for the caller the request names, as the grid is listed: a member's counts include
 the members-only products their grid shows, and a guest's do not. The controller used to pass no user, so
 a member's sidebar counted less than the list beside it. Test: `test/endpoint/public/catalog.test.ts`, S34.
+
+## The categories, and what a parent counts (#64)
+
+`categories` is the shop's menu with numbers: the active terms of the vocabularies that classify products, as a flat
+tree, each parent first. A count is the list's `total` with that category applied, so a parent's holds its
+descendants' products, each product once however many of them it is filed under. That differs from
+`GET /taxonomies/{key}`, whose badge counts what is filed under the term itself, because its own page lists that. A
+category that holds nothing this reader may open is not named (#336). Held in
+`test/endpoint/public/catalog-categories.test.ts`; a cold read costs one more query than it did.
+
+| #   | Given / When                                                                 | Then                                                                               | Class    |
+| --- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | -------- |
+| K2  | `category` names nothing                                                     | `total: 0`, `categories: []`                                                       | `happy`  |
+| K3  | a category retired with one below it                                         | neither is named, and the parent no longer counts their products                   | `happy`  |
+| K4  | a flat, a retired and a non-product vocabulary, and one for any type         | only the last one's term is a category                                             | `happy`  |
+| K7  | three levels, a product in two of them, a draft; plain and under two colours | parents first, every count the list's total for that category, the draft uncounted | `happy`  |
+| K8  | `category` applied, default and disjunctive                                  | default: only that branch; disjunctive: every category                             | `happy`  |
+| K9  | a category whose only product is members-only, read by a guest               | not named                                                                          | `pii`    |
+| K10 | a translated name, read with `Accept-Language: fa`                           | the Persian name                                                                   | `locale` |

@@ -230,6 +230,8 @@ export function findApplicablePriceLists(groupId: string | null, currencyCode: s
       ],
     },
     orderBy: [{ priority: "desc" }, { createdAt: "desc" }, { id: "asc" }],
+    // Which lists, in which order, is all a price asks of them (#334).
+    select: { id: true },
   });
 }
 

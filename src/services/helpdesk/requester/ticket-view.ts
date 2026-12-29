@@ -1,5 +1,6 @@
 import type { HelpdeskTicketStatus } from "../../../generated/prisma/enums.js";
 import type {
+  LinkedTicket,
   RequesterMessageRow,
   RequesterTicketRow,
 } from "../../../repositories/helpdesk/requester.repository.js";
@@ -52,25 +53,72 @@ export interface RequesterTicketView {
   unread: number;
   solvedAt: string | null;
   closedAt: string | null;
+  /** The closed ticket this one was opened from, and those opened from this one (#340). */
+  followUpOf: TicketLink | null;
+  followUps: TicketLink[];
 }
+
+export interface TicketLink {
+  id: string;
+  number: number;
+}
+
+/** What a guest's link opens: their ticket, or their chat (#340), which has no number and no subject. */
+export type GuestConversationView = Omit<RequesterTicketView, "number" | "subject"> & {
+  kind: "ticket" | "chat";
+  number: number | null;
+  subject: string | null;
+};
 
 const iso = (value: Date | null): string | null => value?.toISOString() ?? null;
 
-export function toRequesterTicket(row: RequesterTicketRow): RequesterTicketView {
-  const ticket = row.ticket!;
+const linkOf = (ticket: LinkedTicket): TicketLink => ({
+  id: ticket.conversationId,
+  number: ticket.number,
+});
+
+/** The fields a ticket and a guest's chat share. */
+function threadFields(row: RequesterTicketRow) {
   const readSeq = row.readStates[0]?.readSeq ?? 0;
   return {
     id: row.id,
-    number: ticket.number,
-    subject: ticket.subject,
-    status: requesterStatus(ticket.status),
     organization: { key: row.organization.key, name: row.organization.name },
     createdAt: row.createdAt.toISOString(),
     lastMessageAt: iso(row.lastMessageAt),
     lastSeq: row.lastPublicSeq,
     unread: Math.max(0, row.lastPublicSeq - readSeq),
+  };
+}
+
+export function toRequesterTicket(
+  row: RequesterTicketRow,
+  links: { from?: LinkedTicket; next?: readonly LinkedTicket[] },
+): RequesterTicketView {
+  const ticket = row.ticket!;
+  return {
+    ...threadFields(row),
+    number: ticket.number,
+    subject: ticket.subject,
+    status: requesterStatus(ticket.status),
     solvedAt: iso(ticket.solvedAt),
     closedAt: iso(ticket.closedAt),
+    followUpOf: links.from ? linkOf(links.from) : null,
+    followUps: (links.next ?? []).map(linkOf),
+  };
+}
+
+/** A guest's chat, through the link of the email that told them of an answer: open until it closes. */
+export function toGuestChat(row: RequesterTicketRow): GuestConversationView {
+  return {
+    ...threadFields(row),
+    kind: "chat",
+    number: null,
+    subject: null,
+    status: row.isOpen ? "open" : "closed",
+    solvedAt: null,
+    closedAt: iso(row.closedAt),
+    followUpOf: null,
+    followUps: [],
   };
 }
 

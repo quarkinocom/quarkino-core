@@ -9,8 +9,8 @@
 
 ## What was wrong
 
-Before M49, limits were added where somebody had thought of them: **1087 endpoints, every
-one keyed by IP, 73 with a limit of their own, and no per-actor
+Before M49, limits were added where somebody had thought of them: **1090 endpoints, every
+one keyed by IP, 74 with a limit of their own, and no per-actor
 limiting anywhere.**
 Per-IP-only is simultaneously too strict and too loose — an office behind one NAT shares a bucket, so
 one colleague's bulk edit throttles everybody, while one authenticated account can spend the whole
@@ -24,7 +24,7 @@ instance's quota from a handful of addresses.
 | --- | --- | --- | --- | --- |
 | `public-unauthenticated` | `RATE_LIMIT_MAX` / 1 minute | ip | 129 | No identity to key against, so the address is all there is. 100/minute is today's ceiling, unchanged. |
 | `authenticated-read` | `RATE_LIMIT_MAX` / 1 minute | actor | 382 | Enumeration is the risk and the actor is the right unit for it. Same number as today, keyed per account instead of per address. |
-| `authenticated-write` | `RATE_LIMIT_MAX` / 1 minute | actor | 547 | Deliberately equal to the read tier for now: this milestone changes keys, not numbers. Separate so a future tightening is one line here. |
+| `authenticated-write` | `RATE_LIMIT_MAX` / 1 minute | actor | 550 | Deliberately equal to the read tier for now: this milestone changes keys, not numbers. Separate so a future tightening is one line here. |
 | `metered` | 30 / 1 hour | actor | 23 | Each call spends money or a provider quota. Strict by design: the cost of being wrong here is a bill, not a slow page. |
 | `webhook` | `RATE_LIMIT_MAX` / 1 minute | ip | 6 | A provider retries, and dropping a retry loses an event we were paid for. Keyed by address because the signature is not verifiable before the body is parsed. |
 | `service` | 300 / 1 minute | client | 0 | A machine calls faster than a person and is one known party. Keyed by the client its key proved; an operator sets a client's own number. |
@@ -42,7 +42,7 @@ asserts — an endpoint cannot be added without one.
 
 A route may set its own `config.rateLimit`. The effective limit is the **stricter** of the two,
 compared as a rate rather than as a raw `max` — `5 / 10 minutes` and `10 / minute` cannot be
-compared by their first number. These 67 are kept because they are stricter than the
+compared by their first number. These 68 are kept because they are stricter than the
 tier they sit in; a tier that overwrote them would silently loosen exactly the endpoints somebody had
 already thought hardest about.
 
@@ -111,6 +111,7 @@ already thought hardest about.
 | `PATCH /admin/field-sets/{id}` | `authenticated-write` | 20 / 1 minute | 20.00 |
 | `GET /admin/fiscal-documents/{id}/pdf` | `authenticated-read` | 30 / 10 minutes | 3.00 |
 | `POST /admin/fiscal-documents/{id}/render` | `authenticated-write` | 30 / 10 minutes | 3.00 |
+| `POST /admin/helpdesk/conversations/{id}/attachments` | `authenticated-write` | 60 / 10 minutes | 6.00 |
 | `POST /admin/helpdesk/tickets/{conversationId}/guest-link` | `authenticated-write` | 10 / 10 minutes | 1.00 |
 | `GET /admin/orders/drafts/lookup/customers` | `authenticated-read` | 30 / 1 minute | 30.00 |
 | `GET /admin/orders/drafts/lookup/customers/{userId}/addresses` | `authenticated-read` | 60 / 1 minute | 60.00 |
@@ -118,7 +119,7 @@ already thought hardest about.
 
 ## Dispositions
 
-**None.** The pass over all 1087 endpoints found no unprotected endpoint. The tier is
+**None.** The pass over all 1090 endpoints found no unprotected endpoint. The tier is
 derived rather than declared, so an endpoint cannot arrive without one; the only routes not tiered are
 the ones below, which run a stricter limiter of their own.
 
@@ -717,6 +718,7 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | `GET /admin/helpdesk/conversations/{id}` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `PATCH /admin/helpdesk/conversations/{id}` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `POST /admin/helpdesk/conversations/{id}/assign` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
+| `POST /admin/helpdesk/conversations/{id}/attachments` | admin | `authenticated-write` | actor | 60 / 10 minutes (bespoke) |  |  |
 | `GET /admin/helpdesk/conversations/{id}/attachments/{attachmentId}/link` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `POST /admin/helpdesk/conversations/{id}/claim` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `POST /admin/helpdesk/conversations/{id}/convert-to-ticket` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
@@ -860,6 +862,7 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | `PUT /admin/media/{id}/focal-point` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `PUT /admin/media/{id}/poster` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `POST /admin/media/{id}/private-link` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
+| `POST /admin/media/{id}/rescan` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/media/{id}/usages` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `POST /admin/media/editor` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/media/folders` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
@@ -889,6 +892,7 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | `PUT /admin/navigation/preferences` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/newsletter/subscribers` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /admin/newsletter/subscribers/{id}` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
+| `POST /admin/newsletter/subscribers/{id}/unsubscribe` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /admin/newsletter/subscribers/export` | admin | `metered` | actor | 30 / 1 hour | yes | yes |
 | `GET /admin/notifications/channels/` | admin | `authenticated-read` | actor | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `POST /admin/notifications/channels/` | admin | `authenticated-write` | actor | `RATE_LIMIT_MAX` / 1 minute |  |  |

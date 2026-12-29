@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
 import type { MediaStorage } from "../../../src/lib/storage/media-storage.js";
 import { memoryStorage } from "../../helpers/storage.js";
@@ -68,7 +68,12 @@ async function policyId(key: string) {
 }
 
 async function aPrivateFile(
-  options: { policy?: string; organizationId?: string; isPrivate?: boolean } = {},
+  options: {
+    policy?: string;
+    organizationId?: string;
+    isPrivate?: boolean;
+    uploadIntent?: string;
+  } = {},
 ) {
   const storageKey = `media/${Math.random().toString(36).slice(2)}.pdf`;
   const thumbKey = `${storageKey}.thumb.webp`;
@@ -87,6 +92,7 @@ async function aPrivateFile(
       isPrivate: options.isPrivate ?? true,
       uploadPolicyId: await policyId(options.policy ?? "default"),
       variants: { thumb: { key: thumbKey, width: 10, height: 10, format: "webp" } },
+      ...(options.uploadIntent ? { uploadIntent: options.uploadIntent } : {}),
       ...(options.organizationId ? { organizationId: options.organizationId } : {}),
     },
   });
@@ -235,6 +241,34 @@ describe("GET /media/private/{token} — L3, the file, uncached and on record", 
       ["media.private_link_minted", admin.id],
       ["media.private_link_downloaded", admin.id],
     ]);
+  });
+});
+
+describe("GET /media/private/{token} — L9, a download that cannot be recorded (#356)", () => {
+  /** The next audit row is lost, as a database that hiccups loses it. */
+  const loseTheRow = () =>
+    vi.spyOn(prisma.auditLog, "create").mockRejectedValueOnce(new Error("the row is lost"));
+  afterEach(() => vi.restoreAllMocks());
+
+  it("🔴 a file a person sent is not opened: 503, none of its bytes, and it opens once recorded", async () => {
+    for (const given of [{ policy: "claim_evidence" }, { uploadIntent: "ugc" }]) {
+      const asset = await aPrivateFile(given);
+      const url = await linkFor(asset.id);
+      loseTheRow();
+      const res = await app.inject({ method: "GET", url });
+      expect(res.statusCode, res.body).toBe(503);
+      expect(res.json().error.key).toBe("media.private_link_not_recorded");
+      expect(res.rawPayload.includes(BYTES)).toBe(false);
+      expect((await app.inject({ method: "GET", url })).statusCode).toBe(200);
+    }
+  });
+
+  it("a file of the library is opened, and the lost row is logged", async () => {
+    const url = await linkFor((await aPrivateFile()).id);
+    loseTheRow();
+    const res = await app.inject({ method: "GET", url });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.rawPayload.equals(BYTES)).toBe(true);
   });
 });
 

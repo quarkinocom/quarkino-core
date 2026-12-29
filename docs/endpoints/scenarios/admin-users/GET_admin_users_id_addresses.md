@@ -39,6 +39,14 @@ reserved for an account that is not there, which S4 covers.
 | S3  | an account with no addresses                      | 200 with an empty page — not a 404               | list               |
 | S4  | an unknown account, a weak admin, then no session | 404, 403, 401                                    | unauth + forbidden |
 
+## A map pin and a second phone (#66)
+
+Held in `test/endpoint/checkout/address-location.test.ts`.
+
+| #   | Given / When                                  | Then                | Class   |
+| --- | --------------------------------------------- | ------------------- | ------- |
+| L8  | a saved address with a pin and a second phone | both are in the row | `happy` |
+
 **Not applicable:** `validation`, `round-trip`, `conflict` (read-only), `ownership` (an operator reads
 every account's book; the ownership rule is on the delete, one document over), `locale`,
 `feature-gate`, `ratelimit`.

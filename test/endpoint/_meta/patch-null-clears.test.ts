@@ -87,7 +87,7 @@ import { withoutComments } from "./org-scope-predicates.js";
 const SAFE: Record<string, string> = {
   "src/services/auth/auth.service.ts::logout::existing.id":
     "no column and no body: the id of the session that ended, or of the one presented when it had ended already",
-  "src/services/account/address.service.ts::editAddress::existing.countryCode":
+  "src/services/account/address.service.ts::addressEditData::existing.countryCode":
     "The STORED country, read to check a new `divisionId` against it when the patch names no " +
     "country. The update schema types `countryCode` as a string with a pattern, so an explicit " +
     "null is refused by validation and `body.countryCode` is read first.",

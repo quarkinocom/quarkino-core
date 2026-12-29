@@ -168,6 +168,13 @@
       "in": ["field"]
     },
     {
+      "key": "address.location_incomplete",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
       "key": "address.not_found",
       "unit": "kernel",
       "statuses": [404],
@@ -3698,6 +3705,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "database.took_too_long",
+      "unit": "kernel",
+      "statuses": [503],
+      "codes": ["SERVICE_UNAVAILABLE"]
+    },
+    {
       "key": "department.already_a_member",
       "unit": "kernel",
       "statuses": [409],
@@ -3815,6 +3828,12 @@
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"],
       "in": ["field"]
+    },
+    {
+      "key": "documents.draft_changed",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "documents.invalid_version",
@@ -5104,6 +5123,12 @@
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"],
       "in": ["key", "field"]
+    },
+    {
+      "key": "helpdesk.follow_up_not_closed",
+      "unit": "helpdesk",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "helpdesk.guest_link_invalid",
@@ -6582,6 +6607,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "media.private_link_not_recorded",
+      "unit": "kernel",
+      "statuses": [503],
+      "codes": ["SERVICE_UNAVAILABLE"]
+    },
+    {
       "key": "media.private_link_opened_elsewhere",
       "unit": "kernel",
       "statuses": [409],
@@ -6601,6 +6632,18 @@
     },
     {
       "key": "media.private_on_public_location",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "media.rescan_not_needed",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "media.scanning_off",
       "unit": "kernel",
       "statuses": [409],
       "codes": ["CONFLICT"]
@@ -10644,6 +10687,12 @@
     },
     {
       "key": "storage.location_holds_objects",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.location_in_migration",
       "unit": "kernel",
       "statuses": [409],
       "codes": ["CONFLICT"]

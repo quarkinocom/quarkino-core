@@ -271,6 +271,8 @@ export const widgetReceiptBodySchema = {
   type: "object",
   additionalProperties: false,
   minProperties: 1,
+  description:
+    "Send the last receipt again every 30 s while the chat is open and on screen: it raises nothing and says the visitor is there, so an answer is not pushed or emailed.",
   properties: {
     deliveredSeq: {
       type: "integer",

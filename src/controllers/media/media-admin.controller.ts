@@ -9,6 +9,7 @@ import {
   listMediaFolders,
   setFocalPoint,
   setPoster,
+  rescanMedia,
   updateMediaMetadata,
   uploadMedia,
   type AssetMetadataPatch,
@@ -283,6 +284,27 @@ export async function getMediaFolders(
  * FIELDS that changed and not the texts: a caption can be as long as a page.
  * Nor the file's name, which would outlive the file's erasure (#331).
  */
+/** POST /admin/media/{id}/rescan — ask for the malware check again. */
+export async function postMediaRescan(
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+) {
+  const { asset, from } = await rescanMedia(request.params.id, actingIn(request));
+  await recordAudit(
+    {
+      actorId: request.user.userId,
+      action: AuditAction.MediaRescan,
+      targetType: AuditTargetType.Asset,
+      targetId: asset.id,
+      metadata: { from },
+    },
+    request.log,
+  );
+  return reply
+    .code(202)
+    .send({ asset: toAssetDto(await withPoster(asset), baseUrl(request), ADMIN) });
+}
+
 export async function patchMediaMetadata(
   request: FastifyRequest<{ Params: { id: string }; Body: AssetMetadataPatch }>,
   reply: FastifyReply,

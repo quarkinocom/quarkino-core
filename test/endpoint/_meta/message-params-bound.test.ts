@@ -67,6 +67,19 @@ function objectAt(source: string, open: number): string {
   return "";
 }
 
+/** Where the object literal that `from` opens inside of closes. */
+function literalEnd(from: string): number {
+  let depth = 0;
+  for (let i = 0; i < from.length; i++) {
+    if (from[i] === "{") depth += 1;
+    else if (from[i] === "}") {
+      if (depth === 0) return i;
+      depth -= 1;
+    }
+  }
+  return from.length;
+}
+
 /**
  * The property names an object literal's top level declares, shorthand
  * included, and whether any of them is a SPREAD.
@@ -329,6 +342,13 @@ describe("a message's parameters are bound where it is thrown (#974)", () => {
         if (spread) {
           dynamic.push(`${rel} :: ${key}`);
           continue;
+        }
+        // `terms:` binds too: placeholders named by a catalogue key, resolved in
+        // the reader's language where the error is rendered (#221, #358).
+        const words = after.slice(0, literalEnd(after)).indexOf("terms:");
+        if (words !== -1) {
+          const { names } = propertyNames(objectAt(after, after.indexOf("{", words)));
+          for (const name of names) given.add(name);
         }
         const missing = [...needs].filter((name) => !given.has(name));
         if (missing.length) offenders.push(`${rel} :: ${key} — never binds ${missing.join(", ")}`);

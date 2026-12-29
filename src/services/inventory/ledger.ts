@@ -1,7 +1,7 @@
 import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
-import { movementKind, signAllows } from "./movement-kinds.js";
+import { movementKind, signAllows, type MovementKind } from "./movement-kinds.js";
 import { resolveCostTriple } from "./cost-entry.js";
 import { reportsChangedForUnit } from "../reports/invalidation.js";
 
@@ -57,7 +57,7 @@ export interface RecordMovementInput {
   kind: string;
   /** The reason's stable key, resolved to a row here. */
   reasonKey: string;
-  /** Where the stock was; the organisation's `default` when omitted. */
+  /** Where the stock was; when omitted, what {@link locationFor} finds. */
   stockLocationId?: string;
   /** Who did it. Null for a movement the system wrote, e.g. an expiry sweep. */
   actorId?: string | null;
@@ -133,8 +133,7 @@ export async function recordMovement(
     throw new ValidationError({ reasonKey: "inventory.reason_kind_mismatch" });
   }
 
-  const stockLocationId =
-    input.stockLocationId ?? (await defaultLocationFor(tx, input.productUnitId));
+  const stockLocationId = input.stockLocationId ?? (await locationFor(tx, input, kind.key));
 
   /**
    * 🔴 A cost may only be DECLARED on the way in (T67.2 AC 4).
@@ -229,37 +228,86 @@ export async function recordMovement(
   return movement;
 }
 
+/** The kinds a customer's buying and sending back write, which name no place themselves. */
+const SOLD: MovementKind = "sold_out";
+const RETURNED: MovementKind = "returned_in";
+
 /**
- * The `default` location of the organisation the unit's product belongs to.
+ * Where a movement that names no place happened (#356).
  *
- * Read off the UNIT, which carries the organisation itself since D38.5 — a
+ * - **A sale** takes from a place that holds the pieces: the `default` when it
+ *   holds enough, else the one that holds most, where the piece itself was last
+ *   put counting first when it is one we can name. Taking every sale from the
+ *   default sent it below nought once the stock had been moved out of it. When
+ *   no place holds enough it is the default, as before: the unit's own total is
+ *   what refuses a sale, and it did not.
+ * - **What comes back** goes where a sale took it from and nothing has come back
+ *   yet, the latest first; to the default when that place is no longer used.
+ * - **Everything else** is the default. Where a piece broke, or was counted, is
+ *   something the operator knows and this does not (`stock-adjust.service.ts`).
+ *
+ * The unit's row is locked before the sums are read, so two sales at once do not both read the last
+ * piece of one place. `recordMovement` writes that row anyway.
+ *
+ * The organisation is read off the UNIT, which carries it itself since D38.5 — a
  * translation group is not a table, so there is no parent row to inherit from
  * and the column is the honest shape. The MOVEMENT still has no organisation of
  * its own: it belongs to the organisation its unit does, by construction, and a
  * second column that could disagree with its parent is exactly the failure mode
  * `scoped-tables.ts` exists to prevent (D38.3).
  */
-async function defaultLocationFor(
+async function locationFor(
   tx: Prisma.TransactionClient,
-  productUnitId: string,
+  input: Pick<RecordMovementInput, "productUnitId" | "inventoryItemId" | "quantity">,
+  kind: string,
 ): Promise<string> {
+  const { productUnitId } = input;
   const unit = await tx.productUnit.findUnique({
     where: { id: productUnitId },
     select: { organizationId: true },
   });
   if (!unit) throw new NotFoundError({ messageKey: "inventory.unit_not_found" });
 
-  const location = await tx.stockLocation.findFirst({
-    where: { organizationId: unit.organizationId, isDefault: true },
-    select: { id: true },
+  const open = await tx.stockLocation.findMany({
+    where: { organizationId: unit.organizationId, OR: [{ isDefault: true }, { retiredAt: null }] },
+    select: { id: true, isDefault: true },
   });
-  if (!location) {
+  const fallback = open.find((location) => location.isDefault);
+  if (!fallback) {
     // The migration seeds one per organisation and the seed covers any created
     // since. Reaching here means an instance somebody has pruned by hand, and a
     // loud refusal beats a movement filed nowhere in particular.
     throw new ConflictError({ messageKey: "inventory.no_default_location" });
   }
-  return location.id;
+  // One place, which is most shops: nothing to choose, and no sum to pay for.
+  if (open.length === 1 || (kind !== SOLD && kind !== RETURNED)) return fallback.id;
+
+  await tx.$executeRaw`
+    SELECT 1 FROM product_units WHERE id = ${productUnitId} FOR NO KEY UPDATE`;
+  const itemId = input.inventoryItemId ?? null;
+  const ids = open.map((location) => location.id);
+  const [chosen] =
+    kind === SOLD
+      ? await tx.$queryRaw<{ id: string }[]>`
+          SELECT stock_location_id AS id FROM stock_movements
+          WHERE product_unit_id = ${productUnitId} AND stock_location_id = ANY(${ids})
+          GROUP BY stock_location_id
+          HAVING sum(quantity) >= ${-input.quantity}
+          ORDER BY COALESCE(sum(quantity) FILTER (WHERE inventory_item_id = ${itemId}), 0) > 0 DESC,
+                   stock_location_id = ${fallback.id} DESC,
+                   sum(quantity) DESC,
+                   stock_location_id
+          LIMIT 1`
+      : await tx.$queryRaw<{ id: string }[]>`
+          SELECT stock_location_id AS id FROM stock_movements
+          WHERE product_unit_id = ${productUnitId} AND stock_location_id = ANY(${ids})
+            AND kind = ANY(${[SOLD, RETURNED]})
+            AND (${itemId}::text IS NULL OR inventory_item_id = ${itemId})
+          GROUP BY stock_location_id
+          HAVING sum(quantity) < 0
+          ORDER BY max(occurred_at) FILTER (WHERE kind = ${SOLD}) DESC, stock_location_id
+          LIMIT 1`;
+  return chosen?.id ?? fallback.id;
 }
 
 /**

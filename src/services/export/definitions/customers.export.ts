@@ -1,3 +1,4 @@
+import { CUSTOMER_ADDRESS_COLUMNS } from "./customer-address.columns.js";
 import { prisma } from "../../../database/prisma.js";
 import { defineExporter } from "../define.js";
 import type { ExportColumn, ExportRow } from "../types.js";
@@ -258,7 +259,7 @@ export const customersExport = defineExporter({
       "a customer's account is not owned by any operator — there is no column naming the person " +
       "who may administer it, and `User` has no `author_id` to narrow on.",
   },
-  columns: [...IMPERSONAL_COLUMNS, ...PERSONAL_COLUMNS],
+  columns: [...IMPERSONAL_COLUMNS, ...PERSONAL_COLUMNS, ...CUSTOMER_ADDRESS_COLUMNS],
   dynamicColumns: () => profileFieldColumns(),
   cursorField: "id",
 
@@ -274,11 +275,18 @@ export const customersExport = defineExporter({
     });
 
     const ids = rows.map((user) => user.id);
-    // TWO reads for the whole page, not two per row.
+    // One read each for the whole page, not one per row.
     // Asked of whoever keeps the consent record (`kernel.notifications.consent`),
     // never of the newsletter's table: that is engagement's, and commerce does
     // not depend on engagement (#1310).
-    const [aggregates, consents] = await Promise.all([
+    // The default address is read only for a file that carries a part of it.
+    const addressColumns = CUSTOMER_ADDRESS_COLUMNS.filter((column) =>
+      context.columns.some((wanted) => wanted.key === column.key),
+    );
+    const [addresses, aggregates, consents] = await Promise.all([
+      addressColumns.length > 0
+        ? prisma.address.findMany({ where: { userId: { in: ids }, isDefault: true } })
+        : [],
       aggregatesFor(ids, context.scope.orgScope, context.scope.organizationId),
       // Consent is recorded against an address: an account with no email
       // (M80 T80.16) has none on record, and is not asked about.
@@ -287,6 +295,7 @@ export const customersExport = defineExporter({
       ),
     ]);
 
+    const addressOf = new Map(addresses.map((address) => [address.userId, address]));
     const out: ExportRow[] = rows.map((user) => {
       const aggregate = aggregates.get(user.id);
       const consent = consents.get(user.id);
@@ -308,6 +317,10 @@ export const customersExport = defineExporter({
         lastName: user.lastName ?? "",
         phone: user.phone ?? "",
       };
+      const address = addressOf.get(user.id);
+      for (const column of addressColumns) {
+        row[column.key] = address?.[column.source.column] ?? "";
+      }
       for (const column of context.columns) {
         if (!column.key.startsWith("profile:")) continue;
         row[column.key] = profileCell(metadata[column.key.slice("profile:".length)]);

@@ -1081,3 +1081,74 @@ describe("the facets and the brand and collection pages are read as the grid is 
     expect(card.price.amountMinor).toBe(grid.price.amountMinor);
   });
 });
+
+describe("#356: a product with translations is one card, and every card opens", () => {
+  /** A row's Persian translation: a row of its own, with the same group and its own slug. */
+  async function translate(id: string, slug: string, title: string) {
+    const { contentTypeId, data, translationGroupId } = await prisma.entry.findUniqueOrThrow({
+      where: { id },
+    });
+    return prisma.entry.create({
+      data: {
+        contentTypeId,
+        data: data as object,
+        translationGroupId,
+        title,
+        slug,
+        locale: "fa",
+        status: "PUBLISHED",
+        publishedAt: new Date(),
+      },
+    });
+  }
+
+  it("S37 the grid, its counts, the brands, the collections and the search box each name it once", async () => {
+    const product = await publishedProduct(ids, { slug: "bag", title: "Bag 77", color: "black" });
+    const persian = await translate(product.id, "kif", "Kif 77");
+    await translate(ids.brandId, "namuneh", "Namuneh Works");
+    const collection = await prisma.entry.create({
+      data: {
+        contentTypeId: ids.collectionTypeId,
+        title: "Summer Works",
+        slug: "summer",
+        locale: "en",
+        status: "PUBLISHED",
+        publishedAt: new Date(),
+        data: {},
+      },
+    });
+    await translate(collection.id, "tabestan", "Tabestan Works");
+
+    const list = (await get("/catalog/products")).json() as {
+      products: { slug: string }[];
+      total: number;
+    };
+    expect(list).toMatchObject({ products: [{ slug: "bag" }], total: 1 });
+    for (const { slug } of list.products) {
+      expect((await get(`/catalog/products/${slug}`)).statusCode).toBe(200);
+    }
+    expect((await get("/catalog/facets")).json()).toMatchObject({
+      total: 1,
+      brand: [{ value: ids.brandId, count: 1 }],
+    });
+    expect((await get("/catalog/brands")).json()).toMatchObject({
+      brands: [{ slug: "example-works" }],
+      total: 1,
+    });
+    expect((await get("/catalog/collections")).json()).toMatchObject({
+      collections: [{ slug: "summer" }],
+      total: 1,
+    });
+    expect((await get("/catalog/suggest?q=77")).json()).toMatchObject({
+      products: [{ slug: "bag" }],
+    });
+    expect((await get("/catalog/suggest?q=works")).json()).toMatchObject({
+      brands: [{ slug: "example-works" }],
+      collections: [{ slug: "summer" }],
+    });
+
+    // A list of ids names the rows themselves, whatever their language.
+    const picked = (await get(`/catalog/products?ids=${persian.id}`)).json();
+    expect(picked).toMatchObject({ products: [{ slug: "kif" }], total: 1 });
+  });
+});

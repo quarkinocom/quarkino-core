@@ -94,7 +94,8 @@ pageUrl?}` → 201 `{conversation, message}`.
    guest's ([helpdesk-guest-tickets.md](helpdesk-guest-tickets.md)).
 3. They read the thread → `GET …/conversations/{id}` and `GET …/conversations/{id}/messages`
    (`afterSeq` pages forward after a reconnect, `beforeSeq` scrolls back), write → `POST
-…/conversations/{id}/messages`, tell how far they read → `POST …/receipts`, and that they are
+…/conversations/{id}/messages`, tell how far they read → `POST …/receipts` (the last one
+   again every 30 s while the chat is on screen: it says they are there, for 75 s, #340), and that they are
    typing → `POST …/typing` (204). The list of their conversations is `GET …/conversations`.
 4. For live updates the page takes a realtime ticket → `POST /helpdesk/widgets/{key}/realtime-tickets`
    → `{ticket, expiresInSeconds, topics}` and opens the stream with it (D-011 §5.1).
@@ -138,7 +139,9 @@ one's anonymous chats.
 offline by a visitor naming no account is acknowledged by the guest-link email (the ticket's number
 and the link, nothing the visitor typed; not sent, and no link minted, once the address has had
 its five helpdesk emails today, while the ticket still opens), and an account's by its inbox; a chat asks routing. A message in a chat notifies nobody by
-email (the operator is in the chat); one on a ticket follows the ticket's notifications.
+email (the operator is in the chat); one on a ticket follows the ticket's notifications. An answer to a
+visitor who left an address and is away is emailed to them once, with a link to this conversation and
+without the words (#340, [helpdesk-guest-tickets.md](helpdesk-guest-tickets.md) J2).
 
 ### J3. The chat ends, and they rate it
 

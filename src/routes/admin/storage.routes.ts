@@ -282,7 +282,8 @@ export default function adminStorageRoutes(fastify: FastifyInstance) {
           "a mirror that refuses is counted in `quarkino_storage_mirror_failures_total` and " +
           "logged, never failing the write. Copies nothing written before it was set. A public " +
           "location is refused (409 `storage.mirror_public`), as is the active location. Null " +
-          "turns it off. Answers the status read. Audited.",
+          "turns it off: the copies written so far stay there, the location joins `formerMirrors`, and " +
+          "a file deleted or erased later is still deleted there. Answers the status read. Audited.",
         security,
         body: setWindowLocationBodySchema,
         response: {

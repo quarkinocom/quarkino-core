@@ -5,7 +5,7 @@ import type { ImageVariant } from "../../services/media/image-pipeline.js";
 import { storageForTarget } from "../../lib/storage/s3-storage.js";
 import { IMMUTABLE_CACHE_CONTROL } from "../../lib/storage/media-storage.js";
 import { isPubliclyServable } from "../../services/media/scan/resolution.js";
-import { NotFoundError } from "../../utils/app-error.js";
+import { NotFoundError, ServiceUnavailableError } from "../../utils/app-error.js";
 import { redeemPrivateLink } from "../../services/media/private-link.service.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../../services/audit/audit.service.js";
 import { attachmentDisposition } from "../../utils/http-encoding.js";
@@ -143,6 +143,14 @@ export async function streamPrivateAsset(
   // A person opening their own file is not audited (#178, decision 3), nor is
   // a reader a module's door let in (#182 C6): the module's record says who.
   if (!link.ownFile && !link.throughDoor) {
+    // A file a person sent is not opened off the record: no row, no bytes. A
+    // file of the library is opened, and the lost row is logged (#356).
+    const unrecorded = link.personal
+      ? () => {
+          object.body.destroy();
+          return new ServiceUnavailableError({ messageKey: "media.private_link_not_recorded" });
+        }
+      : undefined;
     await recordAudit(
       {
         actorId: link.mintedBy,
@@ -152,6 +160,7 @@ export async function streamPrivateAsset(
         metadata: { variant: link.variant },
       },
       request.log,
+      unrecorded,
     );
   }
   reply.header("Cache-Control", "private, no-store").header("Referrer-Policy", "no-referrer");

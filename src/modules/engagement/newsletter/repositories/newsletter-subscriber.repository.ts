@@ -190,12 +190,16 @@ export async function markNewsletterSubscriberConfirmed(id: string, linkUserId?:
   });
 }
 
-/** Records a one-click opt-out. Keeps the unsubscribe token so a re-click is idempotent. */
-export function markNewsletterSubscriberUnsubscribed(id: string) {
-  return prisma.newsletterSubscriber.update({
-    where: { id },
+/**
+ * Records an opt-out. Keeps the unsubscribe token so a re-click is idempotent.
+ * Of two at once the first one's time stands: false for the other.
+ */
+export async function markNewsletterSubscriberUnsubscribed(id: string): Promise<boolean> {
+  const { count } = await prisma.newsletterSubscriber.updateMany({
+    where: { id, consentStatus: { not: "UNSUBSCRIBED" } },
     data: { consentStatus: "UNSUBSCRIBED", unsubscribedAt: new Date() },
   });
+  return count > 0;
 }
 
 export interface UpsertSubscribedForUserInput {

@@ -1,11 +1,11 @@
 import { emit } from "../../services/events/emit.js";
 import { ORDER_PLACED } from "../../modules/commerce/public/events.js";
 import { randomInt } from "node:crypto";
-import { prisma } from "../../database/prisma.js";
+import { prisma, witnessRawRead } from "../../database/prisma.js";
 import type { OrgReach } from "../../services/authz/org-reach.js";
 import { captureChange } from "../../services/history/capture.js";
 import { whereForOrg } from "../../services/authz/scope.js";
-import type { Prisma } from "../../generated/prisma/client.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import type { DeliveryType, OrderStateCategory } from "../../generated/prisma/enums.js";
 import { getOrderNumberPrefix } from "../../services/settings/site-identity.js";
 import { reportsChanged } from "../../services/reports/invalidation.js";
@@ -379,47 +379,87 @@ export function findOrderInOrganization(
 
 /**
  * The delivery seat each of `orderIds` holds, by order: its date and its band.
- * A released seat (a cancelled order's) is not a delivery and is absent.
+ * A released seat (a cancelled order's) is not a delivery and is absent. The
+ * seat and its band in one statement: a relation is a second one (#334).
  */
 export async function findBookedSlotsForOrders(
   orderIds: readonly string[],
 ): Promise<Map<string, { date: string; startTime: string; endTime: string }>> {
   if (orderIds.length === 0) return new Map();
-  const rows = await prisma.slotBooking.findMany({
-    where: { orderId: { in: [...orderIds] }, status: "BOOKED" },
-    select: { orderId: true, slotDate: true, slot: { select: { startTime: true, endTime: true } } },
-  });
+  const rows = await prisma.$queryRaw<
+    { id: string; orderId: string; date: string; startTime: string; endTime: string }[]
+  >`
+    SELECT seat."id", seat."order_id" AS "orderId", seat."slot_date" AS "date",
+           band."start_time" AS "startTime", band."end_time" AS "endTime"
+      FROM "slot_bookings" AS seat
+      JOIN "shipping_slots" AS band ON band."id" = seat."slot_id"
+     WHERE seat."order_id" IN (${Prisma.join([...orderIds])}) AND seat."status" = 'BOOKED'`;
+  witnessRawRead("SlotBooking", rows);
   return new Map(
-    rows.map((row) => [
-      row.orderId,
-      { date: row.slotDate, startTime: row.slot.startTime, endTime: row.slot.endTime },
-    ]),
+    rows.map(({ orderId, date, startTime, endTime }) => [orderId, { date, startTime, endTime }]),
+  );
+}
+
+/**
+ * The slot each of `orders` names with its date, by order, whether or not a seat
+ * is booked: a draft's choice (#358). One with no date, or a slot since deleted, is absent.
+ */
+export async function findChosenSlots(
+  orders: readonly Pick<OrderWithDetail, "id" | "deliverySlotId" | "deliveryDate">[],
+): Promise<Map<string, { date: string; startTime: string; endTime: string }>> {
+  const ids = orders.flatMap((order) => order.deliverySlotId ?? []);
+  if (ids.length === 0) return new Map();
+  const slots = await prisma.shippingSlot.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, startTime: true, endTime: true },
+  });
+  const byId = new Map(slots.map(({ id, ...band }) => [id, band]));
+  return new Map(
+    orders.flatMap((order) => {
+      const band = byId.get(order.deliverySlotId ?? "");
+      return band && order.deliveryDate
+        ? [[order.id, { date: order.deliveryDate, ...band }] as const]
+        : [];
+    }),
   );
 }
 
 /**
  * Every code each of `orders` carries, in the order they were put on: a draft's
- * own list, or a placed order's claims that still stand (#348).
+ * own list, or a placed order's claims that still stand (#348). The claims and
+ * their codes in one statement, and the drafts' codes only where there is one.
  */
 export async function findCouponCodesForOrders(
   orders: readonly Pick<OrderWithDetail, "id" | "couponCode" | "coupons">[],
 ): Promise<Map<string, string[]>> {
   if (orders.length === 0) return new Map();
+  const onDraftIds = [
+    ...new Set(orders.flatMap((order) => order.coupons.map((coupon) => coupon.couponId))),
+  ];
   const [claims, onDrafts] = await Promise.all([
-    prisma.couponRedemption.findMany({
-      where: { orderId: { in: orders.map((order) => order.id) }, status: { not: "RELEASED" } },
-      orderBy: [{ heldAt: "asc" }, { id: "asc" }],
-      select: { orderId: true, coupon: { select: { code: true } } },
-    }),
-    prisma.coupon.findMany({
-      where: { id: { in: orders.flatMap((order) => order.coupons.map((c) => c.couponId)) } },
-      select: { id: true, code: true },
-    }),
+    prisma.$queryRaw<{ id: string; orderId: string; code: string }[]>`
+      SELECT claim."id", claim."order_id" AS "orderId", coupon."code"
+        FROM "coupon_redemptions" AS claim
+        JOIN "coupons" AS coupon ON coupon."id" = claim."coupon_id"
+       WHERE claim."order_id" IN (${Prisma.join(orders.map((order) => order.id))})
+         AND claim."status" <> 'RELEASED'
+       ORDER BY claim."held_at", claim."id"`,
+    onDraftIds.length === 0
+      ? []
+      : prisma.coupon.findMany({
+          where: { id: { in: onDraftIds } },
+          select: { id: true, code: true },
+        }),
   ]);
+  witnessRawRead("CouponRedemption", claims);
   const codeOf = new Map(onDrafts.map((coupon) => [coupon.id, coupon.code]));
+  const claimedBy = new Map<string, string[]>();
+  for (const { orderId, code } of claims) {
+    claimedBy.set(orderId, [...(claimedBy.get(orderId) ?? []), code]);
+  }
   return new Map(
     orders.map((order) => {
-      const claimed = claims.filter((c) => c.orderId === order.id).map((c) => c.coupon.code);
+      const claimed = claimedBy.get(order.id) ?? [];
       const carried = order.coupons.flatMap((c) => codeOf.get(c.couponId) ?? []);
       // An order older than claims has its first code and nothing else.
       const first = order.couponCode ? [order.couponCode] : [];
@@ -472,7 +512,15 @@ export async function listDeliveriesInOrganization(
             method: { select: { id: true, title: true } },
           },
         },
-        order: { select: { id: true, orderNumber: true, stateKey: true, paymentStatus: true } },
+        order: {
+          select: {
+            id: true,
+            orderNumber: true,
+            stateKey: true,
+            paymentStatus: true,
+            shipTo: true,
+          },
+        },
       },
     }),
     prisma.slotBooking.count({ where }),
@@ -807,27 +855,56 @@ export async function assignOrderNumber(
   throw new Error("Failed to allocate a unique order number.");
 }
 
+/** An order as a new checkout of its basket sees it. */
+export interface OrderFromCart {
+  id: string;
+  orderNumber: string;
+  stateKey: string;
+  paymentStatus: string;
+  userId: string | null;
+  guestTokenHash: string | null;
+}
+
 /**
- * The unpaid orders this buyer placed from this basket (#275): what a new
- * checkout of it supersedes. The owner is part of the match, so a basket that
- * changed hands (a merge at sign-in) never cancels somebody else's order.
- * Paid ones are not here; the caller decides by the state's category.
+ * Every order this basket has made, oldest first, in one read: a new checkout
+ * supersedes the unpaid ones of its buyer (#275), and knows by the rest which
+ * order another checkout of the basket makes meanwhile (#356). Whose each is
+ * comes with it: a basket that changed hands (a merge at sign-in) must never
+ * cancel somebody else's order.
  */
-export function findUnpaidOrdersFromCart(
-  cartId: string,
-  owner: { userId: string } | { guestTokenHash: string },
-): Promise<Array<{ id: string; orderNumber: string; stateKey: string; paymentStatus: string }>> {
+export function listOrdersFromCart(cartId: string): Promise<OrderFromCart[]> {
   return prisma.order.findMany({
-    where: {
-      cartId,
-      ...("userId" in owner
-        ? { userId: owner.userId }
-        : { userId: null, guestTokenHash: owner.guestTokenHash }),
-      paymentStatus: { in: ["PENDING", "PARTIALLY_PAID"] },
+    where: { cartId },
+    select: {
+      id: true,
+      orderNumber: true,
+      stateKey: true,
+      paymentStatus: true,
+      userId: true,
+      guestTokenHash: true,
     },
-    select: { id: true, orderNumber: true, stateKey: true, paymentStatus: true },
     orderBy: { createdAt: "asc" },
   });
+}
+
+/**
+ * Whether another checkout of this basket has placed an order since `known`
+ * was read (#356), asked under a lock of the basket's own that is held until
+ * `tx` ends. Of two checkouts at one moment the second waits here for the first
+ * to commit, and then sees its order: goods refuse the second by their hold,
+ * and a basket of files or services has nothing else to refuse it by.
+ */
+export async function cartOrderedMeanwhile(
+  tx: Prisma.TransactionClient,
+  cartId: string,
+  known: readonly string[],
+): Promise<boolean> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`checkout:${cartId}`}, 0))`;
+  const other = await tx.order.findFirst({
+    where: { cartId, id: { notIn: [...known] } },
+    select: { id: true },
+  });
+  return other !== null;
 }
 
 /**
@@ -951,26 +1028,37 @@ export async function countOrdersByCustomer(
   return new Map(rows.flatMap((row) => (row.userId ? [[row.userId, row._count._all]] : [])));
 }
 
-/** What a customer paid in the organisation, a row per currency, by code: paid and not cancelled. */
+/**
+ * What a customer paid in the organisation, a row per currency, by code: paid
+ * and not cancelled. A refund of money held past an order's total was no sale's
+ * (#79) and is left out.
+ */
 export async function settledOrdersOfCustomer(userId: string, organizationId: string) {
+  const where = {
+    userId,
+    paidAt: { not: null },
+    cancelledAt: null,
+    ...whereForOrg("own_org", organizationId),
+  } satisfies Prisma.OrderWhereInput;
+  const past = await prisma.orderRefundAttempt.groupBy({
+    by: ["currencyCode"],
+    _sum: { pastTotalMinor: true },
+    where: { outcome: { not: "FAILED" }, pastTotalMinor: { gt: 0 }, order: where },
+  });
+  const pastTotal = new Map(past.map((row) => [row.currencyCode, row._sum.pastTotalMinor ?? 0]));
   const rows = await prisma.order.groupBy({
     by: ["currency"],
     _count: { _all: true },
     _sum: { totalCents: true, refundedCents: true },
     _max: { paidAt: true },
-    where: {
-      userId,
-      paidAt: { not: null },
-      cancelledAt: null,
-      ...whereForOrg("own_org", organizationId),
-    },
+    where,
     orderBy: { currency: "asc" },
   });
   return rows.map((row) => ({
     currency: row.currency,
     orders: row._count._all,
     totalMinor: row._sum.totalCents ?? 0,
-    refundedMinor: row._sum.refundedCents ?? 0,
+    refundedMinor: (row._sum.refundedCents ?? 0) - (pastTotal.get(row.currency) ?? 0),
     lastPaidAt: row._max.paidAt!.toISOString(),
   }));
 }

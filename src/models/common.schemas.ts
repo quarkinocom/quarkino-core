@@ -404,3 +404,34 @@ export const variantSaleWindowSchema = {
     },
   },
 } as const;
+
+/**
+ * The map pin and the second number an address body may carry (#66), on every
+ * surface that takes one. Both halves of the pin or neither: the service holds
+ * that, and completes the number (`checkedAddressExtras`).
+ */
+export const addressExtrasBodyProperties = {
+  secondPhone: {
+    type: ["string", "null"],
+    maxLength: 32,
+    description:
+      "A second number for the courier. May be a landline: nothing is sent to it. A national " +
+      "number is completed with the shop's calling code, and it is stored in E.164.",
+    examples: ["+390212345678"],
+  },
+  latitude: {
+    type: ["number", "null"],
+    minimum: -90,
+    maximum: 90,
+    description:
+      "The map pin, in degrees. Sent with `longitude`, never alone; both null clears it.",
+  },
+  longitude: { type: ["number", "null"], minimum: -180, maximum: 180 },
+} as const;
+
+/** The same three as an address is read back. */
+export const addressExtrasProperties = {
+  secondPhone: { type: ["string", "null"] },
+  latitude: { type: ["number", "null"] },
+  longitude: { type: ["number", "null"] },
+} as const;

@@ -114,20 +114,21 @@ They have no session here, or one that does not matter.
 
 **If, and else.**
 
-| What is different                                                 | The answer                                      | What the person sees     | What they can do                    |
-| ----------------------------------------------------------------- | ----------------------------------------------- | ------------------------ | ----------------------------------- |
-| Expired                                                           | 404 `media.private_link_invalid`                | "This link is not valid" | Ask the operator for a new one      |
-| Altered: another file, another cut, a later expiry, a changed MAC | 404 `media.private_link_invalid`, the same body | The same                 |                                     |
-| Malformed, or not a token at all                                  | 404 `media.private_link_invalid`                | The same                 |                                     |
-| A segment over 512 characters                                     | 414 `URI_TOO_LONG`, from the router             | An error page            |                                     |
-| The file deleted since                                            | 404 `media.private_link_invalid`                | The same                 |                                     |
-| Quarantined, or its scan failed, since                            | 404 `media.private_link_invalid`                | The same                 |                                     |
-| Made public since, or now a case document                         | 404 `media.private_link_invalid`                | The same                 | Its public address, or its own door |
-| The object is missing at its location                             | 404 `media.media_not_found`; no audit row       | "Not found"              | Tell an operator: the file is lost  |
-| The location is down                                              | 500 `INTERNAL_SERVER_ERROR`; no audit row       | "Something went wrong"   | Try again; tell an operator         |
-| A fallback location is set and holds the object                   | 200, served from the fallback, the read counted | The file                 |                                     |
-| Opened again within its lifetime, by anybody                      | 200 again, another audit row                    | The file                 |                                     |
-| The minter lost their permission, or left, since the mint         | 200 until the expiry                            | The file                 |                                     |
+| What is different                                                 | The answer                                      | What the person sees               | What they can do                    |
+| ----------------------------------------------------------------- | ----------------------------------------------- | ---------------------------------- | ----------------------------------- |
+| Expired                                                           | 404 `media.private_link_invalid`                | "This link is not valid"           | Ask the operator for a new one      |
+| Altered: another file, another cut, a later expiry, a changed MAC | 404 `media.private_link_invalid`, the same body | The same                           |                                     |
+| Malformed, or not a token at all                                  | 404 `media.private_link_invalid`                | The same                           |                                     |
+| A segment over 512 characters                                     | 414 `URI_TOO_LONG`, from the router             | An error page                      |                                     |
+| The file deleted since                                            | 404 `media.private_link_invalid`                | The same                           |                                     |
+| Quarantined, or its scan failed, since                            | 404 `media.private_link_invalid`                | The same                           |                                     |
+| Made public since, or now a case document                         | 404 `media.private_link_invalid`                | The same                           | Its public address, or its own door |
+| The object is missing at its location                             | 404 `media.media_not_found`; no audit row       | "Not found"                        | Tell an operator: the file is lost  |
+| The audit row cannot be written, for a file a person sent         | 503 `media.private_link_not_recorded`; no byte  | "Could not be recorded, try again" | Try again                           |
+| The location is down                                              | 500 `INTERNAL_SERVER_ERROR`; no audit row       | "Something went wrong"             | Try again; tell an operator         |
+| A fallback location is set and holds the object                   | 200, served from the fallback, the read counted | The file                           |                                     |
+| Opened again within its lifetime, by anybody                      | 200 again, another audit row                    | The file                           |                                     |
+| The minter lost their permission, or left, since the mint         | 200 until the expiry                            | The file                           |                                     |
 
 **What else changes.** An audit row `media.private_link_downloaded` on the asset, **in the minter's
 name** (not the opener's, who is unknown), with the variant. The request log writes the path as
@@ -147,10 +148,10 @@ link minted before it. Every failure is the same 404, so the route cannot be ask
    `media.private_link_being_checked`, one that did not pass or could not be checked 409
    `media.private_link_withheld` (`assertScanned` in src/services/media/private-link.service.ts); each used
    to get a 201 link that always answered 404.
-2. **Found:** the download's audit is best effort. `recordAudit` never throws and only logs a failed
-   write [src/services/audit/audit.service.ts:1028-1044], and the bytes are sent after it
-   [src/controllers/media/media.controller.ts:126-139]. D-010 F says every private download is audited;
-   a database hiccup sends one unaudited.
+2. **Fixed (#356):** a download whose audit row cannot be written is refused, 503
+   `media.private_link_not_recorded` and no byte sent, when a person sent the file (through an upload door:
+   a claim's evidence, a comment's attachment, a module's own). A private file of the library is still
+   opened and the lost row is logged. A link opened again writes its own row.
 3. **Fixed (#192), in part:** "every failure is the same 404" was not exact. An object storage does not hold
    answered 500, and is 404 `media.media_not_found` on every driver now. **Found:** a location that does not
    answer is still a 500, which is what it is, and a token over 512 characters is the router's 414, so

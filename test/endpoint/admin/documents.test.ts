@@ -439,6 +439,34 @@ describe("POST /admin/documents/{key}/versions/{version}/publish", () => {
     expect(row.publishedAt?.toISOString()).toBe(first.publishedAt);
   });
 
+  it("🔴 S6 409 — a draft edited while it is published says so, and stays a draft (#358)", async () => {
+    await create();
+    await draft("terms");
+    // An edit that has written its row and not committed: the publish has read the
+    // draft as it was, and waits for the row.
+    let publishing!: Promise<Awaited<ReturnType<typeof call>>>;
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.termsDocumentVersion.updateMany({
+          where: { version: 1 },
+          data: { effectiveAt: new Date(future()) },
+        });
+        publishing = Promise.resolve(call("POST", "/terms/versions/1/publish"));
+        await vi.waitFor(async () => {
+          const [row] = await prisma.$queryRaw<{ waiting: bigint }[]>`
+          SELECT count(*) AS waiting FROM pg_stat_activity
+          WHERE datname = current_database() AND wait_event_type = 'Lock'
+            AND query ILIKE '%terms_document_versions%'`;
+          expect(Number(row!.waiting)).toBeGreaterThan(0);
+        }, 10_000);
+      },
+      { timeout: 15_000 },
+    );
+    const res = await publishing;
+    expect(expectError(res, 409).key).toBe("documents.draft_changed");
+    expect((await prisma.termsDocumentVersion.findFirstOrThrow()).publishedAt).toBeNull();
+  });
+
   it("S4 404 — an unknown version, and an unknown document", async () => {
     await create();
     expectError(await call("POST", "/terms/versions/1/publish"), 404, "NOT_FOUND");

@@ -25,7 +25,7 @@ and while any stored object's row names it.
 | S1  | no credential                                                              | 401                                                                      | unauth     |
 | S1  | an operator of a company (not the instance) holding the capability         | 403                                                                      | forbidden  |
 | S6  | an unknown name                                                            | 404 `storage.location_not_found`                                         | notfound   |
-| S6b | a migration that is queued, running or clearing its source names it (#339) | 409 `storage.location_in_use`, `by`: `migration`; 204 once it is over    | conflict   |
+| S6b | a migration that is queued, running or clearing its source names it (#339) | 409 `storage.location_in_migration` (#358); 204 once it is over          | conflict   |
 
 **Not applicable:** `pii`: a 204 has no body.
 

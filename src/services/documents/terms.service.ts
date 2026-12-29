@@ -334,7 +334,7 @@ export async function publishVersionForAdmin(key: string, version: number, now: 
       where: { id: draft.id, publishedAt: null, updatedAt: draft.updatedAt },
       data: { publishedAt: now, effectiveAt },
     });
-    if (count === 0) throw new ConflictError({ messageKey: "documents.version_conflict" });
+    if (count === 0) throw new ConflictError({ messageKey: "documents.draft_changed" });
   });
   return versionForAdmin(key, version, now);
 }

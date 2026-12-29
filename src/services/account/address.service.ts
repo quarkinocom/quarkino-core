@@ -1,3 +1,4 @@
+import type { Address } from "../../generated/prisma/client.js";
 import {
   countAddressesForUser,
   createAddress,
@@ -10,6 +11,7 @@ import {
   type AddressCreateData,
   type AddressUpdateData,
 } from "../../repositories/account/address.repository.js";
+import { checkedAddressExtras } from "./address-extras.js";
 import { countryExists } from "../../repositories/reference/reference.repository.js";
 import { assertPhoneBelongsToUser } from "./user-phone.service.js";
 import {
@@ -45,11 +47,19 @@ export async function listAddresses(userId: string, query: ListQueryInput = {}) 
   return { addresses: rows.map(toAddressDTO), ...pageMeta(total, page) };
 }
 
-export async function addAddress(userId: string, body: AddressBody): Promise<AddressDTO> {
+/**
+ * What a new address is stored as, or the refusal: every rule of the book but
+ * the write, so an import judges a row as `POST /me/addresses` judges a body.
+ */
+export async function newAddressData(
+  userId: string | null,
+  input: AddressBody,
+): Promise<AddressCreateData> {
+  const body = await checkedAddressExtras(input);
   await assertCountry(body.countryCode);
   // AC 6: an address may name one of THIS person's contact numbers and nobody
   // else's. The foreign key only knows the row exists.
-  await assertPhoneBelongsToUser(userId, body.userPhoneId);
+  if (userId) await assertPhoneBelongsToUser(userId, body.userPhoneId);
   // The place, if named: it exists, is offered, is in the country and is as
   // precise as the shop asks (`address-division.ts`). No organisation check is
   // needed: `Division` is instance-scoped reference data (T54.2 AC 7), so there
@@ -71,11 +81,7 @@ export async function addAddress(userId: string, body: AddressBody): Promise<Add
     );
   }
   const province = body.province ?? place?.province ?? undefined;
-  // The first address is always the default; otherwise honor the flag.
-  const existingCount = await countAddressesForUser(userId);
-  const makeDefault = body.isDefault === true || existingCount === 0;
-
-  const data: AddressCreateData = {
+  return {
     label: body.label,
     firstName: body.firstName,
     lastName: body.lastName,
@@ -87,23 +93,33 @@ export async function addAddress(userId: string, body: AddressBody): Promise<Add
     zip: body.zip as string,
     countryCode: body.countryCode as string,
     phone: body.phone,
+    secondPhone: body.secondPhone,
+    latitude: body.latitude,
+    longitude: body.longitude,
     userPhoneId: body.userPhoneId ?? null,
     divisionId: body.divisionId ?? null,
   };
+}
 
+export async function addAddress(userId: string, body: AddressBody): Promise<AddressDTO> {
+  const data = await newAddressData(userId, body);
+  // The first address is always the default; otherwise honor the flag.
+  const existingCount = await countAddressesForUser(userId);
+  const makeDefault = body.isDefault === true || existingCount === 0;
   const created = await createAddress(userId, data, makeDefault);
   return toAddressDTO(created);
 }
 
-export async function editAddress(
-  userId: string,
-  id: string,
-  body: AddressBody,
-): Promise<AddressDTO> {
-  const existing = await findAddressForUser(id, userId);
-  if (!existing) {
-    throw new NotFoundError({ messageKey: "address.not_found" });
-  }
+/** The columns that say where an address is, rather than whom it is for. */
+const WHERE_IT_IS = ["address1", "city", "province", "zip", "countryCode", "divisionId"] as const;
+
+/** What an edit of this address stores, or the refusal: `PATCH /me/addresses/{id}`'s rules. */
+export async function addressEditData(
+  existing: Address,
+  input: AddressBody,
+): Promise<AddressUpdateData> {
+  const userId = existing.userId;
+  const body = await checkedAddressExtras(input);
   await assertCountry(body.countryCode);
   await assertPhoneBelongsToUser(userId, body.userPhoneId);
   // A new place is checked in full. The place the address already names is
@@ -124,7 +140,20 @@ export async function editAddress(
     body.province !== undefined;
   if (!divisionId && moves) await assertPlaceNamed(countryCode);
 
-  const data: AddressUpdateData = {
+  // A pin is where the address WAS. An edit that moves the address and says
+  // nothing of the pin, as a form that does not know pins sends it, drops it:
+  // a courier follows the pin, and none is safer than the old door's.
+  const moved = WHERE_IT_IS.some((key) => body[key] !== undefined && body[key] !== existing[key]);
+  const pin =
+    body.latitude !== undefined
+      ? { latitude: body.latitude, longitude: body.longitude }
+      : moved
+        ? { latitude: null, longitude: null }
+        : {};
+
+  return {
+    ...pin,
+    ...(body.secondPhone !== undefined ? { secondPhone: body.secondPhone } : {}),
     ...(body.label !== undefined ? { label: body.label } : {}),
     ...(body.firstName !== undefined ? { firstName: body.firstName } : {}),
     ...(body.lastName !== undefined ? { lastName: body.lastName } : {}),
@@ -139,7 +168,18 @@ export async function editAddress(
     ...(body.userPhoneId !== undefined ? { userPhoneId: body.userPhoneId } : {}),
     ...(body.divisionId !== undefined ? { divisionId: body.divisionId } : {}),
   };
+}
 
+export async function editAddress(
+  userId: string,
+  id: string,
+  body: AddressBody,
+): Promise<AddressDTO> {
+  const existing = await findAddressForUser(id, userId);
+  if (!existing) {
+    throw new NotFoundError({ messageKey: "address.not_found" });
+  }
+  const data = await addressEditData(existing, body);
   const updated = await updateAddress(id, userId, data, body.isDefault);
   return toAddressDTO(updated);
 }

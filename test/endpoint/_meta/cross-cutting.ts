@@ -113,6 +113,14 @@ export const CROSS_CUTTING: Readonly<Record<string, CrossCuttingFile>> = {
       "quantity, and checkout. One rule across those doors; the endpoints are instruments.",
   },
 
+  "checkout/address-location.test.ts": {
+    methods: ["GET", "PATCH", "POST", "PUT"],
+    reason:
+      "an address's map pin and second phone (#66): given, completed, refused by halves and read " +
+      "back at every door that takes an address, which are the address book, checkout and the order " +
+      "desk. One rule across those doors; the endpoints are instruments.",
+  },
+
   "admin/acting-organization.test.ts": {
     methods: ["GET"],
     reason:

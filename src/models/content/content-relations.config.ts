@@ -130,6 +130,14 @@ export interface UgcTypeConfig {
 }
 
 /** A stored sale-rule value (M29 T29.3) — mirrors the registry's `SaleValue`. */
+/**
+ * Whether a type's ratings may order a list the public sees (#65): asked of
+ * them, and not withdrawn. A read that SHOWS them asks `ifDisplayed`.
+ */
+export function ratingsArePublic(ugc: UgcTypeConfig | undefined): boolean {
+  return ugc?.enabled === true && ugc.displayActive && ugc.rating.enabled;
+}
+
 export type SaleRuleValue = string | number | boolean | string[] | null;
 
 /**

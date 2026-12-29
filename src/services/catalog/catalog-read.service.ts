@@ -7,14 +7,15 @@ import {
 } from "./product-query.service.js";
 import { firstImage, toProductCard, type ProductCard, type ProductImage } from "./catalog-view.js";
 import { PRODUCT_TYPE_KEY } from "./product-type-key.js";
+import { getDefaultLocale } from "../i18n/locale-settings.js";
 import {
   entryReaderGate,
   getPublishedEntry,
   listPublishedEntries,
 } from "../content/content-read.service.js";
 import { findPublishedEntrySummaries } from "../../repositories/content/entry.repository.js";
-import { cardFieldsOf, findContentTypeByKey } from "../../modules/content/public/content-types.js";
-import { findAssetsByIds } from "../../repositories/media/asset.repository.js";
+import { findCardFields } from "../../modules/content/public/content-types.js";
+import { findPresentAssetIds } from "../../repositories/media/asset.repository.js";
 import { mediaPath } from "../../lib/storage/keys.js";
 import type { PublicEntry } from "../content/content-view.js";
 import { buildPriceContext, resolvePricesFor, toPublicPrice } from "./price.service.js";
@@ -64,7 +65,7 @@ export async function productImagesOf(
   const ids = [
     ...new Set(rows.map((r) => featuredAssetId(dataOf(r))).filter((id): id is string => !!id)),
   ];
-  const present = new Set((await findAssetsByIds(ids)).map((asset) => asset.id));
+  const present = await findPresentAssetIds(ids);
   return new Map(
     rows.map((row) => {
       const data = dataOf(row);
@@ -193,7 +194,8 @@ async function cardsFor(
 
   // The variants a card offers, priced in the pass above (#248): what the
   // product's page lists, so a list can add a size without another read.
-  const today = await saleWindowToday();
+  // The day is asked only for a page that has one: it dates their sale windows.
+  const today = variantsByEntry.size > 0 ? await saleWindowToday() : "";
   const variantsOf = (entryId: string) =>
     (variantsByEntry.get(entryId) ?? []).map((variant) => {
       const price = prices.get(variantPriceKey(entryId, variant.id));
@@ -210,7 +212,7 @@ async function cardsFor(
 
   // The fields the product type puts on its cards, and the entries the
   // REFERENCE ones among them point at, resolved with the brands in one read.
-  const cardFields = cardFieldsOf(await findContentTypeByKey(PRODUCT_TYPE_KEY));
+  const cardFields = await findCardFields(PRODUCT_TYPE_KEY);
   const referenceKeys = cardFields.filter((f) => f.type === "REFERENCE").map((f) => f.key);
   const brandIds = [
     ...new Set(rows.map((r) => r.data.brand).filter((b): b is string => typeof b === "string")),
@@ -242,8 +244,7 @@ async function cardsFor(
   const assetIds = [
     ...new Set(rows.map((r) => featuredAssetId(r.data)).filter((id): id is string => id !== null)),
   ];
-  const assetRows = await findAssetsByIds(assetIds);
-  const hasAsset = new Set(assetRows.map((a) => a.id));
+  const hasAsset = await findPresentAssetIds(assetIds);
 
   return rows.map((row) => {
     const brandId = typeof row.data.brand === "string" ? row.data.brand : null;
@@ -354,7 +355,8 @@ export async function listCollections(
 ) {
   const { entries, total, page, pageSize } = await listPublishedEntries(
     "collection",
-    paging,
+    // Its page looks the slug up in the default language, so that is the row listed (#356).
+    { ...paging, onlyLocale: await getDefaultLocale() },
     baseUrl,
     "",
     null,
@@ -411,7 +413,8 @@ export async function listBrands(
 ) {
   const { entries, total, page, pageSize } = await listPublishedEntries(
     "brand",
-    paging,
+    // Its page looks the slug up in the default language, so that is the row listed (#356).
+    { ...paging, onlyLocale: await getDefaultLocale() },
     baseUrl,
     "",
     null,

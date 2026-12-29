@@ -227,6 +227,7 @@ export const enNotificationVariable: Readonly<Record<string, string>> = {
   "notification.variable.zone": "Zone",
   // #182 C6: the variables of the guest's link email.
   "notification.variable.ticketNumber": "Ticket number",
+  "notification.variable.chatUrl": "Link to the chat",
   "notification.variable.ticketUrl": "Link to the ticket",
   "notification.variable.linkDays": "Days the link stays valid",
   // #182 C10: the helpdesk's answer and operator notices link to a conversation by id.

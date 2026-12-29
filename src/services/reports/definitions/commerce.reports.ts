@@ -170,6 +170,14 @@ const bestSellers: ReportDefinition = defineReport({
         personal: true,
         source: { model: "Order", column: "email" },
       },
+      {
+        key: "phone",
+        label: "Phone",
+        labelKey: "commerce_report.field.phone",
+        type: "text",
+        personal: true,
+        source: { model: "Order", column: "phone" },
+      },
       { key: "paidAt", label: "Paid", labelKey: "commerce_report.field.paid", type: "date" },
       {
         key: "currency",
@@ -489,11 +497,13 @@ const revenueOverTime: ReportDefinition = defineReport({
       // and sales reports; this third surface had the same defect and is
       // repaired from the same source.
       for (const attempt of order.refundAttempts) {
-        if (attempt.amountMinor === 0) continue;
+        // What was held past the total was no sale (#79).
+        const ofSaleMinor = attempt.amountMinor - attempt.pastTotalMinor;
+        if (ofSaleMinor === 0) continue;
         bucketFor(
           periodKey(attempt.claimedAt, ctx.granularity, ctx.period),
           order.currency,
-        ).refundedMinor += attempt.amountMinor;
+        ).refundedMinor += ofSaleMinor;
       }
       const undatedMinor =
         order.refundedCents - order.refundAttempts.reduce((sum, a) => sum + a.amountMinor, 0);

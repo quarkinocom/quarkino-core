@@ -118,17 +118,17 @@ within 15 seconds. **Can it be taken back.** Remove it while nothing uses it (J3
 
 **If, and else.**
 
-| What is different                                                                                        | The answer                                       | What they can do                                    |
-| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------- |
-| Someone changed it since the read                                                                        | 409 `common.changed_since_read`                  | Read again, redo                                    |
-| Only the revision sent                                                                                   | 400 `validation.failed`                          |                                                     |
-| A key id without a secret, or the other way round                                                        | 400 `storage.credentials_pair`                   | Send both                                           |
-| A new endpoint or bucket while a row names it                                                            | 409 `storage.location_holds_objects`             | Add a new location and move the files there         |
-| Declared public while it receives private files                                                          | 409 `storage.location_receives_private_files`    |                                                     |
-| An environment name (`s3`, a named target, `local`)                                                      | 404 `storage.location_not_found`                 | Change the environment; or add it to the panel (J2) |
-| Remove while active, private, fallback, mirror or a rule's target                                        | 409 `storage.location_in_use`, `by` lists which  | Point those elsewhere first                         |
-| Remove, a new endpoint or bucket, or declared public, while a migration that is not over names it (#339) | 409 `storage.location_in_use`, `by`: `migration` | Wait for the move, or cancel it                     |
-| Remove while a row names it                                                                              | 409 `storage.location_holds_objects`             | Move its files, clear the source, then remove       |
+| What is different                                                                                        | The answer                                              | What they can do                                    |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------- |
+| Someone changed it since the read                                                                        | 409 `common.changed_since_read`                         | Read again, redo                                    |
+| Only the revision sent                                                                                   | 400 `validation.failed`                                 |                                                     |
+| A key id without a secret, or the other way round                                                        | 400 `storage.credentials_pair`                          | Send both                                           |
+| A new endpoint or bucket while a row names it                                                            | 409 `storage.location_holds_objects`                    | Add a new location and move the files there         |
+| Declared public while it receives private files                                                          | 409 `storage.location_receives_private_files`           |                                                     |
+| An environment name (`s3`, a named target, `local`)                                                      | 404 `storage.location_not_found`                        | Change the environment; or add it to the panel (J2) |
+| Remove while active, private, fallback, mirror or a rule's target                                        | 409 `storage.location_in_use`, `details.by` lists which | Point those elsewhere first                         |
+| Remove, a new endpoint or bucket, or declared public, while a migration that is not over names it (#339) | 409 `storage.location_in_migration` (#358)              | Wait for the move, or cancel it                     |
+| Remove while a row names it                                                                              | 409 `storage.location_holds_objects`                    | Move its files, clear the source, then remove       |
 
 **What else changes.** Audit `storage_location.updated` with each field from and to, and the credential as
 its fingerprint. A PATCH that changes nothing writes no audit row. A removal is audited
@@ -189,7 +189,10 @@ the health probe and the migration itself use the store without the window, so n
 mirror touches them. A direct-upload grant and a public URL are always the primary's.
 
 **Order and time.** Within 15 seconds in every process. **Can it be taken back.** Set it to `null`. What the
-mirror received stays there, and no row names it.
+mirror received stays there, and no row names it: the location joins `formerMirrors` in the status, and a file
+deleted or erased from then on is deleted there too (#346). Say so before the operator confirms. When the
+location does not answer, the hourly reconciliation deletes the copy. The copies of files that still exist go
+only when somebody clears the bucket; a mirror switched off before this rule existed is not on the list.
 
 ## Seen as a product
 
@@ -199,14 +202,13 @@ mirror received stays there, and no row names it.
 3. **Fixed (#341):** "receives private files" asks every table of stored objects (invoices, exports and imports, personal-data bundles, private staging objects), not only the media library, and whether the location is the mirror (`receivesPrivateFiles`, src/services/storage/storage-admin.service.ts). Either is 409 `storage.location_receives_private_files`.
 4. **Fixed (#339):** a location that a queued or running migration names, or whose copies are being
    cleared, cannot be removed, given another endpoint or bucket, or declared public: 409
-   `storage.location_in_use` with `migration` in `by` (`migrationInFlightNames`, asked in
+   `storage.location_in_migration` (`migrationInFlightNames`, asked in
    src/services/storage/storage-admin.service.ts).
 5. **Found:** `GET /admin/storage/status` writes a canary object to each store that lacks one
    (src/services/health/storage-probe.ts:51). A name that only rows mention is shown as
    `source: environment` (src/services/storage/storage-admin.service.ts:553), which is not true. Checked.
-6. **Found:** the hourly alert is per UTC clock hour, and this process marks it as sent before the send
-   succeeds (src/services/storage/storage-runtime.service.ts:96–102). An alert that failed to queue is not
-   tried again for that hour in that process. Checked.
+6. **Fixed (#356):** the alert is at most one per UTC clock hour, and one that failed to queue is tried again at the
+   next use of the window (`alertOnWindowUse`, src/services/storage/storage-runtime.service.ts).
 7. The [upload policies](upload-policies.md) page says there is no list of places (J2, item 7). The status
    read is that list now, and the other page is stale.
 8. Missing: there is no way to add a second disk location, or to change `local`'s directory, from the panel.

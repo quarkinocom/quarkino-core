@@ -214,7 +214,8 @@ export async function updateTaxClassForAdmin(id: string, body: TaxClassBody) {
 
 /**
  * Delete a class nothing names (#20). A class is the instance's, like a zone: an operator
- * acting for one organisation is refused. A rate, a shipping method, a product or a content
+ * acting for one organisation is refused. A rate, a shipping method, a product (one in the trash
+ * too, since it can be restored) or a content
  * type's sale config naming it is a 409 that says which and how many; retire the class
  * (`isActive: false`) instead. The default class is never deleted.
  */
@@ -256,6 +257,7 @@ async function assertTaxClassUnused(taxClass: { id: string; key: string }): Prom
     uses.rates > 0 ? `rates:${uses.rates}` : null,
     uses.shippingMethods > 0 ? `shippingMethods:${uses.shippingMethods}` : null,
     uses.products > 0 ? `products:${uses.products}` : null,
+    uses.trashedProducts > 0 ? `trashedProducts:${uses.trashedProducts}` : null,
     types > 0 ? `contentTypes:${types}` : null,
   ].filter((entry): entry is string => entry !== null);
   if (blockers.length > 0) {

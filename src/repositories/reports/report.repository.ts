@@ -39,7 +39,7 @@ export interface ReportOrderRow {
    * claim and is no longer part of `refundedCents` — the set is exactly
    * D50.15's `Σ SUCCEEDED + Σ held == refundedCents`.
    */
-  refundAttempts: { claimedAt: Date; amountMinor: number }[];
+  refundAttempts: { claimedAt: Date; amountMinor: number; pastTotalMinor: number }[];
 }
 
 export async function loadPaidOrdersForReport(
@@ -79,7 +79,7 @@ export async function loadPaidOrdersForReport(
       // money. And it is one row per refund, so two refunds land in two periods.
       refundAttempts: {
         where: { outcome: { not: "FAILED" } },
-        select: { claimedAt: true, amountMinor: true },
+        select: { claimedAt: true, amountMinor: true, pastTotalMinor: true },
         orderBy: { claimedAt: "asc" },
       },
     },

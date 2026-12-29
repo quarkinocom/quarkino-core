@@ -120,6 +120,143 @@ const audited = async (targetId: string) =>
     (row) => [row.action, row.metadata],
   );
 
+/** A location beside the default one, with `quantity` of the unit moved to it from there. */
+async function shelfWith(unitId: string, quantity: number, key = "display") {
+  const from = await prisma.stockLocation.findFirstOrThrow({
+    where: { organizationId: ROOT_ORGANIZATION_ID, isDefault: true },
+  });
+  const shelf = await prisma.stockLocation.upsert({
+    where: { organizationId_key: { organizationId: ROOT_ORGANIZATION_ID, key } },
+    update: {},
+    create: { organizationId: ROOT_ORGANIZATION_ID, key, name: "Display" },
+  });
+  const res = await ask("POST", "/admin/inventory/transfers", stock, {
+    productUnitId: unitId,
+    fromLocationId: from.id,
+    toLocationId: shelf.id,
+    quantity,
+  });
+  expect(res.statusCode, res.body).toBe(201);
+  return { from, shelf };
+}
+/** A unit whose stock came in through the ledger, as a shop's does. */
+async function received(quantity: number) {
+  // The unit opens with its one piece on the ledger.
+  const unit = await aUnit(1);
+  if (quantity === 1) return unit;
+  await prisma.$transaction((tx) =>
+    recordMovement(tx, {
+      productUnitId: unit.id,
+      quantity: quantity - 1,
+      kind: "stock_in",
+      reasonKey: "delivery",
+    }),
+  );
+  return unit;
+}
+
+describe("a location's units and its count (#358)", () => {
+  it("lists what a location holds, each with the figure there", async () => {
+    const here = await received(5);
+    await received(9);
+    const gone = await received(2);
+    const { from, shelf } = await shelfWith(here.id, 3);
+    await shelfWith(gone.id, 2);
+    await ask("POST", "/admin/inventory/transfers", stock, {
+      productUnitId: gone.id,
+      fromLocationId: shelf.id,
+      toLocationId: from.id,
+      quantity: 2,
+    });
+    const at = async (query: string, cookie = stock) =>
+      (await ask("GET", `/admin/inventory/units${query}`, cookie))
+        .json()
+        .units.map((u: { id: string; quantity: number; quantityAtLocation: number | null }) => [
+          u.id,
+          u.quantity,
+          u.quantityAtLocation,
+        ]);
+    expect(await at(`?locationId=${shelf.id}`)).toEqual([[here.id, 5, 3]]);
+    expect(await at(`?locationId=${from.id}&ids=${here.id}`)).toEqual([[here.id, 5, 2]]);
+    expect(await at(`?ids=${here.id}`)).toEqual([[here.id, 5, null]]);
+    expect(await at(`?locationId=${shelf.id}`, outsider), "another organisation's").toEqual([]);
+  });
+
+  it("🔴 counts one location: its figure, its movements, its correction", async () => {
+    const unit = await received(10);
+    await received(4);
+    const { from, shelf } = await shelfWith(unit.id, 6);
+    const res = await ask("POST", BASE, counter, { stockLocationId: shelf.id });
+    expect(res.statusCode, res.body).toBe(201);
+    const { stocktake } = res.json();
+    expect(stocktake).toMatchObject({
+      lines: 1,
+      location: { id: shelf.id, key: "display", name: "Display" },
+    });
+    // Sold from the default location while the shelf is counted: no business of this count.
+    await prisma.$transaction((tx) =>
+      recordMovement(tx, {
+        productUnitId: unit.id,
+        quantity: -1,
+        kind: "sold_out",
+        reasonKey: "sale",
+      }),
+    );
+    expect((await count(stocktake.id, [[unit.id, 5]])).statusCode).toBe(200);
+    expect((await complete(stocktake.id)).statusCode).toBe(200);
+    const line = (await ask("GET", `${BASE}/${stocktake.id}/lines`, counter)).json().lines[0];
+    expect(line).toMatchObject({ expectedAtSnapshot: 6, movedSinceSnapshot: 0, adjustment: -1 });
+    const held = (await ask("GET", `/admin/inventory/units/${unit.id}/locations`, stock))
+      .json()
+      .locations.map((l: { id: string; quantity: number }) => [l.id, l.quantity]);
+    expect(held).toEqual([
+      [from.id, 3],
+      [shelf.id, 5],
+    ]);
+    expect((await unitNow(unit.id)).quantity).toBe(8);
+  });
+
+  it("🔴 left out, it is the default location's: what is elsewhere is not expected there", async () => {
+    const unit = await received(10);
+    const { from, shelf } = await shelfWith(unit.id, 6);
+    const id = await opened();
+    // The same unit is countable at the other place meanwhile, and not twice at one.
+    await opened({ stockLocationId: shelf.id });
+    expect((await ask("POST", BASE, counter, { stockLocationId: from.id })).statusCode).toBe(409);
+    await count(id, [[unit.id, 4]]);
+    const done = await complete(id);
+    expect(done.json().stocktake).toMatchObject({ linesAdjusted: 0, location: { id: from.id } });
+    expect((await unitNow(unit.id)).quantity).toBe(10);
+  });
+
+  it("names a unit the location is not known to hold, and refuses a place it cannot count", async () => {
+    const [held, found] = [await received(2), await received(1)];
+    const { shelf } = await shelfWith(held.id, 1);
+    const id = await opened({ stockLocationId: shelf.id, productUnitIds: [found.id] });
+    const line = (await ask("GET", `${BASE}/${id}/lines`, counter)).json().lines[0];
+    expect(line).toMatchObject({ productUnitId: found.id, expectedAtSnapshot: 0 });
+
+    const other = await prisma.organization.findUniqueOrThrow({ where: { key: "other" } });
+    const theirs = await prisma.stockLocation.create({
+      data: { organizationId: other.id, key: "x", name: "X" },
+    });
+    const retired = await prisma.stockLocation.create({
+      data: {
+        organizationId: ROOT_ORGANIZATION_ID,
+        key: "old",
+        name: "Old",
+        retiredAt: new Date(),
+      },
+    });
+    const refused = async (stockLocationId: string) => {
+      const res = await ask("POST", BASE, counter, { stockLocationId });
+      return [res.statusCode, res.json().error.messageKey ?? res.body];
+    };
+    expect((await refused(theirs.id))[0]).toBe(404);
+    expect((await refused(retired.id))[0]).toBe(409);
+  });
+});
+
 describe("GET /admin/inventory/units", () => {
   const units = async (query = "", cookie = stock) => {
     const res = await ask("GET", `/admin/inventory/units${query}`, cookie);
@@ -189,7 +326,9 @@ describe("POST /admin/inventory/stocktakes", () => {
       linesAdjusted: 0,
     });
     expect(stocktake.openedBy).not.toBeNull();
-    expect(await audited(stocktake.id)).toEqual([["stocktake.opened", { lines: 2 }]]);
+    expect(await audited(stocktake.id)).toEqual([
+      ["stocktake.opened", { lines: 2, stockLocationId: stocktake.location.id }],
+    ]);
     // A unit on an open count is refused a second one (#8: F-094), so the
     // narrowed count names a unit the first did not snapshot.
     const later = await aUnit(3);

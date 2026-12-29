@@ -193,12 +193,16 @@ async function seedEntry() {
   return { typeId: type.id, entryId: entry.id };
 }
 
-const listActions = (opts: { cookie?: string | undefined } = {}) =>
+const listActions = (opts: { cookie?: string; lang?: string | undefined } = {}) =>
   app.inject({
     method: "GET",
     url: "/admin/assist/actions",
-    headers:
-      "cookie" in opts && opts.cookie === undefined ? {} : { cookie: opts.cookie ?? editor.cookie },
+    headers: {
+      ...("cookie" in opts && opts.cookie === undefined
+        ? {}
+        : { cookie: opts.cookie ?? editor.cookie }),
+      ...(opts.lang ? { "accept-language": opts.lang } : {}),
+    },
   });
 
 function run(
@@ -258,6 +262,22 @@ describe("GET /admin/assist/actions — the catalogue, and never the prompts", (
     expect(mine).not.toContain("propose_alt_text");
     expect(mine).not.toContain("describe_image");
     expect(mine.length).toBeLessThan(all.length);
+  });
+
+  it("names and describes each action in the reader's language (#358)", async () => {
+    const su = await asAdmin(app);
+    const read = async (lang: string) =>
+      (
+        (await listActions({ cookie: su.cookie, lang })).json() as {
+          actions: { key: string; label: string; description: string }[];
+        }
+      ).actions;
+    const [en, fa] = [await read("en"), await read("fa")];
+    expect(en.find((a) => a.key === "suggest_terms")!.label).toBe("Suggest taxonomy terms");
+    for (const action of fa) {
+      expect(action.label, action.key).toMatch(/^[^A-Za-z]+$/);
+      expect(action.description, action.key).toMatch(/^[^A-Za-z]+$/);
+    }
   });
 
   it("🔴 serves no prompt, no allow-list and no bound — over the whole body", async () => {

@@ -217,7 +217,7 @@ export interface RevenueOrderRow {
   vatCents: number;
   refundedCents: number;
   /** Every refund but a released one — see `report.repository.ts` (#963). */
-  refundAttempts: { claimedAt: Date; amountMinor: number }[];
+  refundAttempts: { claimedAt: Date; amountMinor: number; pastTotalMinor: number }[];
 }
 
 /**
@@ -257,7 +257,7 @@ export function loadOrdersForRevenue(
       // either.
       refundAttempts: {
         where: { outcome: { not: "FAILED" } },
-        select: { claimedAt: true, amountMinor: true },
+        select: { claimedAt: true, amountMinor: true, pastTotalMinor: true },
         orderBy: { claimedAt: "asc" },
       },
     },

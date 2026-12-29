@@ -4,12 +4,14 @@ import {
   getSubscriberById,
   getSubscribers,
   getSubscribersExport,
+  postSubscriberUnsubscribe,
 } from "../controllers/admin-newsletter.controller.js";
 import {
   subscriberExportQuerySchema,
   subscriberListQuerySchema,
   subscriberListResponseSchema,
   subscriberSchema,
+  subscriberUnsubscribeBodySchema,
 } from "../schemas/newsletter.schemas.js";
 import { errorRef } from "../../../../models/common.schemas.js";
 import type { ListSubscribersQuery } from "../services/newsletter-admin.service.js";
@@ -30,6 +32,11 @@ export default function adminNewsletterRoutes(fastify: FastifyInstance) {
   const can_export = [
     fastify.requirePermission("newsletter.export", "newsletter.export"),
     instanceOnly("newsletter.export", "newsletter.instance_only"),
+  ];
+
+  const can_edit = [
+    fastify.requirePermission("newsletter.edit", "newsletter.edit"),
+    instanceOnly("newsletter.edit", "newsletter.instance_only"),
   ];
 
   const tag = "admin-newsletter";
@@ -84,6 +91,40 @@ export default function adminNewsletterRoutes(fastify: FastifyInstance) {
       },
     },
     getSubscriberById,
+  );
+
+  fastify.post<{ Params: { id: string }; Body: { reason: string } }>(
+    "/subscribers/:id/unsubscribe",
+    {
+      onRequest: can_edit,
+      schema: {
+        "x-stability": "experimental",
+        tags: [tag],
+        summary: "Unsubscribe somebody who asked for it",
+        description:
+          "For a person who asked by another way than their link. The same end state as the link's: " +
+          "`UNSUBSCRIBED`, and the account of that address no longer consents to marketing. The " +
+          "reason is kept in the audit log with who did it. One who had already left is answered " +
+          "as they are, and nothing is written. Nobody can be subscribed from here.",
+        operationId: "unsubscribeNewsletterSubscriber",
+        security: sec,
+        params: {
+          type: "object",
+          additionalProperties: false,
+          properties: { id: { type: "string", minLength: 1 } },
+          required: ["id"],
+        },
+        body: subscriberUnsubscribeBodySchema,
+        response: {
+          200: subscriberSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
+      },
+    },
+    postSubscriberUnsubscribe,
   );
 
   fastify.get<{ Querystring: ListSubscribersQuery }>(

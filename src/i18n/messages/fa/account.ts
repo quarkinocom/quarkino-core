@@ -47,4 +47,5 @@ export const faAccount: Readonly<Record<string, string>> = {
   "account.merge_refused": "این دو حساب ادغام نمی‌شوند ({reason}).",
   "account.merge_reason_required": "دلیل ادغام این دو حساب را بنویسید، حداکثر در ۵۰۰ نویسه.",
   "address.not_found": "نشانی پیدا نشد.",
+  "address.location_incomplete": "موقعیت روی نقشه هم عرض جغرافیایی می‌خواهد و هم طول جغرافیایی.",
 };

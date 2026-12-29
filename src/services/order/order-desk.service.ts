@@ -1,3 +1,4 @@
+import { checkedAddressExtras } from "../account/address-extras.js";
 import { randomUUID } from "node:crypto";
 import { assertSpeaksForTheInstance, speaksForTheInstance } from "../authz/org-reach.js";
 import { countAndCheck } from "../security/degradable-counter.js";
@@ -1207,11 +1208,12 @@ export async function removeDraftLine(
 /** Sets or replaces where a draft is going. Tax re-resolves against it. */
 export async function setDraftAddress(
   orderId: string,
-  address: AddressSnapshot | null,
+  given: AddressSnapshot | null,
   access: OrgReach,
   expectedVersion?: number,
 ): Promise<DraftOrder> {
   const order = await loadDraftAt(orderId, access, expectedVersion);
+  const address = given && (await checkedAddressExtras(given));
   return changeDraft(order, { shipTo: address as Prisma.JsonValue }, async (tx) => {
     await tx.order.update({
       where: { id: orderId },

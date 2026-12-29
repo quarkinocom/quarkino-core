@@ -1,5 +1,9 @@
 import type { ContentFieldType } from "../../generated/prisma/client.js";
-import type { ContentTypeWithFields } from "../../repositories/content/content-type.repository.js";
+import {
+  findContentTypeNamedFields,
+  type ContentTypeNamedFields,
+  type ContentTypeWithFields,
+} from "../../repositories/content/content-type.repository.js";
 import { readContentTypeConfig } from "../../models/content/content-relations.config.js";
 import { withheldFromPublic } from "./entry-field-access.js";
 import { resolveFields } from "./entry-mappers.js";
@@ -59,7 +63,7 @@ export interface CardField {
 
 /** Whether one named field of `type` may be on its card: null when it may. */
 export function cardFieldRefusal(
-  type: ContentTypeWithFields,
+  type: Pick<ContentTypeWithFields, "fields">,
   key: string,
 ): CardFieldRefusal | null {
   const index = type.fields.findIndex((assignment) => assignment.field.key === key);
@@ -75,10 +79,20 @@ export function cardFieldRefusal(
   return null;
 }
 
-/** The fields the type's card carries now, dropping any that no longer may. */
-export function cardFieldsOf(type: ContentTypeWithFields | null): CardField[] {
+const namedOnCard = (config: unknown): readonly string[] =>
+  readContentTypeConfig(config).card?.fields ?? [];
+
+/**
+ * The fields the type's card carries now, dropping any that no longer may. Read
+ * on every list, so a field withdrawn from the public is off the next card.
+ */
+export async function findCardFields(typeKey: string): Promise<CardField[]> {
+  return cardFieldsOf(await findContentTypeNamedFields(typeKey, namedOnCard));
+}
+
+function cardFieldsOf(type: ContentTypeNamedFields | null): CardField[] {
   if (!type) return [];
-  const named = readContentTypeConfig(type.config).card?.fields ?? [];
+  const named = namedOnCard(type.config);
   if (named.length === 0) return [];
   const byKey = new Map(resolveFields(type).map((field) => [field.key, field]));
   return named.flatMap((key) =>

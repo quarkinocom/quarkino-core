@@ -9,6 +9,7 @@ import {
   appendOrderEvent,
   createOrder,
   type OrderWithDetail,
+  cartOrderedMeanwhile,
 } from "../../repositories/order/order.repository.js";
 import {
   holdCartForCheckout,
@@ -46,6 +47,7 @@ import {
   type AddressSnapshot,
   type OrderComposition,
 } from "../order/order-composition.js";
+import { checkedAddressExtras } from "../account/address-extras.js";
 import { assertPlaceNamed, fillFromPlace } from "../geo/address-division.js";
 import { isFeatureEnabled } from "../features/feature-flags.service.js";
 import { walletApi } from "../../modules/wallet/public/index.js";
@@ -197,7 +199,7 @@ export async function createOrderFromCart(
     guestContact: await resolveGuestContact(),
   });
 
-  const { view, composition, superseded } = await priceCheckout(
+  const { view, composition, superseded, known } = await priceCheckout(
     cart,
     body,
     userId,
@@ -231,6 +233,7 @@ export async function createOrderFromCart(
     view,
     composition,
     superseded,
+    known,
     currency,
   });
 }
@@ -241,6 +244,8 @@ interface PricedCheckout {
   composition: OrderComposition;
   /** The unpaid orders from this basket that gave way to this checkout (#275). */
   superseded: string[];
+  /** Every order the basket had made when this checkout looked (#356). */
+  known: string[];
 }
 
 /**
@@ -334,7 +339,9 @@ export async function priceCheckout(
   // BEFORE the basket is priced: the earlier order is still holding its pieces
   // and its coupon uses, and a code limited to one use, priced while that use
   // is held, is dropped from the basket. `supersede.ts` says what is refused.
-  const superseded = options.supersede ? await supersedeUnpaidOrders(cart, userId) : [];
+  const { superseded, known } = options.supersede
+    ? await supersedeUnpaidOrders(cart, userId)
+    : { superseded: [], known: [] };
 
   const view = await buildCartView(cart);
   if (view.lines.length === 0) throw new BadRequestError({ messageKey: "cart.empty" });
@@ -384,7 +391,7 @@ export async function priceCheckout(
       methodId: body.shippingMethodId,
       methodKey: body.shippingMethodKey,
       // A place named without its city reads the city from the place.
-      address: body.address ? await fillFromPlace(body.address) : null,
+      address: body.address ? await checkedAddressExtras(await fillFromPlace(body.address)) : null,
       deliverySlotId: body.deliverySlotId ?? null,
       deliveryDate: body.deliveryDate ?? null,
       deliveryFormAnswers: body.deliveryFormAnswers ?? null,
@@ -414,7 +421,7 @@ export async function priceCheckout(
       { messageKey: "validation.failed" },
     );
   }
-  return { view, composition, superseded };
+  return { view, composition, superseded, known };
 }
 
 /** The order from a basket {@link priceCheckout} priced: the holds, the wallet, the write. */
@@ -431,7 +438,7 @@ async function placePricedOrder(
     currency: CartView["contexts"]["price"]["currency"];
   },
 ): Promise<OrderWithDetail> {
-  const { config, contact, view, composition, superseded, currency } = priced;
+  const { config, contact, view, composition, superseded, known, currency } = priced;
   const { money, shipping } = composition;
 
   // --- hold the pieces (all-or-nothing) --------------------------------------
@@ -546,6 +553,12 @@ async function placePricedOrder(
           // what it now is.
           throw new ConflictError({ messageKey: "checkout.piece_unavailable" });
         }
+      }
+      // A basket with nothing to hold has no such claim: two checkouts of it at
+      // one moment placed two orders (#356). After the holds, so goods are still
+      // refused by the piece.
+      if (await cartOrderedMeanwhile(tx, cart.id, [...known, order.id])) {
+        throw new ConflictError({ messageKey: "checkout.in_progress" });
       }
 
       if (booking) {

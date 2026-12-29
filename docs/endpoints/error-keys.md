@@ -11,9 +11,9 @@ A key marked `field` arrives in `error.details.fieldKeys`, under the path of the
 refuses; one marked `key, field` arrives in either. One with no mark is an `error.key` only.
 A field whose value was refused with a sentence and no key answers `validation.invalid`.
 
-1993 keys, 1710 of them in `error.key`.
+2001 keys, 1718 of them in `error.key`.
 
-## kernel (848)
+## kernel (855)
 
 | Key                                                  | Status   | Code                                      | In         |
 | ---------------------------------------------------- | -------- | ----------------------------------------- | ---------- |
@@ -43,6 +43,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `account.preference_invalid`                         | 422      | `VALIDATION_FAILED`                       |            |
 | `account.preference_type`                            | 422      | `VALIDATION_FAILED`                       | field      |
 | `account.preference_unknown`                         | 422      | `VALIDATION_FAILED`                       | field      |
+| `address.location_incomplete`                        | 422      | `VALIDATION_FAILED`                       | key, field |
 | `address.not_found`                                  | 404      | `NOT_FOUND`                               |            |
 | `admin.a_saved_view_needs_a_name`                    | 400      | `BAD_REQUEST`                             |            |
 | `admin.a_saved_view_with_that_name`                  | 409      | `CONFLICT`                                |            |
@@ -193,6 +194,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `dashboard.widget_no_config`                         | 400      | `BAD_REQUEST`                             |            |
 | `dashboard.widget_title_too_long`                    | 400      | `BAD_REQUEST`                             |            |
 | `dashboard.widget_unknown_config_option`             | 400      | `BAD_REQUEST`                             |            |
+| `database.took_too_long`                             | 503      | `SERVICE_UNAVAILABLE`                     |            |
 | `department.already_a_member`                        | 409      | `CONFLICT`                                |            |
 | `department.has_open_work`                           | 409      | `CONFLICT`                                |            |
 | `department.in_use`                                  | 409      | `CONFLICT`                                |            |
@@ -212,6 +214,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `documents.acceptance_required_at_registration`      | 422      | `VALIDATION_FAILED`                       | key, field |
 | `documents.body_required`                            | 422      | `VALIDATION_FAILED`                       | field      |
 | `documents.body_too_long`                            | 422      | `VALIDATION_FAILED`                       | field      |
+| `documents.draft_changed`                            | 409      | `CONFLICT`                                |            |
 | `documents.invalid_version`                          | 422      | `VALIDATION_FAILED`                       |            |
 | `documents.key_taken`                                | 409      | `CONFLICT`                                |            |
 | `documents.locale_invalid`                           | 422      | `VALIDATION_FAILED`                       | field      |
@@ -405,10 +408,13 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `media.private_link_being_checked`                   | 409      | `CONFLICT`                                |            |
 | `media.private_link_case_document`                   | 409      | `CONFLICT`                                |            |
 | `media.private_link_invalid`                         | 404      | `NOT_FOUND`                               |            |
+| `media.private_link_not_recorded`                    | 503      | `SERVICE_UNAVAILABLE`                     |            |
 | `media.private_link_opened_elsewhere`                | 409      | `CONFLICT`                                |            |
 | `media.private_link_public_file`                     | 409      | `CONFLICT`                                |            |
 | `media.private_link_withheld`                        | 409      | `CONFLICT`                                |            |
 | `media.private_on_public_location`                   | 409      | `CONFLICT`                                |            |
+| `media.rescan_not_needed`                            | 409      | `CONFLICT`                                |            |
+| `media.scanning_off`                                 | 409      | `CONFLICT`                                |            |
 | `media.svg_too_large`                                | 422      | `MEDIA_TOO_LARGE`                         |            |
 | `media.svg_with_a_doctype_or_entity`                 | 400      | `BAD_REQUEST`                             |            |
 | `media.unsupported_image_type`                       | 422      | `MEDIA_UNSUPPORTED`                       |            |
@@ -672,6 +678,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `storage.endpoint_invalid`                           | 400      | `BAD_REQUEST`                             |            |
 | `storage.instance_only`                              | 403      | `FORBIDDEN`                               |            |
 | `storage.location_holds_objects`                     | 409      | `CONFLICT`                                |            |
+| `storage.location_in_migration`                      | 409      | `CONFLICT`                                |            |
 | `storage.location_in_use`                            | 409      | `CONFLICT`                                |            |
 | `storage.location_name_invalid`                      | 400      | `BAD_REQUEST`                             |            |
 | `storage.location_name_taken`                        | 409      | `CONFLICT`                                |            |
@@ -1882,7 +1889,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `ugc.you_have_already_reviewed_this`            | 409      | `CONFLICT`                |            |
 | `ugc.you_must_be_signed_in_to`                  | 401      | `UNAUTHORIZED`            |            |
 
-## helpdesk (70)
+## helpdesk (71)
 
 | Key                                    | Status | Code                  | In         |
 | -------------------------------------- | ------ | --------------------- | ---------- |
@@ -1911,6 +1918,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `helpdesk.conversation_not_found`      | 404    | `NOT_FOUND`           |            |
 | `helpdesk.cross_organization_write`    | 403    | `FORBIDDEN`           |            |
 | `helpdesk.department_inactive`         | 422    | `VALIDATION_FAILED`   | key, field |
+| `helpdesk.follow_up_not_closed`        | 409    | `CONFLICT`            |            |
 | `helpdesk.guest_link_invalid`          | 401    | `UNAUTHORIZED`        |            |
 | `helpdesk.guest_link_not_sent`         | 503    | `SERVICE_UNAVAILABLE` |            |
 | `helpdesk.guest_tickets_off`           | 403    | `FORBIDDEN`           |            |

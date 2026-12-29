@@ -22,7 +22,8 @@ import type { ImportCellError, ImportValue, RowOutcome } from "./types.js";
  * - **A missing REQUIRED column refuses the whole file, before a single row is
  *   read.** A required column is any writable one; without it the import cannot
  *   do what the operator asked, and discovering that on row 900 of 1,000 is the
- *   ergonomics this milestone exists to fix.
+ *   ergonomics this milestone exists to fix. One the definition calls
+ *   `optional` is not owed, and is reported like a read-only one.
  * - **A missing read-only column is fine.** It carries nothing we would write.
  * - **An extra column is IGNORED, and reported.** Not refused: an operator who
  *   adds a "notes to self" column while correcting a file is doing something
@@ -250,8 +251,12 @@ function mapHeader(headerCells: readonly SourceCell[], importer: ResolvedImporte
   // Where any one match column names a record (`match.anyOf`), none of them is
   // owed for being writable either: the file's debt is one of them, below.
   const alternatives = new Set(importer.match.anyOf ? importer.match.columns : []);
+  const optional = new Set(importer.optional ?? []);
   const missingRequired = importer.writableColumns
-    .filter((column) => !seen.has(column.key) && !alternatives.has(column.key))
+    .filter(
+      (column) =>
+        !seen.has(column.key) && !alternatives.has(column.key) && !optional.has(column.key),
+    )
     .map((column) => column.key);
   if (missingRequired.length > 0) {
     throw new ImportFileError("transfer.import.file.missing_columns", missingRequired.join(", "));
@@ -278,7 +283,7 @@ function mapHeader(headerCells: readonly SourceCell[], importer: ResolvedImporte
   }
 
   const missingOptional = importer.columns
-    .filter((column) => column.readOnly && !seen.has(column.key))
+    .filter((column) => (column.readOnly || optional.has(column.key)) && !seen.has(column.key))
     .map((column) => column.key);
 
   return {

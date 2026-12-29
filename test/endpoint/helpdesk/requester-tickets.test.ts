@@ -136,6 +136,8 @@ describe("GET /me/helpdesk/tickets — the caller's tickets", () => {
       unread: 0,
       solvedAt: null,
       closedAt: null,
+      followUpOf: null,
+      followUps: [],
     });
     expect(res.headers["cache-control"]).toBe("private, no-store");
     expectNoPii(body);
@@ -653,5 +655,73 @@ describe("POST /me/helpdesk/tickets/{id}/solve — the requester solves it", () 
       (await prisma.helpdeskTicket.findUniqueOrThrow({ where: { conversationId: theirs.id } }))
         .status,
     ).toBe("NEW");
+  });
+});
+
+describe("POST /me/helpdesk/tickets — from a closed ticket (#340)", () => {
+  const close = (id: string) =>
+    prisma.helpdeskTicket.update({
+      where: { conversationId: id },
+      data: { status: "CLOSED", closedAt: new Date() },
+    });
+  const from = (id: string) => ({ source: { type: "ticket", id } });
+  const read = async (cookie: string, id: string) =>
+    (
+      await app.inject({ method: "GET", url: `/me/helpdesk/tickets/${id}`, headers: { cookie } })
+    ).json();
+
+  it("201 — in the closed ticket's organisation, each naming the other, and a retry opens nothing", async () => {
+    const me = await asUser(app);
+    const shop = await prisma.organization.create({ data: { key: `s-${unique()}`, name: "Shop" } });
+    const old = await openedBy(me.cookie);
+    await prisma.helpdeskConversation.update({
+      where: { id: old.id },
+      data: { organizationId: shop.id },
+    });
+    await prisma.helpdeskTicket.update({
+      where: { conversationId: old.id },
+      data: { organizationId: shop.id, number: 900 },
+    });
+    await close(old.id);
+
+    const clientMessageId = randomUUID();
+    const res = await open(me.cookie, { ...from(old.id), clientMessageId });
+    expect(res.statusCode, res.body).toBe(201);
+    const next = res.json();
+    expect(next).toMatchObject({
+      organization: { key: shop.key },
+      followUpOf: { id: old.id, number: 900 },
+      followUps: [],
+    });
+    expect(await read(me.cookie, old.id)).toMatchObject({
+      followUpOf: null,
+      followUps: [{ id: next.id, number: next.number }],
+    });
+    const again = await open(me.cookie, { ...from(old.id), clientMessageId });
+    expect([again.statusCode, again.json().id]).toEqual([200, next.id]);
+
+    // The closed one purged by retention: the new one names no other.
+    await prisma.helpdeskConversation.delete({ where: { id: old.id } });
+    expect((await read(me.cookie, next.id)).followUpOf).toBeNull();
+  });
+
+  it("409 — a ticket still open is replied to, and nothing is opened", async () => {
+    const me = await asUser(app);
+    const old = await openedBy(me.cookie);
+    const res = await open(me.cookie, from(old.id));
+    expect(expectError(res, 409).key).toBe("helpdesk.follow_up_not_closed");
+    expect(await prisma.helpdeskTicket.count()).toBe(1);
+  });
+
+  it("404 — another requester's closed ticket is byte for byte a missing one", async () => {
+    const [me, other] = [await asUser(app), await asUser(app)];
+    const theirs = await openedBy(other.cookie);
+    await close(theirs.id);
+    const refused = await open(me.cookie, from(theirs.id));
+    const missing = await open(me.cookie, from(NEVER));
+    expect(refused.statusCode).toBe(404);
+    const body = (r: typeof refused) => ({ ...r.json().error, requestId: undefined });
+    expect(body(refused)).toEqual(body(missing));
+    expect(await prisma.helpdeskTicket.count()).toBe(1);
   });
 });

@@ -59,6 +59,7 @@ const CATALOGUE_FILTERS = [
   "attribute",
   "availability",
   "brand",
+  "category",
   "collection_id",
   "featured",
   "on_sale",
@@ -675,7 +676,7 @@ describe("public content engagement", () => {
     it("S4 — a filter that does not belong to this surface or this type is ABSENT, per name", async () => {
       const other = await makeType({ reactions: false, negativeReactions: false });
 
-      // The catalogue's nine are declared for `catalog_list` and for the
+      // The catalogue's ten are declared for `catalog_list` and for the
       // `product` type. Both refusals are enumerated, because one leaking is
       // the whole failure and a spot check would pass while eight others did.
       const wrongSurface = body<FilterDoc>(await filters("product", "")).filters.map((f) => f.key);

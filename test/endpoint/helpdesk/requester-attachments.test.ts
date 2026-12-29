@@ -35,7 +35,12 @@ vi.mock("@aws-sdk/client-s3", () => {
     __type = "delete";
     constructor(public input: Record<string, unknown>) {}
   }
-  return { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand };
+  // Bytes stored already are looked at, never written again.
+  class HeadObjectCommand {
+    __type = "head";
+    constructor(public input: Record<string, unknown>) {}
+  }
+  return { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand, DeleteObjectCommand };
 });
 const mail = vi.hoisted(() => ({ notify: vi.fn() }));
 vi.mock("../../../src/services/notifications/notify.js", () => ({
@@ -207,7 +212,7 @@ describe("POST /me/helpdesk/tickets/{id}/attachments — upload a file", () => {
     expect(asset).toMatchObject({
       isPrivate: true,
       createdById: me.id,
-      uploadIntent: `helpdesk_message:${ticket}`,
+      uploadIntent: expect.stringMatching(new RegExp(`^helpdesk_message:${ticket}:[0-9a-f-]{36}$`)),
       organizationId: ROOT_ORGANIZATION_ID,
     });
     expect(asset.uploadPolicy?.key).toBe("helpdesk_attachment");
@@ -256,6 +261,21 @@ describe("a file sent on a reply", () => {
     ]);
     const again = await sendWith(me.cookie, ticket, [file]);
     expectError(again, 422);
+  });
+
+  it("the same file, sent once, is uploaded and sent again: a row of its own each time", async () => {
+    const { cookie } = await asUser(app);
+    const ticket = await ticketOf(cookie);
+    const first = (await upload(cookie, ticket)).json().id as string;
+    expect((await sendWith(cookie, ticket, [first])).statusCode).toBe(201);
+    const second = (await upload(cookie, ticket, "again.pdf")).json();
+    expect(second.id).not.toBe(first);
+    expect(second.name).toBe("again.pdf");
+    const sent = await sendWith(cookie, ticket, [second.id]);
+    expect(sent.statusCode, sent.body).toBe(201);
+    // One stored object: it is named by its bytes.
+    const rows = await prisma.asset.findMany({ where: { id: { in: [first, second.id] } } });
+    expect(new Set(rows.map((row) => row.storageKey)).size).toBe(1);
   });
 
   it("422 — a file uploaded to another of the caller's tickets", async () => {

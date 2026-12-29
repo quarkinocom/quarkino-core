@@ -1,21 +1,21 @@
 {
   "id": "GET /catalog/suggest",
   "tier": 1,
-  "p50": 111,
-  "p90": 148,
-  "p95": 181,
-  "p99": 272,
-  "mean": 116.82,
-  "rps": 85,
+  "p50": 19,
+  "p90": 24,
+  "p95": 31,
+  "p99": 35,
+  "mean": 19.88,
+  "rps": 490.2,
   "successRate": 1,
   "target": {
     "good": 50,
     "great": 30
   },
-  "verdict": "fail",
+  "verdict": "pass",
   "great": false,
-  "commit": "31446285",
-  "date": "2026-12-24T20:25:58.163Z",
+  "commit": "d4cd806f",
+  "date": "2026-12-27T10:12:00.576Z",
   "seedProfile": "large",
   "environment": {
     "nodeEnv": "production",
@@ -25,10 +25,10 @@
     "rateLimitMax": 1000000,
     "builtArtifact": true,
     "dataset": {
-      "user": 2007,
-      "entry": 3045,
+      "user": 209,
+      "entry": 2545,
       "order": 6000
     }
   },
-  "note": "anonymous, the search box's default five, for a word every one of the 2 000 perf products holds in its title: the worst case for a keystroke. Titles only, off the folded-title trigram index, no count; over 3045 entry rows; ?q=bag; 10 connections"
+  "note": "anonymous, the search box's default five, for a word every one of the 2 000 perf products holds in its title: the worst case for a keystroke. Titles only, read off the stored search text and its trigram index (#297), no count; over 2545 entry rows; ?q=bag; 10 connections"
 }

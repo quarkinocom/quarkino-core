@@ -15,6 +15,7 @@ import type { AssetKind } from "../../generated/prisma/enums.js";
 import {
   countOtherAssetsWithChecksum,
   createAsset,
+  claimAssetForRescan,
   deleteAsset,
   findAssetForPolicy,
   findStoredObjectByChecksum,
@@ -57,7 +58,7 @@ import { loadPolicyByKey } from "./policy-resolution.js";
 import { findUploadPolicyById } from "../../repositories/media/upload-policy.repository.js";
 import { resolvePolicy } from "./upload-policy.js";
 import { rebuildRenditions } from "./regeneration.service.js";
-import { initialScanStatus } from "./scan/scan.service.js";
+import { initialScanStatus, isScanningEnabled } from "./scan/scan.service.js";
 import { scheduleMediaScan } from "../../lib/queue/queues.js";
 import { logger } from "../../lib/logger.js";
 import type { ResolvedUploadPolicy } from "./upload-policy.js";
@@ -625,6 +626,35 @@ export async function getMediaInOrganization(id: string, organizationId: string)
   const asset = await findAssetByIdForOrg(id, organizationId);
   if (!asset) throw new NotFoundError({ messageKey: "media.asset_not_found" });
   return asset;
+}
+
+/**
+ * Check a file for malware again: one whose check failed, or that was never
+ * checked because scanning was off when it came.
+ *
+ * It waits as a new upload does, so it is served to nobody until the verdict,
+ * a never-checked one included, which was served until now. Refused while
+ * scanning is off: the answer would be "not checked", which is served, and a
+ * file whose check failed must not become public by asking.
+ */
+export async function rescanMedia(
+  id: string,
+  organizationId: string,
+): Promise<{ asset: Asset; from: Asset["scanStatus"] }> {
+  const before = await getMediaInOrganization(id, organizationId);
+  if (!(await isScanningEnabled())) {
+    throw new ConflictError({ messageKey: "media.scanning_off" });
+  }
+  if (!(await claimAssetForRescan(id))) {
+    const now = await getMediaInOrganization(id, organizationId);
+    throw new ConflictError({
+      messageKey: "media.rescan_not_needed",
+      details: { status: now.scanStatus },
+    });
+  }
+  // One the queue refuses is picked up by the hourly pass, as an upload's is.
+  const asset = await queueScanFor(await getMediaInOrganization(id, organizationId));
+  return { asset, from: before.scanStatus };
 }
 
 /** Where an asset is used, for an operator about to delete it (M36 T36.2c). */

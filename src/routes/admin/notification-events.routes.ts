@@ -26,8 +26,14 @@ import {
 } from "../../models/notifications/notification.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
 import type { PageRequest } from "../../utils/pagination.js";
-import type { SetEventChannelInput } from "../../services/notifications/event-admin.service.js";
-import { notificationEventListQuerySchema } from "../../models/notifications/notification.schemas.js";
+import type {
+  EventTestTarget,
+  SetEventChannelInput,
+} from "../../services/notifications/event-admin.service.js";
+import {
+  notificationEventListQuerySchema,
+  testEventBodySchema,
+} from "../../models/notifications/notification.schemas.js";
 
 /**
  * Admin notification events + routing. List every registered event, toggle it
@@ -207,7 +213,7 @@ export default function adminNotificationEventRoutes(fastify: FastifyInstance) {
     putRouteOrder,
   );
 
-  fastify.post<{ Params: { key: string } }>(
+  fastify.post<{ Params: { key: string }; Body: EventTestTarget | null }>(
     "/:key/test",
     {
       onRequest: can_create,
@@ -215,10 +221,16 @@ export default function adminNotificationEventRoutes(fastify: FastifyInstance) {
         tags: [tag],
         summary: "Send a test of this event to yourself via its current routing",
         operationId: "testNotificationEvent",
+        description:
+          "Tries one route of the event: with no body, the first that is on, a user's before an " +
+          "administrator's. `channelKind` and `audience` name another. 400 where that kind cannot " +
+          "reach the caller, such as an SMS with no verified phone.",
         security: sec,
         params: eventKeyParamsSchema,
+        body: testEventBodySchema,
         response: {
           200: testResultSchema,
+          400: errorRef,
           401: errorRef,
           403: errorRef,
           404: errorRef,

@@ -12,9 +12,10 @@ import { HELPDESK_CHAT_FEATURE } from "../features.js";
  * | Event                  | To                                        | Kinds        |
  * | ---------------------- | ----------------------------------------- | ------------ |
  * | `chat_assigned`        | the operator a chat is assigned to        | inbox, push  |
- * | `chat_waiting`         | the team's effective operators            | push         |
+ * | `chat_waiting`         | the team's effective operators, or with no team the organisation's | push |
  * | `chat_visitor_message` | the operator serving the chat             | push         |
  * | `chat_agent_replied`   | the requester, when signed in (an account)| push, email  |
+ * | `chat_reply_waiting_guest` | a guest who left an address and is away | email        |
  *
  * The kinds are D-011 §7.2's (the architecture is the final word where the
  * chat design's §9 table differs): something to act on later (an assignment)
@@ -42,6 +43,7 @@ export const CHAT_ASSIGNED_EVENT = "helpdesk.chat_assigned";
 export const CHAT_WAITING_EVENT = "helpdesk.chat_waiting";
 export const CHAT_VISITOR_MESSAGE_EVENT = "helpdesk.chat_visitor_message";
 export const CHAT_AGENT_REPLIED_EVENT = "helpdesk.chat_agent_replied";
+export const CHAT_REPLY_WAITING_GUEST_EVENT = "helpdesk.chat_reply_waiting_guest";
 
 /**
  * The most characters of a visitor's message a push may carry, when the
@@ -77,9 +79,9 @@ export const helpdeskChatEvents: NotificationEventDefinition[] = [
   }),
   defineNotificationEvent({
     key: CHAT_WAITING_EVENT,
-    label: "Helpdesk chat waiting in your team",
+    label: "Helpdesk chat waiting",
     description:
-      "A visitor's chat has waited in the operator's team without being picked up. Sent to the team's online operators only, at most once in 30 seconds each, and never to one who has it open.",
+      "A visitor's chat has waited without being picked up. Sent to its team's online operators only, or, when it has no team, to the online operators who may work such chats; at most once in 30 seconds each, and never to one who has it open.",
     audience: { user: true },
     group: "support_desk",
     transactional: true,
@@ -87,7 +89,7 @@ export const helpdeskChatEvents: NotificationEventDefinition[] = [
     channels: ["push"],
     variables: ["conversationId"],
     defaults: {
-      subject: "A chat is waiting in your team",
+      subject: "A chat is waiting",
       body: "A visitor is waiting for an answer.",
     },
   }),
@@ -128,6 +130,29 @@ export const helpdeskChatEvents: NotificationEventDefinition[] = [
         subject: "New answer in your support chat",
         body: "Unread answers: {{count}}",
       },
+    },
+  }),
+  /**
+   * A guest's own event, as a ticket's is (`reply_waiting_guest`): it carries a
+   * link only a guest has. Nothing anybody typed is in it, the answer included:
+   * the address was typed into a chat form and nobody proved it (#340).
+   */
+  defineNotificationEvent({
+    key: CHAT_REPLY_WAITING_GUEST_EVENT,
+    label: "Helpdesk chat answer waiting (guest)",
+    description:
+      "An agent answered a guest's chat while the guest was away. Emailed after a short delay to the address they left, once until they come back, with a link that opens the conversation and without the words.",
+    audience: { user: true },
+    group: "enquiries",
+    transactional: true,
+    // Emailed at the conversation's address, read server-side.
+    guestCapable: true,
+    feature: HELPDESK_CHAT_FEATURE,
+    channels: ["EMAIL_SMTP"],
+    variables: ["chatUrl", "linkDays", "conversationId"],
+    defaults: {
+      subject: "New answer in your support chat",
+      body: '<p>We answered you in your support chat.</p><p>To read it and reply, <a href="{{chatUrl}}">open your chat</a>. This link works for {{linkDays}} days and replaces the ones we sent before; don\'t share it, because anyone who has it can read the conversation.</p>',
     },
   }),
 ];

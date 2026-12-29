@@ -50,6 +50,7 @@ in `src/services/retention/policy.ts`, or the folder file named.
 | 5 min  | Reminders, digests closing, report and export schedules, gateway receipts                                                                            | Always                      |
 | 5 min  | Returns that stand too long; wallet holds                                                                                                            | Their modules               |
 | 15 min | Views and trending folded                                                                                                                            | Content                     |
+| 1 h    | The best-selling and popular sorts worked out again (#65)                                                                                            | `catalog`                   |
 | 1 h    | Memberships: charge, grace, expiry                                                                                                                   | Always                      |
 | 1 h    | Role grants that end; data copies; export files; upload grants                                                                                       | Always                      |
 | 6 h    | Exchange rates (nothing for a manual source)                                                                                                         | Always                      |

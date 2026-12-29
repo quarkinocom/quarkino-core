@@ -71,7 +71,9 @@ switchable per kind in the agent's preferences, and dropped while `helpdesk_chat
 
 - A visitor's chat waiting in one of their teams, not picked up after **10 s**, pushes
   `helpdesk.chat_waiting` to the team's operators who are `ONLINE` and present only, and who may
-  see it. One taken meanwhile tells nobody.
+  see it. One taken meanwhile tells nobody. A chat with **no team** is told, on the same terms, to the
+  organisation's `ONLINE` and present operators who may see unrouted chats, and the first message
+  counts (#340: it told nobody before the second).
 - A visitor's messages in a chat they serve push `helpdesk.chat_visitor_message` **10 s** after the
   first, as one notice with the unread count ("Unread chat messages: 3"), unless they declared
   `OFFLINE` (no push: status is their quiet hours) or have read them.
@@ -183,6 +185,8 @@ the deactivation's `department.update` entry carries `reassignedTo` and `moved`.
 
 **What else changes.** A chat turned into a ticket ends its session as `converted` (`missed` when no
 agent answered), writes an internal `chat_offline` event with the reason, and is routed as a ticket.
+While nobody owns the ticket its team is pushed about it (`helpdesk.requester_replied`, #340), or with no
+team whoever may assign it is.
 No message is copied.
 
 **Order and time.** The offline sweep runs every minute (`helpdesk.chat-offline`). It asks a queue at
@@ -230,7 +234,11 @@ them what waits.
 ## Seen as a product
 
 1. A conversation with no team (from the portal, a form, an import) is never routed: a lead assigns it.
+   Whoever may assign it is told (`helpdesk.unrouted_waiting`, #340).
    A chat with no team waits for a pickup by anybody who may work unrouted conversations.
+   A new ticket that has a team already (an offline message's, a waiting chat's that nobody took, one an
+   operator opened) tells that team at once, by the push its requester's next message would send
+   (`helpdesk.requester_replied`, #340); never the operator who opened it.
 2. No capacity cap on tickets, no skills yet. Chats have a cap (an operator's own, J5, else the
    team's, else 3); a lead's assignment may exceed it.
 3. A busy pass waits for the next sweep, at most 30 s.

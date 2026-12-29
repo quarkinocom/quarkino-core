@@ -877,6 +877,10 @@ export const AuditAction = {
   ImportCancel: "import.cancel",
   /** #349 — an export schedule was pointed at another destination. */
   ExportScheduleRetarget: "export_schedule.retarget",
+  /** An operator unsubscribed somebody who asked them to; `metadata.reason` says why. */
+  NewsletterSubscriberUnsubscribe: "newsletter_subscriber.unsubscribe",
+  /** An operator asked for a file's malware check again; `metadata.from` is the state it was in. */
+  MediaRescan: "media.rescan",
 } as const;
 
 /**
@@ -1025,6 +1029,7 @@ export const AuditTargetType = {
   UploadPolicy: "upload_policy",
   /// M36 T36.2c — a stored file.
   Asset: "asset",
+  NewsletterSubscriber: "newsletter_subscriber",
   /// M37 T37.2b — the node somebody confirmed.
   TimelineNode: "timeline_node",
   /// M37 T37.4a — an operational label.
@@ -1156,6 +1161,12 @@ export interface RecordAuditEntry {
 export async function recordAudit(
   entry: RecordAuditEntry,
   logger?: FastifyBaseLogger,
+  /**
+   * What to throw when the row cannot be written, for an act that must not
+   * happen unrecorded (#356). Left out, a lost row is logged and the act stands:
+   * it has happened already, and an answer that says otherwise would be wrong.
+   */
+  unrecorded?: () => Error,
 ): Promise<void> {
   try {
     if (!isDeclaredAuditAction(entry.action)) {
@@ -1164,6 +1175,7 @@ export async function recordAudit(
         { action: entry.action, targetType: entry.targetType },
         "audit action is not declared by any composed unit; nothing was written",
       );
+      if (unrecorded) throw new Error(`audit action ${entry.action} is not declared`);
       return;
     }
     await createAuditLog(entry);
@@ -1171,6 +1183,7 @@ export async function recordAudit(
     // The process's own where the caller handed none: a row that is lost is always said.
     const log = logger ?? (await import("../../lib/logger.js")).logger;
     log.warn({ err, action: entry.action }, "audit log write failed");
+    if (unrecorded) throw unrecorded();
   }
 }
 

@@ -86,10 +86,11 @@ credential as it must be, and that credential does not appear in what was render
 
 | #   | Class       | Expect                                                                                                                                                                                                   |
 | --- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| S1  | happy · pii | 200 — the recipient is the session's; a `to` in the body is ignored                                                                                                                                      |
+| S1  | happy · pii | 200 — the recipient is the session's; a `to` in the body is 400 (#358)                                                                                                                                   |
 | S2  | pii         | 200 — the sample context is placeholders, so no real data reaches the wire                                                                                                                               |
 | S3  | conflict    | 200 — a disabled event sends nothing; `blockedBy: "event_disabled"`                                                                                                                                      |
 | S4  | conflict    | 200 — a disabled route sends nothing; `blockedBy: "route_disabled"`                                                                                                                                      |
+| S4a | happy       | 200 — the user's first route off and another on: the one on is tried; `channelKind` and `audience` name one, `no_route` where there is none like it, 400 for an unknown kind (#358)                      |
 | S4b | conflict    | 200 — the third switch: an inactive channel; `blockedBy: "channel_inactive"`                                                                                                                             |
 | S4c | happy       | 200 — everything on: EXACTLY one provider call, `blockedBy: null`                                                                                                                                        |
 | S4d | happy       | 200 — attempted and failed: one provider call, `ok:false`, `blockedBy:null`                                                                                                                              |

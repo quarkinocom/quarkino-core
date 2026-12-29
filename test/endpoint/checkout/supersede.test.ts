@@ -302,4 +302,49 @@ describe("POST /checkout/ — a new checkout of a basket supersedes its unpaid o
     ).toBe(1);
     expect(await prisma.reservation.count({ where: { status: "ACTIVE" } })).toBe(1);
   });
+
+  it("U8 🔴 two first checkouts at once of a basket that holds no stock: one order (#356)", async () => {
+    // A service: nothing is held, so no hold can refuse the second.
+    const { cookie, productId } = await guestCartWith(app, "tuning");
+    await prisma.entry.update({
+      where: { id: productId },
+      data: { data: { price_cents: 120_000, availability: "in_stock", product_kind: "SERVICE" } },
+    });
+    const cart = await cartOf(cookie);
+
+    // The orders table admits reads and no write until both are at their insert.
+    let bothWaiting = 0;
+    const answers = await prisma
+      .$transaction(
+        async (tx) => {
+          await tx.$executeRaw`LOCK TABLE "orders" IN SHARE MODE`;
+          const both = [checkout(cookie), checkout(cookie)];
+          await vi.waitFor(
+            async () => {
+              const [row] = await tx.$queryRaw<{ n: number }[]>`
+              SELECT count(*)::int AS n FROM pg_locks l
+              WHERE NOT l.granted AND l.relation = '"orders"'::regclass`;
+              bothWaiting = row!.n;
+              expect(bothWaiting).toBe(2);
+            },
+            { timeout: 10_000, interval: 20 },
+          );
+          return both;
+        },
+        { timeout: 15_000 },
+      )
+      .then((both) => Promise.all(both));
+
+    expect(bothWaiting).toBe(2);
+    expect(
+      answers.map((r) => r.statusCode).sort(),
+      answers.map((r) => r.body.slice(0, 200)).join(" | "),
+    ).toEqual([201, 409]);
+    refusal(
+      answers.find((r) => r.statusCode === 409)!,
+      409,
+      "checkout.in_progress",
+    );
+    expect(await prisma.order.count({ where: { cartId: cart.id } })).toBe(1);
+  });
 });

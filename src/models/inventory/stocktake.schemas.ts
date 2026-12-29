@@ -133,6 +133,12 @@ export const stockOverviewQuerySchema = {
         "unit whose quantity is tracked and is nought.",
     },
     includeRetired: { type: "boolean", default: false },
+    locationId: {
+      ...ID,
+      description:
+        "Only the units this location holds, each with what it holds there in " +
+        "`quantityAtLocation`. `stock` and the sort still read the unit's whole stock.",
+    },
   },
 } as const;
 
@@ -145,8 +151,15 @@ export const stockOverviewResponseSchema = {
       type: "array",
       items: {
         ...adminUnitSchema,
-        required: [...adminUnitSchema.required, "product"],
-        properties: { ...adminUnitSchema.properties, product: productSchema },
+        required: [...adminUnitSchema.required, "product", "quantityAtLocation"],
+        properties: {
+          ...adminUnitSchema.properties,
+          product: productSchema,
+          quantityAtLocation: {
+            type: ["integer", "null"],
+            description: "What the location of `locationId` holds; null without that filter.",
+          },
+        },
       },
     },
     ...paginationMetaProperties,
@@ -177,6 +190,7 @@ const stocktakeSchema = {
     "id",
     "state",
     "note",
+    "location",
     "openedAt",
     "completedAt",
     "openedBy",
@@ -189,6 +203,13 @@ const stocktakeSchema = {
     id: { type: "string" },
     state: { type: "string", enum: ["OPEN", "COMPLETED", "ABANDONED"] },
     note: { type: ["string", "null"] },
+    /** The place counted; null on a count opened before counts had one, which is of every place. */
+    location: {
+      type: ["object", "null"],
+      additionalProperties: false,
+      required: ["id", "key", "name"],
+      properties: { id: { type: "string" }, key: { type: "string" }, name: { type: "string" } },
+    },
     openedAt: { type: "string", format: "date-time" },
     completedAt: { type: ["string", "null"], format: "date-time" },
     openedBy: { anyOf: [actorSchema, { type: "null" }] },
@@ -291,13 +312,21 @@ export const openStocktakeBodySchema = {
   additionalProperties: false,
   properties: {
     note: { type: ["string", "null"], maxLength: 2000 },
+    stockLocationId: {
+      ...ID,
+      description:
+        "The place counted; the organisation's default location when left out. What is expected, " +
+        "what moved and every correction are that place's.",
+    },
     productUnitIds: {
       type: "array",
       minItems: 1,
       maxItems: 500,
       uniqueItems: true,
       items: ID,
-      description: "Count only these units. Without it, every unit whose quantity is tracked.",
+      description:
+        "Count only these units. Without it, every unit whose quantity is tracked at the default " +
+        "location, and at another the ones it holds.",
     },
   },
 } as const;
