@@ -11515,3 +11515,14 @@ is already a 404, against a row per page.
 | `GET /admin/exports/`, `POST /admin/exports/` | additive  | The exporter `people.of_organization`: the acting organisation's people, from the records `GET /admin/people` reads. It needs `users.export`; names, emails and phones need `users.personal.export` and a reason; the column `commerce.orders:count` needs `orders.list`. |
 | `GET` and `POST /admin/saved-views/`          | additive  | `resource: "people"`, for whoever may read the list, with its `q` as the only filter (was: 400 `admin.unknown_resource`).                                                                                                                                                 |
 | `POST /admin/exports/` with a `savedViewId`   | behaviour | A view in the named shape `{ filters, sort, columns }` gives its filters to the file (was: 400 `transfer.unknown_filter`, for `filters`). A flat one is read as before.                                                                                                   |
+
+### Abuse counters and automatic blocks go by an IPv6 client's network (#352)
+
+The helpdesk's visitor bans and every rate limit (#310) take an IPv6 /64 as one client; so do these now. A block
+already stored keeps the address it was made for, holds to its end and counts as an earlier offence.
+
+| Operation                                                                                                       | Change    | Detail                                                                                                                                                            |
+| --------------------------------------------------------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every route with a sensitive action (sign-in, codes, password reset, reactions, forms, uploads, payment starts) | behaviour | Failures from any address of one IPv6 /64 are counted together, and the block they earn refuses the whole /64 with 429 (was: the one address). IPv4 is as before. |
+| `GET /admin/security/ip-blocks`                                                                                 | behaviour | The `addressHash` of an automatic block of an IPv6 client is that of its /64.                                                                                     |
+| `POST /admin/security/ip-blocks`                                                                                | unchanged | `address` blocks that address alone. For an IPv6 client give the /64 as `cidr`.                                                                                   |

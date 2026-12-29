@@ -340,7 +340,8 @@ page only when the menu has the item, and read the menu again after a switch of 
 Sign-in attempts, sensitive actions, address blocks (a chart of `daily` from the overview). A block
 needs an expiry; show the address before confirming. 409 `ip_block.must_confirm` is a second question:
 ask it in the words of `details.reasons` (`own_address`, `very_wide`) and repeat with `confirm: true` (#349). An address that is not IPv4 or IPv6 is 422 on
-`address`; a block lifted twice at once is 200 and 409.
+`address`; a block lifted twice at once is 200 and 409. An automatic block of an IPv6 client covers its whole /64; an operator's covers
+the one address typed, so for an IPv6 address offer its /64 as the range (#352).
 
 ### `documents`
 

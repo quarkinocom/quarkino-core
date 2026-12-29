@@ -22,9 +22,9 @@ import { isIPv4, isIPv6 } from "node:net";
  * garbage is limited, not let through.
  *
  * 🔴 For what a counter counts by and nothing else. What is stored (a session's
- * address, a sign-in's, the audit log) keeps the whole address, and so do a ban's
- * hash and the abuse counters that become one: a ban is matched by the hash it
- * was counted under.
+ * address, a sign-in's, the audit log) keeps the whole address. The abuse
+ * counters and the block they become are counted by it too, and hashed
+ * (`ip-block.service.ts`, #352).
  */
 export function rateLimitAddress(raw: string): string {
   const address = raw.trim();

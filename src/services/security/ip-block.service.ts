@@ -19,6 +19,7 @@ import {
   parseCidr,
 } from "./ip-address.js";
 import { addressHashKey } from "./address-key.js";
+import { rateLimitAddress } from "./rate-limit-address.js";
 import {
   ALL_ACTIONS,
   blockMinutesFor,
@@ -79,6 +80,24 @@ export interface ActiveBlock {
   expiresAt: Date;
 }
 
+/**
+ * The digests one client is known by (#352).
+ *
+ * `bucketHash` is what failures are counted under and an automatic block is
+ * written for: an IPv4 address, or an IPv6 client's whole /64, since the client
+ * picks the rest and may pick another for every request (`rateLimitAddress`).
+ * `ipHash` is the address alone: what an operator blocks by `address`, and what
+ * every block written before the counters went by bucket holds. Both are asked
+ * wherever a block is looked for, so those run to their end and count as
+ * offences. For IPv4 the two are one.
+ */
+function hashesOf(address: string, key: string): { ipHash: string; bucketHash: string } {
+  return {
+    ipHash: hashAddress(address, key),
+    bucketHash: hashAddress(rateLimitAddress(address), key),
+  };
+}
+
 function windowStartOf(when: Date): Date {
   const start = new Date(when);
   start.setUTCMinutes(0, 0, 0);
@@ -126,7 +145,8 @@ export async function recordAbuseFailure(observation: AbuseObservation): Promise
   // Keyed with the address key, resolved here rather than passed in (#1277):
   // a caller that could name the key could name the wrong one, and a counter
   // keyed differently from the gate is a counter the gate never matches.
-  const addressHash = hashAddress(observation.address, await addressHashKey());
+  const { ipHash, bucketHash: addressHash } = hashesOf(observation.address, await addressHashKey());
+  const known = [...new Set([addressHash, ipHash])];
   const windowStart = windowStartOf(new Date());
 
   await prisma.abuseCounter.upsert({
@@ -147,7 +167,7 @@ export async function recordAbuseFailure(observation: AbuseObservation): Promise
     // Already blocked for this action: counting is enough, and re-blocking on
     // every subsequent request would inflate the offence count into a duration
     // nobody chose.
-    if (await hasActiveBlockForHash(tx, addressHash, observation.action)) return null;
+    if (await hasActiveBlockForHash(tx, known, observation.action)) return null;
 
     const forThisAction = await failureCount(
       tx,
@@ -168,6 +188,7 @@ export async function recordAbuseFailure(observation: AbuseObservation): Promise
     if (trippedAggregate) {
       return insertAutomaticBlock(tx, {
         addressHash,
+        known,
         action: ALL_ACTIONS,
         reason: "abuse.cross_action",
         policyKey: observation.action,
@@ -182,13 +203,14 @@ export async function recordAbuseFailure(observation: AbuseObservation): Promise
     // as a cross-action trip, and is answered the same way.
     const returning = await tx.ipBlock.count({
       where: {
-        addressHash,
+        addressHash: { in: known },
         createdByKind: "SYSTEM",
         createdAt: { gte: minutesAgo(FAILURE_DECAY_MINUTES) },
       },
     });
     return insertAutomaticBlock(tx, {
       addressHash,
+      known,
       action: returning > 0 ? ALL_ACTIONS : observation.action,
       reason: returning > 0 ? "abuse.repeat_offence" : "abuse.threshold",
       policyKey: observation.action,
@@ -295,6 +317,8 @@ async function insertAutomaticBlock(
   tx: Prisma.TransactionClient,
   input: {
     addressHash: string;
+    /** Every digest the client's earlier blocks may be under (`hashesOf`). */
+    known: string[];
     action: string;
     reason: string;
     policyKey: string;
@@ -307,7 +331,7 @@ async function insertAutomaticBlock(
   // included — that is what makes the escalation mean anything. An attacker who
   // waits out a block and comes back is on their second offence, not their
   // first (AC3).
-  const previous = await tx.ipBlock.count({ where: { addressHash: input.addressHash } });
+  const previous = await tx.ipBlock.count({ where: { addressHash: { in: input.known } } });
   const offence = previous + 1;
   const minutes = blockMinutesFor(policy, offence);
 
@@ -368,15 +392,15 @@ async function announceAutomaticBlock(block: AutomaticBlock): Promise<void> {
   });
 }
 
-/** Whether a hash has a live block covering this action. */
+/** Whether one of a client's hashes has a live block covering this action. */
 async function hasActiveBlockForHash(
   tx: Prisma.TransactionClient,
-  addressHash: string,
+  hashes: string[],
   action: string,
 ): Promise<boolean> {
   const found = await tx.ipBlock.findFirst({
     where: {
-      addressHash,
+      addressHash: { in: hashes },
       liftedAt: null,
       expiresAt: { gt: new Date() },
       action: { in: [action, ALL_ACTIONS] },
@@ -417,11 +441,13 @@ export function isBlocked(
   action: string,
   key: string | null,
 ): boolean {
-  const hash = key === null ? null : hashAddress(address, key);
+  const hashes = key === null ? null : hashesOf(address, key);
   const normalised = normaliseAddress(address);
   return blocks.some((block) => {
     if (block.action !== ALL_ACTIONS && block.action !== action) return false;
-    if (block.addressHash) return block.addressHash === hash;
+    if (block.addressHash) {
+      return block.addressHash === hashes?.bucketHash || block.addressHash === hashes?.ipHash;
+    }
     if (block.cidr) return addressInCidr(normalised, block.cidr);
     return false;
   });
