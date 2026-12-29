@@ -112,7 +112,7 @@ describe("the hold desk works one organisation's shelf (#704)", () => {
     // for organisations that existed when it ran, and a re-run of the seed. So
     // an organisation created the way this fixture creates one (which is the
     // way the API creates one) cannot take a hold at all: `reserveProduct` →
-    // `recordMovement` → `defaultLocationFor` throws before any assertion here
+    // `recordMovement` → `locationFor` throws before any assertion here
     // is reached. Found by writing this file; filed rather than folded in.
     await prisma.stockLocation.createMany({
       data: [a.id, b.id].map((organizationId) => ({

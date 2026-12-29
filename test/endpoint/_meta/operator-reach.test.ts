@@ -377,7 +377,7 @@ const BY_EXEMPTION: Record<string, Row> = {
     reason:
       "stock moves for a piece on a draft, order or hold resolved in scope, or one just resolved in the ORDER's organisation by `findProductEntriesByIdsInOrganization` — the check #1115 added where a product id arrives in a request.",
   },
-  "ledger.ts → defaultLocationFor": {
+  "ledger.ts → locationFor": {
     control: "access-check",
     via: [
       "findOrderInOrganization",

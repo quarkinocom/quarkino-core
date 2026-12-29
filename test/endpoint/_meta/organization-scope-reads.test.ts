@@ -1231,7 +1231,7 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "availability edit onto that product's stock, and for a product sold by variant puts the " +
     "best of its units back on the entry.",
 
-  "ledger.ts → defaultLocationFor":
+  "ledger.ts → locationFor":
     "resolves the default stock location for a movement, and is ALREADY narrowed — by the " +
     "organisation of the product the movement is about, read from the unit's own entry one line " +
     "above (D38.3). Routing it through `whereForOrg` would narrow it by the ACTING context " +
