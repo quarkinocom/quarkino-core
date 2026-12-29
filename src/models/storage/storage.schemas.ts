@@ -254,6 +254,7 @@ export const storageStatusResponseSchema = {
     "environmentLocation",
     "fallbackLocation",
     "mirrorLocation",
+    "formerMirrors",
     "locations",
     "unrecorded",
     "migration",
@@ -274,6 +275,13 @@ export const storageStatusResponseSchema = {
     },
     fallbackLocation: { type: ["string", "null"] },
     mirrorLocation: { type: ["string", "null"] },
+    formerMirrors: {
+      type: "array",
+      items: { type: "string" },
+      description:
+        "Locations that were the mirror and are not any more. They keep the copies written then, " +
+        "and every delete is repeated there.",
+    },
     locations: {
       type: "array",
       items: {

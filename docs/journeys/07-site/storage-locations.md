@@ -189,7 +189,10 @@ the health probe and the migration itself use the store without the window, so n
 mirror touches them. A direct-upload grant and a public URL are always the primary's.
 
 **Order and time.** Within 15 seconds in every process. **Can it be taken back.** Set it to `null`. What the
-mirror received stays there, and no row names it.
+mirror received stays there, and no row names it: the location joins `formerMirrors` in the status, and a file
+deleted or erased from then on is deleted there too (#346). Say so before the operator confirms. When the
+location does not answer, the hourly reconciliation deletes the copy. The copies of files that still exist go
+only when somebody clears the bucket; a mirror switched off before this rule existed is not on the list.
 
 ## Seen as a product
 
@@ -204,9 +207,8 @@ mirror received stays there, and no row names it.
 5. **Found:** `GET /admin/storage/status` writes a canary object to each store that lacks one
    (src/services/health/storage-probe.ts:51). A name that only rows mention is shown as
    `source: environment` (src/services/storage/storage-admin.service.ts:553), which is not true. Checked.
-6. **Found:** the hourly alert is per UTC clock hour, and this process marks it as sent before the send
-   succeeds (src/services/storage/storage-runtime.service.ts:96–102). An alert that failed to queue is not
-   tried again for that hour in that process. Checked.
+6. **Fixed (#356):** the alert is at most one per UTC clock hour, and one that failed to queue is tried again at the
+   next use of the window (`alertOnWindowUse`, src/services/storage/storage-runtime.service.ts).
 7. The [upload policies](upload-policies.md) page says there is no list of places (J2, item 7). The status
    read is that list now, and the other page is stale.
 8. Missing: there is no way to add a second disk location, or to change `local`'s directory, from the panel.

@@ -375,19 +375,37 @@ export async function repointPolicies(from: string, to: string): Promise<number>
   return count;
 }
 
-export function setActiveAndPrivateLocation(active: string, privateLocation: string | null) {
-  return prisma.storageConfig.update({
-    where: { id: STORAGE_CONFIG_ID },
-    data: { activeLocation: active, privateLocation },
-  });
-}
-
-export function setWindowLocation(
-  field: "fallbackLocation" | "mirrorLocation",
-  value: string | null,
+/**
+ * What a migration activates. A fallback or a mirror that is the new active
+ * location is switched off with it: neither may be the active one (#356).
+ */
+export function setActiveAndPrivateLocation(
+  active: string,
+  privateLocation: string | null,
+  window: { fallbackLocation: string | null; mirrorLocation: string | null },
 ) {
   return prisma.storageConfig.update({
     where: { id: STORAGE_CONFIG_ID },
-    data: { [field]: value },
+    data: {
+      activeLocation: active,
+      privateLocation,
+      ...(window.fallbackLocation === active ? { fallbackLocation: null } : {}),
+      ...(window.mirrorLocation === active ? { mirrorLocation: null } : {}),
+    },
+  });
+}
+
+export function setFallbackLocation(value: string | null) {
+  return prisma.storageConfig.update({
+    where: { id: STORAGE_CONFIG_ID },
+    data: { fallbackLocation: value },
+  });
+}
+
+/** Set the mirror, and remember the one it was: its copies are named by no row (#346). */
+export function setMirrorLocation(value: string | null, formerMirrors: string[]) {
+  return prisma.storageConfig.update({
+    where: { id: STORAGE_CONFIG_ID },
+    data: { mirrorLocation: value, formerMirrors },
   });
 }

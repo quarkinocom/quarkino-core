@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const told = vi.hoisted(() => [] as { key: string; options: { dedupeKey?: string } }[]);
+const queue = vi.hoisted(() => ({ down: false }));
 vi.mock("../../src/services/notifications/notify.js", () => ({
   notify: (key: string, _context: unknown, options: { dedupeKey?: string }) => {
+    if (queue.down) return Promise.reject(new Error("the queue is down"));
     told.push({ key, options });
     return Promise.resolve({});
   },
@@ -211,5 +213,18 @@ describe("storage window — W8, the alert", () => {
     // across processes, so another process's message for the hour is a duplicate there.
     expect(told.map((t) => t.key)).toEqual(Array(3).fill("admin.storage_window_alert"));
     expect(new Set(told.map((t) => t.options.dedupeKey)).size).toBe(3);
+  });
+
+  it("🔴 an alert that could not be queued is tried again in the same hour (#356)", async () => {
+    told.length = 0;
+    resetWindowAlertsForTests();
+    const event: StorageWindowEvent = { kind: "fallback", location: "new", other: "old", key: "k" };
+    queue.down = true;
+    await alertOnWindowUse(event, new Date("2026-12-22T10:05:00Z"));
+    queue.down = false;
+    expect(told).toHaveLength(0);
+    await alertOnWindowUse(event, new Date("2026-12-22T10:06:00Z"));
+    await alertOnWindowUse(event, new Date("2026-12-22T10:07:00Z"));
+    expect(told).toHaveLength(1);
   });
 });
