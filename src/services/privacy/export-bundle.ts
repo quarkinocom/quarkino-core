@@ -149,6 +149,9 @@ export async function buildExportBundle(userId: string): Promise<DataExportBundl
     zip: row.zip,
     countryCode: row.countryCode,
     phone: row.phone,
+    secondPhone: row.secondPhone,
+    latitude: row.latitude,
+    longitude: row.longitude,
     // Which stored number this address names (M54 T54.1). The id rather than
     // the number: the number itself is rendered in `contactNumbers`, and
     // repeating it here would put the same personal datum in two sections.

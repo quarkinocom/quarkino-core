@@ -90,8 +90,8 @@ Rows created while paging by newest shift the pages by one: a person may be seen
    ([roles-of-a-person.md](roles-of-a-person.md)), sessions and activity
    ([sessions-and-activity.md](sessions-and-activity.md)), and from other folders the wallet, tax,
    orders, remarks, labels, timeline and history.
-3. The address tab → `GET /admin/users/{id}/addresses` → the same rows, paged and sorted, the default
-   first; for a book too long for the detail.
+3. The address tab → `GET /admin/users/{id}/addresses` → the same rows, with the map pin and the
+   second phone where the person gave them, paged and sorted, the default first; for a book too long for the detail.
 
 **Result.** Everything the account itself holds is on the screen, but for the answers to the profile fields.
 

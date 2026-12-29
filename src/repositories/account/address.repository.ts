@@ -93,6 +93,9 @@ export interface AddressCreateData {
   zip: string;
   countryCode: string;
   phone?: string | null;
+  secondPhone?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   userPhoneId?: string | null;
   divisionId?: string | null;
 }

@@ -865,6 +865,12 @@ also declares `statusCategory`, `statusLabel`, `lastPayment` and, on a line, `va
 `image`, as optional: the customer's reads fill them and the admin's do not, so the panel does not rely
 on them.
 
+**The map pin and the second phone (#66).** An address, on the order (`shipTo`), in the desk's lookup and in
+a person's book (`people`), may have `latitude` and `longitude`, both or neither, and `secondPhone`, often a
+landline. Show the pin on a map or as a link, and copy all three when an address is picked for a draft: both
+address writes replace the whole address, so what is not sent back is gone. Half a pin is 422
+`address.location_incomplete` by the missing half.
+
 **When it is due (#348).** The list, the order page and every draft answer fill `deliverySlot` (the booked
 day and hours, null without a seat) and `couponCodes` (every code; `couponCode` is the first). A draft
 also has what was chosen, to redraw the form: `shippingMethodId`, `shippingMethodKey`, `deliverySlotId`,

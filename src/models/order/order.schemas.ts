@@ -4,6 +4,8 @@ import { IF_MATCH_DESCRIPTION } from "../openapi-extensions.js";
 import {
   OPEN_REASON,
   actorSchema,
+  addressExtrasBodyProperties,
+  addressExtrasProperties,
   openResponse,
   openValue,
   paginationMetaProperties,
@@ -181,6 +183,7 @@ export const orderAddressComponentSchema = {
     zip: { type: "string" },
     countryCode: { type: "string" },
     phone: { type: ["string", "null"] },
+    ...addressExtrasProperties,
     divisionId: { type: ["string", "null"] },
   },
 } as const;
@@ -1342,6 +1345,7 @@ const addressSnapshotSchema = {
     zip: { type: "string", minLength: 1, maxLength: 32 },
     countryCode: { type: "string", minLength: 2, maxLength: 2 },
     phone: { type: ["string", "null"], maxLength: 40 },
+    ...addressExtrasBodyProperties,
     /** The place, by `Division.id`: what a shipping zone made of divisions matches (F-499). */
     divisionId: { type: ["string", "null"], minLength: 1, maxLength: 64 },
   },
@@ -1533,6 +1537,7 @@ export const deskAddressListResponseSchema = {
           zip: { type: "string" },
           countryCode: { type: "string" },
           phone: { type: ["string", "null"] },
+          ...addressExtrasProperties,
           isDefault: { type: "boolean" },
         },
         additionalProperties: false,

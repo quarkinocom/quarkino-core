@@ -87,5 +87,13 @@ lookup, two boundaries — and only the narrower of the two was ever written dow
 | S3  | a shipped order                              | 409; the previous address untouched                          | conflict                 |
 | S4  | an unknown order; no cookie; a garbage token | 404; 401; 401                                                | notfound + unauth        |
 
+## A map pin and a second phone (#66)
+
+Held in `test/endpoint/checkout/address-location.test.ts`.
+
+| #   | Given / When                                        | Then                                         | Class        |
+| --- | --------------------------------------------------- | -------------------------------------------- | ------------ |
+| L9  | a number that is not one; then a pin and a landline | 422 by `secondPhone`; 200, kept on the order | `validation` |
+
 **Not applicable:** `list`, `ownership`, `feature-gate`, `locale`, `ratelimit`.
 `forbidden` — asserted on the `edit-policy` document, with the one actor the read-only grant creates.

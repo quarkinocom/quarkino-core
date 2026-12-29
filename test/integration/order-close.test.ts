@@ -192,7 +192,12 @@ describe("closing an order (#278)", () => {
         { capabilities: new Set(["order_discounts:manage"]) },
       );
     const removeLine = () => removeLineFromOrder(order.id, second!.id, rootReach());
-    const changeAddress = () => setOrderAddress(order.id, { line1: "Elsewhere" }, rootReach());
+    const changeAddress = () =>
+      setOrderAddress(
+        order.id,
+        { address1: "Elsewhere", city: "Rome", zip: "00100", countryCode: "IT" },
+        rootReach(),
+      );
 
     for (const [name, run] of [
       ["add a line", addLine],

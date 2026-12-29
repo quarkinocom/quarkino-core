@@ -26,6 +26,7 @@ export const ERROR_KEYS: readonly string[] = [
   "account.phone_unchanged",
   "account.phone_verification_unavailable",
   "account.preference_invalid",
+  "address.location_incomplete",
   "address.not_found",
   "admin.a_saved_view_needs_a_name",
   "admin.a_saved_view_with_that_name",

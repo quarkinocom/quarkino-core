@@ -1,6 +1,10 @@
 /** JSON schemas for the admin user-management API. Mirror the DTOs in admin-user.types.ts. */
 import { labelFilterQueryProperty } from "../labels/label.schemas.js";
-import { openResponse, paginationMetaProperties } from "../common.schemas.js";
+import {
+  addressExtrasProperties,
+  openResponse,
+  paginationMetaProperties,
+} from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 
@@ -124,6 +128,7 @@ export const addressSchema = {
     zip: { type: "string" },
     countryCode: { type: "string" },
     phone: nullableString,
+    ...addressExtrasProperties,
     isDefault: { type: "boolean" },
   },
 } as const;

@@ -38,5 +38,13 @@ path is untested tends to acquire one that 400s on `null` the first time somebod
 | S5  | no `If-Match`; an unknown draft             | 400; 404                                        | validation + notfound |
 | S6  | no cookie; a garbage token; `orders:manage` | 401, 401, 403                                   | unauth + forbidden    |
 
+## A map pin and a second phone (#66)
+
+Held in `test/endpoint/checkout/address-location.test.ts`.
+
+| #   | Given / When                                      | Then                                                                | Class        |
+| --- | ------------------------------------------------- | ------------------------------------------------------------------- | ------------ |
+| L8  | half a pin; then a whole one with a second number | 422 by the missing half; 200, on the draft and on the order as read | `validation` |
+
 **Not applicable:** `list`, `ownership`, `feature-gate`, `locale`, `pii`, `ratelimit`, `conflict`
 (the version conflict is asserted once, on the lines endpoint, where the two layers are separated).

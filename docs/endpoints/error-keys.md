@@ -11,9 +11,9 @@ A key marked `field` arrives in `error.details.fieldKeys`, under the path of the
 refuses; one marked `key, field` arrives in either. One with no mark is an `error.key` only.
 A field whose value was refused with a sentence and no key answers `validation.invalid`.
 
-1992 keys, 1709 of them in `error.key`.
+1993 keys, 1710 of them in `error.key`.
 
-## kernel (848)
+## kernel (849)
 
 | Key                                                  | Status   | Code                                      | In         |
 | ---------------------------------------------------- | -------- | ----------------------------------------- | ---------- |
@@ -43,6 +43,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `account.preference_invalid`                         | 422      | `VALIDATION_FAILED`                       |            |
 | `account.preference_type`                            | 422      | `VALIDATION_FAILED`                       | field      |
 | `account.preference_unknown`                         | 422      | `VALIDATION_FAILED`                       | field      |
+| `address.location_incomplete`                        | 422      | `VALIDATION_FAILED`                       | key, field |
 | `address.not_found`                                  | 404      | `NOT_FOUND`                               |            |
 | `admin.a_saved_view_needs_a_name`                    | 400      | `BAD_REQUEST`                             |            |
 | `admin.a_saved_view_with_that_name`                  | 409      | `CONFLICT`                                |            |

@@ -1164,7 +1164,7 @@ export async function putAdminOrderAddress(
   const admin = request.adminUser!;
   const order = await setOrderAddress(
     request.params.id,
-    request.body.address as never,
+    request.body.address,
     reach(request, "orders.edit"),
   );
   await recordAudit(

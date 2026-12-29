@@ -10,6 +10,7 @@ import {
   type AddressCreateData,
   type AddressUpdateData,
 } from "../../repositories/account/address.repository.js";
+import { checkedAddressExtras } from "./address-extras.js";
 import { countryExists } from "../../repositories/reference/reference.repository.js";
 import { assertPhoneBelongsToUser } from "./user-phone.service.js";
 import {
@@ -45,7 +46,8 @@ export async function listAddresses(userId: string, query: ListQueryInput = {}) 
   return { addresses: rows.map(toAddressDTO), ...pageMeta(total, page) };
 }
 
-export async function addAddress(userId: string, body: AddressBody): Promise<AddressDTO> {
+export async function addAddress(userId: string, input: AddressBody): Promise<AddressDTO> {
+  const body = await checkedAddressExtras(input);
   await assertCountry(body.countryCode);
   // AC 6: an address may name one of THIS person's contact numbers and nobody
   // else's. The foreign key only knows the row exists.
@@ -87,6 +89,9 @@ export async function addAddress(userId: string, body: AddressBody): Promise<Add
     zip: body.zip as string,
     countryCode: body.countryCode as string,
     phone: body.phone,
+    secondPhone: body.secondPhone,
+    latitude: body.latitude,
+    longitude: body.longitude,
     userPhoneId: body.userPhoneId ?? null,
     divisionId: body.divisionId ?? null,
   };
@@ -95,15 +100,19 @@ export async function addAddress(userId: string, body: AddressBody): Promise<Add
   return toAddressDTO(created);
 }
 
+/** The columns that say where an address is, rather than whom it is for. */
+const WHERE_IT_IS = ["address1", "city", "province", "zip", "countryCode", "divisionId"] as const;
+
 export async function editAddress(
   userId: string,
   id: string,
-  body: AddressBody,
+  input: AddressBody,
 ): Promise<AddressDTO> {
   const existing = await findAddressForUser(id, userId);
   if (!existing) {
     throw new NotFoundError({ messageKey: "address.not_found" });
   }
+  const body = await checkedAddressExtras(input);
   await assertCountry(body.countryCode);
   await assertPhoneBelongsToUser(userId, body.userPhoneId);
   // A new place is checked in full. The place the address already names is
@@ -124,7 +133,20 @@ export async function editAddress(
     body.province !== undefined;
   if (!divisionId && moves) await assertPlaceNamed(countryCode);
 
+  // A pin is where the address WAS. An edit that moves the address and says
+  // nothing of the pin, as a form that does not know pins sends it, drops it:
+  // a courier follows the pin, and none is safer than the old door's.
+  const moved = WHERE_IT_IS.some((key) => body[key] !== undefined && body[key] !== existing[key]);
+  const pin =
+    body.latitude !== undefined
+      ? { latitude: body.latitude, longitude: body.longitude }
+      : moved
+        ? { latitude: null, longitude: null }
+        : {};
+
   const data: AddressUpdateData = {
+    ...pin,
+    ...(body.secondPhone !== undefined ? { secondPhone: body.secondPhone } : {}),
     ...(body.label !== undefined ? { label: body.label } : {}),
     ...(body.firstName !== undefined ? { firstName: body.firstName } : {}),
     ...(body.lastName !== undefined ? { lastName: body.lastName } : {}),

@@ -54,4 +54,5 @@ export const enAccount: Readonly<Record<string, string>> = {
   "account.merge_reason_required":
     "Say why the two accounts are being merged, in up to 500 characters.",
   "address.not_found": "Address not found.",
+  "address.location_incomplete": "A place on the map needs both a latitude and a longitude.",
 };

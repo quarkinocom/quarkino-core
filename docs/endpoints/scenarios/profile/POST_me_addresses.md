@@ -85,6 +85,16 @@ beside it.
 | S11 | an address with no `lastName`                                                                                       | 201; `lastName` null. A shop that requires one asks at checkout (`customer_required_fields`, `test/endpoint/checkout/required-fields.test.ts`) | happy      |
 | S9d | 🔒 `divisionId` naming a place the instance does not know                                                           | 422 naming `divisionId` (#932; was a 400 with no field)                                                                                        | validation |
 
+## A map pin and a second phone (#66)
+
+Held in `test/endpoint/checkout/address-location.test.ts`.
+
+| #   | Given / When                                                         | Then                                                                                   | Class        |
+| --- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------ |
+| L1  | a pin and a landline typed the national way; an address with neither | 201, the number in E.164; all three null                                               | `happy`      |
+| L2  | half a pin, a pin off the globe, a number that is not one; `0, 0`    | 422 by the missing half, 400, 422 by `secondPhone`, nothing written; `0, 0` is a place | `validation` |
+| L5  | the person's own export                                              | has all three                                                                          | `pii`        |
+
 **Not applicable:** `forbidden` (no capability above a person's own book), `notfound` (nothing is
 addressed by id), `conflict` (nothing here is unique — two identical addresses are a legitimate
 thing to save, one for the office), `ownership` (there is no other person's row to reach; the

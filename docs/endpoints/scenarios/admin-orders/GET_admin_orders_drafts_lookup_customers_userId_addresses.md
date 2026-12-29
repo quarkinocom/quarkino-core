@@ -36,6 +36,14 @@ scenario rather than trusting the comment.
 | S2  | 🔴 a customer with none, and an id that is nobody | identical: both 200, both `{ addresses: [] }` | ownership          |
 | S3  | no cookie; a garbage token; `orders:manage`       | 401, 401, 403                                 | unauth + forbidden |
 
+## A map pin and a second phone (#66)
+
+Held in `test/endpoint/checkout/address-location.test.ts`.
+
+| #   | Given / When                                  | Then                | Class   |
+| --- | --------------------------------------------- | ------------------- | ------- |
+| L8  | a saved address with a pin and a second phone | both are in the row | `happy` |
+
 **Not applicable:** `validation` (an unconstrained path parameter is the only input), `notfound` —
 deliberately, and S2 is the scenario that says so — `round-trip` (a read), `conflict`, `list`,
 `feature-gate`, `locale`, `pii` (an address is what was asked for), `ratelimit` (this one is not

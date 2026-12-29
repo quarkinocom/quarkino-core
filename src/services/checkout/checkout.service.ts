@@ -46,6 +46,7 @@ import {
   type AddressSnapshot,
   type OrderComposition,
 } from "../order/order-composition.js";
+import { checkedAddressExtras } from "../account/address-extras.js";
 import { assertPlaceNamed, fillFromPlace } from "../geo/address-division.js";
 import { isFeatureEnabled } from "../features/feature-flags.service.js";
 import { walletApi } from "../../modules/wallet/public/index.js";
@@ -384,7 +385,7 @@ export async function priceCheckout(
       methodId: body.shippingMethodId,
       methodKey: body.shippingMethodKey,
       // A place named without its city reads the city from the place.
-      address: body.address ? await fillFromPlace(body.address) : null,
+      address: body.address ? await checkedAddressExtras(await fillFromPlace(body.address)) : null,
       deliverySlotId: body.deliverySlotId ?? null,
       deliveryDate: body.deliveryDate ?? null,
       deliveryFormAnswers: body.deliveryFormAnswers ?? null,

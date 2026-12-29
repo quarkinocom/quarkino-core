@@ -65,6 +65,15 @@ break it.
 | S9  | `{ lastName: null }`, then `{ lastName: "" }`             | 200, the family name cleared; then 400 naming `lastName`  | round-trip |
 | S9d | 🔒 `divisionId` naming a place the instance does not know | 422 naming `divisionId` (#932; was a 400 with no field)   | validation |
 
+## The pin goes with the place (#66)
+
+Held in `test/endpoint/checkout/address-location.test.ts`.
+
+| #   | Given / When                                                              | Then                                                                                    | Class        |
+| --- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------ |
+| L3  | the pin and the number set, half a pin sent, a label edited, both cleared | 200, 422, 200 and kept, 200 and null; the history names the fields and not their values | `round-trip` |
+| L4  | the street changed with no pin sent; then with one                        | the old pin is removed and the second phone kept; the new pin is stored                 | `happy`      |
+
 **Not applicable:** `forbidden` (ownership is expressed as 404 — see above), `conflict` (no unique
 field), `feature-gate`, `locale`, `list`, `pii` (the same DTO as the list, asserted there),
 `ratelimit` (app default).

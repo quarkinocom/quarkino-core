@@ -475,6 +475,15 @@ model Address {
   countryCode String  @map("country_code")
   phone       String?
 
+  /// A second number the courier may ring, in E.164: often a landline, so
+  /// nothing is ever sent to it (#66).
+  secondPhone String? @map("second_phone")
+
+  /// The pin a person put on a map, in degrees (WGS 84). Both or neither, which
+  /// the table holds too (`addresses_location_pair`). No map service is asked.
+  latitude  Float?
+  longitude Float?
+
   /// Which of the account's contact numbers to ring for THIS delivery (M54
   /// T54.1 AC 6/7). Optional, and beside `phone` rather than instead of it:
   /// the free-text column is what somebody typed for this address, and it

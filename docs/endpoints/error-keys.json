@@ -168,6 +168,13 @@
       "in": ["field"]
     },
     {
+      "key": "address.location_incomplete",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
       "key": "address.not_found",
       "unit": "kernel",
       "statuses": [404],

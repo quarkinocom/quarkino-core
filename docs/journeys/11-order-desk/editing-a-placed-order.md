@@ -34,7 +34,7 @@ flowchart TD
 **Where they are.** One order, "Edit".
 
 1. `GET /admin/orders/{id}/edit-policy` → the policy (which buttons, and the reason for each that is grey) and `owedCents` / `refundableCents`.
-2. `PUT /admin/orders/{id}/address` with the whole address → 200 with the order.
+2. `PUT /admin/orders/{id}/address` with the whole address → 200 with the order. Whole includes the map pin and `secondPhone` it had: what is not sent back is gone.
 3. The customer gets `order.edited`, "corrected the delivery address" in their own language, unless the order is silent.
 
 **Result.** A new destination. Tax, fee, courier and amounts are the old ones, also when the country changed.

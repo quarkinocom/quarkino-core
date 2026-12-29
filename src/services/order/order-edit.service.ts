@@ -1,3 +1,5 @@
+import { checkedAddressExtras } from "../account/address-extras.js";
+import type { AddressSnapshot } from "./order-composition.js";
 import { isDeepStrictEqual } from "node:util";
 import type { Prisma } from "../../generated/prisma/client.js";
 import {
@@ -554,11 +556,12 @@ export async function removeLineFromOrder(
 /** Corrects where an order is going. Changes no money, so no invoice gate. */
 export async function setOrderAddress(
   orderId: string,
-  address: Prisma.InputJsonValue,
+  given: AddressSnapshot,
   access: OrgReach,
 ): Promise<OrderWithDetail> {
   const { order, policy } = await loadEditableOrder(orderId, access);
   assertPolicyAllows(policy, "mayEditAddress");
+  const address = (await checkedAddressExtras(given)) as unknown as Prisma.InputJsonValue;
   // A repeat of the address it already has corrects nothing, so nobody is told.
   if (isDeepStrictEqual(order.shipTo, address)) return order;
 

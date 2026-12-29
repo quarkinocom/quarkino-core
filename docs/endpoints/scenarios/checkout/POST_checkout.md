@@ -231,6 +231,15 @@ disagree the day the rule changes.
 | E3  | an account with an email sends another                                           | 201; the order has the account's                                                                                                     | happy              |
 | E4  | a guest sends none                                                               | 400 `checkout.email_required`, as before                                                                                             | validation         |
 
+## The courier's pin and second number (#66)
+
+Held in `test/endpoint/checkout/address-location.test.ts`.
+
+| #   | Given / When                         | Then                                     | Class        |
+| --- | ------------------------------------ | ---------------------------------------- | ------------ |
+| L6  | an address with a pin and a landline | 201, both frozen on the order's `shipTo` | `round-trip` |
+| L7  | half a pin                           | 422 by the missing half, no order        | `validation` |
+
 **Not applicable:** `unauth` (public by design — a guest checkout is the point; S1 is the shop's own
 gate), `forbidden` in the capability sense, `notfound` (no id in the path), `ownership` (the cart
 cookie selects the cart, as in `GET_cart.md`; the order's ownership question begins at the endpoints

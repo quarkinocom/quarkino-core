@@ -1,3 +1,4 @@
+import { addressExtrasBodyProperties } from "../common.schemas.js";
 import { MONEY_AMOUNT_MAX } from "../../lib/money/amount-ceiling.js";
 
 /** Request schema for POST /checkout. */
@@ -23,6 +24,7 @@ const addressSchema = {
     zip: { type: "string", minLength: 1, maxLength: 32 },
     countryCode: { type: "string", minLength: 2, maxLength: 2 },
     phone: { type: ["string", "null"], maxLength: 32 },
+    ...addressExtrasBodyProperties,
     // The place the address resolves to (M54 T54.5/T54.6), optional. A zone may
     // be written against it, and it is frozen onto the order beside the free
     // text. An id the tree does not have resolves to no place and the
