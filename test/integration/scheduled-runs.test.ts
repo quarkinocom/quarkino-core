@@ -136,6 +136,7 @@ describe("every schedule answers whether a switch stops it", () => {
       "order-auto-transition",
       "order-close-sweep",
       "price-sample",
+      "product-rankings",
       "waitlist-sweep",
       "watchlist-alerts",
       // #1246: outbound webhooks' sweep of deliveries due and not tried.

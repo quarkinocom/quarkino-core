@@ -398,6 +398,19 @@ export async function schedulePriceSampling(everyMs: number): Promise<void> {
 }
 
 /**
+ * Install the recurring product rankings (#65) — idempotent. Another rider on
+ * this queue, under its own name, so with its own cadence and its own dead
+ * letter. A worker that does not know the name drops the job.
+ */
+export async function scheduleProductRankings(everyMs: number): Promise<void> {
+  await notificationReminderQueue.upsertJobScheduler(
+    "product-rankings",
+    { every: everyMs },
+    { name: "product-rankings" },
+  );
+}
+
+/**
  * Install the recurring watchlist sweep (M55 T55.5, #556) — idempotent.
  *
  * The SEVENTH rider, on the same reasoning as the sixth: its own name, so its

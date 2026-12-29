@@ -268,6 +268,7 @@ describe("jobs on another unit's queue (M76 T76.2)", () => {
     expect(riders.sort()).toEqual([
       "commerce: notification-reminder/claim-sla",
       "commerce: notification-reminder/price-sample",
+      "commerce: notification-reminder/product-rankings",
       "commerce: notification-reminder/watchlist-alerts",
       "payments: notification-reminder/payment-recheck",
       "wallet: notification-reminder/wallet-hold-sweep",

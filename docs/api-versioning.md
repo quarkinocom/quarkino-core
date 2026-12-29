@@ -11491,3 +11491,24 @@ A product filed under several is found once. WooCommerce's `product_cat` query i
 
 No map service is called, and the pin is not compared with the text. The customer spreadsheet (`people.customers`) has no
 address columns, so it carries none of these; a person's own data export does.
+
+### The best-selling and popular sorts (#65)
+
+| Surface                 | Change   | Detail                                                      |
+| ----------------------- | -------- | ----------------------------------------------------------- |
+| `GET /catalog/products` | additive | `sort=best_selling` and `sort=popular`.                     |
+| `GET /admin/settings`   | additive | `best_selling_window_days`, group `commerce`, 1 to 365, 90. |
+
+`best_selling` is units sold in orders paid within the window, less the units a return accepted; an order cancelled or
+refunded whole counts for nothing. `popular` is the number of people who keep the product as a favourite, then the
+average of its public reviews. Both end in the newest order, and are worked out hourly.
+
+What others do, and what is chosen. WooCommerce's "popularity" is all-time units (`total_sales`), which a refund does
+not lower, then the id; its "rating" is a sort of its own, `average_rating` then `rating_count`
+([class-wc-query.php](https://github.com/woocommerce/woocommerce/blob/trunk/plugins/woocommerce/includes/class-wc-query.php),
+[wc-order-functions.php](https://github.com/woocommerce/woocommerce/blob/trunk/plugins/woocommerce/includes/wc-order-functions.php)).
+Shopify's "Best selling" is the number of orders a product is in, over all time, and newest first where nothing sold
+([collection layout](https://help.shopify.com/en/manual/products/collections/collection-layout)). An all-time count
+keeps last year's product on top of this year's, so the window is a setting, and a returned unit is no sale, as in this
+instance's own best-sellers report. Favourites lead `popular` because they are counted here for every product, and one
+five-star review would otherwise outrank a product a hundred people saved.

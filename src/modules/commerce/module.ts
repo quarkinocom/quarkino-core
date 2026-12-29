@@ -6,6 +6,7 @@ import {
   ORDER_AUTO_TRANSITION_INTERVAL_MS,
   ORDER_CLOSE_SWEEP_INTERVAL_MS,
   PRICE_SAMPLE_INTERVAL_MS,
+  PRODUCT_RANKINGS_INTERVAL_MS,
   RESERVATION_RELEASE_INTERVAL_MS,
   SUBSCRIPTION_LIFECYCLE_INTERVAL_MS,
   WAITLIST_SWEEP_INTERVAL_MS,
@@ -18,6 +19,7 @@ import {
   scheduleOrderAutoTransitions,
   scheduleOrderCloseSweep,
   schedulePriceSampling,
+  scheduleProductRankings,
   scheduleReservationRelease,
   scheduleSubscriptionLifecycle,
   scheduleWaitlistSweep,
@@ -242,6 +244,13 @@ export const commerceModule = defineModule({
       key: "price-sample",
       queue: QueueName.NotificationReminder,
       install: () => schedulePriceSampling(PRICE_SAMPLE_INTERVAL_MS),
+      feature: "catalog",
+    },
+    // #65: hourly, the most the two sales-led sorts may be behind.
+    {
+      key: "product-rankings",
+      queue: QueueName.NotificationReminder,
+      install: () => scheduleProductRankings(PRODUCT_RANKINGS_INTERVAL_MS),
       feature: "catalog",
     },
     // M55 T55.5 — daily. Close-to-close between days, so a faster cadence would

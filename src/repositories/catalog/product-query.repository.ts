@@ -39,7 +39,8 @@ function titleSearchSql(query: string): Prisma.Sql {
  * input), so this is injection-safe.
  */
 
-export type ProductSort = "newest" | "price_asc" | "price_desc" | "featured";
+export type ProductSort =
+  "newest" | "price_asc" | "price_desc" | "featured" | "best_selling" | "popular";
 
 export interface ProductQueryFilters {
   brand?: string;
@@ -225,8 +226,8 @@ function buildWhere(f: ProductQueryFilters): Prisma.Sql {
 /**
  * Each order is the column list of an index on the listing's predicate (#11),
  * so the first page is read off the index instead of ranking every document:
- * `entries_published_listing_idx`, `_price_asc_idx`, `_price_desc_idx` and
- * `_featured_idx`. An expression here must stay the same expression tree as the
+ * `entries_published_listing_idx`, `_price_asc_idx`, `_price_desc_idx`,
+ * `_featured_idx`, `_best_selling_idx` and `_popular_idx`. An expression here must stay the same expression tree as the
  * one in `20260922110000_entries_published_listing_index`, or the planner
  * cannot match it and quietly goes back to sorting — `catalog-sort-plan.test.ts`
  * is what notices.
@@ -243,6 +244,10 @@ const SORTS: Record<ProductSort, Prisma.Sql> = {
   price_asc: Prisma.sql`${intKeySql("price_cents")} ASC NULLS LAST, id ASC`,
   price_desc: Prisma.sql`${intKeySql("price_cents")} DESC NULLS LAST, id DESC`,
   featured: Prisma.sql`(CASE data->>'featured' WHEN 'true' THEN true WHEN 'false' THEN false END) DESC NULLS LAST, published_at DESC NULLS LAST, id DESC`,
+  // Worked out by the worker (`product-ranking.service.ts`, #65), never here. Each
+  // ends in the newest order, so equal products keep one place across pages.
+  best_selling: Prisma.sql`units_sold DESC, published_at DESC NULLS LAST, id DESC`,
+  popular: Prisma.sql`favourite_count DESC, rating_hundredths DESC NULLS LAST, published_at DESC NULLS LAST, id DESC`,
 };
 
 /**

@@ -28,7 +28,14 @@ import { catalogFacetFields, catalogFacetKeys, facetKeysOf } from "./facet-field
  * layer normalizes/whitelists the inputs.
  */
 
-const SORTS: ProductSort[] = ["newest", "price_asc", "price_desc", "featured"];
+const SORTS: ProductSort[] = [
+  "newest",
+  "price_asc",
+  "price_desc",
+  "featured",
+  "best_selling",
+  "popular",
+];
 const MAX_PAGE_SIZE = 100;
 const DEFAULT_PAGE_SIZE = 24;
 

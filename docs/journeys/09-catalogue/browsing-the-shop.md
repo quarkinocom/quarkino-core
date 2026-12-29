@@ -17,6 +17,7 @@ products they may see. Nothing here writes anything.
 - **Settings.** `pricing_enabled` off removes every price. `campaigns_enabled` off leaves the price before any
   campaign. The instance's default currency, or the sale rule's main one, is what is shown to a person who asked
   for none. `reports_timezone` decides when a sale window's day begins.
+  `best_selling_window_days` (90, from 1 to 365) is how far back the `best_selling` sort counts.
 - **Storefront.** `X-Storefront-Key` names the organisation whose shop is read. A key nobody issued, or a revoked
   one, is `400` `storefront.unknown_key` on every call.
 
@@ -81,7 +82,14 @@ count}`, each category before those below it, in the operator's order. A categor
    title holds it, as the grid's cards. Titles only, folded as the grid's search folds: a word in a product's
    tagline is found when they press enter, not suggested. One or two letters carry the grid's bound. A collection
    or brand only some people may read is never offered.
-6. They sort → `sort=newest|price_asc|price_desc|featured`, and page → `page=2`. "What I can buy first" →
+6. They sort → `sort=newest|price_asc|price_desc|featured|best_selling|popular`, and page → `page=2`.
+   `best_selling` is the units sold in paid orders over the last `best_selling_window_days` (90 unless the shop says
+   otherwise), less what came back: a cancelled order, one refunded whole and the units a return accepted count for
+   nothing. `popular` is how many people keep the product as a favourite, then its average review where the shop
+   shows reviews. Equal products, those with no sales among them, are newest first, so no page repeats or skips
+   one. Both are worked out by the worker once an hour (`product-rankings`,
+   `src/repositories/catalog/product-ranking.repository.ts`), so a sale moves the order within the hour; and the
+   `bestSeller` mark on a card is another thing, the operator's own tick on the product, which neither sort reads. "What I can buy first" →
    `inStockFirst=true` beside any sort: the products whose `availability` is `in_stock` come first, then the rest,
    each part in the sort's order. A product with no availability is with the rest. Without it the order is the
    sort's alone.

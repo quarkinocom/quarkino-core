@@ -229,6 +229,14 @@ export const RELATED_ENTRIES_INTERVAL_MS = 24 * 60 * 60 * 1000;
 export const PRICE_SAMPLE_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 /**
+ * How often the catalogue's `best_selling` and `popular` figures are worked out
+ * again (#65). HOURLY: over a window of months a sale moves the order little, and
+ * a shop that sees its first sale counted within the hour does not wonder. It is
+ * the most either sort can be behind, which `docs/journeys/09-catalogue` states.
+ */
+export const PRODUCT_RANKINGS_INTERVAL_MS = 60 * 60 * 1000;
+
+/**
  * How often the watchlist sweep looks for a price that fell (M55 T55.5, #556).
  *
  * DAILY, and slower than the sampler above on purpose: the comparison it makes

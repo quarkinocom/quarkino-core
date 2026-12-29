@@ -7287,7 +7287,7 @@
       "isPublic": true,
       "key": "address_division_depth",
       "label": "How precise a place an address asks for",
-      "sortOrder": 190,
+      "sortOrder": 191,
       "type": "SELECT",
       "value": "CITY"
     },
@@ -7297,7 +7297,7 @@
       "isPublic": true,
       "key": "address_division_required",
       "label": "An address must name its place",
-      "sortOrder": 191,
+      "sortOrder": 192,
       "type": "BOOLEAN",
       "value": false
     },
@@ -7574,7 +7574,7 @@
       "isPublic": false,
       "key": "checkout_terms_document",
       "label": "Document a checkout agrees to (key; empty for none)",
-      "sortOrder": 189,
+      "sortOrder": 190,
       "type": "TEXT",
       "value": "terms"
     },
@@ -7961,7 +7961,7 @@
       "isPublic": false,
       "key": "media_orphan_purge_enabled",
       "label": "Delete unused public files past the orphan grace period, a batch a day",
-      "sortOrder": 187,
+      "sortOrder": 188,
       "type": "BOOLEAN",
       "value": false
     },
@@ -7975,7 +7975,7 @@
       "isPublic": false,
       "key": "media_private_link_ttl_seconds",
       "label": "How long a link to a private file is good for (30 to 600 seconds)",
-      "sortOrder": 188,
+      "sortOrder": 189,
       "type": "NUMBER",
       "value": 120
     },
@@ -8431,7 +8431,7 @@
       "isPublic": false,
       "key": "organization_members_reach_admin",
       "label": "Members invited with a role can sign in to the back office",
-      "sortOrder": 192,
+      "sortOrder": 193,
       "type": "BOOLEAN",
       "value": true
     },

@@ -1,5 +1,7 @@
 /** English catalogue: the settings' labels, option labels and group headings (#20 D14). */
 export const enCommerceSettingLabels: Readonly<Record<string, string>> = {
+  "commerce_setting.best_selling_window_days.label":
+    "Days of paid orders the best-selling sort counts (1 to 365)",
   "commerce_setting.checkout_auto_reserve.label":
     "(Deprecated — see Sale Rules) Reserve pieces automatically at checkout",
   "commerce_setting.checkout_guest_contact.label": "What a guest checkout asks for",

@@ -7,7 +7,7 @@ import {
 } from "../../services/content/filters/catalog.filters.js";
 import { ID_SET_MAX, ID_SET_MAX_CHARS } from "../../utils/list-query.js";
 
-const SORTS = ["newest", "price_asc", "price_desc", "featured"] as const;
+const SORTS = ["newest", "price_asc", "price_desc", "featured", "best_selling", "popular"] as const;
 
 /** Shared filter/sort/paging query for the product list and facets. */
 export const productQuerySchema = {
@@ -39,7 +39,16 @@ export const productQuerySchema = {
     onSale: { type: "boolean" },
     featured: { type: "boolean" },
     search: { type: "string" },
-    sort: { type: "string", enum: SORTS },
+    sort: {
+      type: "string",
+      enum: SORTS,
+      description:
+        "`newest` when omitted. `best_selling`: units sold in paid orders over the setting " +
+        "`best_selling_window_days`, less those that came back. `popular`: how many people keep " +
+        "it as a favourite, then its average review. Both are worked out hourly, and end in the " +
+        "newest order, so a product with no sales or no favourites comes after the rest and " +
+        "equal ones keep their place from page to page.",
+    },
     currency: {
       type: "string",
       minLength: 3,

@@ -184,6 +184,8 @@ and a heading carry `labelKey`, null for the operator's own words (#20 D14). Sen
 operator edits it: a label sent back as read is not written.
 A setting with `isSecret` has no value to show: draw "set" or "not set" from `isSet`, an empty box to
 type a new one, and "clear" only where `clearable`; leave `value` out of the change to keep it (#349).
+`best_selling_window_days` (group `commerce`, 1 to 365, 90) is how many days of paid orders the shop's
+`best_selling` sort counts; a change shows within the hour (#65).
 
 ### `features`
 

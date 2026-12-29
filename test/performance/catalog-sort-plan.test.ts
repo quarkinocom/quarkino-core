@@ -4,8 +4,8 @@ import { makeQueueMocks } from "../helpers/queue-mocks.js";
 /**
  * Every catalogue sort is read off an index (#11).
  *
- * `20260922110000_entries_published_listing_index` gives each of the four
- * sorts an index whose order IS the sort, so the first page is read off it and
+ * `20260922110000_entries_published_listing_index` gives each of the first
+ * four sorts an index whose order IS the sort, so the first page is read off it and
  * the other pieces' documents are never opened. Before it, three of the four
  * ranked every published product's `data` — 21 ms a query on 2 000 products,
  * and a storefront p95 of 55 ms against a 50 ms budget.
@@ -108,6 +108,8 @@ describe("#11 — every catalogue sort is read off an index", () => {
     ["price_asc", "entries_published_price_asc_idx"],
     ["price_desc", "entries_published_price_desc_idx"],
     ["featured", "entries_published_featured_idx"],
+    ["best_selling", "entries_published_best_selling_idx"],
+    ["popular", "entries_published_popular_idx"],
   ])("%s is served by %s, with no sort", async (sort, index) => {
     const plan = await unsortedPlanFor(await listingSqlFor(sort));
     expect(plan, `"${sort}" did not read ${index}:\n${plan}`).toContain(index);

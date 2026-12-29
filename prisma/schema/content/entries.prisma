@@ -152,6 +152,18 @@ model Entry {
   /// DECLARED bound rather than a fresh-looking number (T55.6 AC4).
   trendingComputedAt DateTime? @map("trending_computed_at")
 
+  /// What the catalogue's `best_selling` and `popular` sorts read (#65), written
+  /// by commerce's `product-rankings` job and by nothing else, for products
+  /// alone. Of the whole translation group: a product is one, in any language.
+  ///
+  /// Units sold in paid orders over the setting's window, less those that came
+  /// back. 0 is a product that sold nothing, which is listed after those that did.
+  unitsSold        Int  @default(0) @map("units_sold")
+  /// People who keep it among their favourites.
+  favouriteCount   Int  @default(0) @map("favourite_count")
+  /// The average of its public reviews, times 100; null where it has none.
+  ratingHundredths Int? @map("rating_hundredths")
+
   /// Cached reaction totals for THIS locale row (M44 T44.2a).
   ///
   /// Recomputed from `ugc_reactions` in ONE statement on every write, never

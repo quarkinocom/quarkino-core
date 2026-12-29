@@ -168,3 +168,18 @@ rather than a `404`, since a menu link outlives the category it named. Held in
 | K5  | a vocabulary named only by a field the public may not read                                       | matches nothing: the filter would tell the withheld value          | `pii`        |
 | K11 | a vocabulary that does not list `product`, before and after a field of the product type names it | nothing; then the products filed under it                          | `happy`      |
 | K6  | twenty-one categories                                                                            | 400                                                                | `validation` |
+
+## The best-selling and popular sorts (#65)
+
+The worker works both out hourly into columns of the product's row, and each sort has an index of its own, so a page
+costs what the other sorts cost and never reads an order. Held in
+`test/endpoint/public/catalog-sales-sorts.test.ts` and, for the indexes, `test/performance/catalog-sort-plan.test.ts`.
+
+| #   | Given / When                                                                                            | Then                                                                    | Class    |
+| --- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | -------- |
+| B1  | six products, four with sales, two of them equal, read whole and in pages of two                        | most units first, equal and unsold ones newest first, each product once | `list`   |
+| B2  | orders unpaid, too old, cancelled and refunded whole; a return with two units accepted, another refused | only what was paid for and kept counts                                  | `happy`  |
+| B3  | the window set to 7 days                                                                                | a sale of 20 days ago stops counting                                    | `happy`  |
+| B4  | a sale on the Persian page and one on the English one                                                   | both count for both                                                     | `locale` |
+| P1  | favourites, reviews, a pending review, favourites of closed accounts                                    | favourites first, then the public average, then the newest              | `list`   |
+| P2  | reviews that the shop does not show                                                                     | they do not order it                                                    | `pii`    |
