@@ -122,6 +122,7 @@ async function sendChat(config: unknown, message: ChatChannelMessage): Promise<v
 
 export const chatBotApiProvider = defineChannelProvider({
   type: CHAT_BOT_API_TYPE,
+  labelKey: "chat_bots.provider",
   kind: "chat",
   renderContract: "chat",
   configFields: [

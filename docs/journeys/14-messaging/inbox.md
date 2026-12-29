@@ -5,7 +5,7 @@ The bell on the site: messages of the instance to a signed-in person, kept in th
 ## Who, and what must be true first
 
 - **Signed-in person**, customer or operator. No permission, no feature. Nobody reads another's.
-- An active inbox channel, and the event's inbox route on. Guests have no inbox.
+- An active inbox channel (a new install has one; an upgraded instance has it switched off, #210), and the event's inbox route on. Guests have no inbox.
 - For the live bell: a [real-time](../04-instance/realtime.md) connection to `kernel.inbox:<their id>`.
 
 **What arrives from a purchase.** The order notices (`order.confirmation`, `order.shipped`,

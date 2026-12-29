@@ -267,6 +267,7 @@ async function twilioRequest(
 
 export const smsTwilioProvider: NotificationChannelProvider = {
   type: "SMS_TWILIO",
+  labelKey: "notification.provider.sms_twilio",
   kind: "sms",
   renderContract: "text",
   configFields: CONFIG_FIELDS,

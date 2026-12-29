@@ -116,6 +116,12 @@ export const enNotification: Readonly<Record<string, string>> = {
   "notification.push_subscription_not_found": "Push subscription not found.",
   // Channel config field labels — the admin form is generated from the
   // plugin's declared schema, so these are what it renders.
+  "notification.provider.email_smtp": "Email (SMTP)",
+  "notification.provider.sms_twilio": "SMS (Twilio)",
+  "notification.provider.sms_ippanel": "SMS (IPPanel)",
+  "notification.provider.web_push": "Browser notifications (Web Push)",
+  "notification.provider.push_fcm": "Phone app notifications (Firebase)",
+  "notification.provider.inbox": "In-app inbox",
   "notification.config.smtp_host": "SMTP host",
   "notification.config.smtp_port": "SMTP port",
   "notification.config.smtp_user": "SMTP username",

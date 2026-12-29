@@ -3,15 +3,23 @@ export const faKernelTransferLabels: Readonly<Record<string, string>> = {
   "kernel_transfer.export.geo_divisions.description":
     "مکان‌هایی که یک اپراتور از صفحه‌گسترده بارگذاری کرده، هر کدام یک ردیف، والدها نخست: کلید، والد، سطح، نام به انگلیسی و به هر زبان فعال دیگر، کد ISO یک استان، و مختصات. فایل را ویرایش کنید و دوباره درون‌ریزی کنید: کلید است که یک مکان را نام می‌برد.",
   "kernel_transfer.export.geo_divisions.label": "مکان‌ها",
+  "kernel_transfer.export.people_of_organization.description":
+    "کسانی که با این سازمان سروکار داشته‌اند، هر کدام یک ردیف: چگونه و از چه زمانی، و رقم‌هایی که اجازهٔ دیدنشان را دارید. نام، ایمیل و تلفن همان‌هایی‌اند که در سوابق خود این سازمان هست، و مجوز جداگانهٔ دادهٔ شخصی می‌خواهند.",
+  "kernel_transfer.export.people_of_organization.label": "افراد سازمان",
   "kernel_transfer.export.system_audit_logs.description":
     "ردپای رویدادها، یک ردیف برای هر رویداد، از قدیمی‌ترین، با همان محدودسازی‌های فهرست: بر پایهٔ کنش، نوع هدف، انجام‌دهنده و تاریخ. انجام‌دهنده، اپراتورِ جانشین و فراداده ستون‌های شخصی‌اند.",
   "kernel_transfer.export.system_audit_logs.label": "گزارش رویدادها",
   "kernel_transfer.field.acting_operator_id": "شناسهٔ اپراتورِ جانشین",
   "kernel_transfer.field.action": "کنش",
   "kernel_transfer.field.actor_id": "شناسهٔ انجام‌دهنده",
+  "kernel_transfer.field.email": "ایمیل",
   "kernel_transfer.field.entry_id": "شناسهٔ رویداد",
+  "kernel_transfer.field.first_name": "نام",
+  "kernel_transfer.field.first_relation_at": "مشتری از",
   "kernel_transfer.field.iso_code": "کد ISO",
   "kernel_transfer.field.key": "کلید",
+  "kernel_transfer.field.last_name": "نام خانوادگی",
+  "kernel_transfer.field.last_relation_at": "آخرین حضور در اینجا",
   "kernel_transfer.field.latitude": "عرض جغرافیایی",
   "kernel_transfer.field.level": "سطح",
   "kernel_transfer.field.longitude": "طول جغرافیایی",
@@ -19,7 +27,9 @@ export const faKernelTransferLabels: Readonly<Record<string, string>> = {
   "kernel_transfer.field.name": "نام",
   "kernel_transfer.field.organisation": "سازمان",
   "kernel_transfer.field.parent": "والد",
+  "kernel_transfer.field.phone": "تلفن",
   "kernel_transfer.field.recorded_at": "زمان ثبت",
+  "kernel_transfer.field.relations": "رابطه‌ها",
   "kernel_transfer.field.target_id": "شناسهٔ هدف",
   "kernel_transfer.field.target_type": "نوع هدف",
   "kernel_transfer.import.geo_divisions.description":

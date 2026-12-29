@@ -26,6 +26,7 @@ import { getNotFoundPath } from "./not-found.service.js";
 import { resolveAdminActors } from "../actor/actor.js";
 import { bustRedirects } from "../../lib/cache/redirect-cache.js";
 import { MAX_CHAIN_DEPTH } from "./redirect-resolver.js";
+import { addressSubjectOf } from "./address-rules.js";
 import {
   assertExactRedirectSource,
   assertRedirectPatternRule,
@@ -323,6 +324,7 @@ export async function updateRedirect(
   publicWebUrl: string,
 ) {
   const row = await getRedirect(id);
+  if (row.matchKind === "address") return updateAddressRule(actor, row, input);
 
   const sourcePath =
     input.sourcePath !== undefined ? checkSource(input.sourcePath) : row.sourcePath;
@@ -379,6 +381,43 @@ export async function updateRedirect(
   return withActor(updated);
 }
 
+/**
+ * A rule for a whole path pattern (#304) is written by the change of the
+ * pattern, and where it leads follows the pattern in force. An operator pauses
+ * it, annotates it or chooses its status; its addresses are not theirs to type.
+ */
+async function updateAddressRule(
+  actor: RedirectActor,
+  row: Awaited<ReturnType<typeof getRedirect>>,
+  input: Partial<RedirectInput>,
+) {
+  const moves =
+    (input.sourcePath !== undefined && input.sourcePath !== row.sourcePath) ||
+    (input.target !== undefined && input.target !== row.target) ||
+    input.matchKind !== undefined ||
+    (input.sortOrder !== undefined && input.sortOrder !== row.sortOrder);
+  if (moves) throw new ConflictError({ messageKey: "redirect.address_rule_follows_its_pattern" });
+
+  const updated = await prisma.redirect.update({
+    where: { id: row.id },
+    data: {
+      ...(input.statusCode !== undefined ? { statusCode: checkStatusCode(input.statusCode) } : {}),
+      ...(input.enabled !== undefined ? { enabled: input.enabled } : {}),
+      ...(input.note !== undefined ? { note: input.note } : {}),
+    },
+  });
+  await bustRedirects();
+  await audit(actor, AuditAction.RedirectUpdate, row.id, {
+    sourcePath: updated.sourcePath,
+    target: updated.target,
+    targetKind: updated.targetKind,
+    statusCode: updated.statusCode,
+    matchKind: updated.matchKind,
+    enabled: updated.enabled,
+  });
+  return withActor(updated);
+}
+
 export async function deleteRedirect(actor: RedirectActor, id: string): Promise<void> {
   const row = await getRedirect(id);
   await prisma.redirect.delete({ where: { id: row.id } });
@@ -404,7 +443,7 @@ export async function getRedirectWithActor(id: string) {
 export interface RedirectListQuery extends ListQueryInput {
   enabled?: boolean;
   provenance?: RedirectProvenance;
-  matchKind?: RedirectMatchKind;
+  matchKind?: RedirectMatchKind | "address";
   search?: string;
 }
 
@@ -479,16 +518,22 @@ export async function createRedirectFromNotFound(
  * where `createdById` is null — an automatic redirect was created by nobody,
  * and naming a person for it would be a small lie in an audited surface.
  */
-async function withActors<T extends { createdById: string | null }>(rows: T[]) {
+async function withActors<
+  T extends { createdById: string | null; matchKind: string; sourcePath: string },
+>(rows: T[]) {
   const actors = await resolveAdminActors(rows.map((row) => row.createdById));
   return rows.map((row) => ({
     ...row,
+    // Whose old addresses the rule covers (#304); null for every other rule.
+    appliesTo: row.matchKind === "address" ? addressSubjectOf(row.sourcePath) : null,
     actor: row.createdById ? (actors.get(row.createdById) ?? null) : null,
   }));
 }
 
 /** The single-row form of `withActors`. */
-async function withActor<T extends { createdById: string | null }>(row: T) {
+async function withActor<
+  T extends { createdById: string | null; matchKind: string; sourcePath: string },
+>(row: T) {
   return (await withActors([row]))[0]!;
 }
 

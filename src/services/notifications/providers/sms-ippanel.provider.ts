@@ -293,6 +293,7 @@ async function actualCostOf(
 
 export const smsIppanelProvider: NotificationChannelProvider = {
   type: "SMS_IPPANEL",
+  labelKey: "notification.provider.sms_ippanel",
   kind: "sms",
   renderContract: "text",
   // And approved patterns, whose values it takes by the pattern's own names.

@@ -6,8 +6,9 @@ import { composeUnits } from "../../src/modules/composition.js";
 import { defineModule } from "../../src/modules/define.js";
 import { firstPartyComposition } from "../../src/modules/first-party-units.js";
 import { selectModules } from "../../src/modules/selection.js";
-import { eventLabel } from "../../src/services/notifications/event-labels.js";
+import { eventDescription, eventLabel } from "../../src/services/notifications/event-labels.js";
 import { defineNotificationEvent } from "../../src/services/notifications/events/define.js";
+import { NOTIFICATION_GROUPS } from "../../src/services/notifications/events/groups.js";
 import { allNotificationEvents } from "../../src/services/notifications/events/registry.js";
 
 /**
@@ -34,6 +35,38 @@ describe("the notification events, each by name", () => {
         })
         .map((def) => def.key);
       expect(wrong).toEqual([]);
+    });
+  });
+
+  // #212: an operator deciding whether customers get a message read an issue
+  // number, a milestone and a type in backquotes.
+  const CODE_NOTE = /#\d|`|\b[A-Z]{1,2}\d{2}\b|\bF-\d|\b[a-z]+_[a-z]+\b/;
+
+  it("every composed event says in both languages what sends it, in an operator's words", () => {
+    runInComposition(firstPartyComposition(), () => {
+      const wrong = allNotificationEvents().flatMap((def) => {
+        const en = eventDescription(def.key, def.description ?? null, "en");
+        const fa = eventDescription(def.key, def.description ?? null, "fa");
+        const problems = [
+          ...(en.descriptionKey === null ? ["no message"] : []),
+          ...(CODE_NOTE.test(en.description ?? "") ? ["a code note in English"] : []),
+          ...(CODE_NOTE.test(fa.description ?? "") ? ["a code note in Persian"] : []),
+          ...(PERSIAN.test(fa.description ?? "") ? [] : ["no Persian"]),
+        ];
+        return problems.map((problem) => `${def.key}: ${problem}`);
+      });
+      expect(wrong).toEqual([]);
+    });
+  });
+
+  it("every group of events has its name and description in both languages", () => {
+    runInComposition(firstPartyComposition(), () => {
+      for (const [key, group] of Object.entries(NOTIFICATION_GROUPS)) {
+        for (const messageKey of [group.labelKey, group.descriptionKey]) {
+          expect(resolveMessage(messageKey, "en", { fallback: "" }), key).not.toBe("");
+          expect(resolveMessage(messageKey, "fa", { fallback: "" }), key).toMatch(PERSIAN);
+        }
+      }
     });
   });
 
@@ -74,6 +107,11 @@ describe("the notification events, each by name", () => {
       expect(eventLabel("probe_ping.sent", "Ping sent", "fa")).toEqual({
         label: "پینگ فرستاده شد",
         labelKey: "probe_ping_event.probe_ping.sent.label",
+      });
+      // It wrote no description message: its declared one is answered.
+      expect(eventDescription("probe_ping.sent", PING.description ?? null, "fa")).toEqual({
+        description: PING.description,
+        descriptionKey: null,
       });
     });
   });

@@ -495,10 +495,40 @@ export async function setRoleCapabilities(
 }
 
 /**
+ * How many grants of a role a deletion would take away: the direct
+ * assignments, the memberships, and the invitations still open (F-302, #260).
+ * An invitation is a grant with a delay on it: its foreign key is SET NULL, so
+ * whoever accepts it after the deletion would come in with no role. One that
+ * was accepted, revoked or has expired gives nobody anything.
+ */
+async function countRoleHolders(
+  client: Prisma.TransactionClient,
+  roleId: string,
+  now: Date,
+): Promise<number> {
+  const [assignments, memberships, invitations] = await Promise.all([
+    client.roleAssignment.count({ where: { roleId } }),
+    client.membership.count({ where: { roleId } }),
+    client.organizationInvitation.count({ where: openInvitationOf(roleId, now) }),
+  ]);
+  return assignments + memberships + invitations;
+}
+
+const openInvitationOf = (roleId: string, now: Date) => ({
+  roleId,
+  acceptedAt: null,
+  revokedAt: null,
+  expiresAt: { gt: now },
+});
+
+const stillAssigned = (count: number) =>
+  new ConflictError({ messageKey: "role.still_assigned", params: { count: String(count) } });
+
+/**
  * Delete a role.
  *
- * Refused while anyone holds it, because the alternative — cascading the
- * assignments away — silently removes people's access. `reassignTo` is the
+ * Refused while anyone holds it or is invited to it, because the alternative —
+ * cascading the assignments away — silently removes people's access. `reassignTo` is the
  * documented way to say where they go instead, so the destructive path is a
  * sentence the caller wrote rather than a default they inherited.
  */
@@ -514,7 +544,6 @@ export async function deleteRoleForAdmin(
       key: true,
       level: true,
       isSystem: true,
-      _count: { select: { assignments: true, memberships: true } },
     },
   });
   if (!role) throw new NotFoundError({ messageKey: "role.not_found" });
@@ -525,14 +554,11 @@ export async function deleteRoleForAdmin(
 
   // A membership is a way of holding the role too (F-302): deleting it would
   // null the role of everybody who holds it inside an organisation, which is
-  // the silent loss of access this refusal exists to prevent.
-  const holders = role._count.assignments + role._count.memberships;
-  if (holders > 0 && !reassignTo) {
-    throw new ConflictError({
-      messageKey: "role.still_assigned",
-      params: { count: String(holders) },
-    });
-  }
+  // the silent loss of access this refusal exists to prevent. So is an open
+  // invitation, which loses it before anybody has it.
+  const now = new Date();
+  const holders = await countRoleHolders(prisma, id, now);
+  if (holders > 0 && !reassignTo) throw stillAssigned(holders);
 
   const affected = await prisma.roleAssignment.findMany({
     where: { roleId: id },
@@ -591,9 +617,23 @@ export async function deleteRoleForAdmin(
     // callers revoking the last two grants each saw the other's holder still
     // standing and both committed.
     await lockAdministratorFloor(tx);
+    // The invitations before the role, the order an acceptance takes them in
+    // (it claims its invitation, then writes a membership that names the role),
+    // so the two wait for each other and never deadlock.
+    await tx.$queryRaw`
+      SELECT 1 FROM "organization_invitations"
+       WHERE "role_id" = ${id} AND "accepted_at" IS NULL AND "revoked_at" IS NULL
+       ORDER BY "id" FOR UPDATE
+    `;
     // #301: where the role they are moved to does not administer, the
     // organisations its holders administer may be left with nobody.
     const administered = await lockOrganizationsOfRole(tx, id);
+    // The role's row is locked now, so nothing can start naming it. Whoever did
+    // since the first count is counted here, and not stripped by the deletion.
+    if (!moveTo) {
+      const since = await countRoleHolders(tx, id, now);
+      if (since > 0) throw stillAssigned(since);
+    }
     const holdersBefore = await countFloorHolders(tx);
     if (moveTo) {
       // F-033: the move is in the floor's transaction, so it and the deletion
@@ -601,7 +641,6 @@ export async function deleteRoleForAdmin(
       // keeps its end date: a contractor's week-long grant must not come out of
       // a reassignment permanent, and a lapsed one is not moved at all, because
       // it was not access anybody had.
-      const now = new Date();
       const live = affected.filter((g) => g.expiresAt === null || g.expiresAt > now);
       await tx.roleAssignment.createMany({
         data: live.map((a) => ({ userId: a.userId, roleId: moveTo, expiresAt: a.expiresAt })),
@@ -612,6 +651,11 @@ export async function deleteRoleForAdmin(
       // lose the entries the old role could see, which is the opposite of what
       // reassigning meant. `DISTINCT` handles a row that already listed both.
       await tx.membership.updateMany({ where: { roleId: id }, data: { roleId: moveTo } });
+      // An invitation carries its role to the day it is accepted (#260).
+      await tx.organizationInvitation.updateMany({
+        where: openInvitationOf(id, now),
+        data: { roleId: moveTo },
+      });
       await tx.$executeRaw`
         UPDATE entries
            SET visible_to_role_ids = (

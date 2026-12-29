@@ -7,21 +7,47 @@ export const faHelpdeskLabels: Readonly<Record<string, string>> = {
   "helpdesk_capability.helpdesk.reports": "خواندن گزارش‌های میز پشتیبانی",
   "helpdesk_capability.helpdesk.work": "کار در صف‌های میز پشتیبانی",
   "helpdesk_event.helpdesk.assigned.label": "گفتگوی پشتیبانی به شما واگذار شد",
+  "helpdesk_event.helpdesk.assigned.description":
+    "وقتی همکار یا مسیریابی گفت‌وگویی را به اپراتوری می‌سپارد؛ نه وقتی خودش آن را برداشته یا بازش کرده است. به همان اپراتور فرستاده می‌شود.",
   "helpdesk_event.helpdesk.chat_agent_replied.label": "پاسخ تازه در گفتگوی پشتیبانی",
+  "helpdesk_event.helpdesk.chat_agent_replied.description":
+    "وقتی اپراتور به گفت‌وگوی زنده‌ای پاسخ می‌دهد که مشتری بازش نکرده است. پس از ده ثانیه به دستگاه‌های مشتری و اگر خوانده نشد کمی بعد با ایمیل فرستاده می‌شود.",
   "helpdesk_event.helpdesk.chat_assigned.label": "گفتگوی پشتیبانی به شما سپرده شد",
+  "helpdesk_event.helpdesk.chat_assigned.description":
+    "وقتی همکار یا مسیریابی گفت‌وگوی زنده‌ای را به اپراتوری می‌سپارد؛ نه وقتی خودش آن را برداشته یا بازش کرده است. به همان اپراتور فرستاده می‌شود.",
   "helpdesk_event.helpdesk.chat_visitor_message.label": "بازدیدکننده در گفتگوی پشتیبانی نوشت",
+  "helpdesk_event.helpdesk.chat_visitor_message.description":
+    "وقتی بازدیدکننده در گفت‌وگوی زنده‌ای می‌نویسد که اپراتورش آن را نمی‌بیند. دست‌بالا هر ۳۰ ثانیه یک بار، به همان اپراتور فرستاده می‌شود.",
   "helpdesk_event.helpdesk.chat_waiting.label": "گفتگوی پشتیبانی در انتظار تیم شما",
+  "helpdesk_event.helpdesk.chat_waiting.description":
+    "وقتی گفت‌وگوی زنده‌ای در تیمی منتظر است و کسی آن را برنداشته است. دست‌بالا هر ۳۰ ثانیه یک بار، به اپراتورهای برخط همان تیم فرستاده می‌شود.",
   "helpdesk_event.helpdesk.guest_purge_notice.label":
     "گفتگوهای باز مهمان که پاک خواهند شد (عملیات)",
+  "helpdesk_event.helpdesk.guest_purge_notice.description":
+    "نزدیک ۳۰ روز پیش از حذف گفت‌وگوهای باز مهمان‌ها که مدت‌هاست خاموش مانده‌اند. به نشانی‌های عملیات همان سازمان فرستاده می‌شود.",
   "helpdesk_event.helpdesk.reply_waiting.label": "پاسخ پشتیبانی در انتظار شماست",
+  "helpdesk_event.helpdesk.reply_waiting.description":
+    "وقتی اپراتور به تیکت مشتری پاسخ می‌دهد و پاسخ خوانده نشده است. بی‌درنگ به دستگاه‌های مشتری و کمی بعد با ایمیل فرستاده می‌شود.",
   "helpdesk_event.helpdesk.reply_waiting_guest.label": "پاسخ پشتیبانی در انتظار شماست (مهمان)",
+  "helpdesk_event.helpdesk.reply_waiting_guest.description":
+    "وقتی اپراتور به تیکت یک مهمان پاسخ می‌دهد و پاسخ خوانده نشده است. کمی بعد با ایمیل به مهمان فرستاده می‌شود، با پیوند تازهٔ تیکت.",
   "helpdesk_event.helpdesk.requester_replied.label": "درخواست‌کننده پاسخ داد",
+  "helpdesk_event.helpdesk.requester_replied.description":
+    "وقتی مشتری در تیکتی می‌نویسد. دست‌بالا دقیقه‌ای یک بار، به اپراتوری که تیکت به او سپرده شده یا، تا وقتی کسی آن را ندارد، به تیمش فرستاده می‌شود.",
   "helpdesk_event.helpdesk.ticket_auto_solved.label":
     "تیکت پشتیبانی به‌خاطر بی‌پاسخ ماندن حل‌شده شد",
+  "helpdesk_event.helpdesk.ticket_auto_solved.description":
+    "وقتی تیکت مشتری حل‌شده ثبت می‌شود چون در مهلت تنظیمات پاسخی نداده است. به مشتری فرستاده می‌شود؛ با پاسخ او تیکت دوباره باز می‌شود.",
   "helpdesk_event.helpdesk.ticket_auto_solved_guest.label":
     "تیکت پشتیبانی به‌خاطر بی‌پاسخ ماندن حل‌شده شد (مهمان)",
+  "helpdesk_event.helpdesk.ticket_auto_solved_guest.description":
+    "وقتی تیکت یک مهمان حل‌شده ثبت می‌شود چون در مهلت تنظیمات پاسخی نداده است. به مهمان فرستاده می‌شود، با پیوند تازهٔ تیکت.",
   "helpdesk_event.helpdesk.ticket_received.label": "تیکت پشتیبانی دریافت شد",
+  "helpdesk_event.helpdesk.ticket_received.description":
+    "وقتی تیکت تازه‌ای باز می‌شود. به کسی که آن را باز کرده فرستاده می‌شود: مهمان شماره و پیوندش را با ایمیل می‌گیرد و مشتری پیامی در صندوق پیام خود.",
   "helpdesk_event.helpdesk.chat_transcript.label": "رونوشت گفت‌وگوی پشتیبانی",
+  "helpdesk_event.helpdesk.chat_transcript.description":
+    "وقتی بازدیدکننده نسخهٔ گفت‌وگوی زنده‌اش را با ایمیل می‌خواهد. به نشانی‌ای که داده فرستاده می‌شود.",
   "helpdesk_feature.helpdesk_chat.description":
     "بازدیدکنندگان سایت‌های سازمان‌ها از راه ابزارک جاسازی‌شده با پشتیبانان گفت‌وگو می‌کنند: ابزارک و حاضران را می‌بینند، گفت‌وگو را آغاز می‌کنند، می‌نویسند، پرونده می‌فرستند، آن را پایان می‌دهند و امتیاز می‌دهند.",
   "helpdesk_feature.helpdesk_chat.label": "گفت‌وگوی زندهٔ پشتیبانی",

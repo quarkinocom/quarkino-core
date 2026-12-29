@@ -453,13 +453,17 @@ describe("POST /admin/links/redirects — and resolving what it created", () => 
       expect(resolver.patternRuleEvaluations()).toBe(6);
     });
 
-    it("reads the rule table once per resolution, not once per hop", async () => {
+    it("reads each kind of rule once per resolution, not once per hop", async () => {
       await plantPattern("/one/*", "/two/*", { sortOrder: 1 });
       await plantPattern("/two/*", "/three/*", { sortOrder: 2 });
 
       const reads = vi.spyOn(prisma.redirect, "findMany");
       expect((await get("/one/thing")).headers.location).toBe("/three/thing");
-      expect(reads).toHaveBeenCalledTimes(1);
+      // The operator's patterns, and at the end of the walk the addresses types have left (#304).
+      expect(reads.mock.calls.map(([args]) => args?.where?.matchKind)).toEqual([
+        "pattern",
+        "address",
+      ]);
     });
   });
 

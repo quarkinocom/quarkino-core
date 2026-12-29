@@ -1,4 +1,4 @@
-import { isAdminResource } from "../admin/admin-resources.js";
+import { isViewResource } from "../admin/admin-resources.js";
 import { isDeclaredPermission } from "../authz/catalog.js";
 import { classificationOf } from "../privacy/personal-data.js";
 import { columnIsPersonal, personalColumnsOf, type ClassifyModel } from "./personal-columns.js";
@@ -154,9 +154,9 @@ export function defineExporter(def: ExporterDefinition): ExporterDefinition {
   // at BOOT rather than at citation: a typo here would make every saved-view
   // export of this entity a refusal nobody could explain, and it would be
   // discovered by an operator rather than by a build.
-  if (def.savedViewResource !== undefined && !isAdminResource(def.savedViewResource)) {
+  if (def.savedViewResource !== undefined && !isViewResource(def.savedViewResource)) {
     throw new Error(
-      `Exporter "${def.key}" names a savedViewResource that is not an admin resource: ` +
+      `Exporter "${def.key}" names a savedViewResource that no list has views of: ` +
         `"${def.savedViewResource}". See services/admin/admin-resources.ts.`,
     );
   }

@@ -25,6 +25,7 @@ import { postgresSearch } from "../../services/search/search.service.js";
 import { redirectsAndBrokenLinks } from "../../services/seo/not-found.decorator.js";
 import { shortLinkKeysKept } from "../../services/seo/short-link.service.js";
 import { sitemapFollowsTheAddress } from "../../services/seo/sitemap/address.js";
+import { termAddressesFollowTheSetting } from "../../services/seo/address-rules.js";
 import { visitsFollowTheSignIn } from "../../services/content/sign-in.decorator.js";
 import { CONTENT_TRANSLATABLES } from "../../services/content/content.translatables.js";
 import { CONTENT_RECIPE_DEFS, CONTENT_RECIPE_KINDS } from "../../services/content/recipe-kinds.js";
@@ -73,7 +74,12 @@ export const CONTENT_DOMAIN = {
   // the instance's storefront address changes, which the kernel's settings
   // write no longer names; and a sign-in takes the visitor's earlier reads
   // with it, which the sign-in controller no longer names.
-  decorators: [redirectsAndBrokenLinks, sitemapFollowsTheAddress, visitsFollowTheSignIn],
+  decorators: [
+    redirectsAndBrokenLinks,
+    sitemapFollowsTheAddress,
+    termAddressesFollowTheSetting,
+    visitsFollowTheSignIn,
+  ],
   // M76 T76.2: an organisation's short links cascade away with it; their keys
   // stay claimed, so no printed code is left free for the next claimant.
   organizationDeleteSteps: [shortLinkKeysKept],

@@ -1,7 +1,9 @@
 import { prisma } from "../../database/prisma.js";
+import { FALLBACK_LOCALE } from "../../i18n/locales.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 import { isRecordNotFound } from "../../database/record-not-found.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
+import { movementKindMeaning, withReasonLabel } from "./labels.js";
 import { isMovementKind, MOVEMENT_KINDS } from "./movement-kinds.js";
 
 /**
@@ -35,7 +37,11 @@ export interface StockReasonView {
   id: string;
   kind: string;
   key: string;
+  /** The stored word, which an edit sends back. */
   name: string;
+  /** What a reader is shown: the shipped name in their language, or the operator's own word. */
+  label: string;
+  labelKey: string | null;
   isSystem: boolean;
   isActive: boolean;
   sortOrder: number;
@@ -52,12 +58,19 @@ const SELECT = {
 } as const;
 
 /** The kinds themselves, so the admin can render a picker without a second source. */
-export function listMovementKinds(): { key: string; sign: string; meaning: string }[] {
-  return MOVEMENT_KINDS.map((k) => ({ key: k.key, sign: k.sign, meaning: k.meaning }));
+export function listMovementKinds(
+  locale: string = FALLBACK_LOCALE,
+): { key: string; sign: string; meaning: string; meaningKey: string }[] {
+  return MOVEMENT_KINDS.map((k) => ({
+    key: k.key,
+    sign: k.sign,
+    ...movementKindMeaning(k, locale),
+  }));
 }
 
 export async function listStockReasonsForAdmin(
   filter: { kind?: string; includeInactive?: boolean } = {},
+  locale: string = FALLBACK_LOCALE,
 ): Promise<{ reasons: StockReasonView[] }> {
   const reasons = await prisma.stockReason.findMany({
     where: {
@@ -67,10 +80,13 @@ export async function listStockReasonsForAdmin(
     orderBy: [{ kind: "asc" }, { sortOrder: "asc" }, { key: "asc" }],
     select: SELECT,
   });
-  return { reasons };
+  return { reasons: reasons.map((reason) => withReasonLabel(reason, locale)) };
 }
 
-export async function createStockReasonForAdmin(body: StockReasonBody): Promise<StockReasonView> {
+export async function createStockReasonForAdmin(
+  body: StockReasonBody,
+  locale: string = FALLBACK_LOCALE,
+): Promise<StockReasonView> {
   assertKind(body.kind);
   if (!KEY_PATTERN.test(body.key)) {
     throw new ValidationError({ key: "inventory.reason_key_invalid" });
@@ -79,7 +95,7 @@ export async function createStockReasonForAdmin(body: StockReasonBody): Promise<
     throw new ConflictError({ messageKey: "inventory.reason_key_taken" });
   }
   try {
-    return await prisma.stockReason.create({
+    const created = await prisma.stockReason.create({
       data: {
         kind: body.kind,
         key: body.key,
@@ -91,6 +107,7 @@ export async function createStockReasonForAdmin(body: StockReasonBody): Promise<
       },
       select: SELECT,
     });
+    return withReasonLabel(created, locale);
   } catch (error) {
     // Of two creates of one key at the same moment the second is the 409 the
     // check above promises, not a 500 (F-474).
@@ -104,6 +121,7 @@ export async function createStockReasonForAdmin(body: StockReasonBody): Promise<
 export async function updateStockReasonForAdmin(
   id: string,
   body: Partial<StockReasonBody>,
+  locale: string = FALLBACK_LOCALE,
 ): Promise<StockReasonView> {
   const existing = await prisma.stockReason.findUnique({ where: { id }, select: SELECT });
   if (!existing) throw new NotFoundError({ messageKey: "inventory.reason_not_found" });
@@ -123,7 +141,7 @@ export async function updateStockReasonForAdmin(
     throw new ConflictError({ messageKey: "inventory.reason_system_required" });
   }
 
-  return prisma.stockReason.update({
+  const updated = await prisma.stockReason.update({
     where: { id },
     data: {
       ...(body.name !== undefined ? { name: body.name } : {}),
@@ -132,6 +150,7 @@ export async function updateStockReasonForAdmin(
     },
     select: SELECT,
   });
+  return withReasonLabel(updated, locale);
 }
 
 export async function deleteStockReasonForAdmin(id: string): Promise<void> {

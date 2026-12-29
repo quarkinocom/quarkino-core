@@ -8984,6 +8984,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "redirect.address_rule_follows_its_pattern",
+      "unit": "content",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "redirect.exact_source_has_wildcard",
       "unit": "content",
       "statuses": [422],

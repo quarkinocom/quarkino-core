@@ -23,7 +23,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "../../utils/app-error.js";
-import { termPathPatternProblem } from "../settings/term-path-setting.js";
+import { getTermPathPattern, termPathPatternProblem } from "../settings/term-path-setting.js";
 import { pageMeta } from "../../utils/pagination.js";
 import { taxonomyListContract } from "../../models/taxonomy/taxonomy.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
@@ -126,14 +126,17 @@ export async function createTaxonomyForAdmin(
 
 export async function updateTaxonomyForAdmin(
   id: string,
-  data: TaxonomyScalarData,
+  { redirectOldAddresses, ...data }: TaxonomyScalarData & { redirectOldAddresses?: boolean },
   reach: OrgReach,
 ): Promise<TaxonomySummary> {
   assertSpeaksForTheInstance(reach, VOCABULARIES_ARE_THE_INSTANCES);
   await loadTaxonomy(id);
   assertPathPattern(data.pathPattern);
   await assertContentTypeKeys(data.contentTypeKeys);
-  const taxonomy = await updateTaxonomy(id, data);
+  const taxonomy = await updateTaxonomy(id, data, {
+    instancePattern: await getTermPathPattern(),
+    redirectOldAddresses: redirectOldAddresses ?? true,
+  });
   await bustTaxonomy(taxonomy.key);
   // F-365: a composed page shows the terms of a vocabulary, and a vocabulary
   // retired or re-scoped changes what it shows (as a term's rename already does).

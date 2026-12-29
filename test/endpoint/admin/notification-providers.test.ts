@@ -12,6 +12,7 @@ vi.mock("../../../src/services/notifications/notify.js", () => ({ notify: vi.fn(
 const { buildApp } = await import("../../../src/app.js");
 const { resetDatabase } = await import("../../helpers/db.js");
 const { asAdmin, asUser } = await import("../../helpers/actors.js");
+const { setFeature } = await import("../../helpers/features.js");
 const { expectError } = await import("../../helpers/contract.js");
 const { registeredProviders } =
   await import("../../../src/services/notifications/providers/registry.js");
@@ -38,6 +39,8 @@ interface Field {
 }
 interface Provider {
   type: string;
+  labelKey: string | null;
+  localizedLabel: string;
   configFields: Field[];
 }
 interface Limits {
@@ -50,7 +53,7 @@ interface Limits {
   buttonDataMaxBytes: number | null;
 }
 interface Catalogue {
-  channels: { kind: string; limits: Limits; providers: Provider[] }[];
+  channels: { kind: string; limits: Limits; featureOff: string | null; providers: Provider[] }[];
 }
 
 let app: FastifyInstance;
@@ -125,6 +128,32 @@ describe("GET /admin/notifications/providers — #135: the provider catalogue", 
       "EMAIL_SMTP",
     );
     expect(c.channels.map((ch) => ch.kind)).toEqual(expect.arrayContaining(["email", "sms"]));
+  });
+
+  it("#210: names each provider in the reader's language, and says what stops its kind", async () => {
+    const { cookie } = await asAdmin(app);
+    const read = async (locale: string) =>
+      (
+        await app.inject({
+          method: "GET",
+          url: URL,
+          headers: { cookie, "accept-language": locale },
+        })
+      ).json<Catalogue>().channels;
+    const en = await read("en");
+    const fa = await read("fa");
+    for (const [i, channel] of en.entries()) {
+      for (const [j, provider] of channel.providers.entries()) {
+        expect(provider.labelKey, provider.type).toBeTypeOf("string");
+        expect(provider.localizedLabel).not.toBe(provider.type);
+        expect(fa[i]!.providers[j]!.localizedLabel, provider.type).toMatch(/[\u0600-\u06FF]/);
+      }
+    }
+    const off = (kind: string) => en.find((ch) => ch.kind === kind)?.featureOff;
+    expect(off("inbox")).toBeNull();
+    expect(off("sms")).toBe("sms_notifications");
+    await setFeature("sms_notifications", true);
+    expect((await read("en")).find((ch) => ch.kind === "sms")?.featureOff).toBeNull();
   });
 
   it("🔴 #135: a field says its kind, whether it is required and secret, and its range", async () => {

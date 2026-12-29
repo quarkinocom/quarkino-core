@@ -96,6 +96,8 @@ export const enLinks: Readonly<Record<string, string>> = {
     "This short link has expired, so a code for it would point at a page that does not answer. " +
     "Extend the expiry, or ask again with \u201cinclude inactive\u201d if you are reprinting " +
     "something that already carries this code.",
+  "redirect.address_rule_follows_its_pattern":
+    "This rule covers every old address of a content type or a vocabulary, and follows its path pattern. It can be switched off, annotated or deleted, and its status chosen, but not its addresses.",
   "redirect.path_taken_by_rule":
     "A redirect written by hand already starts at {path}, so the page cannot move there. " +
     "Delete or change that redirect first.",

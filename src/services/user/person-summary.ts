@@ -1,6 +1,7 @@
 import type { FastifyBaseLogger } from "fastify";
 import { composedEntries } from "../../modules/composed.js";
 import { permissionGranted } from "../authz/catalog.js";
+import type { ExportColumn, ExportRow } from "../export/types.js";
 
 /**
  * What a module says about a person beside their account (#222): how many
@@ -41,6 +42,17 @@ export interface PersonSummary {
     userIds: readonly string[],
     context: PersonSummaryContext,
   ) => Promise<ReadonlyMap<string, PersonFacts>>;
+  /**
+   * Which facts of the short form are columns of the exported people (#296),
+   * each behind this summary's permission. Every one is a plain value. A fact
+   * left out is on the page and not in the file.
+   */
+  readonly listColumns?: readonly {
+    readonly fact: string;
+    readonly label: string;
+    readonly labelKey: string;
+    readonly type: "integer" | "text";
+  }[];
   /** The full form, for one person's page. */
   readonly forPerson: (userId: string, context: PersonSummaryContext) => Promise<PersonFacts>;
 }
@@ -57,6 +69,11 @@ export function assertPersonSummary(summary: PersonSummary): void {
   }
   if (typeof summary.forPerson !== "function") {
     throw new Error(`${name}: \`forPerson\` answers it for one person.`);
+  }
+  if (summary.listColumns && (!summary.forList || summary.instanceWide)) {
+    throw new Error(
+      `${name}: \`listColumns\` are facts of \`forList\`, about one organisation's people.`,
+    );
   }
 }
 
@@ -132,4 +149,51 @@ export async function summariesForPerson(
     ),
   );
   return Object.fromEntries(read.filter((entry) => entry[1] !== undefined)) as PersonSummaries;
+}
+
+const columnKey = (summary: PersonSummary, fact: string) => `${summary.key}:${fact}`;
+const exported = () =>
+  composedEntries<PersonSummary>("personSummaries", []).filter((summary) => summary.listColumns);
+
+/** The columns the units' short summaries add to the exported people. */
+export function listFactColumns(): ExportColumn[] {
+  return exported().flatMap((summary) =>
+    summary.listColumns!.map(({ fact, label, labelKey, type }) => ({
+      key: columnKey(summary, fact),
+      label,
+      labelKey,
+      type,
+      computed: `\`${fact}\` of the summary ${summary.key}, in this organisation`,
+      permission: summary.permission,
+    })),
+  );
+}
+
+/**
+ * Those columns' values for these people, read only for the ones being written.
+ * One that fails is NOT left out, as it is on a page: a file with a figure
+ * missing would look whole, so the export fails.
+ */
+export async function listFactsOf(
+  userIds: readonly string[],
+  columns: readonly string[],
+  context: PersonSummaryContext,
+): Promise<Map<string, ExportRow>> {
+  const out = new Map<string, ExportRow>(userIds.map((id) => [id, {}]));
+  if (userIds.length === 0) return out;
+  await Promise.all(
+    exported().map(async (summary) => {
+      const wanted = summary.listColumns!.filter(({ fact }) =>
+        columns.includes(columnKey(summary, fact)),
+      );
+      if (wanted.length === 0) return;
+      const facts = await summary.forList!(userIds, context);
+      for (const [id, row] of out) {
+        for (const { fact } of wanted) {
+          row[columnKey(summary, fact)] = (facts.get(id)?.[fact] ?? "") as string | number;
+        }
+      }
+    }),
+  );
+  return out;
 }

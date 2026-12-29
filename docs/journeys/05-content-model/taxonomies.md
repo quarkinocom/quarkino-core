@@ -84,9 +84,9 @@ vocabulary is the instance's, so the event names no organisation
 2. Where its term pages live, when not where the instance's `term_path_pattern` puts them →
    `pathPattern: "/brand/{slug}"` (or `/c/{key}/{slug}`) → 200. Search's term results and the
    sitemap place its terms there; `null` hands them back to the instance's pattern. The same field
-   is taken on the create (J1). Changing it writes no redirect: every old address of the
-   vocabulary's terms stops working (#304 offers one redirect rule for the whole pattern, before
-   1.0.0).
+   is taken on the create (J1). Changing it leaves one redirect rule for the whole pattern, so
+   every old address keeps answering; `redirectOldAddresses: false` leaves none (#304,
+   [redirects J5b](../07-site/redirects.md)).
 
 **Result.** The new name is on the public tree on the next request.
 

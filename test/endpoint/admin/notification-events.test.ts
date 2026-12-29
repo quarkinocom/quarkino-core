@@ -91,6 +91,39 @@ describe("admin notification events (T30.60)", () => {
   });
 
   const admin = () => asAdminWithCapability(app, MANAGE as never, { emailVerifiedAt: new Date() });
+
+  it("#212: an event says what sends it and who receives it, and names its group, in the reader's language", async () => {
+    const { cookie } = await admin();
+    const read = async (locale: string) =>
+      (
+        await app.inject({
+          method: "GET",
+          url: "/admin/notifications/events/account.password_changed",
+          headers: { cookie, "accept-language": locale },
+        })
+      ).json();
+    const en = await read("en");
+    expect(en).toMatchObject({
+      descriptionKey: "kernel_event.account.password_changed.description",
+      group: "account_security",
+      groupLabelKey: "notification.group.account_security",
+    });
+    expect(en.description).toMatch(/^When the password of an account is changed/);
+    expect(en.groupLabel).not.toBe("account_security");
+    const fa = await read("fa");
+    expect(fa.description).toMatch(/^وقتی رمز عبور/);
+    expect(fa.groupLabel).toMatch(/[\u0600-\u06FF]/);
+
+    const list = await app.inject({
+      method: "GET",
+      url: "/admin/notifications/events",
+      headers: { cookie, "accept-language": "fa" },
+    });
+    for (const group of list.json().groups) {
+      expect(group.labelKey).toBe(`notification.group.${group.key}`);
+      expect(group.descriptionKey).toBeTypeOf("string");
+    }
+  });
   const outsider = () => asAdminWithCapability(app, OTHER as never);
 
   /** An active default EMAIL_SMTP channel, so a route has something to resolve to. */

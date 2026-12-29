@@ -104,6 +104,7 @@ export const INBOX_EVENT_KEY = "__eventKey";
 
 export const inboxProvider: NotificationChannelProvider = {
   type: "INBOX",
+  labelKey: "notification.provider.inbox",
   kind: "inbox",
   renderContract: "inbox",
   configFields: INBOX_CONFIG_FIELDS,

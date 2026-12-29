@@ -92,7 +92,7 @@ describe("withoutComments keeps code a comment could have swallowed", () => {
     const source = readFileSync(join(REPO_ROOT, "src/services/seo/redirect.service.ts"), "utf8");
     const code = withoutComments(source);
     expect(code, "the merge the sweep has to see").toContain("?? row.matchKind");
-    expect(code, "the write below it").toContain("prisma.redirect.update");
+    expect(code, "the check below it").toContain("{ excludeId: row.id }");
     expect(code, "and the prose above it is still gone").not.toContain(
       "is the same defect arriving",
     );
@@ -126,6 +126,6 @@ describe("withoutComments keeps code a comment could have swallowed", () => {
     const source = readFileSync(join(REPO_ROOT, "src/services/seo/redirect.service.ts"), "utf8");
     const twoPass = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
     expect(twoPass).not.toContain("?? row.matchKind");
-    expect(twoPass).not.toContain("prisma.redirect.update");
+    expect(twoPass).not.toContain("{ excludeId: row.id }");
   });
 });

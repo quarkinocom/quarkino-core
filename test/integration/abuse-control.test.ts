@@ -233,6 +233,66 @@ describe("abuse control", () => {
     expect(payload).toContain(hashAddress(ATTACKER, await addressHashKey()));
   });
 
+  describe("one IPv6 client is its /64 (#352)", () => {
+    const ACTION = "commerce.payment_attempt";
+    const { threshold } = sensitiveActionPolicy(ACTION)!;
+    const inside = (n: number) => `2001:db8:1:2::${(n + 1).toString(16)}`;
+    const NEVER_SEEN = "2001:DB8:1:2:aaaa:bbbb:cccc:dddd";
+    const OUTSIDE = "2001:db8:1:3::1";
+    const exact = async (address: string) => hashAddress(address, await addressHashKey());
+    const refused = async (address: string) =>
+      blocks.isBlocked(await blocks.activeBlocks(), address, ACTION, await addressHashKey());
+    const block = (addressHash: string, expiresAt: Date) =>
+      prisma.ipBlock.create({ data: { addressHash, reason: "abuse.threshold", expiresAt } });
+    const soon = () => new Date(Date.now() + 3_600_000);
+
+    it("🔴 a client that changes address for every failure is counted and banned as one", async () => {
+      for (let n = 0; n < threshold; n += 1) await fail(ACTION, 1, inside(n));
+      expect(await liveBlocks()).toHaveLength(1);
+      expect(await refused(inside(0))).toBe(true);
+      expect(await refused(NEVER_SEEN)).toBe(true);
+      expect(await refused(OUTSIDE)).toBe(false);
+    });
+
+    it("🔴 the gate refuses it from an address it never used", async () => {
+      for (let n = 0; n < CROSS_ACTION_THRESHOLD; n += 1) {
+        await fail(n % 2 ? "auth.sign_in" : ACTION, 1, inside(n));
+      }
+      // Whatever tripped first, make it a block of everything.
+      await prisma.ipBlock.updateMany({ data: { action: "*" } });
+      gate.resetBlockSnapshotForTests();
+      const from = (remoteAddress: string) =>
+        app.inject({ method: "GET", url: "/seo/canonical?path=/x", remoteAddress });
+      expect((await from(NEVER_SEEN)).statusCode).toBe(429);
+      expect((await from(OUTSIDE)).statusCode).not.toBe(429);
+    });
+
+    it("a ban stored by the whole address holds to its end, for that address, and is an offence", async () => {
+      const old = await block(await exact(inside(0)), soon());
+      expect(await refused(inside(0))).toBe(true);
+      expect(await refused(inside(1))).toBe(false);
+
+      await prisma.ipBlock.update({
+        where: { id: old.id },
+        data: { expiresAt: new Date(Date.now() - 1000) },
+      });
+      expect(await refused(inside(0))).toBe(false);
+      await fail(ACTION, threshold, inside(0));
+      expect(await liveBlocks()).toEqual([expect.objectContaining({ offenceCount: 2 })]);
+    });
+
+    it("IPv4 is as before: an address, and its neighbour is somebody else", async () => {
+      for (let n = 0; n < threshold; n += 1) await fail(ACTION, 1, `198.51.100.${n + 1}`);
+      expect(await liveBlocks()).toHaveLength(0);
+      await fail(ACTION, threshold);
+      expect(await liveBlocks()).toEqual([
+        expect.objectContaining({ addressHash: await exact(ATTACKER) }),
+      ]);
+      expect(await refused(`::ffff:${ATTACKER}`)).toBe(true);
+      expect(await refused("203.0.113.78")).toBe(false);
+    });
+  });
+
   it("stores no raw address anywhere in the tables (AC5)", async () => {
     const policy = sensitiveActionPolicy("commerce.payment_attempt")!;
     await fail("commerce.payment_attempt", policy.threshold);

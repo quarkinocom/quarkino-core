@@ -240,9 +240,10 @@ const typeConfigSchema = {
         "Where this type's entries live on the storefront, e.g. `/collections/{slug}` or " +
         "`/{key}/{slug}` (`key` is the type's key). Must start with `/` and end with `/{slug}`. " +
         "The canonical, the sitemap and the path lookup follow it. Absent or null, an entry is " +
-        "`/{slug}`. Refused beside `hierarchy.composedUrls`. Changing it writes no redirect: " +
-        "every old address of the type stops working (#304 offers one redirect rule for the " +
-        "whole pattern, before 1.0.0).",
+        "`/{slug}`. Refused beside `hierarchy.composedUrls`. " +
+        "Changing it leaves one redirect rule for the whole " +
+        "pattern, so every old address keeps answering; `redirectOldAddresses: false` beside it " +
+        "leaves none (#304).",
     },
   },
 } as const;
@@ -261,6 +262,13 @@ export const updateContentTypeBodySchema = {
       description: "Include this type's entries in the unified public /search (M17).",
     },
     config: typeConfigSchema,
+    redirectOldAddresses: {
+      type: "boolean",
+      description:
+        "Read only when `config.pathPattern` changes. Left out or true: one redirect rule " +
+        "(`GET /admin/links/redirects?matchKind=address`) sends every old address of the type to " +
+        "its page's present one. False: the old addresses stop working.",
+    },
     version: expectedVersionSchema,
   },
 } as const;

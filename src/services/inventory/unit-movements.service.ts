@@ -8,6 +8,7 @@ import { resolveAdminActors } from "../actor/actor.js";
 import type { AdminAccess } from "../authz/admin-access.js";
 import { whereForOrg } from "../authz/scope.js";
 import { listDateContext } from "../settings/report-settings.js";
+import { withReasonLabel } from "./labels.js";
 import { ledgerBalanceOf } from "./ledger.js";
 
 export interface UnitMovementQuery extends ListQueryInput {
@@ -24,6 +25,7 @@ export async function listUnitMovements(
   unitId: string,
   query: UnitMovementQuery,
   access: AdminAccess,
+  locale: string,
 ) {
   const unit = await prisma.productUnit.findFirst({
     where: { id: unitId, ...whereForOrg(access.orgScope, access.organizationId) },
@@ -69,6 +71,7 @@ export async function listUnitMovements(
     balance,
     movements: rows.map(({ actorId, ...row }) => ({
       ...row,
+      reason: withReasonLabel(row.reason, locale),
       occurredAt: row.occurredAt.toISOString(),
       actor: actorId ? (actors.get(actorId) ?? null) : null,
     })),

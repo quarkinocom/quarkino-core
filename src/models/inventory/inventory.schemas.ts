@@ -4,18 +4,29 @@ import { InventoryItemState } from "../../generated/prisma/enums.js";
 import { openResponse } from "../common.schemas.js";
 import { assetSchema } from "../media/media.schemas.js";
 
+/** What a stock reason is called to a reader (#212). */
+export const reasonLabelProperties = {
+  label: {
+    type: "string",
+    description:
+      "What to show: the shipped name in the request's language, or the operator's own word.",
+  },
+  labelKey: { type: ["string", "null"], description: "Null for a word of the operator's own." },
+} as const;
+
 const reasonSchema = {
   type: "object",
   properties: {
     id: { type: "string" },
     kind: { type: "string" },
     key: { type: "string" },
-    name: { type: "string" },
+    name: { type: "string", description: "The stored word: what an edit sends back." },
+    ...reasonLabelProperties,
     isSystem: { type: "boolean" },
     isActive: { type: "boolean" },
     sortOrder: { type: "integer" },
   },
-  required: ["id", "kind", "key", "name", "isSystem", "isActive", "sortOrder"],
+  required: ["id", "kind", "key", "name", "label", "labelKey", "isSystem", "isActive", "sortOrder"],
 } as const;
 
 /**
@@ -50,9 +61,10 @@ export const movementKindListResponseSchema = {
         properties: {
           key: { type: "string" },
           sign: { type: "string", enum: ["in", "out", "either"] },
-          meaning: { type: "string" },
+          meaning: { type: "string", description: "In the request's language." },
+          meaningKey: { type: "string" },
         },
-        required: ["key", "sign", "meaning"],
+        required: ["key", "sign", "meaning", "meaningKey"],
       },
     },
   },

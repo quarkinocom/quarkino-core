@@ -1,5 +1,7 @@
 /** Persian catalogue of the `chat_bots` module (M81 T81.16). */
 export const faChatBots: Readonly<Record<string, string>> = {
+  "chat_bots.invoice_provider": "صورت‌حساب درون گفت‌وگو (ربات پیام‌رسان)",
+  "chat_bots.provider": "ربات پیام‌رسان (تلگرام یا بله)",
   "chat_bots.channel.dialect": "پیام‌رسان (`telegram` یا `bale`)",
   "chat_bots.channel.dialect_pattern":
     "باید یکی از پیام‌رسان‌های پشتیبانی‌شده باشد: `telegram` یا `bale`.",

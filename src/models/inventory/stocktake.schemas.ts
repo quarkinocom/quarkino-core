@@ -6,7 +6,7 @@ import {
 } from "../common.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 import { defineListContract, SEARCH_MAX_CHARS } from "../../utils/list-query.js";
-import { adminUnitSchema } from "./inventory.schemas.js";
+import { adminUnitSchema, reasonLabelProperties } from "./inventory.schemas.js";
 
 /** Stock across products, and the count of it (D5 of #1470). */
 
@@ -83,8 +83,12 @@ export const unitMovementListResponseSchema = {
           reason: {
             type: "object",
             additionalProperties: false,
-            required: ["key", "name"],
-            properties: { key: { type: "string" }, name: { type: "string" } },
+            required: ["key", "name", "label", "labelKey"],
+            properties: {
+              key: { type: "string" },
+              name: { type: "string" },
+              ...reasonLabelProperties,
+            },
           },
           occurredAt: { type: "string", format: "date-time" },
           /** Who recorded it; null for one the system wrote. */

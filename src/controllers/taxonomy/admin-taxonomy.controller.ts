@@ -102,7 +102,10 @@ export async function postTaxonomy(
 }
 
 export async function patchTaxonomy(
-  request: FastifyRequest<{ Params: { id: string }; Body: TaxonomyBody }>,
+  request: FastifyRequest<{
+    Params: { id: string };
+    Body: TaxonomyBody & { redirectOldAddresses?: boolean };
+  }>,
   reply: FastifyReply,
 ) {
   const taxonomy = await updateTaxonomyForAdmin(

@@ -135,7 +135,9 @@ model RoleAssignment {
 model IpBlock {
   id String @id @default(cuid())
 
-  /// HMAC of the exact address, or null for a range block.
+  /// HMAC of the address, or null for a range block. An automatic block holds
+  /// the digest of what its failures were counted by: the address over IPv4,
+  /// the client's /64 over IPv6 (#352). An operator's holds the address typed.
   ///
   /// Keyed with the instance's own secret, so the hashes are useless outside
   /// this deployment and a leaked table is not a list of who was blocked. It is

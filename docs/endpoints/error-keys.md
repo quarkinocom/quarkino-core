@@ -11,7 +11,7 @@ A key marked `field` arrives in `error.details.fieldKeys`, under the path of the
 refuses; one marked `key, field` arrives in either. One with no mark is an `error.key` only.
 A field whose value was refused with a sentence and no key answers `validation.invalid`.
 
-1992 keys, 1709 of them in `error.key`.
+1993 keys, 1710 of them in `error.key`.
 
 ## kernel (848)
 
@@ -1408,7 +1408,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `tax.zone_not_found`                          | 404           | `NOT_FOUND`                                              |            |
 | `tax.zones_are_the_instances`                 | 403           | `FORBIDDEN`                                              |            |
 
-## content (389)
+## content (390)
 
 | Key                                                    | Status   | Code                               | In         |
 | ------------------------------------------------------ | -------- | ---------------------------------- | ---------- |
@@ -1707,6 +1707,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `menu.too_deep`                                        | 400      | `BAD_REQUEST`                      |            |
 | `menu.too_many_slugs`                                  | 400      | `BAD_REQUEST`                      |            |
 | `onboarding.step_unknown`                              | 404      | `NOT_FOUND`                        |            |
+| `redirect.address_rule_follows_its_pattern`            | 409      | `CONFLICT`                         |            |
 | `redirect.exact_source_has_wildcard`                   | 422      | `VALIDATION_FAILED`                | field      |
 | `redirect.not_found`                                   | 404      | `NOT_FOUND`                        |            |
 | `redirect.path_taken_by_rule`                          | 409      | `CONFLICT`                         |            |
