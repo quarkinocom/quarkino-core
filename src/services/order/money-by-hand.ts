@@ -48,6 +48,60 @@ export async function moneyByHand(
   };
 }
 
+/** The figures {@link heldMinorOf} reads of an order. */
+export interface HeldFigures {
+  id: string;
+  totalCents: number;
+  walletAppliedCents: number;
+  paidCents: number;
+  refundedCents: number;
+  paymentStatus: string;
+  paymentIntentId: string | null;
+}
+
+/**
+ * What has been received for an order and is still held, at a gateway and by
+ * hand together; store credit apart (#79). From the ledger, less what a gateway
+ * gave back, which writes no row there. An order with no rows is older than the
+ * ledger: what it has stored, or its total where a gateway took the whole of it.
+ */
+export async function heldMinorOf(
+  order: HeldFigures,
+  db: Prisma.TransactionClient = prisma,
+): Promise<number> {
+  const { inMinor, outMinor } = await ledgerOf(order.id, {}, db);
+  const { refundedMinor } = await moneyByHand(order.id, db);
+  const byGateway = Math.max(0, order.refundedCents - refundedMinor);
+  if (inMinor > 0) return Math.max(0, inMinor - outMinor - byGateway);
+  if (order.paidCents > 0) return order.paidCents;
+  if (order.paymentStatus !== "PAID" || !order.paymentIntentId) return 0;
+  return Math.max(0, order.totalCents - order.walletAppliedCents - byGateway);
+}
+
+async function ledgerOf(
+  orderId: string,
+  which: Prisma.PaymentTransactionWhereInput,
+  db: Prisma.TransactionClient,
+): Promise<{ inMinor: number; outMinor: number }> {
+  const rows = await db.paymentTransaction.groupBy({
+    by: ["direction"],
+    where: { relatedType: "order", relatedId: orderId, status: "CONFIRMED", ...which },
+    _sum: { amountMinor: true },
+  });
+  const sum = (direction: "IN" | "OUT") =>
+    rows.find((row) => row.direction === direction)?._sum.amountMinor ?? 0;
+  return { inMinor: sum("IN"), outMinor: sum("OUT") };
+}
+
+/**
+ * Whether the order's payment settled, now or once: one that was paid and owes
+ * again after an edit is still a sale whose money can be given back (#79). A
+ * deposit on an order never settled is not.
+ */
+export const wasSettled = (order: { paymentStatus: string; paidAt: Date | null }): boolean =>
+  order.paymentStatus === "PAID" ||
+  (order.paymentStatus === "PARTIALLY_PAID" && order.paidAt !== null);
+
 /** What a gateway may still be asked to give back. */
 export function gatewayRefundableMinor(
   order: { totalCents: number; walletAppliedCents: number; refundedCents: number },

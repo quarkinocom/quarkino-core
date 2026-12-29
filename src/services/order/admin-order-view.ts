@@ -12,7 +12,7 @@ import { ValidationError } from "../../utils/app-error.js";
 import { pageMeta, resolvePage, type PageRequest } from "../../utils/pagination.js";
 import type { OrgReach } from "../authz/org-reach.js";
 import { wholeName } from "../user/person-reach.js";
-import { moneyByHand } from "./money-by-hand.js";
+import { heldMinorOf, moneyByHand, type HeldFigures } from "./money-by-hand.js";
 import type { AddressSnapshot } from "./order-composition.js";
 import { DRAFT_STATE_KEY } from "./order-desk.service.js";
 import { loadOrderWorkflow } from "./workflow/workflow.service.js";
@@ -41,10 +41,12 @@ export async function presentOrdersForOperator(
  * Money on the order that only a person can give back (#9: F-101): what is held,
  * and what of it is due now. An order that ended without the sale (cancelled or
  * refunded) owes all of it, a deposit included. Any other owes what its accepted
- * returns said was due (`refund_due`), less what was given back by hand since.
+ * returns said was due (`refund_due`), less what was given back by hand since, or
+ * what it holds past its total once an edit brought that down (#79): whichever is
+ * more. What a gateway or the wallet holds of it is not money by hand.
  */
 export async function moneyByHandOf(
-  order: Pick<OrderWithDetail, "id" | "stateKey" | "events">,
+  order: Pick<OrderWithDetail, "stateKey" | "events"> & HeldFigures,
 ): Promise<{ heldCents: number; dueCents: number }> {
   const [{ heldMinor }, workflow] = await Promise.all([moneyByHand(order.id), loadOrderWorkflow()]);
   const category = workflow.stateByKey.get(order.stateKey)?.category;
@@ -57,7 +59,8 @@ export async function moneyByHandOf(
     if (event.type === "refund_due") due += amount;
     if (event.type === "payment_returned") due = Math.max(0, due - amount);
   }
-  return { heldCents: heldMinor, dueCents: Math.min(due, heldMinor) };
+  const over = (await heldMinorOf(order)) - (order.totalCents - order.walletAppliedCents);
+  return { heldCents: heldMinor, dueCents: Math.max(0, Math.min(Math.max(due, over), heldMinor)) };
 }
 
 /** The most days one read of the deliveries may span: a quarter. */

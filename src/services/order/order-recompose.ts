@@ -1,3 +1,4 @@
+import { heldMinorOf, wasSettled } from "./money-by-hand.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { Money } from "../../lib/money/money.js";
 import { requireLineKind } from "../catalog/product-kind.js";
@@ -240,6 +241,37 @@ export async function lockPlacedOrder(tx: Prisma.TransactionClient, orderId: str
 }
 
 /**
+ * What is paid and owed once the total is `totalCents` (#79), written with it.
+ *
+ * An order that was paid is square at the total it had: a refund made as a
+ * favour is not asked back by an edit, and only what the edit adds is owed. It
+ * then reads partly paid, and keeps its state, its stock and `paidAt`.
+ *
+ * One never settled that is now covered is NOT written as paid here: that is
+ * the settling move's to do, with its stock, its codes and its invoice, once
+ * this has committed (`settleOrderWithNothingToPay`).
+ */
+async function settlementAfter(
+  tx: Prisma.TransactionClient,
+  before: NonNullable<Awaited<ReturnType<typeof lockPlacedOrder>>>,
+  totalCents: number,
+): Promise<{ paidCents?: number; paymentStatus?: "PENDING" | "PARTIALLY_PAID" | "PAID" }> {
+  const status = before.paymentStatus;
+  if (status !== "PENDING" && status !== "PARTIALLY_PAID" && status !== "PAID") return {};
+  const held = await heldMinorOf(before, tx);
+  const covered =
+    status === "PAID"
+      ? Math.max(held, before.totalCents - before.walletAppliedCents)
+      : Math.max(held, before.paidCents);
+  if (totalCents - before.walletAppliedCents - covered > 0) {
+    const owing = wasSettled(before) || covered > 0;
+    return { paidCents: covered, paymentStatus: owing ? "PARTIALLY_PAID" : "PENDING" };
+  }
+  if (wasSettled(before)) return { paidCents: held, paymentStatus: "PAID" };
+  return { paidCents: covered };
+}
+
+/**
  * Computes the order again from the lines it now has and writes the order's and
  * every line's figures together, with the change recorded.
  *
@@ -278,6 +310,7 @@ export async function rewriteOrderMoney(
       : {}),
   };
 
+  const settlement = await settlementAfter(tx, before, money.totalCents);
   const { lines: _lines, ...beforeRow } = before;
   const after = await tx.order.update({
     where: { id: before.id },
@@ -289,6 +322,7 @@ export async function rewriteOrderMoney(
       totalCents: money.totalCents,
       netCents: money.netCents,
       vatCents: money.vatCents,
+      ...settlement,
       taxBreakdown: money.breakdown as unknown as Prisma.InputJsonValue,
       ...(rules
         ? {

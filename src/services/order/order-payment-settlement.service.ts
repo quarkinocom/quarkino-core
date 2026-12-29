@@ -10,6 +10,9 @@ import {
 } from "./workflow/transition.service.js";
 import { actorAdminId } from "./workflow/types.js";
 import type { TransitionActor } from "./workflow/types.js";
+import { prisma } from "../../database/prisma.js";
+import { ConflictError } from "../../utils/app-error.js";
+import { heldMinorOf, wasSettled } from "./money-by-hand.js";
 import { logger } from "../../lib/logger.js";
 import { cancelRemindersFor } from "../notifications/reminders/scheduler.js";
 
@@ -48,7 +51,8 @@ export async function assertMayDriveOrderToPaid(
 ): Promise<void> {
   if (!relatedId) return;
   const order = await findOrderById(relatedId);
-  if (!order || order.paymentStatus === "PAID") return;
+  // One settled before makes no move, so there is none to ask about (#79).
+  if (!order || wasSettled(order)) return;
   const toStateKey = await resolvePaidTargetState(order.stateKey);
   if (!toStateKey) return;
   await assertTransitionPermitted(order.stateKey, toStateKey, actor);
@@ -83,6 +87,13 @@ export async function driveOrderToPaid(
   const order = await findOrderById(relatedId);
   if (!order) return "no_order";
   if (order.paymentStatus === "PAID") return "already_paid"; // settled before
+  if (wasSettled(order)) {
+    // Paid, then edited until it owed, and now square again (#79). Its goods are
+    // sold, its codes spent and its state its own: only the money is said again.
+    await updateOrder(order.id, { paymentStatus: "PAID" });
+    await appendOrderEvent(order.id, { type: "payment_balance_settled", messageKey });
+    return "paid";
+  }
 
   const toStateKey = await resolvePaidTargetState(order.stateKey);
   if (!toStateKey) {
@@ -95,7 +106,16 @@ export async function driveOrderToPaid(
   // `settle_payment`'s effects (stock commit, coupon count, both emails) run here
   // just as they do for a Stripe webhook — the money's provenance differs, the
   // fulfilment does not.
-  await transitionOrder(order.id, toStateKey, actor, { messageKey });
+  try {
+    await transitionOrder(order.id, toStateKey, actor, { messageKey });
+  } catch (error) {
+    // An edit and a payment that each cover the order may drive it together: the
+    // one that comes second finds it done.
+    const now = error instanceof ConflictError ? await findOrderById(order.id) : null;
+    if (now?.paymentStatus === "PAID") return "already_paid";
+    throw error;
+  }
+  await restateIfItOwes(order.id);
 
   // The reason for an unpaid-order reminder has just disappeared (M41 T41.5b).
   // Cancelling is an OPTIMISATION — the send re-checks the payment status
@@ -104,6 +124,27 @@ export async function driveOrderToPaid(
   // there with their name on it either.
   await cancelRemindersFor("order", order.id, "the order was paid");
   return "paid";
+}
+
+/**
+ * The settling move says "paid" whatever arrived. An edit that raised the total
+ * after the payment was made, or while it was being settled, leaves the order
+ * owing the rest, and it says so (#79). Asked under the order's lock, after the
+ * move: an edit that comes later finds the order settled and decides itself.
+ * One with no money on the ledger has nothing to be compared with.
+ */
+async function restateIfItOwes(orderId: string): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "orders" WHERE "id" = ${orderId} FOR UPDATE`;
+    const order = await tx.order.findUnique({ where: { id: orderId } });
+    if (order?.paymentStatus !== "PAID") return;
+    const held = Math.max(order.paidCents, await heldMinorOf(order, tx));
+    if (held === 0 || order.totalCents - order.walletAppliedCents <= held) return;
+    await tx.order.update({
+      where: { id: orderId },
+      data: { paymentStatus: "PARTIALLY_PAID", paidCents: held },
+    });
+  });
 }
 
 /**
@@ -194,18 +235,23 @@ export async function releaseRelatedOrder(
  * wait for, and none can be recorded or taken (a payment is more than zero), so
  * left alone it sat unpaid until the sweep cancelled it. True when it moved.
  */
-export async function settleOrderWithNothingToPay(order: {
-  id: string;
-  totalCents: number;
-  walletAppliedCents: number;
-  paidCents: number;
-}): Promise<boolean> {
+export async function settleOrderWithNothingToPay(
+  order: {
+    id: string;
+    totalCents: number;
+    walletAppliedCents: number;
+    paidCents: number;
+  },
+  /** Said in its history instead: an edit brought it here, not its placing (#79). */
+  messageKey?: string,
+): Promise<boolean> {
   if (order.totalCents - order.walletAppliedCents - order.paidCents > 0) return false;
   const byStoreCredit = order.walletAppliedCents > 0;
   const reached = await driveOrderToPaid(
     order.id,
     { kind: "system", reason: byStoreCredit ? "wallet-full-coverage" : "nothing-to-pay" },
-    byStoreCredit ? "order.event.paid_from_store_credit" : "order.event.nothing_to_pay",
+    messageKey ??
+      (byStoreCredit ? "order.event.paid_from_store_credit" : "order.event.nothing_to_pay"),
   );
   return reached === "paid";
 }

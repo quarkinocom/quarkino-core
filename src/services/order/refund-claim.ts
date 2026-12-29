@@ -10,7 +10,7 @@ import {
   requirePaymentProvider,
   type RefundReference,
 } from "../../modules/payments/public/index.js";
-import { gatewayRefundableMinor, moneyByHand } from "./money-by-hand.js";
+import { gatewayRefundableMinor, heldMinorOf, moneyByHand, wasSettled } from "./money-by-hand.js";
 import {
   currencyFromSnapshot,
   readOrderRulesSnapshot,
@@ -83,6 +83,8 @@ const REFUND_CLAIM_SELECT = {
   rulesSnapshot: true,
   taxBreakdown: true,
   paymentStatus: true,
+  paidAt: true,
+  paidCents: true,
   paymentIntentId: true,
   paymentProviderKey: true,
 } satisfies Prisma.OrderSelect;
@@ -263,7 +265,9 @@ export async function claimOrderRefund(
       // An ERROR, or a PENDING nobody will answer, is refused below.
     }
 
-    if (order.paymentStatus !== "PAID" || !order.paymentIntentId) return null;
+    // Settled once is enough: one that owes again after an edit still holds the card's
+    // money, and a cancellation has to give it back (#79).
+    if (!wasSettled(order) || !order.paymentIntentId) return null;
 
     // 🔒 Nothing more while a refund was sent and never answered (#9: F-099).
     // Its claim stands (see `refundOrderPayment`), so a second press found
@@ -292,7 +296,16 @@ export async function claimOrderRefund(
     // was asked of the card's gateway, and a confirmed transfer was "refunded"
     // by a provider that moves nothing.
     const { heldMinor } = await moneyByHand(orderId, tx);
-    const allocation = allocateRefundForOrder(order, requestedMinor, heldMinor);
+    // Its total then counts a line nobody has paid for: never more than was taken.
+    const taken =
+      order.paymentStatus === "PAID"
+        ? requestedMinor
+        : Math.min(
+            requestedMinor ?? Number.MAX_SAFE_INTEGER,
+            Math.max(0, (await heldMinorOf(order, tx)) - heldMinor),
+          );
+    if (taken === 0) return null;
+    const allocation = allocateRefundForOrder(order, taken, heldMinor);
     if (allocation.amountMinor === 0) return null;
 
     await tx.order.update({

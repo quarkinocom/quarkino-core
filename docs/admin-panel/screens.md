@@ -873,7 +873,7 @@ day and hours, null without a seat; a draft's is the one chosen, not yet booked,
 also has what was chosen, to redraw the form: `shippingMethodId`, `shippingMethodKey`, `deliverySlotId`,
 `deliveryDate`; a storefront order has its method as a title and courier only. `deliveryFormAnswers` is on
 the page and the draft, not the list. `GET /admin/orders/deliveries?from=&to=` (at most 92 days,
-`methodId`) is the day's round, each with `recipient`, `phone`, `city` and `address` (null on an order with no address). **Money to give back by hand:** the page's `moneyByHand.dueCents`; show it
+`methodId`) is the day's round, each with `recipient`, `phone`, `city` and `address` (null on an order with no address). **An edit moves what is paid (#79):** read `paymentStatus` and `settlement` again after adding or removing a line or releasing a code. A paid order can become `PARTIALLY_PAID` in the state it is in: offer "Record a payment" for the balance, not a link (409). An unpaid one can become `PAID` and move on. **Money to give back by hand:** the page's `moneyByHand.dueCents`; show it
 until it is 0, and prefill the return with it.
 
 - **Whom an order is for.** `email` may be null: then `phone` (E.164) is there, and at least one of the

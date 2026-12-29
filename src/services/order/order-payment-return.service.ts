@@ -8,7 +8,13 @@ import {
 } from "../../repositories/order/order.repository.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import type { OrgReach } from "../authz/org-reach.js";
-import { gatewayRefundableMinor, moneyByHand, RETURN_BY_HAND_REF } from "./money-by-hand.js";
+import {
+  gatewayRefundableMinor,
+  heldMinorOf,
+  moneyByHand,
+  RETURN_BY_HAND_REF,
+  wasSettled,
+} from "./money-by-hand.js";
 import {
   parsePaymentDate,
   paymentStatusFor,
@@ -77,7 +83,7 @@ export async function recordPaymentReturned(
     // Asked before anything is written, as a payment asks (#987): a refusal of
     // the move afterwards would leave the money returned and the order paid.
     const { heldMinor } = await moneyByHand(orderId);
-    if (order.paymentStatus === "PAID" && input.amountCents === heldMinor) {
+    if (wasSettled(order) && input.amountCents === heldMinor) {
       const target = await refundedStateFrom(order.stateKey, actor);
       if (target) await assertTransitionPermitted(order.stateKey, target, actor);
     }
@@ -105,6 +111,7 @@ export async function recordPaymentReturned(
         organizationId: true,
         userId: true,
         paymentStatus: true,
+        paidAt: true,
         refundedCents: true,
       },
     });
@@ -137,7 +144,7 @@ export async function recordPaymentReturned(
     // From an order that was settled this is a refund like a gateway's: in its
     // refunded total, with an attempt that dates it for the reports. A deposit
     // is not: nothing was sold yet, and the order may still be paid in full.
-    if (current.paymentStatus === "PAID" || current.paymentStatus === "REFUNDED") {
+    if (wasSettled(current) || current.paymentStatus === "REFUNDED") {
       await tx.order.update({
         where: { id: orderId },
         data: { refundedCents: { increment: input.amountCents } },
@@ -194,16 +201,20 @@ async function followTheMoney(
   const order = await findOrderById(orderId);
   if (!order) throw new NotFoundError({ messageKey: "order.not_found" });
 
-  if (order.paymentStatus === "PARTIALLY_PAID") {
+  if (order.paymentStatus === "PARTIALLY_PAID" && !wasSettled(order)) {
     const status = paymentStatusFor(paidCents, order.totalCents - order.walletAppliedCents);
     // Never up to PAID from here: only a payment settles an order.
     if (status === "PENDING") await updateOrder(orderId, { paymentStatus: status });
     return status === "PENDING" ? status : order.paymentStatus;
   }
-  if (order.paymentStatus !== "PAID") return order.paymentStatus;
+  if (!wasSettled(order)) return order.paymentStatus;
 
   const { heldMinor } = await moneyByHand(orderId);
-  const atGateway = order.paymentIntentId ? gatewayRefundableMinor(order, heldMinor) : 0;
+  const atGateway = !order.paymentIntentId
+    ? 0
+    : order.paymentStatus === "PAID"
+      ? gatewayRefundableMinor(order, heldMinor)
+      : (await heldMinorOf(order)) - heldMinor;
   if (heldMinor > 0 || atGateway > 0) return order.paymentStatus;
 
   const target = await refundedStateFrom(order.stateKey, actor);

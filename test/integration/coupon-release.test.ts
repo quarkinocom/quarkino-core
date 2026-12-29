@@ -463,10 +463,16 @@ describe("releasing a coupon redemption (#284)", () => {
     expect([...byField.keys()].sort()).toEqual([
       "couponCode",
       "discountCents",
+      // It was paid, and now owes what the code took off (#79).
+      "paymentStatus",
       "totalCents",
       // The VAT inside the discount comes back with it (F-113).
       "vatCents",
     ]);
+    expect(byField.get("paymentStatus")).toMatchObject({
+      oldValue: "PAID",
+      newValue: "PARTIALLY_PAID",
+    });
     expect(byField.get("couponCode")!.oldValue).toBe(code);
     expect(byField.get("couponCode")!.newValue).toBeNull();
     expect(byField.get("totalCents")!.oldValue).toBe(String(before.totalCents));

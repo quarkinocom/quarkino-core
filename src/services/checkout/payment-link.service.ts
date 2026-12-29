@@ -125,7 +125,9 @@ export async function mintPaymentLink(
       details: { status: order.stateKey },
     });
   }
-  if (payableCentsOf(order) === 0) {
+  // One settled before that owes again (#79) is past the state a link pays from:
+  // its balance is taken at the desk.
+  if (payableCentsOf(order) === 0 || order.paidAt !== null) {
     throw new ConflictError({ messageKey: "checkout.order_not_payable" });
   }
   if (opts.replaceExisting) await revokeLivePaymentLinks(orderId);

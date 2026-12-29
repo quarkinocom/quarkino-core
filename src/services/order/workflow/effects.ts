@@ -43,7 +43,7 @@ import { authoriseMandate, providerSupportsMandates } from "../../membership/man
 import { assertEffectDefinition } from "../../workflow/effect-registry.js";
 import { localizedOrderStateName } from "./state-label.js";
 import { takeOrderOutOfCart } from "../../../repositories/cart/cart.repository.js";
-import { moneyByHand } from "../money-by-hand.js";
+import { moneyByHand, wasSettled } from "../money-by-hand.js";
 import { storeCreditLeft } from "../store-credit-refund.js";
 import type { OrderEffectContext, OrderEffectDefinition } from "./types.js";
 
@@ -122,7 +122,7 @@ define({
     if (ctx.order.paymentStatus === "REFUNDED") {
       return { ok: false, reasonKey: "order.already_refunded" };
     }
-    if (ctx.order.paymentStatus !== "PAID") {
+    if (!wasSettled(ctx.order)) {
       return { ok: false, reasonKey: "order.only_paid_refundable" };
     }
     // Money a person took is returned by a person, and recorded, before the
@@ -246,7 +246,7 @@ define({
   description:
     "Records the reversal only when there was a settled payment to reverse and its money is back.",
   run: async (ctx) => {
-    if (ctx.order.paymentStatus !== "PAID") return;
+    if (!wasSettled(ctx.order)) return;
     // The gateway's part went back before this. Money taken by hand has not
     // (F-101): the order stays paid, and says what is owed to the customer,
     // until an operator records the return.
