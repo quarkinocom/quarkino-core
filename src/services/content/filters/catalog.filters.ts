@@ -136,6 +136,15 @@ function parseAttributes(raw: unknown): [string, string[]][] {
   return [...byKey].map(([key, values]) => [key, [...values]]);
 }
 
+/** The most categories one request may name. */
+export const MAX_CATEGORIES = 20;
+
+export const CATEGORY_SCHEMA = {
+  type: "array",
+  maxItems: MAX_CATEGORIES,
+  items: { type: "string", minLength: 1, maxLength: 200 },
+} as const;
+
 /** A product's variants on sale: its units that are options, and not retired. */
 const LIVE_VARIANTS_OF_ENTRY = Prisma.sql`"product_units" AS unit
   WHERE unit."translation_group_id" = entries."translation_group_id"
@@ -346,5 +355,29 @@ export const catalogFilters: FilterDefinition[] = [
     parse: (raw) => ({ value: requireString(raw, "collection_id") }),
     toSql: (params) =>
       Prisma.sql`id IN (SELECT from_entry_id FROM entry_references WHERE to_entry_id = ${params.value})`,
+  }),
+  defineFilter({
+    key: "category",
+    label: "Category",
+    surfaces: ["catalog_list"],
+    contentTypes: ["product"],
+    public: true,
+    index: {
+      kind: "unindexed",
+      reason:
+        "served by `entry_terms`' index on the term, not by one on `entries`: the terms are known " +
+        "before the statement is built, so its cost grows with what the category holds rather " +
+        "than with the table. The bound is therefore far above the others': a category is the " +
+        "shop's main menu, and a large shop must still open one.",
+      maxRows: 1_000_000,
+    },
+    schema: CATEGORY_SCHEMA,
+    parse: (raw) => ({ slugs: Array.isArray(raw) ? raw : [raw] }),
+    // The slugs are resolved by the caller (`category-tree.ts`), to the terms
+    // and every live descendant. None of them live is no product, not every one.
+    toSql: (_params, context) =>
+      context.categoryTermIds && context.categoryTermIds.length > 0
+        ? Prisma.sql`id IN (SELECT entry_id FROM entry_terms WHERE term_id = ANY(${[...context.categoryTermIds]}::text[]))`
+        : Prisma.sql`FALSE`,
   }),
 ];

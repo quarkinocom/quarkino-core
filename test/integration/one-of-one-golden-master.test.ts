@@ -121,6 +121,10 @@ const { bustSaleRules } = await import("../../src/services/commerce/sale-rules/r
  * swap their `<ts:n>` tokens. Compared with keys sorted and the tokens
  * normalised, the old and new fixture are equal, and the old tokens map one to
  * one onto the new in every surface. No value moved.
+ *
+ * **`catalog.facets` re-captured: `categories`, nothing else (#64).** This
+ * instance's two pieces are filed under no category, so the re-capture adds
+ * `categories: []` to that one surface; every other byte is the same.
  */
 
 const FIXTURE = fileURLToPath(

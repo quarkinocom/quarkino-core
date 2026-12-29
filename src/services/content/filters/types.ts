@@ -79,6 +79,12 @@ export interface FilterContext {
    * surface has none.
    */
   readonly variantFieldKeys: ReadonlySet<string>;
+  /**
+   * The live terms the requested categories cover, each with its descendants
+   * (#64). Resolved by the caller, because it is a read of the vocabularies.
+   * Absent or empty matches nothing.
+   */
+  readonly categoryTermIds?: readonly string[];
 }
 
 export interface FilterDefinition {

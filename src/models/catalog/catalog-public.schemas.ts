@@ -1,7 +1,10 @@
 import { openResponse, variantSaleWindowSchema } from "../common.schemas.js";
 import { priceSchema } from "../commerce/price.schemas.js";
 import { MAX_LIVE_VARIANTS } from "../../services/inventory/variant-limits.js";
-import { ATTRIBUTE_SCHEMA } from "../../services/content/filters/catalog.filters.js";
+import {
+  ATTRIBUTE_SCHEMA,
+  CATEGORY_SCHEMA,
+} from "../../services/content/filters/catalog.filters.js";
 import { ID_SET_MAX, ID_SET_MAX_CHARS } from "../../utils/list-query.js";
 
 const SORTS = ["newest", "price_asc", "price_desc", "featured"] as const;
@@ -22,6 +25,14 @@ export const productQuerySchema = {
         "A key the catalogue does not offer is a 400.",
     },
     availability: { type: "string" },
+    category: {
+      ...CATEGORY_SCHEMA,
+      description:
+        "The products filed under a category, by the category's slug, or under any category " +
+        "below it. Repeatable: any of them (`category=bags&category=shoes`). The slugs are the " +
+        "facets' `categories`. One that is unknown or not active matches nothing, so alone it " +
+        "is an empty list, never an error.",
+    },
     collectionId: { type: "string" },
     priceMin: { type: "integer", minimum: 0 },
     priceMax: { type: "integer", minimum: 0 },
@@ -85,7 +96,7 @@ export const facetsQuerySchema = {
       description:
         "`default` (when omitted): every count is over the products all the filters match, as " +
         "before. `disjunctive`: each group's counts (brand, availability, each attribute, " +
-        "collections) ignore that group's own filter and keep every other, so a multi-select " +
+        "collections, categories) ignore that group's own filter and keep every other, so a multi-select " +
         "panel can show what ticking one more value of a group would add. `total` is always " +
         "the products all the filters match.",
     },
@@ -258,7 +269,7 @@ const attributeFacetSchema = {
 
 export const facetsResponseSchema = {
   type: "object",
-  required: ["brand", "availability", "attributes", "collections", "total"],
+  required: ["brand", "availability", "attributes", "collections", "categories", "total"],
   properties: {
     brand: facetArray,
     availability: facetArray,
@@ -285,6 +296,27 @@ export const facetsResponseSchema = {
         "The published collections the matching products are in, through the product " +
         "type's REFERENCE fields, most products first; each count is the list's `total` " +
         "with that collection applied. Empty when none is.",
+    },
+    categories: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["id", "slug", "name", "taxonomyKey", "parentId", "depth", "count"],
+        properties: {
+          id: { type: "string" },
+          slug: { type: "string", description: "What `?category=` takes." },
+          name: { type: "string", description: "In the reader's language." },
+          taxonomyKey: { type: "string", description: "The vocabulary the category is of." },
+          parentId: { type: ["string", "null"], description: "The `id` of the one above it." },
+          depth: { type: "integer", description: "0 for a top category." },
+          count: { type: "integer" },
+        },
+      },
+      description:
+        "The categories the matching products are in, as a flat tree: each one before those " +
+        "below it, in the operator's order. A category's count includes the products of every " +
+        "category below it, each product once: the list's `total` with that category applied. " +
+        "One that holds no matching product is left out.",
     },
     total: {
       type: "integer",

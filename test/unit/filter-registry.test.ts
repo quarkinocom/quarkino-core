@@ -348,6 +348,7 @@ describe("T44.6b — every current filter is on the registry", () => {
       "attribute",
       "availability",
       "brand",
+      "category",
       "collection_id",
       "featured",
       "on_sale",

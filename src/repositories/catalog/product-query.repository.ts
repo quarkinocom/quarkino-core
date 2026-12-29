@@ -46,6 +46,10 @@ export interface ProductQueryFilters {
   /** `key:value`, repeatable: the product type's own facet fields (#1286). */
   attribute?: readonly string[] | string;
   availability?: string;
+  /** Term slugs: the products under any of them, or under a descendant (#64). */
+  category?: readonly string[] | string;
+  /** The live terms `category` covers, resolved by the caller; absent means none. */
+  categoryTermIds?: readonly string[];
   collectionId?: string;
   priceMin?: number;
   priceMax?: number;
@@ -148,6 +152,7 @@ function requestedFilters(f: ProductQueryFilters): Record<string, unknown> {
     ...(f.featured ? { featured: true } : {}),
     search: f.search?.trim() ? f.search.trim() : undefined,
     collection_id: f.collectionId,
+    category: f.category,
   };
 }
 
@@ -211,6 +216,7 @@ function buildWhere(f: ProductQueryFilters): Prisma.Sql {
     // every attribute as unknown: the fail-closed direction.
     fieldKeys: f.facetFieldKeys ?? new Set<string>(),
     variantFieldKeys: f.variantFieldKeys ?? new Set<string>(),
+    categoryTermIds: f.categoryTermIds ?? [],
   });
   if (filters) conds.push(filters);
   return Prisma.join(conds, " AND ");
@@ -479,6 +485,29 @@ export async function facetCollections(filters: ProductQueryFilters): Promise<Fa
     GROUP BY c.id
     ORDER BY count DESC, c.id ASC
   `);
+}
+
+/**
+ * How many of the matching products each category holds, its descendants'
+ * included and each product once: the `total` the list answers for
+ * `category=<that term>` beside the same filters (#64). `covers` is what each
+ * category is made of, as (category, term) pairs, the category itself among them.
+ */
+export async function facetCategories(
+  filters: ProductQueryFilters,
+  covers: readonly { categoryId: string; termId: string }[],
+): Promise<Map<string, number>> {
+  if (covers.length === 0) return new Map();
+  const rows = await prisma.$queryRaw<FacetBucket[]>(Prisma.sql`
+    SELECT cover.category_id AS value, COUNT(DISTINCT et.entry_id)::int AS count
+    FROM unnest(
+      ${covers.map((c) => c.categoryId)}::text[], ${covers.map((c) => c.termId)}::text[]
+    ) AS cover(category_id, term_id)
+    JOIN entry_terms et ON et.term_id = cover.term_id
+    WHERE et.entry_id IN (SELECT id FROM entries WHERE ${buildWhere(filters)})
+    GROUP BY cover.category_id
+  `);
+  return new Map(rows.map((row) => [row.value, row.count]));
 }
 
 export interface SuggestedEntry {

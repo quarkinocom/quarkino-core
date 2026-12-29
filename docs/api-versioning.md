@@ -11467,3 +11467,15 @@ New keys: `order_desk.phone_customer_exists`, `order_desk.phone_has_account` (40
 | `GET /admin/export-schedules/{id}/runs`, `GET /admin/report-schedules/{id}/runs`     | response | `reasonKey` and `reasonParams`, and `reason` in the reader's language. The keys are `transfer.schedule.reason.*`; under `…other` the text is what a bucket, a database or a recipient's run said, as it came.                                                                                                                         |
 | `PATCH /admin/export-schedules/{id}`                                                 | request  | Takes `destinationId`, alone or with `isEnabled`, which is no longer required; an empty body is still 400. It asks what creating the schedule asks, and a twin at the new place is 409 `transfer.schedule.duplicate`. New audit action `export_schedule.retarget`.                                                                    |
 | `GET /admin/upload-policies/{id}`                                                    | response | `regeneration`: null, or `{ status, requestedAt, startedAt, finishedAt, counts }` of the last rebuild the queue remembers. For who speaks for the instance, as `assetCount`; left out when the queue does not answer.                                                                                                                 |
+
+### The catalogue by category (#64)
+
+| Surface                 | Change   | Detail                                                                                                                                                                                                                                                                   |
+| ----------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /catalog/products` | additive | `category`, repeatable, up to 20 term slugs: the products filed under any of them or under a category below it. Unknown or not active matches nothing (200, empty).                                                                                                      |
+| `GET /catalog/facets`   | additive | The same `category`, and `categories` in the answer: `{id, slug, name, taxonomyKey, parentId, depth, count}`, each parent before its children. A count includes the categories below, each product once. `facetMode=disjunctive` leaves the `category` filter out of it. |
+
+A category is an active term, under active parents, of an active hierarchical vocabulary that a `TAXONOMY`
+field of the product type names, or that may classify products (`contentTypeKeys`).
+A product filed under several is found once. WooCommerce's `product_cat` query includes the children by default
+(`WP_Tax_Query`, `include_children`), which is what a menu link means.

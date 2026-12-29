@@ -150,3 +150,21 @@ whatever else is chosen. Held in `test/endpoint/public/product-variants.test.ts`
 | F3  | a one-off whose document says M; a shirt whose document says M, M sold out | `size:m` lists the one-off alone                                       | happy |
 | F4  | the three together; the counts, alone and under `colour:red` and `size:l`  | each count equals the list's total for that value                      | happy |
 | F5  | a facet that is not an option, on a product with variants                  | read from the document, beside the option read from the variants       | happy |
+
+## By category (#64)
+
+`category` is a term's slug and matches the term or anything below it: a shop files a bag under "Totes" and links
+"Bags" in its menu. The vocabularies are the ones that may classify products, so nothing has to be set up; a flat one
+is tags and is not read. A category counts only while its whole chain is active. An unknown one is an empty list
+rather than a `404`, since a menu link outlives the category it named. Held in
+`test/endpoint/public/catalog-categories.test.ts`.
+
+| #   | Given / When                                                                                     | Then                                                               | Class        |
+| --- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ | ------------ |
+| K1  | a product in a category, one two levels below it, one in two of them                             | each once, from every level above; two categories are either       | `happy`      |
+| K2  | an unknown slug, alone and beside a known one                                                    | an empty list; the known one's products                            | `happy`      |
+| K3  | a category retired above another                                                                 | neither matches, and the parent no longer finds what is under them | `happy`      |
+| K4  | a flat, a retired and a non-product vocabulary                                                   | their terms match nothing                                          | `happy`      |
+| K5  | a vocabulary named only by a field the public may not read                                       | matches nothing: the filter would tell the withheld value          | `pii`        |
+| K11 | a vocabulary that does not list `product`, before and after a field of the product type names it | nothing; then the products filed under it                          | `happy`      |
+| K6  | twenty-one categories                                                                            | 400                                                                | `validation` |

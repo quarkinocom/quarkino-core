@@ -11,7 +11,9 @@ products they may see. Nothing here writes anything.
 - **Switch.** The `catalog` feature. Off, every path here is `404` as if it had never been built.
 - **Records.** Content types `product`, `brand` and `collection`, and published entries of them. A product needs a
   price in some currency to show one, and at least one unit on sale to be bought. The filters come from the
-  product type's fields: a `SELECT` field with `facet: true`, active and publicly readable.
+  product type's fields: a `SELECT` field with `facet: true`, active and publicly readable. The categories are the
+  active terms of every active, hierarchical vocabulary that one of the product type's own `TAXONOMY` fields names, or
+  that may classify products (`contentTypeKeys` empty, or with `product` in it); a flat vocabulary is tags and is none.
 - **Settings.** `pricing_enabled` off removes every price. `campaigns_enabled` off leaves the price before any
   campaign. The instance's default currency, or the sale rule's main one, is what is shown to a person who asked
   for none. `reports_timezone` decides when a sale window's day begins.
@@ -53,14 +55,20 @@ shows more than one, and a grid.
    shape. Labels are in the reader's language; the values are the same in every language and are what is sent back.
    Beside them come `collections`, the published collections the matching products are in, each `{id, slug, title,
 count}` with `id` what `collectionId` takes, and `total`, the products every filter matches: the same number the
-   grid's `total` says.
-3. They tick Black, then Blue → `attribute=colour:black&attribute=colour:blue`. Two values of one key widen
+   grid's `total` says. And `categories`, the menu: a flat tree of `{id, slug, name, taxonomyKey, parentId, depth,
+count}`, each category before those below it, in the operator's order. A category's count holds the products of every
+   category below it, each product once; one with nothing this visitor may open is left out.
+3. They open a category from the menu → `category=<its slug>` on both calls. The grid holds what is filed under it
+   or under any category below it. Several (`category=bags&category=shoes`) are any of them, twenty at most. A slug
+   that is unknown, or that is retired or stands under a retired one, matches nothing: alone it is an empty grid with
+   `200`, never an error. Where two vocabularies use one slug, it is both.
+4. They tick Black, then Blue → `attribute=colour:black&attribute=colour:blue`. Two values of one key widen
    (black **or** blue); a second key narrows (**and** size M). Both calls go out again together: the counts must
    narrow with the grid. By default every count is over all the filters, so once Black is ticked Blue's count is
    the products that are both. A panel that lets a person tick several values of one group asks
    `facetMode=disjunctive`: each group's counts then ignore that group's own filter and keep the others, so Blue
    still says how many blue products there are under the rest of the filters.
-4. They choose a brand (the brand's entry id, not its slug), a price band, "on sale", "in stock", or type in the
+5. They choose a brand (the brand's entry id, not its slug), a price band, "on sale", "in stock", or type in the
    search box → `brand`, `priceMin`/`priceMax`, `onSale`, `availability`, `search`. The search reads title,
    reference and tagline, and any part of a word. Both sides are compared folded: Arabic and Persian letters typed
    for one another (ي and ی, ك and ک, ة and ه), Persian and Arabic-Indic digits as ASCII, marks dropped, and spaces,
@@ -73,11 +81,11 @@ count}` with `id` what `collectionId` takes, and `total`, the products every fil
    title holds it, as the grid's cards. Titles only, folded as the grid's search folds: a word in a product's
    tagline is found when they press enter, not suggested. One or two letters carry the grid's bound. A collection
    or brand only some people may read is never offered.
-5. They sort → `sort=newest|price_asc|price_desc|featured`, and page → `page=2`. "What I can buy first" →
+6. They sort → `sort=newest|price_asc|price_desc|featured`, and page → `page=2`. "What I can buy first" →
    `inStockFirst=true` beside any sort: the products whose `availability` is `in_stock` come first, then the rest,
    each part in the sort's order. A product with no availability is with the rest. Without it the order is the
    sort's alone.
-6. A row of chosen products (a saved list, the products an article names, what was looked at last) →
+7. A row of chosen products (a saved list, the products an article names, what was looked at last) →
    `GET /catalog/products?ids=<id>,<id>,…`, at most 100 product entry ids. The cards come back in the order the ids
    were given, each once, read and priced as on the grid. An id that names no published product this person may
    see is absent rather than refused, and `total` counts only what came back. The order is the ids', so `sort`

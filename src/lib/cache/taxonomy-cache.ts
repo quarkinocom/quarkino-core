@@ -1,5 +1,6 @@
 import type { Redis } from "ioredis";
 import { createRedisConnection } from "../queue/connection.js";
+import { bustCatalogFacets } from "./catalog-facets-cache.js";
 
 /**
  * A tiny Redis-backed cache for assembled public taxonomy reads, over the same
@@ -62,6 +63,8 @@ export const setCachedTermPage = (key: string, suffix: string, value: string) =>
 
 /** Drop every cached entry for a taxonomy key (tree + all its term pages). */
 export async function bustTaxonomy(key: string): Promise<void> {
+  // The facets name and count the categories (#64), so they go with the tree.
+  await bustCatalogFacets();
   const redis = getClient();
   if (!redis) return;
   try {

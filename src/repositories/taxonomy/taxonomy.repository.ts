@@ -665,6 +665,42 @@ export async function publishedEntryPageForTerms(
   return { ids: rows.map((r) => r.id), total: totals[0]?.total ?? 0 };
 }
 
+/**
+ * The active terms of every active hierarchical vocabulary that classifies a
+ * content type: its categories (#64). A flat vocabulary is tags. Whether a
+ * term's parents are active too is the caller's to follow.
+ */
+export async function activeCategoryTerms(
+  typeKey: string,
+  /** The vocabularies the type's own fields name, whatever types they list. */
+  named: readonly string[],
+) {
+  return prisma.term.findMany({
+    where: {
+      isActive: true,
+      taxonomy: {
+        isActive: true,
+        hierarchical: true,
+        // Empty is any type, as everywhere the applicability is read.
+        OR: [
+          { key: { in: [...named] } },
+          { contentTypeKeys: { isEmpty: true } },
+          { contentTypeKeys: { has: typeKey } },
+        ],
+      },
+    },
+    select: {
+      id: true,
+      parentId: true,
+      slug: true,
+      name: true,
+      depth: true,
+      taxonomy: { select: { key: true } },
+    },
+    orderBy: [{ taxonomy: { key: "asc" } }, { sortOrder: "asc" }, { name: "asc" }, { id: "asc" }],
+  });
+}
+
 // --- Facets -----------------------------------------------------------
 
 /**
