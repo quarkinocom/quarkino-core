@@ -5,7 +5,6 @@ import {
   findProfileFieldByKey,
   findUserHoldingProfileValue,
   listActiveProfileFields,
-  listPlacedProfileFields,
   listUniqueProfileFields,
 } from "../../../repositories/user/profile-field.repository.js";
 import { liveRoleIdsForUser } from "../../../repositories/authz/role.repository.js";
@@ -167,25 +166,6 @@ export async function effectiveProfileFields(
     liveRoleIdsForUser(userId),
   ]);
   return effectiveFields(definitions, roleIds, surface);
-}
-
-/**
- * A person's stored answers as they may read them themselves (F-066): without
- * the fields asked on the operator's form alone (`surfaces` that names places
- * and not `profile`), which hold what operators note about them. One switched
- * off stays theirs to not read. A field asked of a role the person no longer
- * holds is their own answer, and is here.
- */
-export async function answersForThePerson(
-  metadata: Record<string, unknown> | null,
-): Promise<Record<string, unknown> | null> {
-  if (!metadata || Object.keys(metadata).length === 0) return metadata;
-  const withheld = new Set(
-    (await listPlacedProfileFields())
-      .filter((field) => !field.surfaces.includes("profile"))
-      .map((field) => field.key),
-  );
-  return Object.fromEntries(Object.entries(metadata).filter(([key]) => !withheld.has(key)));
 }
 
 /**

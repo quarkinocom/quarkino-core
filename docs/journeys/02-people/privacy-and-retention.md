@@ -220,8 +220,8 @@ a database backup taken before holds them. The audit rows say what was taken by 
 10. The link lets one file out once. A broken download costs a new request and one of three a day.
 11. A settings screen could show the dry run's number beside each window. Both calls are there.
 12. **Fixed (#341):** a purge an operator started that fails part way writes its `retention.purge_now` row with `failed: true`, so the audit says who asked (src/services/retention/purge-now.service.ts).
-13. **Fixed (#356):** purging now is for who speaks for the instance, as every other row of it: acting in the root
-    organisation, or holding `settings:manage` for every one (`instanceOnly`, src/routes/admin/retention.routes.ts).
+13. **Kept on purpose:** purging now is asked from the root organisation only, also by who holds `settings:manage` for
+    every one: it deletes for everybody, and from inside one company it would read as that company's (`rootOnly`).
 14. **Fixed (#356):** the organisation is checked before the step-up is asked, so a company's operator is told
     `retention.purge_is_the_instances` without proving themselves first.
 15. **Fixed (#341):** docs/retention.md names `POST /admin/retention/purge` beside the schedule. Still so: nothing ties a purge to the dry run's count, as there is no token between the two.

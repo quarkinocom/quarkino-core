@@ -42,6 +42,24 @@ export function instanceOnly(permission: string, messageKey: string) {
 }
 
 /**
+ * A route that acts on everybody's data and is asked from the root on purpose:
+ * from inside one organisation it is refused by name, even to who holds the
+ * permission for every one. Goes after `requirePermission`, and before a step-up.
+ */
+export function rootOnly(messageKey: string) {
+  const guard = (request: FastifyRequest): Promise<void> => {
+    const { organization } = request.adminUser!;
+    assertSpeaksForTheInstance(
+      { organizationId: organization.id, orgScope: organization.isRoot ? "all_orgs" : "own_org" },
+      messageKey,
+    );
+    return Promise.resolve();
+  };
+  const refuses = (asker: Asker) => asker.organizationId !== ROOT_ORGANIZATION_ID;
+  return Object.assign(guard, { [REFUSES]: refuses });
+}
+
+/**
  * A route only the root answers, even to who holds the permission for every
  * organisation: making an organisation. Goes after `requirePermission`.
  */

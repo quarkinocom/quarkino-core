@@ -146,33 +146,19 @@ describe("POST /admin/retention/purge — #134: purge now, the scheduled sweep o
     }
   });
 
-  it("🔴 #356: settings:manage for every organisation purges from inside a company, as it writes the instance's other rows", async () => {
-    const organization = await prisma.organization.create({
-      data: { key: "wide", name: "Wide" },
-    });
-    const operator = await asOperatorIn(app, organization, ["settings:manage@all_orgs"]);
-    const purge = (headers: Record<string, string>) =>
-      app.inject({
-        method: "POST",
-        url: "/admin/retention/purge",
-        headers: { ...operator.headers, ...headers },
-      });
-    expect(expectError(await purge({}), 403).code).toBe("STEP_UP_REQUIRED");
-    const res = await purge({ "x-step-up-token": (await mintStepUpToken(app, operator.id)).token });
-    expect(res.statusCode, res.body).toBe(200);
-  });
-
-  it("#356: a company's own operator is refused before any step-up is asked for", async () => {
+  it("#356: inside a company nobody purges, and is told so before any step-up is asked for", async () => {
     const organization = await prisma.organization.create({
       data: { key: "narrow", name: "Narrow" },
     });
-    const operator = await asOperatorIn(app, organization, ["settings:manage"]);
-    const res = await app.inject({
-      method: "POST",
-      url: "/admin/retention/purge",
-      headers: operator.headers,
-    });
-    expect(expectError(res, 403).key).toBe("retention.purge_is_the_instances");
+    for (const grant of ["settings:manage", "settings:manage@all_orgs"] as const) {
+      const operator = await asOperatorIn(app, organization, [grant]);
+      const res = await app.inject({
+        method: "POST",
+        url: "/admin/retention/purge",
+        headers: operator.headers,
+      });
+      expect(expectError(res, 403).key, grant).toBe("retention.purge_is_the_instances");
+    }
   });
 
   it("#134: a company's own operator is refused: a purge is the instance's", async () => {
