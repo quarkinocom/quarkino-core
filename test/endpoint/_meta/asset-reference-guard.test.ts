@@ -16,7 +16,7 @@ import { describe, expect, it } from "vitest";
  * The rule is the easy half. The hard half is that a THIRD door can be added
  * next month by someone who has never read either issue, and nothing would say
  * so — which is what this registry is for. It sweeps every call to
- * `findAssetById`/`findAssetsByIds`/`findAssetByIdForOrg` outside the
+ * `findAssetById`/`findAssetsByIds`/`findPresentAssetIds`/`findAssetByIdForOrg` outside the
  * repository, attributes it to the function that makes it, and fails closed: a
  * call site that is not classified here fails the suite, naming itself.
  *
@@ -264,7 +264,7 @@ const ASSET_READS: Record<string, Classification> = {
 
 const SRC = join(process.cwd(), "src");
 const READ_CALL =
-  /\b(findAssetById|findAssetsByIds|findAssetByIdForOrg|findAssetsByIdsForOrg)\s*\(/;
+  /\b(findAssetById|findAssetsByIds|findPresentAssetIds|findAssetByIdForOrg|findAssetsByIdsForOrg)\s*\(/;
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
