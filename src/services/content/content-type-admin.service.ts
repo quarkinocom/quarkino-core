@@ -388,7 +388,10 @@ export async function editContentTypeDef(
         searchable: body.searchable,
         config: configWrite,
       },
-      versionRead(body.version),
+      {
+        expected: versionRead(body.version),
+        redirectOldAddresses: body.redirectOldAddresses ?? true,
+      },
     ),
   );
   // The type's config is the TOP level of the sale-rule chain (M29 T29.3).

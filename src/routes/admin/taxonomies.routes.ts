@@ -132,7 +132,7 @@ export default function adminTaxonomyRoutes(fastify: FastifyInstance) {
     postTaxonomy,
   );
 
-  fastify.patch<{ Params: Id; Body: TaxonomyBody }>(
+  fastify.patch<{ Params: Id; Body: TaxonomyBody & { redirectOldAddresses?: boolean } }>(
     "/:id",
     {
       onRequest: can_edit,

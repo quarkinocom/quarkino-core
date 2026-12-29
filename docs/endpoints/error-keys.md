@@ -1409,7 +1409,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `tax.zone_not_found`                          | 404           | `NOT_FOUND`                                              |            |
 | `tax.zones_are_the_instances`                 | 403           | `FORBIDDEN`                                              |            |
 
-## content (389)
+## content (390)
 
 | Key                                                    | Status   | Code                               | In         |
 | ------------------------------------------------------ | -------- | ---------------------------------- | ---------- |
@@ -1708,6 +1708,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `menu.too_deep`                                        | 400      | `BAD_REQUEST`                      |            |
 | `menu.too_many_slugs`                                  | 400      | `BAD_REQUEST`                      |            |
 | `onboarding.step_unknown`                              | 404      | `NOT_FOUND`                        |            |
+| `redirect.address_rule_follows_its_pattern`            | 409      | `CONFLICT`                         |            |
 | `redirect.exact_source_has_wildcard`                   | 422      | `VALIDATION_FAILED`                | field      |
 | `redirect.not_found`                                   | 404      | `NOT_FOUND`                        |            |
 | `redirect.path_taken_by_rule`                          | 409      | `CONFLICT`                         |            |

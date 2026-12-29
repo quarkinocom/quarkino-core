@@ -19,7 +19,8 @@ const { ROOT_ORGANIZATION_ID } = await import("../../../src/services/organizatio
 const { MOVEMENT_KINDS } = await import("../../../src/services/inventory/movement-kinds.js");
 const { SERIAL_VERIFICATION_ENABLED_KEY } =
   await import("../../../src/services/inventory/verification.js");
-const { stockLocations } = await import("../../../src/services/inventory/reference-data.js");
+const { stockLocations, stockReasons } =
+  await import("../../../src/services/inventory/reference-data.js");
 const { syncReference } = await import("../../helpers/reference.js");
 
 /**
@@ -121,9 +122,33 @@ describe("GET /admin/inventory/kinds — the six that are code", () => {
     const kinds = res.json().kinds as { key: string; sign: string; meaning: string }[];
     expect(kinds).toHaveLength(MOVEMENT_KINDS.length);
     for (const kind of kinds) {
-      expect(Object.keys(kind).sort()).toEqual(["key", "meaning", "sign"]);
+      expect(Object.keys(kind).sort()).toEqual(["key", "meaning", "meaningKey", "sign"]);
       expect(kind.meaning.length).toBeGreaterThan(20);
     }
+  });
+
+  it("#212: the kinds and the shipped reasons are in the reader's language, a renamed one in its own", async () => {
+    const admin = await operator();
+    const read = async (url: string) =>
+      (await req("GET", url, admin.cookie, undefined, { "accept-language": "fa" })).json();
+    const { kinds } = await read("/admin/inventory/kinds");
+    for (const kind of kinds) expect(kind.meaning, kind.key).toMatch(/[\u0600-\u06FF]/);
+
+    await syncReference(stockReasons);
+    const lost = await prisma.stockReason.findUniqueOrThrow({ where: { key: "lost" } });
+    const renamed = await req("PATCH", `/admin/inventory/reasons/${lost.id}`, admin.cookie, {
+      name: "Gone",
+    });
+    expect(renamed.json().reason).toMatchObject({ name: "Gone", label: "Gone", labelKey: null });
+    const { reasons } = await read("/admin/inventory/reasons");
+    const byKey = (key: string) => reasons.find((r: { key: string }) => r.key === key);
+    expect(byKey("lost")).toMatchObject({ name: "Gone", label: "Gone", labelKey: null });
+    // The stored name is untouched: a form sends that one back.
+    expect(byKey("stolen")).toMatchObject({
+      name: "Stolen",
+      label: "دزدیده‌شده",
+      labelKey: "inventory.reason_label.stolen",
+    });
   });
 
   it("S2 200 — adjustment is the ONLY kind that may go either way", async () => {
@@ -209,6 +234,8 @@ describe("GET /admin/inventory/reasons — the vocabulary an operator manages", 
       "isSystem",
       "key",
       "kind",
+      "label",
+      "labelKey",
       "name",
       "sortOrder",
     ]);

@@ -202,12 +202,20 @@ async function sourceFilters(input: ResolveFiltersInput): Promise<Record<string,
     // in it is worse than no message at all.
     throw new BadRequestError({ messageKey: "transfer.saved_view_query_invalid" });
   }
-  // A saved view's `query` is the WHOLE grid query — sort, page and filters.
+  // The named shape says which part of it is the filters (#147).
+  // Asked of `filters` alone: a query saved flat may carry a `sort` too, and
+  // reading that one as named would drop its filters and widen the file.
+  const { filters: named } = query as { filters?: unknown };
+  if (typeof named === "object" && named !== null && !Array.isArray(named)) {
+    return named as Record<string, unknown>;
+  }
+  // A view saved flat, before it was named: `query` is the WHOLE grid query — sort, page and filters.
   // Only the filters travel: paging an export would produce a file that is one
   // screen of the answer, and a sort is the file's own business.
-  const { sort, page, pageSize, ...filters } = query as Record<string, unknown>;
+  const { sort, page, pageSize, columns, ...filters } = query as Record<string, unknown>;
   void sort;
   void page;
   void pageSize;
+  void columns;
   return filters;
 }

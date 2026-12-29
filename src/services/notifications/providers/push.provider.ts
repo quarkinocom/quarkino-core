@@ -120,6 +120,7 @@ function isGone(err: unknown): boolean {
 
 export const pushProvider: NotificationChannelProvider = {
   type: "WEB_PUSH",
+  labelKey: "notification.provider.web_push",
   kind: "push",
   renderContract: "push",
   configFields: CONFIG_FIELDS,

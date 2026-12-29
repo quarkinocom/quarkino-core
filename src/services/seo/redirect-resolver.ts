@@ -15,6 +15,7 @@ import {
   type RedirectPattern,
 } from "./redirect-pattern.js";
 import type { RedirectTargetKind } from "./redirect-target.js";
+import { loadAddressRules, matchAddressRules, type AddressRule } from "./address-rules.js";
 
 /**
  * Serving a redirect (M47 T47.1d).
@@ -62,13 +63,14 @@ import type { RedirectTargetKind } from "./redirect-target.js";
 /**
  * How many hops resolution will follow.
  *
- * Three, because a chain longer than that is a mistake rather than a design:
- * writes COLLAPSE chains (T47.1c), so a legitimate chain of four could only
- * arrive by a route that is not supposed to exist. Small enough that a ring is
- * cheap to detect, large enough that a collapse racing a concurrent write still
- * resolves.
+ * Five, because a chain longer than that is a mistake rather than a design:
+ * writes COLLAPSE chains (T47.1c), and every rule of a changed path pattern
+ * leads to the address of today (#304), so the longest honest walk is a page
+ * renamed, its type moved, and the page renamed again: three steps, and the
+ * look at the last address that finds nothing more. One is left for a collapse
+ * racing a concurrent write. Small enough that a ring is cheap to detect.
  */
-export const MAX_CHAIN_DEPTH = 3;
+export const MAX_CHAIN_DEPTH = 5;
 
 export interface ResolvedRedirect {
   target: string;
@@ -117,6 +119,7 @@ async function walk(path: string): Promise<CachedRedirect | null> {
   // Read lazily and at most once, then reused for every hop: a chain of three
   // must not be three scans of the same rule table.
   let rules: PatternRule[] | null = null;
+  let addresses: AddressRule[] | null = null;
 
   for (let hop = 0; hop < MAX_CHAIN_DEPTH; hop += 1) {
     const exact = await prisma.redirect.findUnique({
@@ -148,7 +151,16 @@ async function walk(path: string): Promise<CachedRedirect | null> {
       // rule by its unique key — and it is ignored, because a pattern's source
       // is a rule rather than a path anybody can visit.
       rules ??= await loadPatternRules();
-      row = matchPatternRules(rules, current);
+      const matched = matchPatternRules(rules, current);
+      // An operator's own rule wins, one that must not be followed included.
+      if (matched === "refused") return last;
+      row = matched;
+      if (!row) {
+        // Last: an address a type or a vocabulary had under an earlier pattern (#304).
+        addresses ??= await loadAddressRules();
+        const moved = await matchAddressRules(addresses, current);
+        row = moved ? { ...moved, targetKind: "internal" } : null;
+      }
     }
     // Nothing matched, exactly or by rule: the 404 is the answer.
     if (!row) return last;
@@ -261,7 +273,10 @@ async function loadPatternRules(): Promise<PatternRule[]> {
  * pattern can be steered off-site needs to fix that rule, not have a lower one
  * quietly answer for it.
  */
-function matchPatternRules(rules: readonly PatternRule[], path: string): MatchedRedirect | null {
+function matchPatternRules(
+  rules: readonly PatternRule[],
+  path: string,
+): MatchedRedirect | "refused" | null {
   for (const rule of rules) {
     patternEvaluations += 1;
     const capture = matchRedirectPattern(rule.pattern, path);
@@ -273,7 +288,7 @@ function matchPatternRules(rules: readonly PatternRule[], path: string): Matched
         { path, source: rule.source, target: rule.target },
         "redirect pattern expanded to a target the open-redirect validator refuses — serving 404",
       );
-      return null;
+      return "refused";
     }
     return { id: rule.id, target, targetKind: rule.targetKind, statusCode: rule.statusCode };
   }

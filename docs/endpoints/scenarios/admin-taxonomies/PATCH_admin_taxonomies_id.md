@@ -74,9 +74,10 @@ keyed `settings.term_path_not_a_pattern` (no leading `/`, a space, `?` or `#`),
 `settings.term_path_needs_slug`, or `settings.term_path_unknown_placeholder` (anything but `{key}`
 and `{slug}`). A pattern over 200 characters is the schema's 400.
 
-**Changing a pattern writes no redirect: every old address of that vocabulary's terms stops
-working**, and the same holds for the instance's `term_path_pattern`, for every vocabulary that
-keeps it. Issue #304 offers one redirect rule for the whole pattern, to be done before 1.0.0.
+**Changing a pattern leaves one redirect rule for the whole pattern** (#304), unless
+`redirectOldAddresses` is `false`: every old address answers 301 to its term's present one. The instance's
+`term_path_pattern` leaves one for every vocabulary that keeps it
+(`test/integration/address-redirects.test.ts`).
 
 ## Not applicable
 

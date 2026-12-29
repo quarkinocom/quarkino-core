@@ -62,26 +62,23 @@ export async function isPersonTied(
   return rows.length > 0;
 }
 
+interface PeopleSearch {
+  q?: string;
+  phoneDigits?: readonly string[];
+  id?: string;
+  /** Only the people whose id comes after this one. */
+  after?: string | null;
+}
+
 /**
- * The people these records tie to the organisation, a page of them.
+ * The people these records tie to the organisation: a `WITH` and the `FROM` over it.
  *
  * A search matches the name and the contact details of ANY record here, one
  * that ties nobody included: the organisation holds it already. The account's
  * own are not read, so a search cannot confirm them. `phoneDigits` are looked for
  * among a record's digits alone: a delivery address keeps its number as typed.
  */
-export async function listTiedPeople(
-  sources: readonly PersonRecords[],
-  query: {
-    q?: string;
-    phoneDigits?: readonly string[];
-    id?: string;
-    sort: PeopleSort;
-    skip: number;
-    take: number;
-  },
-): Promise<{ rows: PersonRow[]; total: number }> {
-  if (sources.length === 0) return { rows: [], total: 0 };
+function tiedPeople(sources: readonly PersonRecords[], query: PeopleSearch) {
   const like = query.q ? containing(query.q) : null;
   const search = like
     ? Prisma.sql`AND (u.first_name ILIKE ${like} OR u.last_name ILIKE ${like}
@@ -94,34 +91,75 @@ export async function listTiedPeople(
   const hit = like
     ? Prisma.sql`bool_or(a.email ILIKE ${like} OR a.phone ILIKE ${like}${byDigits.length > 0 ? Prisma.join(byDigits, "") : Prisma.empty})`
     : Prisma.sql`false`;
-  const one = query.id === undefined ? Prisma.empty : Prisma.sql`WHERE a.user_id = ${query.id}`;
+  const one = query.id === undefined ? Prisma.empty : Prisma.sql`AND a.user_id = ${query.id}`;
+  const later = query.after ? Prisma.sql`AND a.user_id > ${query.after}` : Prisma.empty;
   const matched = Prisma.sql`
     WITH people AS (
       SELECT a.user_id,
              max(a.last_at) FILTER (WHERE a.ties) AS last_at,
              min(a.first_at) FILTER (WHERE a.ties) AS first_at,
              ${hit} AS contact_hit
-      FROM (${everyRecord(sources)}) a ${one}
+      FROM (${everyRecord(sources)}) a WHERE true ${one} ${later}
       GROUP BY a.user_id HAVING bool_or(a.ties)
     )`;
   const from = Prisma.sql`
     FROM people p JOIN users u ON u.id = p.user_id AND u.deleted_at IS NULL WHERE true ${search}`;
-  const [page, counted] = await Promise.all([
-    prisma.$queryRaw<
-      Pick<PersonRow, "id" | "firstName" | "lastName" | "firstAt" | "lastAt">[]
-    >`${matched} SELECT u.id, u.first_name AS "firstName", u.last_name AS "lastName",
-        p.first_at AS "firstAt", p.last_at AS "lastAt"
-      ${from} ORDER BY ${ORDER[query.sort]} LIMIT ${query.take} OFFSET ${query.skip}`,
-    prisma.$queryRaw<{ total: number }[]>`${matched} SELECT count(*)::int AS total ${from}`,
-  ]);
+  return { matched, from };
+}
+
+const PERSON = Prisma.sql`u.id, u.first_name AS "firstName", u.last_name AS "lastName",
+  p.first_at AS "firstAt", p.last_at AS "lastAt"`;
+type NamedRow = Pick<PersonRow, "id" | "firstName" | "lastName" | "firstAt" | "lastAt">;
+
+async function withTies(
+  page: readonly NamedRow[],
+  sources: readonly PersonRecords[],
+): Promise<PersonRow[]> {
   const details = await readTies(
     page.map((row) => row.id),
     sources,
   );
-  return {
-    rows: page.map((row) => ({ ...row, ...details.get(row.id)! })),
-    total: counted[0]?.total ?? 0,
-  };
+  return page.map((row) => ({ ...row, ...details.get(row.id)! }));
+}
+
+/** How many people these records tie to the organisation. */
+export async function countTiedPeople(
+  sources: readonly PersonRecords[],
+  query: PeopleSearch,
+): Promise<number> {
+  if (sources.length === 0) return 0;
+  const { matched, from } = tiedPeople(sources, query);
+  const counted = await prisma.$queryRaw<
+    { total: number }[]
+  >`${matched} SELECT count(*)::int AS total ${from}`;
+  return counted[0]?.total ?? 0;
+}
+
+/** A page of them, in the order asked for, with how many there are. */
+export async function listTiedPeople(
+  sources: readonly PersonRecords[],
+  query: PeopleSearch & { sort: PeopleSort; skip: number; take: number },
+): Promise<{ rows: PersonRow[]; total: number }> {
+  if (sources.length === 0) return { rows: [], total: 0 };
+  const { matched, from } = tiedPeople(sources, query);
+  const [page, total] = await Promise.all([
+    prisma.$queryRaw<NamedRow[]>`${matched} SELECT ${PERSON}
+      ${from} ORDER BY ${ORDER[query.sort]} LIMIT ${query.take} OFFSET ${query.skip}`,
+    countTiedPeople(sources, query),
+  ]);
+  return { rows: await withTies(page, sources), total };
+}
+
+/** The next of them by id, for a walk over everybody (an export). */
+export async function nextTiedPeople(
+  sources: readonly PersonRecords[],
+  query: PeopleSearch & { take: number },
+): Promise<PersonRow[]> {
+  if (sources.length === 0) return [];
+  const { matched, from } = tiedPeople(sources, query);
+  const page = await prisma.$queryRaw<NamedRow[]>`${matched} SELECT ${PERSON}
+    ${from} ORDER BY u.id ASC LIMIT ${query.take}`;
+  return withTies(page, sources);
 }
 
 type Ties = Pick<PersonRow, "email" | "phone" | "relations">;

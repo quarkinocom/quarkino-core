@@ -73,6 +73,14 @@ type Rule = "total" | "contract" | "not-a-selection";
  * application. `not-a-selection` means nothing is chosen by the order at all.
  */
 const SITES: Record<string, { rule: Rule; why: string }> = {
+  "src/services/seo/address-rules.ts::isLiveAddress": {
+    rule: "not-a-selection",
+    why: "#304: whether any page is at a path, a yes or no over the few entries that share its slug; the bound is a ceiling, and the file's delete takes a rule by id",
+  },
+  "src/services/seo/address-rules.ts::loadAddressRules": {
+    rule: "total",
+    why: "#304: which pattern rules an old address is tried against, the latest first; it ends on `id`, so two rules of one instant are always tried in one order",
+  },
   "src/repositories/department/department.repository.ts::listDepartments": {
     rule: "contract",
     why: "a page of the operator's teams; the order is `departmentListContract`'s, and the deletes in the file never read it",

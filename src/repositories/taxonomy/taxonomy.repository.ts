@@ -1,4 +1,7 @@
 import { requestSitemapRegeneration } from "../../services/seo/sitemap/shards.js";
+import { bustRedirects } from "../../lib/cache/redirect-cache.js";
+import { recordPatternChange } from "../../services/seo/address-rules.js";
+import { vocabularyPattern } from "../../services/seo/term-path.js";
 import { prisma } from "../../database/prisma.js";
 import { assertPermutation, nextSortOrder } from "../../utils/ordering.js";
 import { Prisma, type Taxonomy, type Term } from "../../generated/prisma/client.js";
@@ -155,12 +158,42 @@ export function createTaxonomy(data: TaxonomyScalarData & { key: string; name: s
   });
 }
 
-export function updateTaxonomy(id: string, data: TaxonomyScalarData) {
-  const write = prisma.$transaction(async (tx) => {
-    const changed = await tx.taxonomy.update({ where: { id }, data: toTaxonomyWrite(data) });
-    await taxonomyChanged(tx, changed, "updated");
-    return changed;
-  });
+export function updateTaxonomy(
+  id: string,
+  data: TaxonomyScalarData,
+  addresses: {
+    /** The instance's term pattern, which a vocabulary with none of its own has. */
+    instancePattern: string;
+    /** Whether a changed pattern leaves one redirect rule behind it (#304). */
+    redirectOldAddresses: boolean;
+  },
+) {
+  const change = async () => {
+    let addressesMoved = false;
+    const written = await prisma.$transaction(async (tx) => {
+      const before =
+        data.pathPattern === undefined
+          ? null
+          : await tx.taxonomy.findUniqueOrThrow({
+              where: { id },
+              select: { pathPattern: true },
+            });
+      const changed = await tx.taxonomy.update({ where: { id }, data: toTaxonomyWrite(data) });
+      if (before) {
+        addressesMoved = await recordPatternChange(tx, {
+          subject: { kind: "vocabulary", key: changed.key },
+          from: vocabularyPattern(before.pathPattern, addresses.instancePattern),
+          to: vocabularyPattern(changed.pathPattern, addresses.instancePattern),
+          keepOldAddresses: addresses.redirectOldAddresses,
+        });
+      }
+      await taxonomyChanged(tx, changed, "updated");
+      return changed;
+    });
+    if (addressesMoved) await bustRedirects();
+    return written;
+  };
+  const write = change();
   // A vocabulary's path pattern moves every one of its term pages in the sitemap,
   // and retiring (or restoring) it takes them out (or puts them back).
   return data.pathPattern !== undefined || data.isActive !== undefined

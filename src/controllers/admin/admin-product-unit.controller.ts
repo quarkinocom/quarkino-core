@@ -8,6 +8,7 @@ import {
 } from "../../services/inventory/stock-transfer.service.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Prisma } from "../../generated/prisma/client.js";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { adminAccess } from "../../services/authz/admin-access.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../../services/audit/audit.service.js";
 import {
@@ -134,6 +135,7 @@ export async function getProductUnitMovements(
         request.params.id,
         request.query,
         adminAccess(request.adminUser!, "inventory.view"),
+        await resolveRequestLocale(request),
       ),
     );
 }

@@ -37,6 +37,7 @@ const referenceFor = (transactionId: string): string => `cbi_${transactionId}`;
 export const chatBotInvoiceProvider: PaymentProvider = {
   key: CHAT_BOT_INVOICE_PROVIDER,
   label: "In-chat invoice (messenger bot)",
+  labelKey: "chat_bots.invoice_provider",
 
   startPayment(input) {
     return Promise.resolve({

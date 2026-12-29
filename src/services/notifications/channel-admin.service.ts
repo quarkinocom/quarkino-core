@@ -274,7 +274,9 @@ function buildStoredConfig(
   writer: "operator" | "system" = "operator",
 ): Partial<StoredConfig> {
   const fields = fieldsFor(type);
-  if (fields.length === 0) {
+  // Asked of the registry, not of the field count: the inbox has nothing to
+  // configure and was refused here as a type nobody registered (#210).
+  if (!findProvider(type)) {
     throw new BadRequestError({
       messageKey: "notification.channel_type_unregistered",
       params: { type },

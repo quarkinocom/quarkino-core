@@ -39,6 +39,11 @@ export interface NotificationEventDefinition {
   /** Stable machine key, dotted + snake_case, e.g. "order.confirmation". */
   key: string;
   label: string;
+  /**
+   * A note for whoever works on the code. What an operator reads is the message
+   * `<unit>_event.<key>.description` of the unit's catalogue: what sends the
+   * event and who receives it (#212, `event-labels.ts`).
+   */
   description?: string;
   /** Who this event is for. At least one must be true. */
   audience: { user?: boolean; admin?: boolean };

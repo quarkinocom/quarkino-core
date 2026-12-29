@@ -34,6 +34,12 @@ export interface SettingChange {
    * built from the instance's value alone (the sitemap) follows only the first.
    */
   readonly level: "instance" | "organization";
+  /**
+   * What the instance's row held before the write, as stored (a secret's is its
+   * envelope), and null where there was no row. Left out by a writer that does
+   * not know it, and for an organisation's override.
+   */
+  readonly before?: unknown;
 }
 
 export type InvalidateSetting = (change: SettingChange) => Promise<void>;

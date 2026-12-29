@@ -39,7 +39,9 @@ flowchart TD
   LED --> LOW["Low-stock warning, four times a day at most once per unit"]
 ```
 
-Six kinds, fixed in the code, and reasons under each. `GET /admin/inventory/kinds` says which way each goes.
+Six kinds, fixed in the code, and reasons under each. `GET /admin/inventory/kinds` says which way each goes and
+what it means, in the reader's language. A reason is shown by its `label`: the shipped name in the reader's
+language, or the operator's own word once they renamed it; `name` is what is stored and edited (#212).
 
 | Kind                   | Way    | Who writes it                    | Reasons that come with the system                                                           |
 | ---------------------- | ------ | -------------------------------- | ------------------------------------------------------------------------------------------- |

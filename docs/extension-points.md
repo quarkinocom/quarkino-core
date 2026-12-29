@@ -264,6 +264,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `notifications.translations`       | kernel     |
 | `notifications.settings`           | kernel     |
 | `notifications.default-channel`    | kernel     |
+| `notifications.inbox-channel`      | kernel     |
 | `reference.countries`              | kernel     |
 | `reference.divisions`              | kernel     |
 | `media.upload-policies`            | kernel     |
@@ -460,6 +461,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | ----------------------------- | ---------- |
 | `system.audit_logs`           | kernel     |
 | `geo.divisions`               | kernel     |
+| `people.of_organization`      | kernel     |
 | `content.entries`             | content    |
 | `seo.redirects`               | content    |
 | `catalog.prices`              | commerce   |
@@ -797,6 +799,7 @@ No entries yet.
 | ----------------------------------------------- | ---------- |
 | `content.redirects`                             | content    |
 | `content.sitemap-address`                       | content    |
+| `content.term-addresses`                        | content    |
 | `content.visit-merge`                           | content    |
 | `wallet.new-accounts`                           | wallet     |
 | `payments.wallet-top-up-payment`                | payments   |

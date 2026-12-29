@@ -1,3 +1,4 @@
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import type { UnitMovementQuery } from "../../services/inventory/unit-movements.service.js";
 import {
   unitMovementListResponseSchema,
@@ -111,7 +112,8 @@ export default function adminInventoryRoutes(fastify: FastifyInstance) {
         response: { 200: movementKindListResponseSchema, ...errors },
       },
     },
-    async (_request, reply) => reply.code(200).send({ kinds: listMovementKinds() }),
+    async (request, reply) =>
+      reply.code(200).send({ kinds: listMovementKinds(await resolveRequestLocale(request)) }),
   );
 
   fastify.get<{ Querystring: { includeRetired?: boolean } }>(
@@ -214,7 +216,10 @@ export default function adminInventoryRoutes(fastify: FastifyInstance) {
         response: { 200: stockReasonListResponseSchema, 400: errorRef, ...errors },
       },
     },
-    async (request, reply) => reply.code(200).send(await listStockReasonsForAdmin(request.query)),
+    async (request, reply) =>
+      reply
+        .code(200)
+        .send(await listStockReasonsForAdmin(request.query, await resolveRequestLocale(request))),
   );
 
   fastify.get<{ Params: { serial: string } }>(
@@ -290,7 +295,10 @@ export default function adminInventoryRoutes(fastify: FastifyInstance) {
       },
     },
     async (request, reply) => {
-      const reason = await createStockReasonForAdmin(request.body);
+      const reason = await createStockReasonForAdmin(
+        request.body,
+        await resolveRequestLocale(request),
+      );
       await audit(request, reason.id, { key: reason.key, kind: reason.kind });
       return reply.code(201).send({ reason });
     },
@@ -314,7 +322,11 @@ export default function adminInventoryRoutes(fastify: FastifyInstance) {
       },
     },
     async (request, reply) => {
-      const reason = await updateStockReasonForAdmin(request.params.id, request.body);
+      const reason = await updateStockReasonForAdmin(
+        request.params.id,
+        request.body,
+        await resolveRequestLocale(request),
+      );
       await audit(request, reason.id, { key: reason.key });
       return reply.code(200).send({ reason });
     },

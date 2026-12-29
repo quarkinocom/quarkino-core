@@ -315,6 +315,20 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "membership that holds it, in every organisation, to refuse while any does and to move them " +
     "all when told where. Narrowed to the acting organisation it would delete a role out from " +
     "under the members of the others.",
+  "src/services/authz/role-admin.service.ts → countRoleHolders":
+    "the count that deletion refuses on: every membership and open invitation that holds the " +
+    "role, in every organisation, for the same reason (F-302, #260).",
+  // --- #304: an old public address, and the page it leads to -----------------
+  "src/services/seo/address-rules.ts → presentAddress":
+    "where the page a dead public address named lives today. A visitor belongs to no " +
+    "organisation and a path is the instance's; it reads only what is published, routable and " +
+    "public to an anonymous reader (`whereFor(PUBLIC_VIEWER)`), and answers an address only.",
+  "src/services/seo/address-rules.ts → isLiveAddress":
+    "whether a public page of any organisation is at a path, so that an old rule does not send " +
+    "its visitors away. Narrowed, one organisation's rule would hide another's page.",
+  "src/services/seo/address-rules.ts → hasPublicRecords":
+    "whether a type, which is the instance's, has a published page anywhere. Narrowed, a changed " +
+    "pattern would break the old addresses of every other organisation's pages.",
   // --- M81 T81.12: a merge is of two accounts, wherever they belong ----------
   "src/services/account/merge/absorb.ts → refuseAcrossOrganizations":
     "it reads the memberships of the two accounts being merged, by their ids, in order to refuse " +
@@ -1963,9 +1977,11 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
   // has no members, which is a stronger statement than the prose above and the
   // thing that fails the day a caller comes back.
   "form.repository.ts → findFormById": [],
-  // The sitemap's contributor, the canonical answer and a short link (#264) compose
-  // an address from a row's own ancestors; none reads on behalf of a tenant.
+  // The sitemap's contributor, the canonical answer, a short link (#264) and an old
+  // address's redirect (#304) compose an address from a row's own ancestors; none reads
+  // on behalf of a tenant.
   "composed-address.ts → withComposedPaths": [
+    "src/services/seo/address-rules.ts",
     "src/services/seo/canonical.service.ts",
     "src/services/seo/short-link-resolver.ts",
     "src/services/seo/sitemap/contributors.ts",

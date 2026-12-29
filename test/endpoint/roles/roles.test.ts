@@ -19,6 +19,9 @@ const { describeCrud } = await import("../../helpers/crud.js");
 const { systemRoles } = await import("../../../src/services/authz/reference-data.js");
 const { syncReference } = await import("../../helpers/reference.js");
 const { expectError } = await import("../../helpers/contract.js");
+const { acceptInvitation, hashToken } =
+  await import("../../../src/services/organization/invitation.service.js");
+const { lockAdministratorFloor } = await import("../../../src/services/authz/guards.js");
 
 let app: FastifyInstance;
 
@@ -296,6 +299,129 @@ describe("PUT /admin/roles/{id}/capabilities — what is this resource's own (M3
         })
       ).roleId,
     ).toBe(successor);
+  });
+
+  describe("#260: an open invitation is a grant with a delay on it", () => {
+    const mk = async (actor: { cookie: string }, name: string, capabilities = ["orders:manage"]) =>
+      (
+        await app.inject({
+          method: "POST",
+          url: "/admin/roles",
+          headers: { cookie: actor.cookie },
+          payload: { key: freshKey(), name, capabilities },
+        })
+      ).json().role.id as string;
+    const DAY = 86_400_000;
+    let tokens = 0;
+    const invite = async (roleId: string, over: Record<string, unknown> = {}) => {
+      const organization = await prisma.organization.create({
+        data: { key: `o-${freshKey()}`, name: "O" },
+      });
+      const token = `token-${(tokens += 1)}-${freshKey()}`;
+      const row = await prisma.organizationInvitation.create({
+        data: {
+          organizationId: organization.id,
+          email: `invited-${tokens}@example.com`,
+          roleId,
+          tokenHash: hashToken(token),
+          expiresAt: new Date(Date.now() + DAY),
+          ...over,
+        },
+      });
+      return { ...row, token };
+    };
+    const remove = (actor: { cookie: string }, id: string, reassignTo?: string) =>
+      app.inject({
+        method: "DELETE",
+        url: `/admin/roles/${id}${reassignTo ? `?reassignTo=${reassignTo}` : ""}`,
+        headers: { cookie: actor.cookie },
+      });
+    const roleOf = async (id: string) =>
+      (await prisma.organizationInvitation.findUniqueOrThrow({ where: { id } })).roleId;
+
+    it("is counted in the refusal, and moved by reassignTo to whoever accepts it", async () => {
+      const actor = await admin();
+      const doomed = await mk(actor, "Doomed");
+      const successor = await mk(actor, "Successor");
+      const first = await invite(doomed);
+      const second = await invite(doomed);
+
+      const refused = await remove(actor, doomed);
+      expect(refused.statusCode).toBe(409);
+      expect(refused.json().error.key).toBe("role.still_assigned");
+      expect(refused.json().error.message).toContain("2 person(s)");
+      expect(await roleOf(first.id)).toBe(doomed);
+
+      expect((await remove(actor, doomed, successor)).statusCode).toBe(204);
+      expect(await prisma.role.findUnique({ where: { id: doomed } })).toBeNull();
+      expect(await roleOf(first.id)).toBe(successor);
+      expect(await roleOf(second.id)).toBe(successor);
+
+      const invitee = await prisma.user.create({ data: { email: first.email } });
+      await acceptInvitation(first.token, { id: invitee.id, email: invitee.email });
+      const membership = await prisma.membership.findFirstOrThrow({
+        where: { userId: invitee.id, organizationId: first.organizationId },
+      });
+      expect(membership.roleId).toBe(successor);
+    });
+
+    it("the target is judged when only invitations name the role", async () => {
+      const actor = await admin();
+      const doomed = await mk(actor, "Doomed");
+      const beyond = await prisma.role.create({
+        data: {
+          key: freshKey(),
+          name: "Beyond",
+          capabilities: { create: [{ capability: "settings:manage" }] },
+        },
+      });
+      const open = await invite(doomed);
+
+      const refused = await remove(actor, doomed, beyond.id);
+      expect(refused.statusCode).toBe(403);
+      expect(refused.json().error.key).toBe("role.cannot_grant_capability_you_lack");
+      expect(await roleOf(open.id)).toBe(doomed);
+    });
+
+    it("one that was revoked, was accepted or has expired holds nothing back", async () => {
+      const actor = await admin();
+      const doomed = await mk(actor, "Doomed");
+      await invite(doomed, { revokedAt: new Date() });
+      await invite(doomed, { acceptedAt: new Date() });
+      await invite(doomed, { expiresAt: new Date(Date.now() - DAY) });
+
+      expect((await remove(actor, doomed)).statusCode).toBe(204);
+    });
+
+    it("one sent while the deletion waits is refused, not stripped", async () => {
+      const actor = await admin();
+      const doomed = await mk(actor, "Doomed");
+      let deletion: ReturnType<typeof remove> | undefined;
+      let open: Awaited<ReturnType<typeof invite>> | undefined;
+      // The rendezvous: the deletion has counted nobody and waits for the
+      // administrators' lock, which this transaction holds.
+      await prisma.$transaction(
+        async (tx) => {
+          await lockAdministratorFloor(tx);
+          deletion = remove(actor, doomed);
+          void deletion.then(() => undefined);
+          await vi.waitFor(async () => {
+            const [row] = await prisma.$queryRaw<{ waiting: number }[]>`
+              SELECT count(*)::int AS waiting FROM pg_locks l
+                JOIN pg_database d ON d.oid = l.database
+               WHERE l.locktype = 'advisory' AND NOT l.granted
+                 AND d.datname = current_database()`;
+            expect(row!.waiting).toBeGreaterThan(0);
+          });
+          open = await invite(doomed);
+        },
+        { timeout: 15_000 },
+      );
+      const answered = await deletion!;
+      expect(answered.statusCode).toBe(409);
+      expect(answered.json().error.key).toBe("role.still_assigned");
+      expect(await roleOf(open!.id)).toBe(doomed);
+    });
   });
 
   it("refuses to delete a system role", async () => {

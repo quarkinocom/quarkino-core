@@ -277,6 +277,7 @@ function classifySmtpFailure(err: unknown): ChannelFailureClass {
 
 export const smtpProvider: NotificationChannelProvider = {
   type: "EMAIL_SMTP",
+  labelKey: "notification.provider.email_smtp",
   kind: "email",
   renderContract: "email",
   configFields: SMTP_CONFIG_FIELDS,

@@ -176,7 +176,11 @@ describe("content.taxonomy.changed and content.term.changed", () => {
     await updateTerm(child.id, { slug: "kid" });
     // The moved term is read back in the move's transaction: its event carries the slug it has now.
     await reparentTerm(child, parent);
-    await updateTaxonomy(taxonomy.id, { name: "Brands" });
+    await updateTaxonomy(
+      taxonomy.id,
+      { name: "Brands" },
+      { instancePattern: "/{key}/{slug}", redirectOldAddresses: true },
+    );
     await reorderTerms(taxonomy.id, null, [parent.id]);
     await deleteTerm(parent.id);
     await deleteTaxonomy(taxonomy.id);

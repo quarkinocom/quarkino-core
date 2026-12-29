@@ -26406,7 +26406,7 @@
                         ]
                       },
                       "pathPattern": {
-                        "description": "Where this type's entries live on the storefront, e.g. `/collections/{slug}` or `/{key}/{slug}` (`key` is the type's key). Must start with `/` and end with `/{slug}`. The canonical, the sitemap and the path lookup follow it. Absent or null, an entry is `/{slug}`. Refused beside `hierarchy.composedUrls`. Changing it writes no redirect: every old address of the type stops working (#304 offers one redirect rule for the whole pattern, before 1.0.0).",
+                        "description": "Where this type's entries live on the storefront, e.g. `/collections/{slug}` or `/{key}/{slug}` (`key` is the type's key). Must start with `/` and end with `/{slug}`. The canonical, the sitemap and the path lookup follow it. Absent or null, an entry is `/{slug}`. Refused beside `hierarchy.composedUrls`. Changing it leaves one redirect rule for the whole pattern, so every old address keeps answering; `redirectOldAddresses: false` beside it leaves none (#304).",
                         "maxLength": 200,
                         "type": [
                           "string",
@@ -26459,6 +26459,10 @@
                   "name": {
                     "minLength": 1,
                     "type": "string"
+                  },
+                  "redirectOldAddresses": {
+                    "description": "Read only when `config.pathPattern` changes. Left out or true: one redirect rule (`GET /admin/links/redirects?matchKind=address`) sends every old address of the type to its page's present one. False: the old addresses stop working.",
+                    "type": "boolean"
                   },
                   "searchable": {
                     "description": "Include this type's entries in the unified public /search (M17).",
@@ -84785,6 +84789,10 @@
                             "type": "string"
                           },
                           "meaning": {
+                            "description": "In the request's language.",
+                            "type": "string"
+                          },
+                          "meaningKey": {
                             "type": "string"
                           },
                           "sign": {
@@ -84799,7 +84807,8 @@
                         "required": [
                           "key",
                           "sign",
-                          "meaning"
+                          "meaning",
+                          "meaningKey"
                         ],
                         "type": "object"
                       },
@@ -86022,7 +86031,19 @@
                           "kind": {
                             "type": "string"
                           },
+                          "label": {
+                            "description": "What to show: the shipped name in the request's language, or the operator's own word.",
+                            "type": "string"
+                          },
+                          "labelKey": {
+                            "description": "Null for a word of the operator's own.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "name": {
+                            "description": "The stored word: what an edit sends back.",
                             "type": "string"
                           },
                           "sortOrder": {
@@ -86034,6 +86055,8 @@
                           "kind",
                           "key",
                           "name",
+                          "label",
+                          "labelKey",
                           "isSystem",
                           "isActive",
                           "sortOrder"
@@ -86207,7 +86230,19 @@
                         "kind": {
                           "type": "string"
                         },
+                        "label": {
+                          "description": "What to show: the shipped name in the request's language, or the operator's own word.",
+                          "type": "string"
+                        },
+                        "labelKey": {
+                          "description": "Null for a word of the operator's own.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "name": {
+                          "description": "The stored word: what an edit sends back.",
                           "type": "string"
                         },
                         "sortOrder": {
@@ -86219,6 +86254,8 @@
                         "kind",
                         "key",
                         "name",
+                        "label",
+                        "labelKey",
                         "isSystem",
                         "isActive",
                         "sortOrder"
@@ -86493,7 +86530,19 @@
                         "kind": {
                           "type": "string"
                         },
+                        "label": {
+                          "description": "What to show: the shipped name in the request's language, or the operator's own word.",
+                          "type": "string"
+                        },
+                        "labelKey": {
+                          "description": "Null for a word of the operator's own.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "name": {
+                          "description": "The stored word: what an edit sends back.",
                           "type": "string"
                         },
                         "sortOrder": {
@@ -86505,6 +86554,8 @@
                         "kind",
                         "key",
                         "name",
+                        "label",
+                        "labelKey",
                         "isSystem",
                         "isActive",
                         "sortOrder"
@@ -89317,13 +89368,26 @@
                               "key": {
                                 "type": "string"
                               },
+                              "label": {
+                                "description": "What to show: the shipped name in the request's language, or the operator's own word.",
+                                "type": "string"
+                              },
+                              "labelKey": {
+                                "description": "Null for a word of the operator's own.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "name": {
                                 "type": "string"
                               }
                             },
                             "required": [
                               "key",
-                              "name"
+                              "name",
+                              "label",
+                              "labelKey"
                             ],
                             "type": "object"
                           }
@@ -94228,6 +94292,28 @@
                     "actor": {
                       "$ref": "#/components/schemas/Actor"
                     },
+                    "appliesTo": {
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "enum": [
+                            "type",
+                            "vocabulary"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
                     "createdAt": {
                       "format": "date-time",
                       "type": "string"
@@ -94248,9 +94334,11 @@
                       "type": "string"
                     },
                     "matchKind": {
+                      "description": "`exact`: one path. `pattern`: a `*` typed by an operator. `address`: every address a content type or a vocabulary had under a path pattern it has left, written when the pattern is changed; `sourcePath` holds `{type:<key>}` or `{vocabulary:<key>}` where the slug goes, and each address leads to where its page is today.",
                       "enum": [
                         "exact",
-                        "pattern"
+                        "pattern",
+                        "address"
                       ],
                       "type": "string"
                     },
@@ -94661,7 +94749,8 @@
             "schema": {
               "enum": [
                 "exact",
-                "pattern"
+                "pattern",
+                "address"
               ],
               "type": "string"
             }
@@ -94700,6 +94789,28 @@
                           "actor": {
                             "$ref": "#/components/schemas/Actor"
                           },
+                          "appliesTo": {
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "enum": [
+                                  "type",
+                                  "vocabulary"
+                                ],
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "key"
+                            ],
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
                           "createdAt": {
                             "format": "date-time",
                             "type": "string"
@@ -94720,9 +94831,11 @@
                             "type": "string"
                           },
                           "matchKind": {
+                            "description": "`exact`: one path. `pattern`: a `*` typed by an operator. `address`: every address a content type or a vocabulary had under a path pattern it has left, written when the pattern is changed; `sourcePath` holds `{type:<key>}` or `{vocabulary:<key>}` where the slug goes, and each address leads to where its page is today.",
                             "enum": [
                               "exact",
-                              "pattern"
+                              "pattern",
+                              "address"
                             ],
                             "type": "string"
                           },
@@ -94926,6 +95039,28 @@
                     "actor": {
                       "$ref": "#/components/schemas/Actor"
                     },
+                    "appliesTo": {
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "enum": [
+                            "type",
+                            "vocabulary"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
                     "createdAt": {
                       "format": "date-time",
                       "type": "string"
@@ -94946,9 +95081,11 @@
                       "type": "string"
                     },
                     "matchKind": {
+                      "description": "`exact`: one path. `pattern`: a `*` typed by an operator. `address`: every address a content type or a vocabulary had under a path pattern it has left, written when the pattern is changed; `sourcePath` holds `{type:<key>}` or `{vocabulary:<key>}` where the slug goes, and each address leads to where its page is today.",
                       "enum": [
                         "exact",
-                        "pattern"
+                        "pattern",
+                        "address"
                       ],
                       "type": "string"
                     },
@@ -95181,6 +95318,28 @@
                     "actor": {
                       "$ref": "#/components/schemas/Actor"
                     },
+                    "appliesTo": {
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "enum": [
+                            "type",
+                            "vocabulary"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
                     "createdAt": {
                       "format": "date-time",
                       "type": "string"
@@ -95201,9 +95360,11 @@
                       "type": "string"
                     },
                     "matchKind": {
+                      "description": "`exact`: one path. `pattern`: a `*` typed by an operator. `address`: every address a content type or a vocabulary had under a path pattern it has left, written when the pattern is changed; `sourcePath` holds `{type:<key>}` or `{vocabulary:<key>}` where the slug goes, and each address leads to where its page is today.",
                       "enum": [
                         "exact",
-                        "pattern"
+                        "pattern",
+                        "address"
                       ],
                       "type": "string"
                     },
@@ -95395,6 +95556,28 @@
                     "actor": {
                       "$ref": "#/components/schemas/Actor"
                     },
+                    "appliesTo": {
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "enum": [
+                            "type",
+                            "vocabulary"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
                     "createdAt": {
                       "format": "date-time",
                       "type": "string"
@@ -95415,9 +95598,11 @@
                       "type": "string"
                     },
                     "matchKind": {
+                      "description": "`exact`: one path. `pattern`: a `*` typed by an operator. `address`: every address a content type or a vocabulary had under a path pattern it has left, written when the pattern is changed; `sourcePath` holds `{type:<key>}` or `{vocabulary:<key>}` where the slug goes, and each address leads to where its page is today.",
                       "enum": [
                         "exact",
-                        "pattern"
+                        "pattern",
+                        "address"
                       ],
                       "type": "string"
                     },
@@ -107248,6 +107433,9 @@
                           "description": {
                             "type": "string"
                           },
+                          "descriptionKey": {
+                            "type": "string"
+                          },
                           "digestWindowMinutes": {
                             "type": [
                               "integer",
@@ -107305,6 +107493,13 @@
                                   "type": "array"
                                 },
                                 "description": {
+                                  "description": "What sends this event and who receives it, in the request's language. A module's event without a message of its own answers its declared description, with `descriptionKey` null.",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "descriptionKey": {
                                   "type": [
                                     "string",
                                     "null"
@@ -107334,6 +107529,12 @@
                                     "ops_inbox",
                                     "support_desk"
                                   ],
+                                  "type": "string"
+                                },
+                                "groupLabel": {
+                                  "type": "string"
+                                },
+                                "groupLabelKey": {
                                   "type": "string"
                                 },
                                 "isEnabled": {
@@ -107397,6 +107598,8 @@
                               "required": [
                                 "key",
                                 "label",
+                                "groupLabel",
+                                "groupLabelKey",
                                 "isEnabled",
                                 "channels",
                                 "variables",
@@ -107435,6 +107638,9 @@
                           "label": {
                             "type": "string"
                           },
+                          "labelKey": {
+                            "type": "string"
+                          },
                           "mandatory": {
                             "type": "boolean"
                           },
@@ -107445,7 +107651,9 @@
                         "required": [
                           "key",
                           "label",
+                          "labelKey",
                           "description",
+                          "descriptionKey",
                           "mandatory",
                           "marketing",
                           "events"
@@ -107603,6 +107811,13 @@
                       "type": "array"
                     },
                     "description": {
+                      "description": "What sends this event and who receives it, in the request's language. A module's event without a message of its own answers its declared description, with `descriptionKey` null.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "descriptionKey": {
                       "type": [
                         "string",
                         "null"
@@ -107632,6 +107847,12 @@
                         "ops_inbox",
                         "support_desk"
                       ],
+                      "type": "string"
+                    },
+                    "groupLabel": {
+                      "type": "string"
+                    },
+                    "groupLabelKey": {
                       "type": "string"
                     },
                     "isEnabled": {
@@ -107695,6 +107916,8 @@
                   "required": [
                     "key",
                     "label",
+                    "groupLabel",
+                    "groupLabelKey",
                     "isEnabled",
                     "channels",
                     "variables",
@@ -107854,6 +108077,13 @@
                       "type": "array"
                     },
                     "description": {
+                      "description": "What sends this event and who receives it, in the request's language. A module's event without a message of its own answers its declared description, with `descriptionKey` null.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "descriptionKey": {
                       "type": [
                         "string",
                         "null"
@@ -107883,6 +108113,12 @@
                         "ops_inbox",
                         "support_desk"
                       ],
+                      "type": "string"
+                    },
+                    "groupLabel": {
+                      "type": "string"
+                    },
+                    "groupLabelKey": {
                       "type": "string"
                     },
                     "isEnabled": {
@@ -107946,6 +108182,8 @@
                   "required": [
                     "key",
                     "label",
+                    "groupLabel",
+                    "groupLabelKey",
                     "isEnabled",
                     "channels",
                     "variables",
@@ -108155,6 +108393,13 @@
                       "type": "array"
                     },
                     "description": {
+                      "description": "What sends this event and who receives it, in the request's language. A module's event without a message of its own answers its declared description, with `descriptionKey` null.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "descriptionKey": {
                       "type": [
                         "string",
                         "null"
@@ -108184,6 +108429,12 @@
                         "ops_inbox",
                         "support_desk"
                       ],
+                      "type": "string"
+                    },
+                    "groupLabel": {
+                      "type": "string"
+                    },
+                    "groupLabelKey": {
                       "type": "string"
                     },
                     "isEnabled": {
@@ -108247,6 +108498,8 @@
                   "required": [
                     "key",
                     "label",
+                    "groupLabel",
+                    "groupLabelKey",
                     "isEnabled",
                     "channels",
                     "variables",
@@ -108451,6 +108704,13 @@
                       "type": "array"
                     },
                     "description": {
+                      "description": "What sends this event and who receives it, in the request's language. A module's event without a message of its own answers its declared description, with `descriptionKey` null.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "descriptionKey": {
                       "type": [
                         "string",
                         "null"
@@ -108480,6 +108740,12 @@
                         "ops_inbox",
                         "support_desk"
                       ],
+                      "type": "string"
+                    },
+                    "groupLabel": {
+                      "type": "string"
+                    },
+                    "groupLabelKey": {
                       "type": "string"
                     },
                     "isEnabled": {
@@ -108543,6 +108809,8 @@
                   "required": [
                     "key",
                     "label",
+                    "groupLabel",
+                    "groupLabelKey",
                     "isEnabled",
                     "channels",
                     "variables",
@@ -108743,6 +109011,13 @@
                       "type": "array"
                     },
                     "description": {
+                      "description": "What sends this event and who receives it, in the request's language. A module's event without a message of its own answers its declared description, with `descriptionKey` null.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "descriptionKey": {
                       "type": [
                         "string",
                         "null"
@@ -108772,6 +109047,12 @@
                         "ops_inbox",
                         "support_desk"
                       ],
+                      "type": "string"
+                    },
+                    "groupLabel": {
+                      "type": "string"
+                    },
+                    "groupLabelKey": {
                       "type": "string"
                     },
                     "isEnabled": {
@@ -108835,6 +109116,8 @@
                   "required": [
                     "key",
                     "label",
+                    "groupLabel",
+                    "groupLabelKey",
                     "isEnabled",
                     "channels",
                     "variables",
@@ -108998,6 +109281,13 @@
                       "type": "array"
                     },
                     "description": {
+                      "description": "What sends this event and who receives it, in the request's language. A module's event without a message of its own answers its declared description, with `descriptionKey` null.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "descriptionKey": {
                       "type": [
                         "string",
                         "null"
@@ -109027,6 +109317,12 @@
                         "ops_inbox",
                         "support_desk"
                       ],
+                      "type": "string"
+                    },
+                    "groupLabel": {
+                      "type": "string"
+                    },
+                    "groupLabelKey": {
                       "type": "string"
                     },
                     "isEnabled": {
@@ -109090,6 +109386,8 @@
                   "required": [
                     "key",
                     "label",
+                    "groupLabel",
+                    "groupLabelKey",
                     "isEnabled",
                     "channels",
                     "variables",
@@ -110631,6 +110929,13 @@
                     "channels": {
                       "items": {
                         "properties": {
+                          "featureOff": {
+                            "description": "The feature to switch on before a channel of this kind can be created; null when nothing stops it.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "kind": {
                             "type": "string"
                           },
@@ -110797,6 +111102,17 @@
                                 "kind": {
                                   "type": "string"
                                 },
+                                "labelKey": {
+                                  "description": "Null for a module's provider that names none.",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "localizedLabel": {
+                                  "description": "The provider's name in the request's language, or its `type`.",
+                                  "type": "string"
+                                },
                                 "type": {
                                   "type": "string"
                                 }
@@ -110804,6 +111120,8 @@
                               "required": [
                                 "type",
                                 "kind",
+                                "labelKey",
+                                "localizedLabel",
                                 "configFields"
                               ],
                               "type": "object"
@@ -110814,6 +111132,7 @@
                         "required": [
                           "kind",
                           "limits",
+                          "featureOff",
                           "providers"
                         ],
                         "type": "object"
@@ -164516,7 +164835,7 @@
                     "type": "string"
                   },
                   "pathPattern": {
-                    "description": "Where this vocabulary's term pages live, e.g. `/brand/{slug}`: starts with `/`, holds `{slug}`, and may hold `{key}`. Null keeps the instance's `term_path_pattern`. Changing it writes no redirect: every old address of the vocabulary's terms stops working (#304 offers one redirect rule for the whole pattern, before 1.0.0).",
+                    "description": "Where this vocabulary's term pages live, e.g. `/brand/{slug}`: starts with `/`, holds `{slug}`, and may hold `{key}`. Null keeps the instance's `term_path_pattern`. Changing it leaves one redirect rule for the whole pattern, so every old address keeps answering; `redirectOldAddresses: false` beside it leaves none (#304).",
                     "maxLength": 200,
                     "type": [
                       "string",
@@ -164981,12 +165300,16 @@
                     "type": "string"
                   },
                   "pathPattern": {
-                    "description": "Where this vocabulary's term pages live, e.g. `/brand/{slug}`: starts with `/`, holds `{slug}`, and may hold `{key}`. Null keeps the instance's `term_path_pattern`. Changing it writes no redirect: every old address of the vocabulary's terms stops working (#304 offers one redirect rule for the whole pattern, before 1.0.0).",
+                    "description": "Where this vocabulary's term pages live, e.g. `/brand/{slug}`: starts with `/`, holds `{slug}`, and may hold `{key}`. Null keeps the instance's `term_path_pattern`. Changing it leaves one redirect rule for the whole pattern, so every old address keeps answering; `redirectOldAddresses: false` beside it leaves none (#304).",
                     "maxLength": 200,
                     "type": [
                       "string",
                       "null"
                     ]
+                  },
+                  "redirectOldAddresses": {
+                    "description": "Read only when `pathPattern` changes. Left out or true: one redirect rule (`GET /admin/links/redirects?matchKind=address`) sends every old address of the vocabulary's terms to its present one. False: the old addresses stop working.",
+                    "type": "boolean"
                   }
                 },
                 "type": "object"
@@ -230914,6 +231237,7 @@
     "realtime.unknown_event",
     "realtime.unknown_kind",
     "realtime.websocket_expected",
+    "redirect.address_rule_follows_its_pattern",
     "redirect.not_found",
     "redirect.path_taken_by_rule",
     "redirect.pattern_self_match",

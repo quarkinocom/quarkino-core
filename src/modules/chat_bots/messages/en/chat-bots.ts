@@ -1,5 +1,7 @@
 /** English catalogue of the `chat_bots` module (M81 T81.16). */
 export const enChatBots: Readonly<Record<string, string>> = {
+  "chat_bots.invoice_provider": "In-chat invoice (messenger bot)",
+  "chat_bots.provider": "Messenger bot (Telegram or Bale)",
   "chat_bots.channel.dialect": "Messenger (telegram or bale)",
   "chat_bots.channel.dialect_pattern": "Must be one of the supported messengers: telegram or bale.",
   "chat_bots.channel.token": "Bot token",

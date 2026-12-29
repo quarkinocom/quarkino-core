@@ -62,6 +62,16 @@
       "isDefault": true,
       "name": "Default SMTP",
       "type": "EMAIL_SMTP"
+    },
+    "In-app inbox": {
+      "config": {
+        "password": null
+      },
+      "destinationMatch": [],
+      "isActive": true,
+      "isDefault": true,
+      "name": "In-app inbox",
+      "type": "INBOX"
     }
   },
   "notificationEvents": {

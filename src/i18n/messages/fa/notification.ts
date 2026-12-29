@@ -104,6 +104,12 @@ export const faNotification: Readonly<Record<string, string>> = {
     "اشتراک اعلان مرورگر به نشانی `endpoint` و هر دو کلید مرورگر نیاز دارد.",
   "notification.push_subscription_not_found": "اشتراک اعلان مرورگر پیدا نشد.",
   // برچسب فیلدهای پیکربندی کانال — فرم مدیریت از شمای اعلام‌شدهٔ افزونه ساخته می‌شود.
+  "notification.provider.email_smtp": "ایمیل (SMTP)",
+  "notification.provider.sms_twilio": "پیامک (Twilio)",
+  "notification.provider.sms_ippanel": "پیامک (آی‌پی‌پنل)",
+  "notification.provider.web_push": "اعلان مرورگر",
+  "notification.provider.push_fcm": "اعلان برنامهٔ گوشی (Firebase)",
+  "notification.provider.inbox": "صندوق پیام درون سایت",
   "notification.config.smtp_host": "میزبان SMTP",
   "notification.config.smtp_port": "درگاه SMTP",
   "notification.config.smtp_user": "نام کاربری SMTP",

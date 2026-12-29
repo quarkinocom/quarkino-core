@@ -201,7 +201,7 @@ answered, and an account's own page shows its roles and until when (a grant may 
 them; a system role is marked. `permissions/explain` is a good "why can't they?" tool here. A system
 role's name and description are editable, its `level`, `sortOrder` and grants are not (409
 `role.system_role_edit_would_be_undone`): disable those controls. A role still held is deleted with
-`reassignTo`, which moves its members in the same step; each moved grant keeps its end date and a lapsed
+`reassignTo`, which moves its members and the open invitations to it in the same step (#260); each moved grant keeps its end date and a lapsed
 one is not moved. Both that move and taking `memberships:manage` out of a role are 409
 `organization.would_leave_no_administrator` when an organisation would be left with no undated administrator:
 name the ones in `details.organizations` (at most 20, `details.total` in all), each a link to its members (#301). Handing out a role is 403 when it carries a capability the operator lacks, or when
@@ -249,10 +249,15 @@ returned: leave it out of the PATCH to keep it, and ask for it again when a fiel
 SMTP's `host`, changes, which is otherwise 422), verify and test; events
 with their channels, order and fallback steps; templates per channel and language with preview, reset
 and test send (the preview's `collapseKey` is declared for a push and never filled: it is set at send); reminders. **Test send delivers for real.**
-An event's `label` comes in the request's language, with `labelKey` (null for a row the code no longer
-declares); every response that returns an event does so, the PATCH and route echoes included. Its
-`description` stays English, and the list's search matches the English label (#20 D14).
+An event's `label` and `description` come in the request's language, with `labelKey` and `descriptionKey` (null
+for a row the code no longer declares); every response that returns an event does so, the PATCH and route
+echoes included. The description says what sends the message and who receives it: show it beside the switch,
+where an operator decides (#212). `groupLabel` names the event's group on its own page. The list's search
+matches the English label (#20 D14).
 
+- **Name a provider by its `localizedLabel`**, never by `type` (#210). A kind with `featureOff` cannot have a
+  channel until that feature is on: show it disabled, with a link to the feature. The inbox has no
+  `configFields`: its form is a name, and `config` is `{}`. A new instance starts with one, "In-app inbox"; an upgraded one has it switched off, for the operator to switch on.
 - **Build the channel form from `GET /admin/notifications/providers/`**: per channel kind, each provider's
   `configFields` (`kind` text, secret, number, boolean or select; `required`, `min`/`max`, `options`,
   `pattern` with `patternMessageKey` for the sentence to show, `labelKey`, `scopesSecret` for a field
@@ -337,7 +342,8 @@ page only when the menu has the item, and read the menu again after a switch of 
 Sign-in attempts, sensitive actions, address blocks (a chart of `daily` from the overview). A block
 needs an expiry; show the address before confirming. 409 `ip_block.must_confirm` is a second question:
 ask it in the words of `details.reasons` (`own_address`, `very_wide`) and repeat with `confirm: true` (#349). An address that is not IPv4 or IPv6 is 422 on
-`address`; a block lifted twice at once is 200 and 409.
+`address`; a block lifted twice at once is 200 and 409. An automatic block of an IPv6 client covers its whole /64; an operator's covers
+the one address typed, so for an IPv6 address offer its /64 as the range (#352).
 
 ### `documents`
 
@@ -481,7 +487,7 @@ link answers 403 `payment.methods_instance_only`. Say that it is worked from the
 **Nav** `commerce.payment_methods`. Offline and gateway methods, with restore after delete. Credentials are write-only.
 
 - **Build the method form from the provider's descriptor.** `GET /admin/payments/methods` answers
-  `providers[]`, each with `labelKey`, `localizedLabel` (the request's language), `credentialFields` and
+  `providers[]`, each with `labelKey`, `label` and `localizedLabel` (the same word, in the request's language), `credentialFields` and
   `settingFields`: every field with `key`, `labelKey`, `label`, `required` and `type` (`text`,
   `multiline`, `url`, `boolean`), or `null` for a provider that declares none. Render credential fields
   as secrets under `credentials` and setting fields under `settings`; never hard-code a gateway's form.
@@ -589,6 +595,10 @@ of [that table](../webhooks.md#the-events-a-storefront-rebuilds-on)), each with 
 **Nav** `content.links`. Redirects, a report of not-found addresses (turn one into a redirect), link checks, short links with
 clicks and a QR code. A short link's `expiresAt` in the past is 422 `short_link.expiry_in_past`, and its
 QR needs a live target.
+A redirect of kind `address` covers every old address of the type or the vocabulary in `appliesTo` (#304): show
+"Old addresses of Product" and not its `sourcePath`, link to the type or the vocabulary, and offer pause, note,
+status and delete only; its addresses are 409 `redirect.address_rule_follows_its_pattern`. Filter by
+`matchKind`.
 
 ### `instance`
 
@@ -665,8 +675,9 @@ options from a list with `config.optionsFrom`: offer the sources of
 - Where the type's entries live is `config.pathPattern`, a text box beside "routable": a path that
   starts with `/` and ends with `/{slug}`, which may also name `{key}` (the type's key), e.g.
   `/collections/{slug}`. Empty keeps `/{slug}`. The canonical, the sitemap and the path lookup follow
-  it at once. Say beside the box, plainly, that changing it writes no redirect: every old address of
-  the type stops working (#304 offers one redirect rule for the whole pattern, before 1.0.0). A bad pattern is 422 on `config.pathPattern` (`config.path_pattern_not_a_pattern`,
+  it at once. When it differs from what was read, show a ticked box beside it, "Keep the old addresses
+  working", and send `redirectOldAddresses: false` when it is unticked: one redirect rule for the whole
+  pattern is written otherwise (#304), listed under `links`. A bad pattern is 422 on `config.pathPattern` (`config.path_pattern_not_a_pattern`,
   `config.path_pattern_unknown_placeholder`, `config.path_pattern_slug_last`), and so is a pattern on
   a type whose URLs compose from its hierarchy (`config.path_pattern_with_composed_urls`): disable the
   box while `hierarchy.composedUrls` is ticked.
@@ -685,10 +696,10 @@ the list to trees or flat vocabularies. Any picker of a term uses `GET /admin/te
 `isActive=true`) and shows each term's vocabulary. A vocabulary in use
 is 409 `taxonomy.in_use` with the counts of fields and entries. A vocabulary's "Term page address"
 (`pathPattern`, e.g. `/brand/{slug}`) overrides the instance's `term_path_pattern` for its terms; empty
-sends `null`, and a pattern the setting would refuse is a 422 on the field with its key. Say beside the
-box, plainly, that changing it writes no redirect: every old address of the vocabulary's terms stops
-working (#304 offers one redirect rule for the whole pattern, before 1.0.0). The same holds for the
-`term_path_pattern` setting, for every vocabulary that keeps it. Vocabularies, spec forms, layout
+sends `null`, and a pattern the setting would refuse is a 422 on the field with its key. A
+changed one has the same ticked box as a content type's, "Keep the old addresses working"
+(`redirectOldAddresses`, #304). The `term_path_pattern` setting has no box: changing it writes one rule for
+every vocabulary that keeps it, and says so in its label. Vocabularies, spec forms, layout
 templates, sale rules and form questions are the instance's: writing them from one organisation is 403
 with the area's `…_are_the_instances` key.
 
@@ -719,7 +730,10 @@ page per person. There is nothing to edit.
 - `relations` says how each is related, by key, with the first and last time. Words for a key are the panel's; show the key where you have none.
 - A person without a name reads "Unnamed account" and a short reference wherever an answer carries `displayName` to an organisation's
   operator: it is not an id and opens nothing. `/admin/people` answers `firstName` and `lastName` null instead: write "Unnamed account" yourself.
-- **Not yet for one organisation:** taking its people out as a file, bringing some in, saved views of them
+- **As a file:** offer "Export" where `GET /admin/exports/` lists `people.of_organization`: `POST /admin/exports/` with the search as
+  `filters: {q}`, or a view's `savedViewId`. Names, emails and phones are its personal columns, with the reason they ask for.
+- **Views:** `resource: "people"` in saved views, with `q` and the sort.
+- **Not yet for one organisation:** bringing people in from a file
   (quarkinocom/quarkino-core#296), and writing to them together.
 
 ### `users`
@@ -1006,6 +1020,9 @@ Beside a unit's thresholds, "at most per order" (`maxPerOrder`, 1–999, empty f
 `PATCH …/units/{id}/thresholds`; each unit row reads it back.
 Stock across every product, and stocktakes: open, count, close, abandon.
 
+- **Show a reason by `label` and edit it by `name`** (#212): `label` is the shipped name in the reader's language, or
+  the operator's own word (`labelKey` null); a form that puts `label` into `name` stores a translation. The
+  kinds' `meaning` is in the reader's language too: use it as the help text of the kind.
 - **A unit's ledger**: `GET /admin/inventory/units/{id}/movements` (experimental), newest first, each
   with reason, who recorded it (null for the system) and the document; `balance` is the total whatever
   the filter.

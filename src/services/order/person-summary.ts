@@ -17,6 +17,14 @@ export const ordersOfPerson = definePersonSummary({
     const counts = await countOrdersByCustomer(userIds, organizationId);
     return new Map(userIds.map((id) => [id, { count: counts.get(id) ?? 0 }]));
   },
+  listColumns: [
+    {
+      fact: "count",
+      label: "Orders",
+      labelKey: "commerce_transfer.field.orders",
+      type: "integer",
+    },
+  ],
   async forPerson(userId, { organizationId }) {
     const [counts, settled] = await Promise.all([
       countOrdersByCustomer([userId], organizationId),

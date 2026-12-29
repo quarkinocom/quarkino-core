@@ -32,6 +32,28 @@ const RESOURCE_LIST_PERMISSIONS: Partial<Record<string, string>> = { media: "med
 
 export type AdminResource = keyof typeof ADMIN_RESOURCES;
 
+/**
+ * Lists that views are kept of, and nothing else keyed here (#296). The people
+ * of an organisation are accounts of the instance: a label on one or a bulk
+ * action over them is the instance's (`users`), so `people` is not a resource
+ * of those two.
+ */
+const VIEW_ONLY_RESOURCES = {
+  people: { capability: "users:manage", permission: "users.list" },
+} as const satisfies Record<string, { capability: Capability; permission: string }>;
+
+/** A list an operator may keep views of. */
+export type ViewResource = AdminResource | keyof typeof VIEW_ONLY_RESOURCES;
+
+export const VIEW_RESOURCES = [
+  ...Object.keys(ADMIN_RESOURCES),
+  ...Object.keys(VIEW_ONLY_RESOURCES),
+] as ViewResource[];
+
+export function isViewResource(resource: string): resource is ViewResource {
+  return isAdminResource(resource) || Object.hasOwn(VIEW_ONLY_RESOURCES, resource);
+}
+
 export function isAdminResource(resource: string): resource is AdminResource {
   return Object.prototype.hasOwnProperty.call(ADMIN_RESOURCES, resource);
 }
@@ -50,7 +72,25 @@ export function assertResourceAllowed(resource: string, capabilities: Capability
   const capability = capabilityForResource(resource);
   if (!capability)
     throw new BadRequestError({ messageKey: "admin.unknown_resource", params: { resource } });
-  const permission = RESOURCE_LIST_PERMISSIONS[resource];
+  assertReached(resource, capabilities, capability, RESOURCE_LIST_PERMISSIONS[resource]);
+}
+
+/** The same for the views kept of a list, which some lists have and nothing else (#296). */
+export function assertViewResourceAllowed(resource: string, capabilities: CapabilitySet): void {
+  if (!Object.hasOwn(VIEW_ONLY_RESOURCES, resource)) {
+    return assertResourceAllowed(resource, capabilities);
+  }
+  const { capability, permission } =
+    VIEW_ONLY_RESOURCES[resource as keyof typeof VIEW_ONLY_RESOURCES];
+  assertReached(resource, capabilities, capability, permission);
+}
+
+function assertReached(
+  resource: string,
+  capabilities: CapabilitySet,
+  capability: Capability,
+  permission: string | undefined,
+): void {
   const reached =
     hasCapability(capabilities, capability) ||
     (permission !== undefined && capabilitiesHoldPermission(capabilities, permission));

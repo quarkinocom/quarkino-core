@@ -15,6 +15,9 @@ one by hand and lifts a block that hurts an innocent person.
   [step-up](password-and-step-up.md).
 - Addresses are kept as a keyed hash, never as text. A range (CIDR) is kept as text, because somebody has
   to read it back to lift it.
+- An automatic block is of the **client**: an IPv4 address, or the whole /64 network of an IPv6 one, whose
+  addresses the client changes as it likes (#352). Failures are counted the same way. A block an operator makes
+  by `address` is of that address alone; for an IPv6 client give its /64 as `cidr`.
 
 ## The map
 
@@ -102,6 +105,7 @@ are served.
 | Only spaces as reason                                                                 | 422 `ip_block.reason_required`                                                         | Marked                                                            | Write it                                           |
 | End not a date, or past                                                               | 422 `ip_block.expiry_invalid`, `ip_block.expiry_in_past` (400 when the shape is wrong) | Marked                                                            | Fix; mind the time zone                            |
 | `0.0.0.0/0`                                                                           | 201: accepted on purpose                                                               | Every visitor without a session is refused, the sign-in page too  | Lift it from an open session; with none open, wait |
+| An IPv6 address                                                                       | 201, that address alone; the client may come back from another in its /64              | The screen offers the /64 as a range                              | Block `2001:db8:1:2::/64` as `cidr`                |
 | The same address twice                                                                | 201, two blocks                                                                        | Two rows                                                          | Both must be lifted                                |
 | The operator's own address                                                            | 201                                                                                    | They keep working (they hold a cookie), colleagues cannot sign in | Lift                                               |
 | Recent proof missing (policy `required`)                                              | 403 `STEP_UP_REQUIRED`                                                                 | Dialog, form kept                                                 | Prove                                              |
@@ -143,7 +147,8 @@ copy of the list. Ends by itself at its time.
 | `note` over 1000 characters             | 400 `REQUEST_VALIDATION`                                                                                                                    | Marked                                                                   | Shorten                           |
 
 **What else changes.** Audit `ip_block.lift`. For an address block, the counters of the blocked action
-(every action for `*`) are reset in the same transaction. The customer is not told.
+(every action for `*`) are reset in the same transaction; an operator's block of one IPv6 address has none of
+its own, since failures count by the /64. The customer is not told.
 
 **Order and time.** As J2: ten seconds elsewhere.
 

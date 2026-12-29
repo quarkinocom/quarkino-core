@@ -3,6 +3,7 @@ import { logger } from "../../lib/logger.js";
 import { ConflictError } from "../../utils/app-error.js";
 import { normalisePath } from "./url-path.js";
 import { canonicalPathOf } from "./canonical-url.js";
+import { patternedPathIn } from "./address-rules.js";
 
 /**
  * Automatic redirects when an entry moves (M47 T47.1c).
@@ -47,6 +48,8 @@ import { canonicalPathOf } from "./canonical-url.js";
 /** The columns this needs to decide whether an entry moved, and from where. */
 export interface EntryPathSnapshot {
   slug: string;
+  /** Its address under its type's path pattern; absent means `/{slug}`. */
+  composedPath?: string | null;
   seo: Prisma.JsonValue | null;
   status: string;
 }
@@ -198,13 +201,18 @@ export async function recordPathMoves(
 export async function mirrorEntryPathChange(
   tx: Prisma.TransactionClient,
   before: EntryPathSnapshot | null,
-  after: EntryPathSnapshot,
+  after: EntryPathSnapshot & { contentTypeId: string },
 ): Promise<number> {
   if (!before) return 0;
   if (!wasPubliclyAddressable(before)) return 0;
 
-  const from = entryPublicPath(before);
-  const to = entryPublicPath(after);
+  // Nothing was read before this: a save that touches neither writes no redirect.
+  if (before.slug === after.slug && entryPublicPath(before) === entryPublicPath(after)) return 0;
+  // A type with a path pattern of its own addresses the entry there and not at
+  // `/{slug}` (#304): the rule is from the address the visitor's link holds.
+  const patterned = await patternedPathIn(tx, after.contentTypeId);
+  const from = entryPublicPath({ ...before, composedPath: patterned(before.slug) });
+  const to = entryPublicPath({ ...after, composedPath: patterned(after.slug) });
   if (!from || !to || from === to) return 0;
 
   return recordPathMoves(tx, [{ from, to }]);

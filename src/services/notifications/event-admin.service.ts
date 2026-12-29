@@ -61,7 +61,7 @@ export interface EventDTO {
   label: string;
   description: string | null;
   /** Which group this event belongs to (M51 T51.1a) — the code registry's answer. */
-  group: string;
+  group: NotificationGroupKey;
   audienceUser: boolean;
   audienceAdmin: boolean;
   isEnabled: boolean;
@@ -78,7 +78,9 @@ export interface EventGroupDTO {
   key: string;
   /** Resolved in the caller's negotiated locale by the controller's translator. */
   label: string;
+  labelKey: string;
   description: string;
+  descriptionKey: string;
   /** A recipient may never switch these off (#341 AC3). */
   mandatory: boolean;
   /** These need marketing consent, and default to off in the preference surface. */
@@ -191,9 +193,9 @@ export async function listEventsForAdmin(
   const byGroup = new Map<NotificationGroupKey, EventDTO[]>();
   for (const row of rows) {
     const dto = toDTO(row);
-    const list = byGroup.get(dto.group as NotificationGroupKey);
+    const list = byGroup.get(dto.group);
     if (list) list.push(dto);
-    else byGroup.set(dto.group as NotificationGroupKey, [dto]);
+    else byGroup.set(dto.group, [dto]);
   }
 
   // Declaration order, not alphabetical: `groups.ts` puts the mandatory groups
@@ -205,7 +207,9 @@ export async function listEventsForAdmin(
       return {
         key,
         label: translate(group.labelKey),
+        labelKey: group.labelKey,
         description: translate(group.descriptionKey),
+        descriptionKey: group.descriptionKey,
         mandatory: group.mandatory,
         marketing: group.marketing,
         digestWindowMinutes: group.digestible === false ? null : group.digestible.windowMinutes,

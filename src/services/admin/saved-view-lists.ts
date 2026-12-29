@@ -2,7 +2,7 @@ import { Ajv, type ValidateFunction } from "ajv";
 import addFormats from "ajv-formats";
 import type { FastifyInstance } from "fastify";
 import { ValidationError } from "../../utils/app-error.js";
-import type { AdminResource } from "./admin-resources.js";
+import type { ViewResource } from "./admin-resources.js";
 import { forwardedHeaders, inTime, listTotal } from "./list-count.js";
 
 /**
@@ -19,6 +19,7 @@ import { forwardedHeaders, inTime, listTotal } from "./list-count.js";
  */
 export const SAVED_VIEW_LIST_URLS = {
   users: "/admin/users",
+  people: "/admin/people",
   orders: "/admin/orders",
   entries: "/admin/entries",
   submissions: "/admin/submissions",
@@ -31,7 +32,7 @@ export const SAVED_VIEW_LIST_URLS = {
   case_documents: "/admin/cases/documents",
   ugc: "/admin/ugc",
   public_profiles: "/admin/ugc/profiles",
-} as const satisfies Record<AdminResource, string>;
+} as const satisfies Record<ViewResource, string>;
 
 /** The decoration the schemas are kept in: a child instance inherits it from the root. */
 const DECORATION = "savedViewListSchemas";

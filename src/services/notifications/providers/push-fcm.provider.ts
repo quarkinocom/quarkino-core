@@ -308,6 +308,7 @@ async function sendToToken(
 
 export const pushFcmProvider: NotificationChannelProvider = {
   type: "PUSH_FCM",
+  labelKey: "notification.provider.push_fcm",
   kind: "push",
   renderContract: "push",
   configFields: CONFIG_FIELDS,

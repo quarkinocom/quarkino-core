@@ -1901,7 +1901,7 @@
       "group": "seo",
       "isPublic": false,
       "key": "term_path_pattern",
-      "label": "Public path of a term page ({key} and {slug}, e.g. /{key}/{slug}); changing it writes no redirect, so every old term address stops working",
+      "label": "Public path of a term page ({key} and {slug}, e.g. /{key}/{slug}); changing it leaves one redirect rule for each vocabulary, so old term addresses keep working",
       "sortOrder": 62,
       "type": "TEXT",
       "value": "/{key}/{slug}"

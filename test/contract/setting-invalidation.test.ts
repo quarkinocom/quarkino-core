@@ -92,7 +92,7 @@ describe("the kernel's call, and who wraps it", () => {
       .slot<{ key: string; target: string }>("decorators")
       .owned.filter(({ entry }) => entry.target === SETTING_INVALIDATE.id)
       .map(({ owner, entry }) => `${owner}:${entry.key}`);
-    expect(owners).toEqual(["content:content.sitemap-address"]);
+    expect(owners).toEqual(["content:content.sitemap-address", "content:content.term-addresses"]);
     await runInComposition(composition, async () => {
       const call = decorated(SETTING_INVALIDATE, busts);
       expect(call).not.toBe(busts);

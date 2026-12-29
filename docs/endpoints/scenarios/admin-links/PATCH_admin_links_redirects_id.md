@@ -50,20 +50,21 @@ PATCH.
 `list`, `ownership` (instance-wide), `feature-gate`, `locale`, `ratelimit` (tier `authenticated-write`,
 derived and centrally asserted).
 
-| #   | Given / When                                                        | Then                                                                                       | Class                 |
-| --- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------- |
-| S1  | `{ enabled: false }` on a live redirect, then the path is requested | 200 and the row says false; the site stops redirecting that path                           | happy · round-trip    |
-| S2  | `{ target: "/elsewhere", note: "…" }`                               | 200; both persisted; the source and the status code untouched                              | happy · round-trip    |
-| S3  | `{ statusCode: 302 }` on a 301                                      | 200 and the row says 302; `{ statusCode: 307 }` is a 400 naming the field                  | happy · validation    |
-| S4  | `{ target: <an evasion from the corpus> }`                          | 422 `VALIDATION_FAILED` on `target`, and the stored target is unchanged                    | validation · security |
-| S5  | a patch changing only the TARGET into the row's own source          | 409 `redirect.would_loop` — validated against the field that was not sent                  | conflict              |
-| S6  | a patch changing only the SOURCE to the row's own target            | 409 `redirect.would_loop` — the other direction of the same rule                           | conflict              |
-| S7  | a patch moving the source onto another redirect's source            | 409 `CONFLICT`, and neither row changes                                                    | conflict              |
-| S8  | `{}` · `{ nope: 1 }` · `{ statusCode: 307 }`                        | 400 naming `_` · 400 naming `nope` · 400 naming `statusCode`                               | validation            |
-| S9  | a no-op patch that rewrites the source to its own current value     | 200, not 409 — `excludeId` keeps a row from walking into itself                            | edge                  |
-| S10 | an id that never existed                                            | 404 `NOT_FOUND` in the standard envelope                                                   | notfound              |
-| S11 | a patch, then the audit log                                         | one `redirect.update` row naming the actor, the source, the target and the resulting state | round-trip            |
-| S12 | an admin lacking `content:manage`, then a customer, then no cookie  | 403 `FORBIDDEN`, 403, then 401 with no `details.fields` whatever the body                  | forbidden · unauth    |
+| #   | Given / When                                                                  | Then                                                                                                                                        | Class                 |
+| --- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| S1  | `{ enabled: false }` on a live redirect, then the path is requested           | 200 and the row says false; the site stops redirecting that path                                                                            | happy · round-trip    |
+| S2  | `{ target: "/elsewhere", note: "…" }`                                         | 200; both persisted; the source and the status code untouched                                                                               | happy · round-trip    |
+| S3  | `{ statusCode: 302 }` on a 301                                                | 200 and the row says 302; `{ statusCode: 307 }` is a 400 naming the field                                                                   | happy · validation    |
+| S4  | `{ target: <an evasion from the corpus> }`                                    | 422 `VALIDATION_FAILED` on `target`, and the stored target is unchanged                                                                     | validation · security |
+| S5  | a patch changing only the TARGET into the row's own source                    | 409 `redirect.would_loop` — validated against the field that was not sent                                                                   | conflict              |
+| S6  | a patch changing only the SOURCE to the row's own target                      | 409 `redirect.would_loop` — the other direction of the same rule                                                                            | conflict              |
+| S7  | a patch moving the source onto another redirect's source                      | 409 `CONFLICT`, and neither row changes                                                                                                     | conflict              |
+| S8  | `{}` · `{ nope: 1 }` · `{ statusCode: 307 }`                                  | 400 naming `_` · 400 naming `nope` · 400 naming `statusCode`                                                                                | validation            |
+| S9  | a no-op patch that rewrites the source to its own current value               | 200, not 409 — `excludeId` keeps a row from walking into itself                                                                             | edge                  |
+| S10 | an id that never existed                                                      | 404 `NOT_FOUND` in the standard envelope                                                                                                    | notfound              |
+| S11 | a patch, then the audit log                                                   | one `redirect.update` row naming the actor, the source, the target and the resulting state                                                  | round-trip            |
+| S12 | an admin lacking `content:manage`, then a customer, then no cookie            | 403 `FORBIDDEN`, 403, then 401 with no `details.fields` whatever the body                                                                   | forbidden · unauth    |
+| S13 | a rule for a whole path pattern (`address`, #304): its source, target or kind | 409 `redirect.address_rule_follows_its_pattern`; pausing it, its note and its status are 200 (`test/integration/address-redirects.test.ts`) | conflict              |
 
 ## 🔴 S5 and S6 are guarded TWICE, and neither sabotage alone can redden them
 

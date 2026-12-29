@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { asAdmin, asUser } from "../../helpers/actors.js";
-import { ADMIN_RESOURCES } from "../../../src/services/admin/admin-resources.js";
+import { VIEW_RESOURCES } from "../../../src/services/admin/admin-resources.js";
 import {
   MAX_COUNTED_VIEWS,
   SAVED_VIEW_LIST_URLS,
@@ -129,7 +129,7 @@ describe("GET /admin/saved-views — #147: counts, lists and the query shape", (
   });
 
   it("F-147.2: the lists a view is saved for are real GET routes, one per resource", () => {
-    expect(Object.keys(SAVED_VIEW_LIST_URLS).sort()).toEqual(Object.keys(ADMIN_RESOURCES).sort());
+    expect(Object.keys(SAVED_VIEW_LIST_URLS).sort()).toEqual([...VIEW_RESOURCES].sort());
     for (const url of Object.values(SAVED_VIEW_LIST_URLS)) {
       expect(app.hasRoute({ method: "GET", url }), url).toBe(true);
     }

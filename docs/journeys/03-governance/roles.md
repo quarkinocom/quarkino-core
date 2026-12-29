@@ -199,12 +199,12 @@ could not touch a minute ago.
 **Where they are.** The role's page, _Delete_. The panel does not know yet whether anybody holds it.
 
 1. Press → `DELETE /admin/roles/{id}` → if nobody holds it, 204 and the row leaves the list.
-2. Somebody does → 409 `role.still_assigned` with `count`, which adds the direct assignments and the organisation memberships. The panel opens "_n_ people hold this role.
+2. Somebody does → 409 `role.still_assigned` with `count`, which adds the direct assignments, the organisation memberships and the open invitations. The panel opens "_n_ people hold this role.
    Move them to:" with the other roles from `GET /admin/roles`.
 3. They choose → `DELETE /admin/roles/{id}?reassignTo=<role id>` → 204.
 
 **Result.** The people hold the target role: each live direct grant keeps its end date, a lapsed one is not moved, and
-members of organisations who held it hold the target there. Entries that were restricted to the old role's holders are
+members of organisations who held it hold the target there. An open invitation to the old role is now one to the target. Entries that were restricted to the old role's holders are
 restricted to the target's instead. The old role is gone.
 
 **If, and else.**
@@ -220,16 +220,18 @@ restricted to the target's instead. The old role is gone.
 | The target lacks `memberships:manage`, and an organisation would be left with no undated administrator (#301) | 409 `organization.would_leave_no_administrator`, `details.organizations`              | Refused; nobody moved          | Choose a target that carries it, or make another administrator there first                       |
 | Another administrators' change is running                                                                     | 503 `authz.administrators_busy`                                                       | Refused; nobody moved          | Press again                                                                                      |
 | It is held inside organisations                                                                               | 409 `role.still_assigned`, counting them                                              | "_n_ people hold this role"    | Choose `reassignTo`: the members move to the target                                              |
-| It is named only by open invitations                                                                          | 204                                                                                   | No warning, no count           | Those invitations lose their role: whoever accepts one comes in with **no role**                 |
+| It is named only by open invitations                                                                          | 409 `role.still_assigned`, counting them                                              | "_n_ people hold this role"    | Choose `reassignTo`: whoever accepts one comes in with the target. Or revoke the invitations     |
+| It is named by an invitation that was revoked, was accepted or has expired                                    | 204                                                                                   | Nothing                        | It gives nobody anything, so it is not counted                                                   |
 | Retry after a lost answer                                                                                     | 404 `role.not_found`                                                                  | "Not found" over a success     | Reload the list                                                                                  |
 
 **What else changes.** Audit row `role.delete` with `reassignTo`. Holders' caches dropped. No history
 record for the assignments that were moved. Nobody is told by email.
 
-**Order and time.** A person given the role between the 409 and the second press is moved too, if their
-assignment is committed before the read; one given it between the read and the delete loses it to
-the cascade without a word [src/services/authz/role-admin.service.ts]. Memberships are moved inside the transaction, so
-none is lost that way.
+**Order and time.** Memberships and open invitations are moved inside the transaction, so none is lost.
+Without `reassignTo` the holders are counted again once the role is locked: a grant or an invitation made while
+the deletion waited is a 409, not a silent loss [src/services/authz/role-admin.service.ts]. With it, a direct
+grant committed between the read and the delete still goes with the role. An invitation accepted at the same
+moment gives the role it carries when its acceptance is written.
 
 **Can it be taken back.** No. The role can be made again under its key, but who held it, until when, and
 which entries were restricted to it is not kept as a list. The audit row says only where they went.
@@ -241,10 +243,9 @@ which entries were restricted to it is not kept as a list. The audit row says on
    history (no `captureChanges` on `role_assignment`), while `setUserRoles` captures its own (:723); the audit row's
    `reassignTo` is the only trace.
 3. **Fixed (F-232):** `assertMayGrant` (`src/services/authz/guards.ts`) lets the holder of `instance:manage` grant a capability of `UNASSIGNED_BY_DEFAULT` without holding it; everybody else passes it on once given.
-4. **Partly fixed (F-302):** `deleteRoleForAdmin` counts organisation memberships with the direct assignments in
-   `role.still_assigned`, and with `reassignTo` moves the members to the target in the same transaction
-   (`src/services/authz/role-admin.service.ts`). Open invitations naming the role are still not counted, and
-   lose their role by the foreign key's set null (prisma/schema/kernel/organizations.prisma:309).
+4. **Fixed (F-302, #260):** `deleteRoleForAdmin` counts organisation memberships and open invitations with the direct
+   assignments in `role.still_assigned`, and with `reassignTo` moves both to the target in the same transaction
+   (`src/services/authz/role-admin.service.ts`).
 5. **Fixed (F-303):** `grants`, `level` and `sortOrder` of the system roles converge on the next sync
    (src/services/authz/reference-data.ts:147), so `PUT` and `PATCH` refuse a change of them with 409
    `role.system_role_edit_would_be_undone`. The name and the description stay editable.

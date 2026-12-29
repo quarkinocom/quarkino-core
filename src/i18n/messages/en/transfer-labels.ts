@@ -3,15 +3,23 @@ export const enKernelTransferLabels: Readonly<Record<string, string>> = {
   "kernel_transfer.export.geo_divisions.description":
     "The places an operator loaded from a spreadsheet, one row each, parents first: the key, the parent, the level, the name in English and in every other enabled language, the ISO code of a province, and the coordinates. Edit the file and import it back: the key is what names a place.",
   "kernel_transfer.export.geo_divisions.label": "Places",
+  "kernel_transfer.export.people_of_organization.description":
+    "Who dealt with this organisation, one row each: how and since when, and the figures you may read. The name, email and phone are the ones this organisation's own records hold, and need the additional personal-data permission.",
+  "kernel_transfer.export.people_of_organization.label": "People of the organisation",
   "kernel_transfer.export.system_audit_logs.description":
     "The audit trail, one row per entry, oldest first, narrowed like the list: by action, target type, actor and date. The actor, the acting operator and the metadata are the personal columns.",
   "kernel_transfer.export.system_audit_logs.label": "Audit log",
   "kernel_transfer.field.acting_operator_id": "Acting operator id",
   "kernel_transfer.field.action": "Action",
   "kernel_transfer.field.actor_id": "Actor id",
+  "kernel_transfer.field.email": "Email",
   "kernel_transfer.field.entry_id": "Entry id",
+  "kernel_transfer.field.first_name": "First name",
+  "kernel_transfer.field.first_relation_at": "Customer since",
   "kernel_transfer.field.iso_code": "ISO code",
   "kernel_transfer.field.key": "Key",
+  "kernel_transfer.field.last_name": "Last name",
+  "kernel_transfer.field.last_relation_at": "Last seen here",
   "kernel_transfer.field.latitude": "Latitude",
   "kernel_transfer.field.level": "Level",
   "kernel_transfer.field.longitude": "Longitude",
@@ -19,7 +27,9 @@ export const enKernelTransferLabels: Readonly<Record<string, string>> = {
   "kernel_transfer.field.name": "Name",
   "kernel_transfer.field.organisation": "Organisation",
   "kernel_transfer.field.parent": "Parent",
+  "kernel_transfer.field.phone": "Phone",
   "kernel_transfer.field.recorded_at": "Recorded at",
+  "kernel_transfer.field.relations": "Relations",
   "kernel_transfer.field.target_id": "Target id",
   "kernel_transfer.field.target_type": "Target type",
   "kernel_transfer.import.geo_divisions.description":

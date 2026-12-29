@@ -24,10 +24,12 @@ flowchart TD
   ask["Visitor asks for /old"] --> known{"A route answers?"}
   known -->|"yes"| page["The answer, no redirect looked at"]
   known -->|"no"| exact{"An exact rule?"}
-  exact -->|"enabled"| walk["Follow, at most 3 hops"]
+  exact -->|"enabled"| walk["Follow, at most 5 hops"]
   exact -->|"none, or disabled"| pat{"A pattern, in sort order?"}
   pat -->|"yes"| walk
-  pat -->|"no"| nothing["404"]
+  pat -->|"no"| addr{"An address a type or a vocabulary had?"}
+  addr -->|"its page is found"| walk
+  addr -->|"no"| nothing["404"]
   walk -->|"target is safe"| go["301 or 302 to the last target"]
   walk -->|"ring, or too long, or unsafe"| nothing
   nothing --> list["Counted among the broken addresses"]
@@ -41,7 +43,7 @@ flowchart TD
 **Where they are.** Content, Links, Redirects.
 
 1. The list → `GET /admin/links/redirects` with `enabled`, `provenance` (`MANUAL`, `AUTOMATIC`),
-   `matchKind`, `search`, a sort on path, hits, order or dates, newest first → a page of at most 100.
+   `matchKind` (`exact`, `pattern`, `address`), `search`, a sort on path, hits, order or dates, newest first → a page of at most 100.
 2. Open one → `GET /admin/links/redirects/{id}` → the rule, its hits, and who made it. An automatic one
    has nobody.
 
@@ -165,6 +167,38 @@ the [page tree](../06-editorial/page-tree.md).
 
 **Order and time.** Saved together with the page or not at all. **Can it be taken back.** Rename back.
 
+### J5b. A whole type or vocabulary changes its address
+
+**Where they are.** The operator changes the path pattern of a [content type](../05-content-model/content-types.md)
+or a [vocabulary](../05-content-model/taxonomies.md), or the setting `term_path_pattern`.
+
+1. The save carries `redirectOldAddresses`, on unless they untick it. In the same transaction the system writes
+   **one** rule for the pattern that is left (#304): `/old/{type:product}` → `/shop/{type:product}`, kind
+   `address`, marked automatic, with `appliesTo: {kind, key}`.
+2. A visitor on `/old/ring` → the entry with that slug in that type is found, and the answer is a 301 to where it
+   lives **today** [src/services/seo/address-rules.ts].
+
+**Result.** Every old address answers, in one step however many patterns ago the link was made: the earlier rules
+of the type are pointed at the new pattern by the same save.
+
+**If, and else.**
+
+| What is different                                                  | The answer                                           | What is true afterwards                                                           |
+| ------------------------------------------------------------------ | ---------------------------------------------------- | --------------------------------------------------------------------------------- |
+| They untick it                                                     | saved, no rule for the pattern left                  | Those addresses are 404; the ones before them still follow                        |
+| The type was at `/{slug}`                                          | one rule, `/{type:product}`                          | Only slugs of that type are sent on; every other address of the site is as it was |
+| Another page lives at the same address today                       | not redirected                                       | The page that is there wins                                                       |
+| The page was renamed too, before or after                          | 301 through the rename's own rule                    | The link still leads to it                                                        |
+| Nobody published in the type, or the vocabulary has no active term | no rule                                              | Nobody knew an address                                                            |
+| The pattern is changed back                                        | the rule of the pattern now in force is deleted      | The other pattern's rule leads to it                                              |
+| The type's URLs composed from its hierarchy until now              | no rule                                              | One pattern cannot say `/hub/section/piece`: those addresses are broken           |
+| The setting `term_path_pattern` changes                            | one rule per vocabulary without a pattern of its own | There is no box beside a setting: delete the rules that are not wanted            |
+| A rule typed by hand, exact or `*`, covers the address             | that rule                                            | The person's rule wins                                                            |
+| They edit the rule's addresses or its kind                         | 409 `redirect.address_rule_follows_its_pattern`      | Pause it, note it, choose 301 or 302, or delete it (J4)                           |
+
+**Can it be taken back.** Change the pattern back, or delete the rule. A deleted rule comes back only with another
+change of the pattern. **A page for members** is redirected like any other: its new address decides who reads it.
+
 ### J6. Bring two thousand rules from the old site
 
 1. The import screen (`15-data-support`), kind "Redirects", with `links.edit`; a file of source, target and
@@ -186,7 +220,7 @@ the [page tree](../06-editorial/page-tree.md).
 
 | What is different                     | The answer               | What the visitor sees                            |
 | ------------------------------------- | ------------------------ | ------------------------------------------------ |
-| A ring, or more than three steps      | 404, an error in the log | "Not found"; nobody but the log reader knows why |
+| A ring, or more than five steps       | 404, an error in the log | "Not found"; nobody but the log reader knows why |
 | A pattern expands to something unsafe | 404                      | "Not found"                                      |
 | The storefront does not ask           | its own 404              | "Not found", and the path is **not** collected   |
 | `?utm_…` on the old address           | redirect without it      | The campaign is lost                             |

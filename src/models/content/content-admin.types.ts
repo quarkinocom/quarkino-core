@@ -114,6 +114,8 @@ export interface UpdateContentTypeBody {
   searchable?: boolean;
   /** Type-level relation settings (M14). `null` clears them. */
   config?: ContentTypeConfig | null;
+  /** Whether a changed path pattern leaves one redirect rule behind it (#304). Default true. */
+  redirectOldAddresses?: boolean;
 }
 
 export interface AttachFieldBody {

@@ -639,7 +639,10 @@ shipped provider type, which stands for its kind: `EMAIL_SMTP`, `SMS_TWILIO`, `S
 `PUSH_FCM`, `WEB_PUSH`, `INBOX`. Prefer the kind: a second SMS gateway then carries the event with
 no change. Anything else, `"EMAIL"` for one, is refused at boot as "neither a registered channel
 kind nor a registered provider type", and the refusal does not list the valid ones (#1463). Contribute it as
-`notificationEvents`. The module's code then only says:
+`notificationEvents`, and name it in the module's own catalogue, in each language, for the operator's
+screen: `<module>_event.<key>.label`, and `<module>_event.<key>.description` for what sends it and who
+receives it. Without them the panel shows the definition's `label` and `description` as they are (#212).
+The module's code then only says:
 
 ```ts
 await notify("lookups.completed", { query, answer }, { user: email, dedupeKey: `lookup:${id}` });
