@@ -1,3 +1,4 @@
+import type { NewsletterSubscriber } from "../../../../generated/prisma/client.js";
 import type { NewsletterSource } from "../../../../generated/prisma/enums.js";
 import { NEWSLETTER_CONFIRM_TTL_HOURS } from "../../../../config/constants.js";
 import { notify } from "../../../../services/notifications/notify.js";
@@ -223,15 +224,26 @@ export async function unsubscribe(rawToken: string): Promise<{ status: Unsubscri
   if (!subscriber) {
     return { status: "invalid" };
   }
-  if (subscriber.consentStatus !== "UNSUBSCRIBED") {
-    await markNewsletterSubscriberUnsubscribed(subscriber.id);
-    // The address may have become an account since it subscribed; the row's
-    // `userId` is backfilled lazily, so an account it does not name yet is
-    // looked up rather than left consenting.
-    const userId = subscriber.userId ?? (await findUserByEmail(subscriber.email))?.id;
-    if (userId) await setMarketingConsent(userId, false);
-  }
+  await withdrawConsent(subscriber);
   return { status: "unsubscribed" };
+}
+
+/**
+ * The end state of leaving, however it was asked for (the person's link, an
+ * operator on request): the row UNSUBSCRIBED and the account's consent off.
+ * False where it had already left, whose first time stands.
+ */
+export async function withdrawConsent(
+  subscriber: Pick<NewsletterSubscriber, "id" | "email" | "userId" | "consentStatus">,
+): Promise<boolean> {
+  if (subscriber.consentStatus === "UNSUBSCRIBED") return false;
+  const left = await markNewsletterSubscriberUnsubscribed(subscriber.id);
+  // The address may have become an account since it subscribed; the row's
+  // `userId` is backfilled lazily, so an account it does not name yet is
+  // looked up rather than left consenting.
+  const userId = subscriber.userId ?? (await findUserByEmail(subscriber.email))?.id;
+  if (userId) await setMarketingConsent(userId, false);
+  return left;
 }
 
 /** The subscriber a signed token names, once its signature holds; null for any other token. */

@@ -2,7 +2,7 @@
 
 An address, and whether its owner agreed to be written to. A visitor types it and proves it by a link; a
 signed-in person's own address needs no proof; every marketing mail carries a way out. The operator
-reads the list, opens one row and exports it, and can change nothing in it. The record behind this is what the whole
+reads the list, opens one row, exports it, and takes off somebody who asks; they can subscribe nobody. The record behind this is what the whole
 instance asks before any marketing message.
 
 ## Who, and what must be true first
@@ -11,13 +11,14 @@ instance asks before any marketing message.
 - **The owner of the address**, signed in, is believed at once. Being signed in as somebody else counts
   as being nobody.
 - **Newsletter owner** in the panel with `newsletter.list` (the capability `newsletter:view` grants it)
-  for the list and for one row, and `newsletter.export` for the file, a grant of its own.
-- **The switch `newsletter`.** Off, subscribing, confirming and the three panel reads answer 404. The way
+  for the list and for one row, `newsletter.export` for the file, a grant of its own, and `newsletter.edit` to take
+  somebody off on request (`newsletter:manage` holds all three).
+- **The switch `newsletter`.** Off, subscribing, confirming and the panel's operations answer 404. The way
   out, `GET /newsletter/unsubscribe/{token}`, is mounted outside the switch and keeps working, so the
   links in mails already sent still answer.
 - **Mail works.** Without it the first step can never be finished.
 - **Scope:** the list is the instance's, not an organisation's. An operator who acts for one
-  organisation is 403 `newsletter.instance_only`, reading and exporting ([D-013](../../decisions/D-013-whose-people-an-operator-sees.md)).
+  organisation is 403 `newsletter.instance_only`, on every one of them ([D-013](../../decisions/D-013-whose-people-an-operator-sees.md)).
 
 ## The map
 
@@ -31,6 +32,8 @@ flowchart TD
   P -->|"link late"| X["Page: expired"]
   S -->|"link in any mail"| U["Unsubscribed, account consent cleared"]
   P -->|"link in any mail"| U
+  S -->|"asked an operator"| U
+  P -->|"asked an operator"| U
   U -->|"typed again: still unsubscribed, link by mail"| P2["Unsubscribed, link armed"]
   P2 -->|"link opened in time"| S
   S --> M["Marketing mail allowed"]
@@ -139,11 +142,11 @@ writes to them.
 
 **If, and else.**
 
-| What is different             | Answer                         | What the operator sees                      | What they can do next                                                         |
-| ----------------------------- | ------------------------------ | ------------------------------------------- | ----------------------------------------------------------------------------- |
-| Somebody phones to be removed | —                              | No button                                   | Ask them to press the link of a mail (**dead end** without one; known gap D7) |
-| A tenant's operator           | 403 `newsletter.instance_only` | Nothing: the subscribers are the instance's | Ask an operator of the instance                                               |
-| A very long list              | 200                            | One long answer, written at once            | Filter by date                                                                |
+| What is different             | Answer                         | What the operator sees                      | What they can do next           |
+| ----------------------------- | ------------------------------ | ------------------------------------------- | ------------------------------- |
+| Somebody phones to be removed | —                              | The row, by its address                     | Open it and take them off (J6)  |
+| A tenant's operator           | 403 `newsletter.instance_only` | Nothing: the subscribers are the instance's | Ask an operator of the instance |
+| A very long list              | 200                            | One long answer, written at once            | Filter by date                  |
 
 **What else changes.** The export is audited with its filters and the number of rows; the list is not.
 
@@ -164,13 +167,13 @@ withdrawn. The route is marked experimental in the document.
 
 **If, and else.**
 
-| What is different             | Answer                                | What the operator sees                      | What they can do next                                                   |
-| ----------------------------- | ------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------- |
-| Unknown id                    | 404 `newsletter.subscriber_not_found` | Not there                                   | Back to the list                                                        |
-| Without `newsletter.list`     | 403                                   | Not allowed                                 | Ask for the permission                                                  |
-| A tenant's operator           | 403 `newsletter.instance_only`        | Nothing: the subscribers are the instance's | Ask an operator of the instance                                         |
-| The person asks to be removed | —                                     | The row, and no button to change it         | Ask them to press the link of a mail (**dead end** without one; gap D7) |
-| The switch is off             | 404                                   | Not there                                   | —                                                                       |
+| What is different             | Answer                                | What the operator sees                      | What they can do next           |
+| ----------------------------- | ------------------------------------- | ------------------------------------------- | ------------------------------- |
+| Unknown id                    | 404 `newsletter.subscriber_not_found` | Not there                                   | Back to the list                |
+| Without `newsletter.list`     | 403                                   | Not allowed                                 | Ask for the permission          |
+| A tenant's operator           | 403 `newsletter.instance_only`        | Nothing: the subscribers are the instance's | Ask an operator of the instance |
+| The person asks to be removed | —                                     | The row                                     | Take them off (J6)              |
+| The switch is off             | 404                                   | Not there                                   | —                               |
 
 **What else changes.** Nothing: a read of one row is not audited, as the list is not.
 
@@ -178,6 +181,36 @@ withdrawn. The route is marked experimental in the document.
 is not seen until the row is read again.
 
 **Can it be taken back.** Nothing to take back.
+
+### J6. Take somebody off who asks for it
+
+**Where they are.** On one subscriber (J5), with the person on the phone or their letter at hand.
+
+1. Press "Unsubscribe", say why → `POST /admin/newsletter/subscribers/{id}/unsubscribe` `{reason}`
+   (`newsletter.edit`, 3 to 500 characters) → 200 with the row, `consentStatus: UNSUBSCRIBED` and
+   `unsubscribedAt`.
+
+**Result.** The end state of their own link (J3), whether they had confirmed or not: no marketing message
+goes to the address, and an account that holds it no longer consents.
+
+**If, and else.**
+
+| What is different                       | Answer                                                               | What the operator sees                         | What they can do next             |
+| --------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------- | --------------------------------- |
+| They had already left                   | 200, the row as it is; the first time stands, and nothing is audited | Already unsubscribed                           | —                                 |
+| No reason, a blank one, any other field | 400                                                                  | The reason is owed                             | Write it                          |
+| Unknown id                              | 404 `newsletter.subscriber_not_found`                                | Not there                                      | Back to the list                  |
+| Without `newsletter.edit`               | 403                                                                  | No button                                      | Ask for the permission            |
+| A tenant's operator                     | 403 `newsletter.instance_only`                                       | Nothing                                        | Ask an operator of the instance   |
+| The switch is off                       | 404                                                                  | Not there                                      | The person's own link still works |
+| They want to be on the list again       | No operation                                                         | No button, by design: only the person consents | They subscribe (J1, J2)           |
+
+**What else changes.** Audit `newsletter_subscriber.unsubscribe`, with who did it and the reason. The person
+is sent nothing. The links in mails already sent keep answering.
+
+**Order and time.** At once, for every message not yet sent; two presses at once leave one time and one record.
+
+**Can it be taken back.** Not by the operator. The person subscribes again.
 
 ## Seen as a product
 
@@ -197,17 +230,18 @@ is not seen until the row is read again.
 7. Both links act on a plain GET. Mail scanners open links: they confirm people who never did, and remove
    people who wanted to stay. A page with one button, or the one-click header for leaving, is the cure.
 8. **Fixed:** the list is the instance's, and a tenant's operator is 403 `newsletter.instance_only` on all three routes (`src/modules/engagement/newsletter/routes/admin-newsletter.routes.ts`).
-9. The panel needs: unsubscribe on request, the default filter "subscribed" on export, the proof's history.
+9. An operator takes somebody off on request (J6). The panel still needs: the default filter "subscribed" on export, the proof's history.
 10. Descriptions and scenario texts still tell of an existing account being subscribed at once, which is
     no longer so.
 
 ## Operations told here
 
-| Operation                                  | Journey | Scenario document                                                                                    |
-| ------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------- |
-| `POST /newsletter/subscribe`               | J1, J2  | [scenario](../../endpoints/scenarios/newsletter/POST_newsletter_subscribe.md)                        |
-| `GET /newsletter/confirm/{token}`          | J1      | [scenario](../../endpoints/scenarios/newsletter/GET_newsletter_confirm_token.md)                     |
-| `GET /newsletter/unsubscribe/{token}`      | J3      | [scenario](../../endpoints/scenarios/newsletter/GET_newsletter_unsubscribe_token.md)                 |
-| `GET /admin/newsletter/subscribers`        | J4      | [scenario](../../endpoints/scenarios/admin-observability/GET_admin_newsletter_subscribers.md)        |
-| `GET /admin/newsletter/subscribers/export` | J4      | [scenario](../../endpoints/scenarios/admin-observability/GET_admin_newsletter_subscribers_export.md) |
-| `GET /admin/newsletter/subscribers/{id}`   | J5      | [scenario](../../endpoints/scenarios/admin-observability/GET_admin_newsletter_subscribers_id.md)     |
+| Operation                                             | Journey | Scenario document                                                                                             |
+| ----------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------- |
+| `POST /newsletter/subscribe`                          | J1, J2  | [scenario](../../endpoints/scenarios/newsletter/POST_newsletter_subscribe.md)                                 |
+| `GET /newsletter/confirm/{token}`                     | J1      | [scenario](../../endpoints/scenarios/newsletter/GET_newsletter_confirm_token.md)                              |
+| `GET /newsletter/unsubscribe/{token}`                 | J3      | [scenario](../../endpoints/scenarios/newsletter/GET_newsletter_unsubscribe_token.md)                          |
+| `GET /admin/newsletter/subscribers`                   | J4      | [scenario](../../endpoints/scenarios/admin-observability/GET_admin_newsletter_subscribers.md)                 |
+| `GET /admin/newsletter/subscribers/export`            | J4      | [scenario](../../endpoints/scenarios/admin-observability/GET_admin_newsletter_subscribers_export.md)          |
+| `GET /admin/newsletter/subscribers/{id}`              | J5      | [scenario](../../endpoints/scenarios/admin-observability/GET_admin_newsletter_subscribers_id.md)              |
+| `POST /admin/newsletter/subscribers/{id}/unsubscribe` | J6      | [scenario](../../endpoints/scenarios/admin-observability/POST_admin_newsletter_subscribers_id_unsubscribe.md) |

@@ -108,6 +108,7 @@ export const enKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.export_schedule.disable": "Export schedule disable",
   "kernel_audit.export_schedule.retarget": "Export schedule retarget",
   "kernel_audit.export_schedule.enable": "Export schedule enable",
+  "kernel_audit.newsletter_subscriber.unsubscribe": "Newsletter subscriber unsubscribed on request",
   "kernel_audit.feature.disabled": "Feature disabled",
   "kernel_audit.feature.enabled": "Feature enabled",
   "kernel_audit.fiscal_document.render_requested": "Fiscal document render requested",

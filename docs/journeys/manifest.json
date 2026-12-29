@@ -548,6 +548,7 @@
       "GET /admin/forms/{id}/submissions/export",
       "GET /admin/newsletter/subscribers",
       "GET /admin/newsletter/subscribers/export",
+      "POST /admin/newsletter/subscribers/{id}/unsubscribe",
       "GET /admin/submissions/",
       "GET /admin/submissions/{id}",
       "PATCH /admin/submissions/{id}",

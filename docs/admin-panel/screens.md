@@ -1113,9 +1113,11 @@ audited.
 **Nav** `engagement.newsletter`. Subscribers and export (`text/csv`, `newsletter.export`; `newsletter:view`
 reads the list without it). One subscriber is read by id
 (`GET /admin/newsletter/subscribers/{id}`, experimental, the list row's shape; the list is the
-instance's: an operator of one organisation is 403 `newsletter.instance_only`, and has no menu item). The screen is read only: there is no unsubscribe on a
-person's behalf and no removal; each needs a decision (a new permission, and whether removing an address
-may drop the proof of its opt-out).
+instance's: an operator of one organisation is 403 `newsletter.instance_only`, and has no menu item). On a subscriber who has not
+left, "Unsubscribe" for somebody who asked (`newsletter.edit`): a dialog with a required reason →
+`POST /admin/newsletter/subscribers/{id}/unsubscribe` (experimental), which answers the row. Say that it
+cannot be undone here: only the person subscribes again. Offer no "subscribe" and no removal; whether
+removing an address may drop the proof of its opt-out is not decided.
 
 ### `cases`
 
