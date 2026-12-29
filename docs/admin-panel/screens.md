@@ -294,7 +294,8 @@ declares); every response that returns an event does so, the PATCH and route ech
   | `inventory.back_in_stock` | `product`, `shopUrl`, `leaveUrl`, `unsubscribeToken`          |
 
   `order.placed` and `order.refunded` are seeded with every route off, the email's and the inbox's
-  too (#69): show them as events the shop has not switched on yet.
+  too (#69), and `isEnabled: true`: the event's own switch is not what holds them. Read an event as switched on
+  only with a route whose `isEnabled` is true, and show these as not switched on yet (#358).
 
   A gateway without patterns sends the written text. An operator who wants free text on a pattern
   gateway sets the event's form to `either` or `text` (`PATCH /admin/notifications/events/{key}`).
@@ -935,7 +936,7 @@ until it is 0, and prefill the return with it.
   `…address_has_account` and `…phone_has_account` (an operator of one organisation) mean: make the draft out to the
   address or the number, with no `userId`. A customer with a phone alone needs that `phone` on the draft too.
 - **The desk.** A draft for a customer with an email or a confirmed phone needs neither typed; else send
-  `email` or `phone` (422 `order_desk.email_required`). A draft records who opened it: `?status=draft&createdBy=<me>` lists "my open drafts".
+  `email` or `phone` (400 `order_desk.email_required`). A draft records who opened it: `?status=draft&createdBy=<me>` lists "my open drafts".
   Its `problems` (`key`, `fields`, `message`) say why it could not be priced again; the draft is still
   answered 200 so that shipping can be changed: show them above the totals. Every draft answer carries
   `couponsDropped`, the codes the change took off: say which. A status move on a draft is 409
@@ -1071,7 +1072,8 @@ wallets list is empty until one is made. A ledger entry about an order has `refe
 order's number, beside its `type` and `id`: show the number and link it to the order.
 `GET /admin/wallets/` without `userId` browses every wallet, each
 with its owner in `user`. `GET /admin/wallet/deposits/count` is the deposits' number for the list's filters
-(experimental). A deposit's `reversedMinor` is what was taken back of it; `refundReportedAt` on one still `PAID` means the
+(experimental). A deposit's `reversedMinor` is what was taken back of it; `refundReportedAt` says when the refund of the whole payment was
+acted on, on a `REVERSED` one too (#358), so read it with `status`: on one still `PAID` it means the
 credit was spent before the refund, the wallet was frozen and `amountMinor` less `reversedMinor` is owed: show it before
 offering to unfreeze. Freezing takes an optional `reason`; a wallet's `freeze` is `{ at, reason, by, depositId }`, `by` null for the
 system's own, and null on a wallet frozen before it was kept. Every wallet and deposit page is for an operator who speaks for the instance (the root organisation, or a grant
