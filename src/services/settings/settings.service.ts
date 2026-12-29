@@ -274,6 +274,18 @@ async function assertPasswordLengthRule(key: string, value: SettingValue): Promi
 }
 
 /**
+ * Every rule a setting has beyond its type, for each door a value comes in by:
+ * the instance's row, made or changed, and an organisation's override (#356).
+ * One list, so a rule added to it cannot be missing from one of the doors.
+ */
+async function assertValueRules(key: string, value: SettingValue): Promise<void> {
+  assertKeyRule(key, value);
+  await assertSessionLifetimeRule(key, value);
+  await assertPasswordLengthRule(key, value);
+  await assertLocalesRule(key, value);
+}
+
+/**
  * Validate a raw value against its type; IMAGE ids must resolve to a real IMAGE
  * asset that the row's OWNER may name (#1112) — the instance's for an instance
  * row, the organisation's own or the instance's for an override. It read
@@ -498,10 +510,7 @@ export async function createSettingForAdmin(
       ? await validateValue(body.type, body.value, body.config, ROOT_ORGANIZATION_ID)
       : null;
   if (validated !== null) {
-    assertKeyRule(body.key, validated);
-    await assertSessionLifetimeRule(body.key, validated);
-    await assertPasswordLengthRule(body.key, validated);
-    await assertLocalesRule(body.key, validated);
+    await assertValueRules(body.key, validated);
   }
   const value = validated === null ? null : (storedSettingValue(body.key, validated) ?? null);
   try {
@@ -671,7 +680,7 @@ export async function updateSettingForAdmin(
       (existing.config ?? null) as SettingConfig | null,
       organization.id,
     );
-    assertPaymentLinkPath(key, overrideValue);
+    await assertValueRules(key, overrideValue);
     const expected = versionRead(body.version);
     const override = await refusingStale(
       expected
@@ -749,10 +758,7 @@ export async function updateSettingForAdmin(
       effectiveConfig,
       ROOT_ORGANIZATION_ID,
     );
-    assertKeyRule(key, validated);
-    await assertSessionLifetimeRule(key, validated);
-    await assertPasswordLengthRule(key, validated);
-    await assertLocalesRule(key, validated);
+    await assertValueRules(key, validated);
     value = storedSettingValue(key, validated, existing.value);
   }
 
