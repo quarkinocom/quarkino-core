@@ -360,8 +360,7 @@ a checkout agrees to.
 takes `config.pattern` (at most 200 characters); one that does not compile is 422
 `profile_field.pattern_invalid`. It also takes `config.checksum`, a check digit its answer must pass
 (`luhn` or `mod11_descending`, offered as a choice); another is 422 `profile_field.checksum_invalid`. Making a field unique over answers that collide is 409
-`profile_field.existing_values_collide`. A field asked on `operator` alone is never sent to the person (#356): say so beside the choice; one
-that names no surface is asked of both.
+`profile_field.existing_values_collide`.
 
 ### `upload-policies`
 
