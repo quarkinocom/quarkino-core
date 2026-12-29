@@ -194,7 +194,7 @@ have no limit of these.
 
 **Behind PgBouncer in transaction mode, set all four to 0.** The limits are sent as the connection
 opens, and PgBouncer refuses a connection that names one it does not track (`unsupported startup
-parameter`); naming them in its `ignore_startup_parameters` lets the connection in and drops the
+parameter`). A process that meets this at start says so in a warning and runs with no limit; naming them in its `ignore_startup_parameters` lets the connection in and drops the
 limit. Give them to the role instead, which holds on any pooler:
 
 ```sql

@@ -35,7 +35,7 @@ export async function main(): Promise<void> {
 
   // Before the first query, as the API does, with the worker's own limit on a
   // statement: none, unless the environment says so (#292).
-  limitDatabaseSessions(sessionLimitsOf("worker"));
+  await limitDatabaseSessions(sessionLimitsOf("worker"));
 
   const worker = await startWorker();
 

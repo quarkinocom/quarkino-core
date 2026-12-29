@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { envSchema } from "../../src/config/env.schema.js";
 import {
+  limitsAccepted,
   limitThatEnded,
   MAX_LIMIT_SECONDS,
   NO_SESSION_LIMITS,
@@ -55,12 +56,44 @@ describe("the limits of a process, from its environment", () => {
   });
 
   it.each([
-    ["src/server.ts", 'limitDatabaseSessions(sessionLimitsOf("api"));', "await buildApp("],
-    ["src/worker.ts", 'limitDatabaseSessions(sessionLimitsOf("worker"));', "await startWorker("],
+    ["src/server.ts", 'await limitDatabaseSessions(sessionLimitsOf("api"));', "await buildApp("],
+    [
+      "src/worker.ts",
+      'await limitDatabaseSessions(sessionLimitsOf("worker"));',
+      "await startWorker(",
+    ],
   ])("%s sets them before anything can query", (file, limits, start) => {
     const source = readFileSync(file, "utf8");
     expect(source).toContain(limits);
     expect(source.indexOf(limits)).toBeLessThan(source.indexOf(start));
+  });
+});
+
+describe("limits a pooler refuses", () => {
+  const api = sessionLimitsOf("api", {});
+  const refusing = (message: string) => () => Promise.reject(new Error(message));
+
+  it("🔴 leave the process without any, and say so, where every query would have failed", async () => {
+    const said: string[] = [];
+    const probe = refusing("unsupported startup parameter: statement_timeout");
+    expect(await limitsAccepted(api, probe, (message) => said.push(message))).toEqual(
+      NO_SESSION_LIMITS,
+    );
+    expect(said).toEqual([expect.stringContaining("production-checklist.md")]);
+  });
+
+  it("stay when the database takes them, when it cannot be reached, and are not asked about when off", async () => {
+    const warn = (message: string) => expect.unreachable(message);
+    let asked: unknown;
+    await limitsAccepted(api, (parameters) => ((asked = parameters), Promise.resolve()), warn);
+    expect(asked).toEqual({
+      statement_timeout: 30_000,
+      lock_timeout: 10_000,
+      idle_in_transaction_session_timeout: 60_000,
+    });
+    expect(await limitsAccepted(api, refusing("connect ECONNREFUSED"), warn)).toEqual(api);
+    const never = () => expect.unreachable("no limit, no question");
+    expect(await limitsAccepted(NO_SESSION_LIMITS, never, warn)).toEqual(NO_SESSION_LIMITS);
   });
 });
 

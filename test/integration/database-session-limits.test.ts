@@ -13,7 +13,7 @@ import { sessionLimitsOf } from "../../src/database/session-limits.js";
  * outcome is a limit's doing and not a delay's. The limits are read from the
  * environment, as `server.ts` reads them, and set before the first query.
  */
-limitDatabaseSessions(
+await limitDatabaseSessions(
   sessionLimitsOf("api", {
     DATABASE_STATEMENT_TIMEOUT_SECONDS: "2",
     DATABASE_LOCK_TIMEOUT_SECONDS: "1",
@@ -192,13 +192,15 @@ describe("#292: the database's limits on a request", () => {
 
 describe("#292: who has limits", () => {
   /** A client of its own, as another process would open it. */
-  async function settingsOf(prepare: (limit: typeof limitDatabaseSessions) => void) {
+  async function settingsOf(
+    prepare: (limit: typeof limitDatabaseSessions) => void | Promise<void>,
+  ) {
     const kept = globalThis.__prisma;
     globalThis.__prisma = undefined;
     vi.resetModules();
     try {
       const fresh = await import("../../src/database/prisma.js");
-      prepare(fresh.limitDatabaseSessions);
+      await prepare(fresh.limitDatabaseSessions);
       const [row] = await fresh.prisma.$queryRaw<Record<string, string>[]>`
         SELECT current_setting('statement_timeout') AS statement,
                current_setting('lock_timeout') AS lock,

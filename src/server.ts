@@ -9,7 +9,7 @@ import { stopOnSignals } from "./lib/shutdown.js";
 async function main() {
   // Before the first query: a statement, a wait for a lock and a transaction
   // left open each end within seconds here (#292).
-  limitDatabaseSessions(sessionLimitsOf("api"));
+  await limitDatabaseSessions(sessionLimitsOf("api"));
 
   // The schema is this build's before anything reads it (M74 T74.8), and the
   // stored data is held to this instance's modules before it serves (M72

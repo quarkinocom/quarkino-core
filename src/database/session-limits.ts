@@ -41,6 +41,48 @@ export const SESSION_LIMIT_SETTINGS = {
   DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_SECONDS: 60,
 } as const;
 
+/** The limits as PostgreSQL's startup parameters. One that is 0 is not sent at all. */
+export function startupParametersOf(limits: SessionLimits): Record<string, number> {
+  const sent = {
+    statement_timeout: limits.statementSeconds * 1000,
+    lock_timeout: limits.lockSeconds * 1000,
+    idle_in_transaction_session_timeout: limits.idleInTransactionSeconds * 1000,
+  };
+  return Object.fromEntries(Object.entries(sent).filter(([, milliseconds]) => milliseconds > 0));
+}
+
+/** Opens one connection with these startup parameters and closes it. */
+export type ConnectionProbe = (parameters: Record<string, number>) => Promise<void>;
+
+/**
+ * The limits this database lets a connection open with, or none.
+ *
+ * A transaction pooler refuses a connection that names a parameter it does not
+ * track, and then every query of the process fails. An instance behind one is
+ * not taken down by an upgrade over it: it goes on with no limit, as before, and
+ * is told. Any other failure is the first query's to report, not this one's.
+ */
+export async function limitsAccepted(
+  limits: SessionLimits,
+  probe: ConnectionProbe,
+  warn: (message: string) => void,
+): Promise<SessionLimits> {
+  const parameters = startupParametersOf(limits);
+  if (Object.keys(parameters).length === 0) return limits;
+  try {
+    await probe(parameters);
+  } catch (error) {
+    if (!/unsupported startup parameter/i.test(String((error as Error).message))) return limits;
+    warn(
+      "the database's pooler refuses the session limits, so this process runs with none: give " +
+        "them to the database role, and set the DATABASE_*_TIMEOUT_SECONDS to 0 " +
+        '(docs/production-checklist.md, "Database limits")',
+    );
+    return NO_SESSION_LIMITS;
+  }
+  return limits;
+}
+
 type SessionLimitSetting = keyof typeof SESSION_LIMIT_SETTINGS;
 
 function secondsOf(env: NodeJS.ProcessEnv, name: SessionLimitSetting): number {

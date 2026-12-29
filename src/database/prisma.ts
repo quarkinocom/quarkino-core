@@ -6,11 +6,19 @@
  * wrapping the `pg` package) instead of managing the connection itself.
  */
 import { PrismaPg } from "@prisma/adapter-pg";
+import pg from "pg";
 import { PrismaClient, type Prisma } from "../generated/prisma/client.js";
+import { logger } from "../lib/logger.js";
 import { trackConnection } from "../lib/open-connections.js";
 import { currentVisitReads } from "../lib/request-context.js";
 import { witnessRead } from "../services/security/support-visit-recording.js";
-import { NO_SESSION_LIMITS, raisedLimits, type SessionLimits } from "./session-limits.js";
+import {
+  limitsAccepted,
+  NO_SESSION_LIMITS,
+  raisedLimits,
+  startupParametersOf,
+  type SessionLimits,
+} from "./session-limits.js";
 
 declare global {
   var __prisma: PrismaClient | undefined;
@@ -46,17 +54,25 @@ let sessionLimits: SessionLimits = NO_SESSION_LIMITS;
  * else. A limit of 0 is not sent at all, which is what a transaction pooler
  * needs: PgBouncer refuses a connection that names one.
  */
-export function limitDatabaseSessions(limits: SessionLimits): void {
-  sessionLimits = limits;
-  const sent = {
-    statement_timeout: limits.statementSeconds * 1000,
-    lock_timeout: limits.lockSeconds * 1000,
-    idle_in_transaction_session_timeout: limits.idleInTransactionSeconds * 1000,
-  };
-  Object.assign(
-    connection,
-    Object.fromEntries(Object.entries(sent).filter(([, milliseconds]) => milliseconds > 0)),
+export async function limitDatabaseSessions(asked: SessionLimits): Promise<void> {
+  const limits = await limitsAccepted(
+    asked,
+    async (parameters) => {
+      const client = new pg.Client({
+        connectionString: process.env.DATABASE_URL,
+        connectionTimeoutMillis: 10_000,
+        ...parameters,
+      });
+      try {
+        await client.connect();
+      } finally {
+        await client.end().catch(() => undefined);
+      }
+    },
+    (message) => logger.warn(message),
   );
+  sessionLimits = limits;
+  Object.assign(connection, startupParametersOf(limits));
 }
 
 function createPrismaClient() {
