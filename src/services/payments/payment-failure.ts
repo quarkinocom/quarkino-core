@@ -16,7 +16,8 @@ export const RECHECK_UNRESOLVED_FLAG = "payments.recheck_unresolved";
  * - `declined`: the gateway, asked, said it was not paid.
  * - `abandoned`: the payer cancelled it, or left the bank's page.
  * - `expired`: nobody finished it in time, and the gateway says it was not paid.
- * - `no_answer`: the gateway could not be reached; a person at the shop checks it.
+ * - `no_answer`: the gateway could not be reached; a person at the shop checks it
+ *   (and once they have found no money there, it is `expired`).
  * - `under_review`: money may have moved and paid nothing (another amount, a
  *   record that could not take it); a person at the shop checks it. Never
  *   "declined": the payer must not be sent to pay again as if nothing left
@@ -70,7 +71,10 @@ export function paymentFailureOf(
   }
   if (attempt.status === "CANCELLED") return because(attempt.reason ? "withdrawn" : "abandoned");
   if (attempt.reason === RECHECK_REASON.windowEnded) return because("expired");
-  if (attempt.reason === RECHECK_REASON.unresolved) return because("no_answer");
+  if (attempt.reason === RECHECK_REASON.unresolved) {
+    // The mark comes off when the desk, having looked, found no money.
+    return because(attempt.opsFlag ? "no_answer" : "expired");
+  }
   if (offline || attempt.reason) return because("refused_by_shop", attempt.reason);
   return because(attempt.providerRef ? "declined" : "not_started");
 }

@@ -532,6 +532,8 @@ describe("GET /me/orders/ and /{id} — what an order page reads without another
         opsFlag: "payments.recheck_unresolved",
       }),
     ).toBe("no_answer");
+    // The desk looked it up and found no money: nobody is checking it any more.
+    expect(await keyOf({ reason: "payment.recheck.unresolved" })).toBe("expired");
     // The money may have moved: never "declined, pay again".
     expect(await keyOf({ opsFlag: "payments.amount_mismatch" })).toBe("under_review");
     expect(await keyOf({ status: "CANCELLED" })).toBe("abandoned");
