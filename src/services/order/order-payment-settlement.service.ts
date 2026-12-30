@@ -138,7 +138,7 @@ export async function driveOrderToPaid(
  * Says a settled order is paid again where what was received covers what it costs
  * now, asked under its lock: an edit may have raised it since the caller looked.
  */
-async function squareUp(orderId: string, messageKey: string): Promise<DriveToPaid> {
+async function squareUp(orderId: string, eventKey: string): Promise<DriveToPaid> {
   const result = await prisma.$transaction(async (tx): Promise<DriveToPaid> => {
     await tx.$queryRaw`SELECT "id" FROM "orders" WHERE "id" = ${orderId} FOR UPDATE`;
     const order = await tx.order.findUnique({ where: { id: orderId } });
@@ -151,7 +151,7 @@ async function squareUp(orderId: string, messageKey: string): Promise<DriveToPai
       data: { paymentStatus: "PAID", paidCents: received },
     });
     await captureChange(tx, "order", { before: order, after });
-    await appendOrderEvent(orderId, { type: "payment_balance_settled", messageKey }, tx);
+    await appendOrderEvent(orderId, { type: "payment_balance_settled", messageKey: eventKey }, tx);
     return "balance";
   });
   const order = await findOrderById(orderId);
