@@ -97,8 +97,7 @@ describe("POST /payments/return/{providerKey} — Asan Pardakht (AP), start to r
   it("a Token refused for the credentials (473) is the instance's to fix", async () => {
     gw.gatewaySays(status(473));
     const res = await gw.tryDeposit(app, "asanpardakht", 250_000);
-    expect(res.statusCode).toBe(400);
-    expect(res.json()).toMatchObject({ error: { key: "payment_gateway.gateway_unavailable" } });
+    await gw.expectNotSetUp(res);
   });
 
   it("a paid return is read, verified and settled, and credits the wallet", async () => {

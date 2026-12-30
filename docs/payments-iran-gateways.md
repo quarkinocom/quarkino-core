@@ -180,7 +180,7 @@ active facilitator (Ayandeh Bank); no suspension news. v4 is current; multipay i
 
 **Codes.** Persian strings, not numbers: invalid `api_key`, "IP پذیرنده معتبر نیست" (merchant IP
 invalid), invalid `callback_url`, invalid `token`. Limits: HTTP 422 with `code`
-`IPG_TRANSACTION_AMOUNT_LIMIT_EXCEEDED` and two daily siblings. No amount check: compare yourself.
+`IPG_TRANSACTION_AMOUNT_LIMIT_EXCEEDED` and two daily siblings: a refusal of this payment, not of the setup. No amount check: compare yourself.
 
 **Uncertain.** The v4 "already verified" signal (the old docs list `status:2`, and `status:3` for
 expiry). `token` is "string" in the old docs and "numeric" in the new. The old refund page also

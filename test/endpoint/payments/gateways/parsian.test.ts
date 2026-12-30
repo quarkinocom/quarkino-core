@@ -90,8 +90,7 @@ describe("POST /payments/return/{providerKey} — Parsian (PEC), start to return
   it("a sale refused for the credentials is the instance's to fix", async () => {
     gw.gatewaySays(answer("SalePaymentRequest", { Token: 0, Message: "bad", Status: -101 }));
     const res = await gw.tryDeposit(app, "parsian", 250_000);
-    expect(res.statusCode).toBe(400);
-    expect(res.json()).toMatchObject({ error: { key: "payment_gateway.gateway_unavailable" } });
+    await gw.expectNotSetUp(res);
   });
 
   it("a paid return is confirmed with OUR token, and credits the wallet", async () => {

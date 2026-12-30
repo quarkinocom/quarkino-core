@@ -147,7 +147,7 @@ describe("POST /payments/return/{providerKey} — Iran Kish (IKC), start to retu
     });
     const calls = gw.gatewaySays(tokenIssued);
     const res = await gw.tryDeposit(app, "irankish", 250_000);
-    expect(res.statusCode).toBe(400);
+    await gw.expectNotSetUp(res);
     expect(calls).toEqual([]);
   });
 

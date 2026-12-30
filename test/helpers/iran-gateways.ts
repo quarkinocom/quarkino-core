@@ -170,6 +170,30 @@ export async function tryDeposit(app: FastifyInstance, providerKey: string, amou
   });
 }
 
+/**
+ * The answer where the instance's own setup made the gateway refuse, and what
+ * it leaves: no payment exists there, so the deposit and its attempt are closed.
+ */
+export async function expectNotSetUp(res: {
+  statusCode: number;
+  body: string;
+  json(): unknown;
+}): Promise<void> {
+  expect(res.statusCode, res.body).toBe(422);
+  expect(res.json()).toMatchObject({ error: { key: "payments.method_unavailable" } });
+  expect(await depositAndAttempt()).toEqual({ deposits: ["FAILED"], attempts: ["FAILED"] });
+}
+
+/** The status of every deposit and of every attempt there is. */
+export async function depositAndAttempt() {
+  const { prisma } = await deps();
+  const status = { select: { status: true } } as const;
+  return {
+    deposits: (await prisma.walletDeposit.findMany(status)).map((row) => row.status),
+    attempts: (await prisma.paymentTransaction.findMany(status)).map((row) => row.status),
+  };
+}
+
 /** The browser coming back by GET. */
 export function returnByGet(
   app: FastifyInstance,

@@ -11750,6 +11750,10 @@ no name: they are read from the place when the answer is made, and a renamed pla
 | `POST /me/wallets/{id}/deposits` | behaviour | A `methodKey` whose gateway is not set up: 422 `payments.method_unavailable` by `methodKey` (was: 400 `payment_gateway.not_configured` or `payment_gateway.gateway_unavailable`, with the deposit left `PENDING`).                                                                                                                                                                             |
 | Every payment by card            | behaviour | An instance with Stripe's secret key and no publishable key begins no payment at Stripe: 400 `payment_gateway.gateway_unavailable` (was: a payment was made there and the answer was 500).                                                                                                                                                                                                     |
 
+A gateway that refused this payment alone (its amount, a daily limit) is 400 `payment_gateway.gateway_refused`, as before;
+ZarinPal's `-9` about an amount and Vandar's limits are now among these (were: `gateway_unavailable`), at checkout too, and
+ZarinPal's rate limit (`-12`) is a 502 (was: 400).
+
 In the first two the deposit and its attempt end `FAILED`, and no gateway holds a payment for them. A gateway that did not
 answer (502) still leaves both open: it may hold one.
 
