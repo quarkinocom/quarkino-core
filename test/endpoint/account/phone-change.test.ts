@@ -542,3 +542,106 @@ describe("DELETE /me/profile/phone — call off a change that has not completed"
     expectError(await app.inject({ method: "DELETE", url: "/me/profile/phone" }), 401);
   });
 });
+
+describe("POST /me/profile/phone/code — prove the number the account already has", () => {
+  const requestCode = (cookie: string) =>
+    app.inject({ method: "POST", url: "/me/profile/phone/code", headers: { cookie } });
+  /** An account whose number support or an import wrote: a way in, and unproved. */
+  const withUnprovedPhone = async () => {
+    const user = await asUser(app);
+    const phone = freshPhone();
+    await prisma.user.update({ where: { id: user.id }, data: { phone, phoneVerifiedAt: null } });
+    return { ...user, phone };
+  };
+
+  it("🔴 V1 — a code goes to that number, and typing it back verifies it, with no step-up", async () => {
+    await smsGateway();
+    const user = await withUnprovedPhone();
+    expect((await profile(user.cookie)).json().profile.phoneVerified).toBe(false);
+
+    const res = await requestCode(user.cookie);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json().pending.phone).toBe(user.phone);
+    expect(res.body).not.toContain(sentCode());
+    expect(sends("account.phone_change_confirm")[0]![2]).toMatchObject({ user: user.phone });
+    expect(sends("account.phone_change_requested"), "nothing is being changed").toEqual([]);
+    expect((await rowOf(user.id)).phoneVerifiedAt, "asking proves nothing").toBeNull();
+
+    const done = await confirm(user.cookie, sentCode());
+    expect(done.json()).toEqual({ outcome: "changed", phone: user.phone });
+    const after = (await profile(user.cookie)).json().profile;
+    expect(after).toMatchObject({ phone: user.phone, phoneVerified: true, pendingPhone: null });
+    expectError(await confirm(user.cookie, sentCode()), 422);
+  });
+
+  it("🔴 V2 — a verified number is 409 and none at all 422; neither sends", async () => {
+    await smsGateway();
+    const user = await withUnprovedPhone();
+    await prisma.user.update({ where: { id: user.id }, data: { phoneVerifiedAt: new Date() } });
+    expect(expectError(await requestCode(user.cookie), 409).key).toBe(
+      "account.phone_already_verified",
+    );
+    const without = await asUser(app);
+    await prisma.user.update({
+      where: { id: without.id },
+      data: { phone: null, phoneVerifiedAt: null },
+    });
+    expect(expectError(await requestCode(without.cookie), 422).key).toBe("account.phone_not_set");
+    expect(notifyMock.notify).not.toHaveBeenCalled();
+  });
+
+  it("V3 — a number nothing can reach is refused before anything is stored", async () => {
+    const user = await withUnprovedPhone();
+    expect(expectError(await requestCode(user.cookie), 422).key).toBe(
+      "account.phone_verification_unavailable",
+    );
+    expect((await rowOf(user.id)).pendingPhone).toBeNull();
+  });
+
+  it("🔒 V4 — the code does not bring back a number that was replaced meanwhile", async () => {
+    await smsGateway();
+    const user = await withUnprovedPhone();
+    await requestCode(user.cookie);
+    const replaced = freshPhone();
+    await prisma.user.update({ where: { id: user.id }, data: { phone: replaced } });
+
+    const res = await confirm(user.cookie, sentCode());
+    expect(res.json()).toEqual({ outcome: "unavailable", phone: replaced });
+    const row = await rowOf(user.id);
+    expect(row).toMatchObject({ phone: replaced, phoneVerifiedAt: null, pendingPhone: null });
+  });
+
+  it("🔒 V5 — another account's code does not verify mine", async () => {
+    await smsGateway();
+    const victim = await withUnprovedPhone();
+    await requestCode(victim.cookie);
+    const other = await withUnprovedPhone();
+    expectError(await confirm(other.cookie, sentCode()), 422);
+    expect((await rowOf(other.id)).phoneVerifiedAt).toBeNull();
+    expect((await rowOf(victim.id)).phoneVerifiedAt).toBeNull();
+  });
+
+  it("🔴 V6 — changes and codes spend one budget: the seventh request in an hour is 429", async () => {
+    await smsGateway();
+    const user = await withUnprovedPhone();
+    for (let n = 0; n < 3; n += 1)
+      expect((await ask(user.cookie, freshPhone())).statusCode).toBe(200);
+    for (let n = 0; n < 3; n += 1) expect((await requestCode(user.cookie)).statusCode).toBe(200);
+    expect(expectError(await requestCode(user.cookie), 429).key).toBe(
+      "account.phone_changed_too_often",
+    );
+  });
+
+  it("V7 — an expired code verifies nothing; a guest is 401", async () => {
+    await smsGateway();
+    const user = await withUnprovedPhone();
+    await requestCode(user.cookie);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { pendingPhoneExpiresAt: new Date(Date.now() - 1000) },
+    });
+    expect((await confirm(user.cookie, sentCode())).json().outcome).toBe("expired");
+    expect((await rowOf(user.id)).phoneVerifiedAt).toBeNull();
+    expectError(await app.inject({ method: "POST", url: "/me/profile/phone/code" }), 401);
+  });
+});

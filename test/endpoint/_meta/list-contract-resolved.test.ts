@@ -1,8 +1,9 @@
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { indexSource, reachedFunctions, type SourceIndex } from "./error-reach.js";
 import { matchBrace } from "./schema-index.js";
+import { readSchemaSource } from "../../helpers/schema-source.js";
 import { layerDirs } from "../../helpers/source-layers.js";
 
 /**
@@ -183,7 +184,7 @@ const VERB = /fastify\.(get|post|put|patch|delete)\b/g;
 function judgeRoutes(): { judged: JudgedRoute[]; unjudged: string[]; spreadAnywhere: Set<string> } {
   const index = indexSource(REPO_ROOT);
   const files = new Map<string, string>();
-  for (const file of walk(SRC)) files.set(file, readFileSync(file, "utf8"));
+  for (const file of walk(SRC)) files.set(file, readSchemaSource(file));
   const { contracts: defined, calendarAware, declares } = declarationsOf(files, index);
   // The independent count the corpus is checked against: every contract whose
   // properties are spread ANYWHERE, by a plain scan that knows nothing about

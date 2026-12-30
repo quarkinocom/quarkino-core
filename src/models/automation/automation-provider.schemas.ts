@@ -1,5 +1,6 @@
 import { PROVIDER_PURPOSES } from "../../services/automation/usage.service.js";
 import { OPEN_REASON, openResponse } from "../common.schemas.js";
+import { namedSchema } from "../named-schema.js";
 
 /**
  * The admin surface for configuring an external model vendor (F-226).
@@ -11,7 +12,7 @@ import { OPEN_REASON, openResponse } from "../common.schemas.js";
 
 const purposeSchema = { type: "string", enum: [...PROVIDER_PURPOSES] } as const;
 
-export const automationProviderSchema = {
+export const automationProviderSchema = namedSchema("AutomationProvider", {
   type: "object",
   required: [
     "id",
@@ -53,7 +54,7 @@ export const automationProviderSchema = {
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
   },
-} as const;
+} as const);
 
 export const automationProviderListQuerySchema = {
   type: "object",

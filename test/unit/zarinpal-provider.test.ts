@@ -141,6 +141,33 @@ describe("the currency trap is pinned in one place (hazard 2)", () => {
     expect(calls, "nothing may reach the gateway in a currency it cannot settle").toEqual([]);
   });
 
+  it.each([
+    ["-9 naming the amount", -9, [{ amount: "…" }], 400, "payment_gateway.gateway_refused"],
+    ["-9 naming nothing", -9, undefined, 400, "payment_gateway.gateway_refused"],
+    [
+      "-9 naming the merchant",
+      -9,
+      [{ merchant_id: "…" }],
+      400,
+      "payment_gateway.gateway_unavailable",
+    ],
+    ["-9 as an object", -9, { callback_url: "…" }, 400, "payment_gateway.gateway_unavailable"],
+    ["-12, asked too often", -12, undefined, 502, "payment_gateway.gateway_unavailable"],
+    ["-10, the setup's", -10, undefined, 400, "payment_gateway.gateway_unavailable"],
+  ])(
+    "🔴 a start refused says whose it is to fix: %s",
+    async (_, code, validations, status, key) => {
+      respond({ data: [], errors: { code, message: "…", validations } });
+      await expect(
+        zarinpalPaymentProvider.startPayment({
+          amountMinor: 5_000,
+          currencyCode: "IRR",
+          reference: "txn_4",
+        }),
+      ).rejects.toMatchObject({ statusCode: status, messageKey: key });
+    },
+  );
+
   it("refuses an amount over the gateway's ceiling before calling it (-41)", async () => {
     respond(ok({ code: 100, authority: "S1" }));
     await expect(
@@ -371,37 +398,24 @@ describe("the return, verified server-to-server (AC 2, AC 3)", () => {
     });
   });
 
-  it("classifies the configuration codes as configuration, not as a decline", async () => {
-    repo.findPaymentTransactionByProviderRef.mockResolvedValue(attempt);
-    for (const code of [-9, -10, -11, -12, -14, -53]) {
+  // These were pinned as FAILED. None of them speaks of the money: the payer
+  // may have paid, and a rate limit or a merchant id somebody mistyped closed
+  // the attempt of a payment that was made. Only `-51` says "not paid".
+  it.each([-9, -10, -11, -12, -14, -15, -33, -52, -53, -55])(
+    "🔴 a verify refused with %i leaves the attempt open: it does not say 'not paid'",
+    async (code) => {
+      repo.findPaymentTransactionByProviderRef.mockResolvedValue(attempt);
       respond(refused(code));
       const outcome = await zarinpalPaymentProvider.completeReturn!({ query: { Authority: "S1" } });
-      expect(outcome, `code ${code}`).toEqual({
-        kind: "failed",
-        providerRef: "S1",
-        reason: "configuration",
-        status: String(code),
-      });
-    }
-  });
+      expect(outcome).toEqual({ kind: "pending", providerRef: "S1" });
+    },
+  );
 
   it("treats an authority the gateway does not know as unattributable (-54)", async () => {
     repo.findPaymentTransactionByProviderRef.mockResolvedValue(attempt);
     respond(refused(-54));
     const outcome = await zarinpalPaymentProvider.completeReturn!({ query: { Authority: "S1" } });
     expect(outcome.kind).toBe("unattributable");
-  });
-
-  it("falls through to a plain decline for anything unnamed", async () => {
-    repo.findPaymentTransactionByProviderRef.mockResolvedValue(attempt);
-    respond(refused(-33));
-    const outcome = await zarinpalPaymentProvider.completeReturn!({ query: { Authority: "S1" } });
-    expect(outcome).toEqual({
-      kind: "failed",
-      providerRef: "S1",
-      reason: "declined",
-      status: "-33",
-    });
   });
 
   it("🔒 quotes none of the gateway's own words back (M45)", async () => {

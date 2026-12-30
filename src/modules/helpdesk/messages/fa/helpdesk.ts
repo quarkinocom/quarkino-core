@@ -42,8 +42,7 @@ export const faHelpdesk: Readonly<Record<string, string>> = {
   "helpdesk.guest_link_invalid":
     "این پیوند دیگر درخواستی را باز نمی‌کند. از تیم پشتیبانی پیوند تازه بخواهید.",
   "helpdesk.guest_tickets_off": "اینجا درخواست بدون حساب کاربری پذیرفته نمی‌شود. لطفاً وارد شوید.",
-  "helpdesk.attachment_not_usable":
-    "فایلی را نمی‌توان با این پیام فرستاد: آن را دوباره برای همین درخواست بارگذاری کنید.",
+  "helpdesk.attachment_not_usable": "این فایل دیگر قابل فرستادن نیست. آن را دوباره پیوست کنید.",
 
   // #182 C8: routing, the heartbeat and a team's settings.
   "helpdesk.routing_strategy_unknown":

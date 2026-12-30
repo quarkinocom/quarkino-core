@@ -42,7 +42,7 @@ function base(): { repo: GitFixture; base: string } {
   return { repo, base: sha };
 }
 
-const check = (repo: GitFixture, sha: string, labels: string[] = []) =>
+const check = (repo: GitFixture, sha: string, labels: string[] | null = []) =>
   checkHygiene({ cwd: repo.work, base: sha, head: "HEAD", labels });
 
 describe("the breaking-change label and the breaking marker (AC1)", () => {
@@ -75,6 +75,13 @@ describe("the breaking-change label and the breaking marker (AC1)", () => {
     const { repo, base: sha } = base();
     repo.commit("feat!: drop the v0 shape");
     expect(await check(repo, sha, ["breaking-change"])).toEqual([]);
+  });
+
+  it("compares nothing where there are no labels to read, as in the merge queue", async () => {
+    const { repo, base: sha } = base();
+    repo.commit("feat!: drop the v0 shape");
+    expect(await check(repo, sha, null)).toEqual([]);
+    expect(await check(repo, sha, [])).toHaveLength(1);
   });
 
   it("reads the range as the release would: a reverted breaking commit breaks nothing", async () => {
@@ -368,7 +375,9 @@ describe("inputFrom", () => {
       base: "origin/main",
       labels: [],
     });
-    expect(inputFrom([], {})).toEqual({ labels: [] });
+    expect(inputFrom([], { CI_MERGE_REQUEST_LABELS: "" })).toEqual({ labels: [] });
+    // The merge queue has no labels to read, which is not "no label".
+    expect(inputFrom([], {})).toEqual({ labels: null });
   });
 });
 

@@ -67,8 +67,19 @@ describe("GET /payments/return/{providerKey} — Vandar, start to return", () =>
   it("a send Vandar refuses with 422 is the instance's to fix", async () => {
     gw.gatewaySays({ status: 422, body: { status: 0, errors: ["api_key نامعتبر است"] } });
     const res = await gw.tryDeposit(app, "vandar", 250_000);
+    await gw.expectNotSetUp(res);
+  });
+
+  it.each([
+    "IPG_TRANSACTION_AMOUNT_LIMIT_EXCEEDED",
+    "IPG_DAILY_TRANSACTION_COUNT_LIMIT_EXCEEDED",
+    "IPG_DAILY_TRANSACTION_AMOUNT_LIMIT_EXCEEDED",
+  ])("🔴 a limit, a 422 as well (%s), refuses the payment, not the method", async (code) => {
+    gw.gatewaySays({ status: 422, body: { status: 0, code, errors: ["…"] } });
+    const res = await gw.tryDeposit(app, "vandar", 250_000);
     expect(res.statusCode).toBe(400);
-    expect(res.json()).toMatchObject({ error: { key: "payment_gateway.gateway_unavailable" } });
+    expect(res.json()).toMatchObject({ error: { key: "payment_gateway.gateway_refused" } });
+    expect(await gw.depositAndAttempt()).toEqual({ deposits: ["FAILED"], attempts: ["FAILED"] });
   });
 
   it("a verified payment settles the attempt and credits the wallet", async () => {

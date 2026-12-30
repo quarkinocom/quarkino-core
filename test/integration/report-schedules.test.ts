@@ -275,10 +275,15 @@ describe("🔒 F-081 — recipients are resolved in the schedule's organisation"
     });
     await invalidateUser(member.id);
 
+    await prisma.user.update({ where: { id: outsider.id }, data: { firstName: "Robin" } });
     await expect(
       writeIn(organization.id, creator, [outsider.id], creator.actor.grants),
       "the right at the root is not a right in the branch",
-    ).rejects.toMatchObject({ messageKey: "report_schedule.recipient_not_permitted" });
+    ).rejects.toMatchObject({
+      messageKey: "report_schedule.recipient_not_permitted",
+      // Nobody of the organisation's: the id they sent, and not a name learnt by trying ids.
+      details: { recipients: [{ userId: outsider.id, name: outsider.id }] },
+    });
     // The control: a member holding the same right is accepted.
     await expect(
       writeIn(organization.id, creator, [member.id], creator.actor.grants),

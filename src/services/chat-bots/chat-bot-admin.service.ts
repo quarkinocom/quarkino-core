@@ -168,7 +168,7 @@ export async function retryChatBotUpdate(id: string, reach: OrgReach) {
   if (!reopened) {
     throw new ConflictError({
       messageKey: "chat_bots.update.not_retryable",
-      params: { status: before.status },
+      terms: { status: `chat_bots.update.status_word.${before.status}` },
     });
   }
   try {
@@ -188,7 +188,7 @@ export async function settleChatBotUpdate(id: string, reach: OrgReach) {
   if (!(await settleUpdate(id, new Date()))) {
     throw new ConflictError({
       messageKey: "chat_bots.update.not_settleable",
-      params: { status: before.status },
+      terms: { status: `chat_bots.update.status_word.${before.status}` },
     });
   }
   return { update: await updateView(id), from: before.status };

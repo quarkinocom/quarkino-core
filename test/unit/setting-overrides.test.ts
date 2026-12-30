@@ -40,9 +40,9 @@ describe("the override classification (#153)", () => {
   });
 
   it("denies individual keys inside groups that are otherwise open", () => {
-    // `seo` is overridable; robots.txt is one file served by one site.
     expect(isOverridable("seo_default_title", "seo")).toBe(true);
-    expect(isOverridable("robots_disallow", "seo")).toBe(false);
+    // Each storefront key is answered with its own robots.txt and sitemap.
+    expect(isOverridable("robots_disallow", "seo")).toBe(true);
     // #1106 — a public request names its shop now, so a shop's address is its
     // own. It was denied only because no request could choose between two.
     expect(isOverridable("storefront_url", "seo")).toBe(true);
@@ -181,6 +181,9 @@ describe("the override classification (#153)", () => {
     // answer about its own visitors' words; the reader requires the instance's
     // answer AND the organisation's, so an override can only narrow
     // (`notify/attention.ts`).
+    //
+    // F-420 adds `robots_allow` and `robots_disallow`: each storefront is answered with its own
+    // robots.txt and its own sitemap, which follows that list.
     expect(overridable).toEqual([
       "contact_email",
       "contact_phone",
@@ -221,6 +224,8 @@ describe("the override classification (#153)", () => {
       "pinterest_url",
       "primary_color",
       "registration_number",
+      "robots_allow",
+      "robots_disallow",
       "secondary_color",
       "security_trusted_device_days",
       "seo_default_description",

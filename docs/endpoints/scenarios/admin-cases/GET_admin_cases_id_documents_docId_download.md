@@ -88,3 +88,4 @@ link.
 | S8  | The `cases` feature disabled                                     | 404                                                                                                         | `feature-gate` |
 | S9  | No cookie, then a garbage token                                  | 401 both, before the download token is even looked at                                                       | `unauth`       |
 | S10 | An admin holding `content:manage` only                           | 403; nothing streamed and no audit row                                                                      | `forbidden`    |
+| S11 | 🔴 the audit row cannot be written                               | 503 `case.document_not_recorded`, no byte; the token is spent and a new one opens it                        | failure        |

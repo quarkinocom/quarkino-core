@@ -559,7 +559,7 @@ describe("PATCH /admin/content-types/{id} — everything except the two things t
     // surfaces and deliberately left the TYPE config behind. It is the same
     // request body and the same operator, so the shape is now the same too.
     const envelope = expectFieldValidationError(res, "config.inheritsFrom.fieldKey");
-    expect(envelope.message).toMatch(/REFERENCE/);
+    expect(envelope.message).toContain("a field that links to another entry");
     expect(envelope.message).not.toContain("{");
 
     // The column is still NULL — never written. The DTO presents an unset

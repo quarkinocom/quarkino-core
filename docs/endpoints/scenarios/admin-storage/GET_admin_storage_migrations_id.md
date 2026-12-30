@@ -24,6 +24,7 @@ decimal string); per kind for a dry run; and the source deletion step.
 | M1  | no credential                                                                                   | 401                                                                         | unauth    |
 | M1  | an operator of a company (not the instance) holding the capability                              | 403 `storage.instance_only`                                                 | forbidden |
 | M1  | an operator of a company (not the instance) holding the capability, for a migration that exists | 403 `storage.instance_only`: a migration is the instance's, not a company's | ownership |
+| M8  | one that activated, then failed its last sweep                                                  | 200, `FAILED`, and `activated` names what it switched                       | happy     |
 
 **Not applicable:** `validation`: the id is an opaque string.
 

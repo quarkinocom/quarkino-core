@@ -230,7 +230,10 @@ async function resolveMember(
   const missing = () =>
     new ValidationError(
       { memberId: "collection.member_not_found" },
-      { messageKey: "collection.member_not_found", params: { memberType } },
+      {
+        messageKey: "collection.member_not_found",
+        terms: { memberType: `collection.member_kind.${memberType}` },
+      },
     );
 
   if (memberType === "entry") {
@@ -303,7 +306,7 @@ export async function addCollectionMember(
   if (await collectionHoldsMember(collection.id, member, collection.organizationId)) {
     throw new ConflictError({
       messageKey: "collection.member_exists",
-      params: { memberType: body.memberType },
+      terms: { memberType: `collection.member_kind.${body.memberType}` },
     });
   }
 
@@ -314,7 +317,7 @@ export async function addCollectionMember(
     if (isUniqueViolation(error) && !isPositionCollision(error)) {
       throw new ConflictError({
         messageKey: "collection.member_exists",
-        params: { memberType: body.memberType },
+        terms: { memberType: `collection.member_kind.${body.memberType}` },
       });
     }
     throw error;

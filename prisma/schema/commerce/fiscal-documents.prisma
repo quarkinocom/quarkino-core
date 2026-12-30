@@ -302,6 +302,7 @@ model LegalDocument {
 
   lines           LegalDocumentLine[]
   renders         LegalDocumentRender[]
+  overdueNotice   InvoiceOverdueNotice?
   /// Erasure requests waiting on this document's retention to lapse (M40).
   pendingErasures PendingErasure[]
 
@@ -433,4 +434,17 @@ model LegalDocumentLine {
   @@index([documentId, sortOrder])
   @@index([reversesLineId])
   @@map("legal_document_lines")
+}
+
+/// The buyer of this invoice was told that it is overdue, once. A table of its
+/// own because the document is immutable, and because the notification's own
+/// record is purged with age, which would tell them again. The migration that
+/// made it wrote a row for every invoice already overdue: an upgrade tells
+/// nobody about the past.
+model InvoiceOverdueNotice {
+  documentId String        @id @map("document_id")
+  document   LegalDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  createdAt  DateTime      @default(now()) @map("created_at")
+
+  @@map("invoice_overdue_notices")
 }

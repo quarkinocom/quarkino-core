@@ -225,7 +225,8 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/notifications/reminders": 4,
   "/admin/order-workflow": 5,
   // #348: + the deliveries booked in a range of days.
-  "/admin/orders": 41,
+  // #79: + what a card was charged above the total, given back.
+  "/admin/orders": 42,
   // M81 T81.8: + the read of a receipt, for the operator who may review the payment.
   "/admin/payments": 10,
   // #222: the people of the acting organisation, and one of them.
@@ -285,7 +286,8 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/documents": 1,
   "/forms": 3,
   "/inventory": 5,
-  "/me": 52,
+  // The last: a code to the number an account already has.
+  "/me": 53,
   "/me/addresses": 5,
   "/me/cases": 10,
   // + `GET /me/orders/counts` and `POST /me/orders/{id}/reorder`, and (#68) `POST /me/orders/attach`.
@@ -370,7 +372,8 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // + `GET /cart/suggestions`, what goes with the basket.
   // + `POST /orders/lookup/phone`, a guest's order by its number and delivery phone.
   // #348: + the deliveries booked in a range of days.
-  commerce: 271,
+  // #79: + what a card was charged above the total, given back.
+  commerce: 272,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   // #222: + the terms of every vocabulary.
@@ -397,7 +400,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #20 D14: + the system's messages (four).
   // #222: + the two of a broadcast, and the kinds a caller may translate.
   // + the step-up's phone code.
-  kernel: 416,
+  kernel: 417,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 22,

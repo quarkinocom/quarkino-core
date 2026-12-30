@@ -150,10 +150,10 @@
     "account.phone_change_confirm": {
       "audienceAdmin": false,
       "audienceUser": true,
-      "description": "Sent to the NEW number with the code that completes a phone change (#1086). A code rather than a link because it travels by SMS and a person types it back, and the only event in the account group that is not email: proving somebody can read mail at an address says nothing about whether they hold a phone, so this one has to go over the channel it is proving. Kept SHORT on purpose — an SMS bills by segment, and every word past the code is a recurring cost for copy nobody reads.",
+      "description": "Sent to the number being confirmed, a new one or the account's own not yet confirmed, with the code that completes it (#1086). The words are true of both. A code rather than a link because it travels by SMS and a person types it back, and the only event in the account group that is not email: proving somebody can read mail at an address says nothing about whether they hold a phone, so this one has to go over the channel it is proving. Kept SHORT on purpose — an SMS bills by segment, and every word past the code is a recurring cost for copy nobody reads.",
       "isEnabled": true,
       "key": "account.phone_change_confirm",
-      "label": "Confirm a new phone number",
+      "label": "Confirm a phone number",
       "smsForm": "pattern"
     },
     "account.phone_change_requested": {
@@ -226,7 +226,7 @@
       "isEnabled": true,
       "key": "account.welcome",
       "label": "Welcome",
-      "smsForm": "either"
+      "smsForm": "pattern"
     },
     "admin.bulk_action": {
       "audienceAdmin": true,
@@ -334,7 +334,7 @@
       "isEnabled": true,
       "key": "auth.new_device",
       "label": "New device signed in",
-      "smsForm": "either"
+      "smsForm": "pattern"
     },
     "auth.otp_code": {
       "audienceAdmin": false,
@@ -901,7 +901,7 @@
       "isEnabled": true,
       "key": "invoice.overdue",
       "label": "Invoice overdue",
-      "smsForm": "either"
+      "smsForm": "pattern"
     },
     "media.regeneration_completed": {
       "audienceAdmin": true,
@@ -1194,7 +1194,7 @@
     "order.invoice_not_issued.ops": {
       "audienceAdmin": true,
       "audienceUser": false,
-      "description": "Alerts the ops inbox that an order was paid and its frozen record cannot support an invoice.",
+      "description": "Alerts the ops inbox that a paid order has no invoice: its frozen record cannot support one, or it was finished without a move that issues it.",
       "isEnabled": true,
       "key": "order.invoice_not_issued.ops",
       "label": "A paid order has no invoice (ops)",
@@ -1784,6 +1784,14 @@
       "isEnabled": true,
       "position": 0
     },
+    "account.welcome:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "account.welcome",
+      "isEnabled": false,
+      "position": 0
+    },
     "admin.bulk_action:email:ADMIN:0": {
       "audience": "ADMIN",
       "channel": null,
@@ -1878,6 +1886,14 @@
       "channelKind": "email",
       "eventKey": "auth.new_device",
       "isEnabled": true,
+      "position": 0
+    },
+    "auth.new_device:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "auth.new_device",
+      "isEnabled": false,
       "position": 0
     },
     "auth.otp_code:email:USER:0": {
@@ -2582,6 +2598,14 @@
       "channelKind": "email",
       "eventKey": "invoice.overdue",
       "isEnabled": true,
+      "position": 0
+    },
+    "invoice.overdue:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "invoice.overdue",
+      "isEnabled": false,
       "position": 0
     },
     "media.regeneration_completed:email:ADMIN:0": {
@@ -3668,7 +3692,7 @@
     },
     "account.phone_change_confirm:sms:USER:en": {
       "audience": "USER",
-      "body": "{{code}} is your {{siteName}} phone confirmation code. It expires shortly. If you did not ask to change your number, ignore this message.",
+      "body": "{{code}} is your {{siteName}} phone confirmation code. It expires shortly. If you did not ask for it, ignore this message.",
       "buttons": null,
       "channelKind": "sms",
       "eventKey": "account.phone_change_confirm",
@@ -3676,11 +3700,11 @@
       "locale": "en",
       "patternArgs": [],
       "patternRef": null,
-      "subject": "Confirm your new {{siteName}} phone number"
+      "subject": "Confirm your {{siteName}} phone number"
     },
     "account.phone_change_confirm:sms:USER:fa": {
       "audience": "USER",
-      "body": "کد تأیید شمارهٔ جدید شما در {{siteName}}: {{code}}",
+      "body": "کد تأیید شمارهٔ تلفن شما در {{siteName}}: {{code}}",
       "buttons": null,
       "channelKind": "sms",
       "eventKey": "account.phone_change_confirm",
@@ -3688,7 +3712,7 @@
       "locale": "fa",
       "patternArgs": [],
       "patternRef": null,
-      "subject": "شمارهٔ تلفن جدید {{siteName}} خود را تأیید کنید"
+      "subject": "شمارهٔ تلفن خود را در {{siteName}} تأیید کنید"
     },
     "account.phone_change_requested:email:USER:en": {
       "audience": "USER",
@@ -3930,6 +3954,30 @@
       "patternRef": null,
       "subject": "به Quarkino Demo خوش آمدید"
     },
+    "account.welcome:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: welcome. Your account is ready.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "account.welcome",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Welcome to {{siteName}}"
+    },
+    "account.welcome:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: خوش آمدید. حساب شما آماده است.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "account.welcome",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "به {{siteName}} خوش آمدید"
+    },
     "admin.bulk_action:email:ADMIN:en": {
       "audience": "ADMIN",
       "body": "<p>A bulk <strong>{{action}}</strong> on <strong>{{resource}}</strong> completed.</p><p>Processed {{processed}} · succeeded {{succeeded}} · failed {{failed}}. By admin {{actor}}.</p>",
@@ -4121,6 +4169,30 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "ورود به حساب شما از یک دستگاه جدید"
+    },
+    "auth.new_device:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: a new device signed in to your account at {{at}}. Not you? End your other sessions and contact us.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "auth.new_device",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "New device signed in"
+    },
+    "auth.new_device:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: یک دستگاه جدید وارد حساب شما شد. زمان: {{at}}. شما نبودید؟ نشست‌های دیگر را پایان دهید و با ما تماس بگیرید.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "auth.new_device",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "ورود از یک دستگاه جدید"
     },
     "auth.otp_code:email:USER:en": {
       "audience": "USER",
@@ -4616,7 +4688,7 @@
     },
     "catalog.favourite_price_drop:email:USER:en": {
       "audience": "USER",
-      "body": "<p><strong>{{product}}</strong> is on your list, and it has come down from {{oldPrice}} to <strong>{{newPrice}}</strong>.</p><p><a href=\"{{url}}\">See it</a>.</p>",
+      "body": "<p><strong>{{product}}</strong> is on your list, and it has come down from {{formattedOldPrice}} to <strong>{{formattedNewPrice}}</strong>.</p><p><a href=\"{{url}}\">See it</a>.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "catalog.favourite_price_drop",
@@ -4624,7 +4696,7 @@
       "locale": "en",
       "patternArgs": [],
       "patternRef": null,
-      "subject": "{{product}} is now {{newPrice}}"
+      "subject": "{{product}} is now {{formattedNewPrice}}"
     },
     "claim.ageing:email:ADMIN:en": {
       "audience": "ADMIN",
@@ -5168,7 +5240,7 @@
     },
     "helpdesk.chat_reply_waiting_guest:email:USER:fa": {
       "audience": "USER",
-      "body": "<p>در گفتگوی پشتیبانی به شما پاسخ دادیم.</p><p>برای خواندن و پاسخ دادن، <a href=\"{{chatUrl}}\">گفتگوی خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند و جای پیوندهای پیشین را می‌گیرد؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>",
+      "body": "<p>در گفتگوی پشتیبانی به شما پاسخ دادیم.</p><p>برای خواندن و پاسخ دادن، <a href=\"{{chatUrl}}\">گفتگوی خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند و جای پیوندهای پیشین را می‌گیرد؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفتگو را بخواند.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "helpdesk.chat_reply_waiting_guest",
@@ -5264,7 +5336,7 @@
     },
     "helpdesk.guest_purge_notice:email:ADMIN:fa": {
       "audience": "ADMIN",
-      "body": "<p><strong>{{count}}</strong> گفت‌وگوی باز پشتیبانی با مهمانان نزدیک به {{windowDays}} روز است که پیامی نداشته‌اند. این گفت‌وگوها با پیام‌ها و پرونده‌هایشان در <strong>{{purgeOn}}</strong> پاک می‌شوند.</p><p>برای نگه داشتن هر یک، پیش از آن به آن پاسخ دهید یا آن را ببندید: پاسخ، مهلت آن را از نو آغاز می‌کند و گفت‌وگوی بسته تا پایان مهلت نگه‌داری از زمان بستن می‌ماند.</p>",
+      "body": "<p><strong>{{count}}</strong> گفتگوی باز پشتیبانی با مهمانان نزدیک به {{windowDays}} روز است که پیامی نداشته‌اند. این گفتگوها با پیام‌ها و فایل‌هایشان در <strong>{{purgeOn}}</strong> پاک می‌شوند.</p><p>برای نگه داشتن هر یک، پیش از آن به آن پاسخ دهید یا آن را ببندید: پاسخ، مهلت آن را از نو آغاز می‌کند و گفتگوی بسته تا پایان مهلت نگه‌داری از زمان بستن می‌ماند.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "helpdesk.guest_purge_notice",
@@ -5272,7 +5344,7 @@
       "locale": "fa",
       "patternArgs": [],
       "patternRef": null,
-      "subject": "{{count}} گفت‌وگوی باز مهمان در Quarkino Demo در {{purgeOn}} پاک می‌شود"
+      "subject": "{{count}} گفتگوی باز مهمان در Quarkino Demo در {{purgeOn}} پاک می‌شود"
     },
     "helpdesk.reply_waiting:email:USER:en": {
       "audience": "USER",
@@ -5336,7 +5408,7 @@
     },
     "helpdesk.reply_waiting_guest:email:USER:fa": {
       "audience": "USER",
-      "body": "<p>به درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> پاسخ دادیم: {{subject}}.</p><blockquote>{{replyBody}}</blockquote><p>برای خواندن و پاسخ دادن، <a href=\"{{ticketUrl}}\">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند و جای پیوندهای پیشین را می‌گیرد؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>",
+      "body": "<p>به درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> پاسخ دادیم: {{subject}}.</p><blockquote>{{replyBody}}</blockquote><p>برای خواندن و پاسخ دادن، <a href=\"{{ticketUrl}}\">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند و جای پیوندهای پیشین را می‌گیرد؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفتگو را بخواند.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "helpdesk.reply_waiting_guest",
@@ -5408,7 +5480,7 @@
     },
     "helpdesk.ticket_auto_solved_guest:email:USER:fa": {
       "audience": "USER",
-      "body": "<p>دربارهٔ درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong>: {{subject}} پاسخی از شما نگرفتیم، پس آن را حل‌شده علامت زدیم.</p><p>اگر هنوز کمک لازم دارید، <a href=\"{{ticketUrl}}\">درخواست خود را باز کنید</a> و پاسخ دهید؛ این کار آن را دوباره باز می‌کند. این پیوند {{linkDays}} روز کار می‌کند و جای پیوندهای پیشین را می‌گیرد؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>",
+      "body": "<p>دربارهٔ درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong>: {{subject}} پاسخی از شما نگرفتیم، پس آن را حل‌شده علامت زدیم.</p><p>اگر هنوز کمک لازم دارید، <a href=\"{{ticketUrl}}\">درخواست خود را باز کنید</a> و پاسخ دهید؛ این کار آن را دوباره باز می‌کند. این پیوند {{linkDays}} روز کار می‌کند و جای پیوندهای پیشین را می‌گیرد؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفتگو را بخواند.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "helpdesk.ticket_auto_solved_guest",
@@ -5432,7 +5504,7 @@
     },
     "helpdesk.ticket_received:email:USER:fa": {
       "audience": "USER",
-      "body": "<p>درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> دریافت شد.</p><p>برای خواندن پاسخ‌های ما و پاسخ دادن، <a href=\"{{ticketUrl}}\">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>",
+      "body": "<p>درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> دریافت شد.</p><p>برای خواندن پاسخ‌های ما و پاسخ دادن، <a href=\"{{ticketUrl}}\">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفتگو را بخواند.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "helpdesk.ticket_received",
@@ -5585,6 +5657,30 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "Invoice {{documentNumber}} is now due"
+    },
+    "invoice.overdue:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: invoice {{documentNumber}} for {{formattedTotal}} fell due on {{dueDate}}. If you have already paid it, thank you.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "invoice.overdue",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Invoice {{documentNumber}} is now due"
+    },
+    "invoice.overdue:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: سررسید فاکتور {{documentNumber}} به مبلغ {{formattedTotal}}، {{dueDate}} بود. اگر آن را پرداخته‌اید، سپاسگزاریم.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "invoice.overdue",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "سررسید فاکتور {{documentNumber}} گذشته است"
     },
     "media.regeneration_completed:email:ADMIN:en": {
       "audience": "ADMIN",
@@ -6224,7 +6320,7 @@
     },
     "order.invoice_not_issued.ops:email:ADMIN:en": {
       "audience": "ADMIN",
-      "body": "<p>Order <strong>{{orderNumber}}</strong> was paid, and no invoice was issued: its record lacks {{missing}}.</p>",
+      "body": "<p>Order <strong>{{orderNumber}}</strong> was paid, and no invoice was issued for it. Missing: {{missing}}.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "order.invoice_not_issued.ops",
@@ -6692,7 +6788,7 @@
     },
     "payments.confirmed:email:USER:en": {
       "audience": "USER",
-      "body": "<p>We confirmed your payment of <strong>{{amount}} {{currency}}</strong> for {{description}}.</p><p>Tracking code: {{trackingCode}}</p>",
+      "body": "<p>We confirmed your payment of <strong>{{formattedAmount}}</strong> for {{description}}.</p><p>Tracking code: {{trackingCode}}</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "payments.confirmed",
@@ -6700,7 +6796,7 @@
       "locale": "en",
       "patternArgs": [],
       "patternRef": null,
-      "subject": "Your payment of {{amount}} {{currency}} was confirmed"
+      "subject": "Your payment of {{formattedAmount}} was confirmed"
     },
     "payments.needs_review:email:ADMIN:en": {
       "audience": "ADMIN",
@@ -6716,7 +6812,7 @@
     },
     "payments.receipt_submitted:email:ADMIN:en": {
       "audience": "ADMIN",
-      "body": "<p><strong>{{payer}}</strong> sent a receipt for a payment of <strong>{{amount}} {{currency}}</strong> ({{kind}}), tracking code {{trackingCode}}.</p><p>Confirm or refuse it in the payments queue.</p>",
+      "body": "<p><strong>{{payer}}</strong> sent a receipt for a payment of <strong>{{formattedAmount}}</strong> ({{kind}}), tracking code {{trackingCode}}.</p><p>Confirm or refuse it in the payments queue.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "payments.receipt_submitted",
@@ -6724,11 +6820,11 @@
       "locale": "en",
       "patternArgs": [],
       "patternRef": null,
-      "subject": "A payment receipt is waiting: {{amount}} {{currency}} ({{kind}})"
+      "subject": "A payment receipt is waiting: {{formattedAmount}} ({{kind}})"
     },
     "payments.rejected:email:USER:en": {
       "audience": "USER",
-      "body": "<p>We could not confirm your payment of <strong>{{amount}} {{currency}}</strong> for {{description}}.</p><p>Reason: {{reason}}</p><p>Tracking code: {{trackingCode}}</p>",
+      "body": "<p>We could not confirm your payment of <strong>{{formattedAmount}}</strong> for {{description}}.</p><p>Reason: {{reason}}</p><p>Tracking code: {{trackingCode}}</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "payments.rejected",
@@ -6736,7 +6832,7 @@
       "locale": "en",
       "patternArgs": [],
       "patternRef": null,
-      "subject": "Your payment of {{amount}} {{currency}} could not be confirmed"
+      "subject": "Your payment of {{formattedAmount}} could not be confirmed"
     },
     "privacy.erasure_deferred:email:USER:en": {
       "audience": "USER",
@@ -7076,7 +7172,7 @@
     },
     "wallet.credited:email:USER:en": {
       "audience": "USER",
-      "body": "<p>{{amount}} {{currency}} was added to your wallet. Your balance is now <strong>{{balance}} {{currency}}</strong>.</p>",
+      "body": "<p>{{formattedAmount}} was added to your wallet. Your balance is now <strong>{{formattedBalance}}</strong>.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "wallet.credited",
@@ -7084,11 +7180,11 @@
       "locale": "en",
       "patternArgs": [],
       "patternRef": null,
-      "subject": "{{amount}} {{currency}} added to your wallet"
+      "subject": "{{formattedAmount}} added to your wallet"
     },
     "wallet.debited:email:USER:en": {
       "audience": "USER",
-      "body": "<p>{{amount}} {{currency}} was used from your wallet. Your balance is now <strong>{{balance}} {{currency}}</strong>.</p>",
+      "body": "<p>{{formattedAmount}} was used from your wallet. Your balance is now <strong>{{formattedBalance}}</strong>.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "wallet.debited",
@@ -7096,7 +7192,7 @@
       "locale": "en",
       "patternArgs": [],
       "patternRef": null,
-      "subject": "{{amount}} {{currency}} used from your wallet"
+      "subject": "{{formattedAmount}} used from your wallet"
     },
     "wallet.hold_expired:email:ADMIN:en": {
       "audience": "ADMIN",
@@ -8118,7 +8214,7 @@
       "group": "media",
       "isPublic": false,
       "key": "media_scan_host",
-      "label": "Virus scanner host (clamd)",
+      "label": "Virus scanner host (ClamAV)",
       "sortOrder": 50,
       "type": "TEXT",
       "value": "127.0.0.1"
@@ -8128,7 +8224,7 @@
       "group": "media",
       "isPublic": false,
       "key": "media_scan_port",
-      "label": "Virus scanner port (clamd)",
+      "label": "Virus scanner port (ClamAV)",
       "sortOrder": 51,
       "type": "NUMBER",
       "value": 3310
@@ -9273,7 +9369,7 @@
       "field": "description",
       "locale": "fa",
       "policy": "helpdesk_attachment",
-      "value": "فایل‌هایی که در یک گفت‌وگوی پشتیبانی فرستاده می‌شوند: تصویر یا رسید درخواست‌کننده، یا راهنمای کارشناس. خصوصی‌اند."
+      "value": "فایل‌هایی که در یک گفتگوی پشتیبانی فرستاده می‌شوند: تصویر یا رسید درخواست‌کننده، یا راهنمای کارشناس. خصوصی‌اند."
     },
     "helpdesk_attachment:name:fa": {
       "entityType": "uploadPolicy",
@@ -9287,14 +9383,14 @@
       "field": "description",
       "locale": "fa",
       "policy": "import_file",
-      "value": "صفحه‌گسترده‌ای که کاربر برای درون‌ریزی بارگذاری می‌کند. خصوصی: داده‌های اوست و اغلب داده‌های دیگران."
+      "value": "صفحه‌گسترده‌ای که کاربر برای وارد کردن داده بارگذاری می‌کند. خصوصی: داده‌های اوست و اغلب داده‌های دیگران."
     },
     "import_file:name:fa": {
       "entityType": "uploadPolicy",
       "field": "name",
       "locale": "fa",
       "policy": "import_file",
-      "value": "پروندهٔ درون‌ریزی"
+      "value": "فایل ورودی"
     },
     "payment_receipt:description:fa": {
       "entityType": "uploadPolicy",

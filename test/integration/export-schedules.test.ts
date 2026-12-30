@@ -67,6 +67,7 @@ vi.mock("../../src/lib/storage/s3-storage.js", async (importOriginal) => ({
 
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase } = await import("../helpers/db.js");
+const { loseAuditRowsOf } = await import("../helpers/lost-audit.js");
 const { asOperatorIn } = await import("../helpers/actors.js");
 const { bustFeatureStatesCache } = await import("../../src/lib/cache/feature-flags-cache.js");
 const { invalidateUser } = await import("../../src/services/authz/capability-resolver.js");
@@ -348,6 +349,23 @@ describe("recurring exports (M57 T57.10, #370)", () => {
       expect(stored.status).toBe("DELIVERED");
       expect(stored.objectKey).toBe(result.objectKey);
       expect(stored.bytes).toBe(delivered[0]!.bytes);
+    });
+
+    it("🔴 delivers no list of people when it cannot be recorded, and stays on (#356)", async () => {
+      const who = await operator(["users:manage", "personal_data:export", "settings:manage"]);
+      await customer("unrecorded@people.test");
+      const target = await destination(who);
+      const created = await schedule(who, target.id);
+      loseAuditRowsOf("transfer.downloaded");
+      try {
+        const { result } = await fire(created.id);
+        expect(result.status).toBe("FAILED");
+      } finally {
+        vi.restoreAllMocks();
+      }
+      expect(delivered).toHaveLength(0);
+      const kept = await prisma.exportSchedule.findUniqueOrThrow({ where: { id: created.id } });
+      expect(kept.isEnabled).toBe(true);
     });
 
     it("leaves the local file to the ordinary retention sweep (AC10)", async () => {

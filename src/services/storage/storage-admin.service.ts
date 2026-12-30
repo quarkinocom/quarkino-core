@@ -20,6 +20,7 @@ import {
   countObjectsByLocation,
   countPoliciesTargeting,
   createStorageLocation,
+  deleteLocationForgettingCopies,
   deleteStorageLocation,
   findStorageLocation,
   listPoliciesWithTarget,
@@ -371,9 +372,23 @@ export async function updateLocation(
   return { location: toLocationView(after), changes };
 }
 
-export async function removeLocation(name: string): Promise<void> {
+/**
+ * Remove a location of the panel's.
+ *
+ * One that was the mirror holds copies no row names, and every delete is
+ * repeated there while it is known. Removing it ends that: a file erased
+ * later, a person's among them, stays in that store. So it is refused until the
+ * operator says so (`forgetCopies`), and the answer says what was given up. A
+ * former mirror whose configuration has gone already is forgotten the same way.
+ */
+export async function removeLocation(
+  name: string,
+  options: { forgetCopies: boolean },
+): Promise<{ forgotCopies: boolean; owedRemovals: number }> {
   const row = await findStorageLocation(name);
-  if (!row) throw new NotFoundError({ messageKey: "storage.location_not_found" });
+  const keepsCopies = ((await findStorageConfig())?.formerMirrors ?? []).includes(name);
+  if (!row && !(keepsCopies && !isLocationConfigured(name)))
+    throw new NotFoundError({ messageKey: "storage.location_not_found" });
   const pointers = await pointersAt(name);
   // Nothing to point elsewhere there: the move ends, or is cancelled (#358).
   if (pointers.includes("migration")) {
@@ -390,8 +405,14 @@ export async function removeLocation(name: string): Promise<void> {
   if (await holdsObjects(name)) {
     throw new ConflictError({ messageKey: "storage.location_holds_objects", params: { name } });
   }
-  await deleteStorageLocation(name);
+  if (keepsCopies && !options.forgetCopies) {
+    throw new ConflictError({ messageKey: "storage.location_keeps_copies", params: { name } });
+  }
+  const owedRemovals = keepsCopies
+    ? (await deleteLocationForgettingCopies(name)).owedRemovals
+    : (await deleteStorageLocation(name), 0);
   await loadStorageRuntime();
+  return { forgotCopies: keepsCopies, owedRemovals };
 }
 
 export interface ConnectionStep {
@@ -502,6 +523,8 @@ export interface LocationStatus {
   name: string;
   /** Who configures it: the panel wins over the environment for one name. */
   source: "panel" | "environment";
+  /** Whether anybody does. A name only rows, a rule or a setting mention has no store behind it. */
+  configured: boolean;
   kind: "disk" | "s3";
   isPublic: boolean;
   reachable: boolean;
@@ -586,6 +609,7 @@ export async function storageStatus(): Promise<StorageStatus> {
     locations: sorted.map((name, i) => ({
       name,
       source: runtime.panelLocations.has(name) ? "panel" : "environment",
+      configured: isLocationConfigured(name),
       kind: name === LOCAL_LOCATION ? "disk" : "s3",
       isPublic: isPublicLocation(name),
       reachable: reach[i]!,

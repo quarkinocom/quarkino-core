@@ -125,6 +125,9 @@ const EXEMPT: Readonly<Record<string, string>> = {
     "the rule types the code registers: a fixed, small set a form is built from, never a page",
   optionSourceListSchema:
     "the option sources the code registers: a fixed, small set a form is built from, never a page",
+  // #79: the desk's team picker.
+  helpdeskTeamListResponseSchema:
+    "the active teams of one organisation, a handful an administrator makes by hand; a picker reads them whole",
   // #135: the forms that carry one question, bounded at 200 with the real `total`
   // beside them; read whole, before the question is changed or deleted.
   fieldUsageResponseSchema:

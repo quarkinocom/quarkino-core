@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { parse } from "yaml";
 import { SBOM_FILE } from "../../../scripts/sbom/bom.js";
 import {
   cosignSteps,
@@ -14,8 +13,8 @@ import {
 /**
  * Signing a release's image and attesting its SBOM (#1224): the decision, the
  * cosign commands and the release's asset, without cosign, a key or GitLab.
- * The job itself is proved by a release pipeline only, once the owner has
- * created the two variables (docs/supply-chain.md).
+ * The key-pair signing of the releases made before GitHub; a release is signed
+ * keyless now, by `.github/workflows/release.yml` (docs/supply-chain.md).
  */
 
 const DIGEST = `sha256:${"a".repeat(64)}`;
@@ -196,23 +195,7 @@ describe("the SBOM it attests is the release's own asset", () => {
   });
 });
 
-describe("the sign_image job", () => {
-  const CI = parse(
-    readFileSync(join(import.meta.dirname, "../../../.gitlab-ci.yml"), "utf8"),
-  ) as Record<
-    string,
-    { needs?: unknown[]; script?: string[]; interruptible?: boolean; image?: string }
-  >;
-  const job = CI.sign_image!;
-
-  it("runs after the image is pushed, with its digest, and is never cut off halfway", () => {
-    expect(job.needs).toEqual([{ job: "build_and_push_job" }, { job: "ci_images" }]);
-    expect(job.script).toEqual([
-      "node --disable-warning=ExperimentalWarning scripts/release/sign.ts",
-    ]);
-    expect(job.interruptible).toBe(false);
-  });
-
+describe("the image it signed in", () => {
   it("has cosign at a pinned version, checked against its published sha256", () => {
     const dockerfile = readFileSync(
       join(import.meta.dirname, "../../../ci/sign.Dockerfile"),

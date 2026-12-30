@@ -1,6 +1,8 @@
 import { QueueName } from "../../lib/queue/queue-names.js";
 import {
+  CAMPAIGN_EDGES_INTERVAL_MS,
   CLAIM_SLA_INTERVAL_MS,
+  INVOICE_OVERDUE_INTERVAL_MS,
   COMMERCE_OPS_ALERT_INTERVAL_MS,
   INVOICE_RENDER_SWEEP_INTERVAL_MS,
   ORDER_AUTO_TRANSITION_INTERVAL_MS,
@@ -9,12 +11,15 @@ import {
   PRODUCT_RANKINGS_INTERVAL_MS,
   RESERVATION_RELEASE_INTERVAL_MS,
   SUBSCRIPTION_LIFECYCLE_INTERVAL_MS,
+  UNIT_OFFERS_INTERVAL_MS,
   WAITLIST_SWEEP_INTERVAL_MS,
   WATCHLIST_ALERT_INTERVAL_MS,
 } from "../../config/constants.js";
 import {
+  scheduleCampaignEdges,
   scheduleClaimSlaSweep,
   scheduleCommerceOpsAlerts,
+  scheduleInvoiceOverdueSweep,
   scheduleInvoiceRenderSweep,
   scheduleOrderAutoTransitions,
   scheduleOrderCloseSweep,
@@ -22,6 +27,7 @@ import {
   scheduleProductRankings,
   scheduleReservationRelease,
   scheduleSubscriptionLifecycle,
+  scheduleUnitOffers,
   scheduleWaitlistSweep,
   scheduleWatchlistAlerts,
 } from "../../lib/queue/queues.js";
@@ -253,6 +259,21 @@ export const commerceModule = defineModule({
       install: () => scheduleProductRankings(PRODUCT_RANKINGS_INTERVAL_MS),
       feature: "catalog",
     },
+    // #295, D-016 — every minute each: what a shop front that keeps rendered
+    // pages is told by webhook and no write can say. With the catalogue off
+    // there is no page to rebuild; what moved meanwhile is told when it is back.
+    {
+      key: "campaign-edges",
+      queue: QueueName.NotificationReminder,
+      install: () => scheduleCampaignEdges(CAMPAIGN_EDGES_INTERVAL_MS),
+      feature: "catalog",
+    },
+    {
+      key: "unit-offers",
+      queue: QueueName.NotificationReminder,
+      install: () => scheduleUnitOffers(UNIT_OFFERS_INTERVAL_MS),
+      feature: "catalog",
+    },
     // M55 T55.5 — daily. Close-to-close between days, so a faster cadence would
     // re-read one pair of bars and tell nobody anything new.
     {
@@ -270,6 +291,13 @@ export const commerceModule = defineModule({
       alwaysRuns:
         "a return already raised is owed an answer whether or not the shop takes new orders, " +
         "so its ageing alarm runs with checkout off, as it always has.",
+    },
+    {
+      key: "invoice-overdue",
+      queue: QueueName.NotificationReminder,
+      install: () => scheduleInvoiceOverdueSweep(INVOICE_OVERDUE_INTERVAL_MS),
+      alwaysRuns:
+        "an invoice already issued on terms falls due whether or not the shop takes new orders.",
     },
     // #1278 — every minute, on the stock clock's queue. How a restock reaches
     // the back-in-stock waitlist.

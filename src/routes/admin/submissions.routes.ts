@@ -99,7 +99,8 @@ export default function adminSubmissionRoutes(fastify: FastifyInstance) {
         description:
           "Opens one of the submission's own FILE answers, whether or not its upload policy is " +
           "private. Checked on every request: the session, `submissions.view`, the organisation " +
-          "of the submission and that the file belongs to it. Recorded in the audit log.",
+          "of the submission and that the file belongs to it. Recorded in the audit log; when that record cannot be " +
+          "written, 503 and none of the file.",
         security: [{ cookieAuth: [] }],
         params: submissionFileParamsSchema,
         response: {
@@ -107,6 +108,7 @@ export default function adminSubmissionRoutes(fastify: FastifyInstance) {
           401: errorRef,
           403: errorRef,
           404: errorRef,
+          503: errorRef,
         },
       },
     },

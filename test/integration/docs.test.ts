@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../../src/app.js";
+import { resolved, type Json, type OpenApiFile } from "../../scripts/openapi/lib.js";
 
 /**
  * The slice of an OpenAPI operation this file asserts on.
@@ -44,6 +45,13 @@ interface OpenApiDoc {
 
 let app: FastifyInstance;
 let spec: OpenApiDoc;
+
+/** An operation with the shapes it names written out: what a client reads, whatever has a name. */
+const resolvedOperation = (path: string, method: string) =>
+  resolved(
+    (spec.paths[path]?.[method] ?? {}) as unknown as Json,
+    (spec as unknown as OpenApiFile).components.schemas,
+  );
 
 beforeAll(async () => {
   app = await buildApp();
@@ -490,7 +498,9 @@ describe("OpenAPI spec — foundation", () => {
   });
 
   it("documents the M26 developer-tier fields on GET /admin/auth/me", () => {
-    const me = spec.paths["/admin/auth/me"]?.get as { responses?: Record<string, unknown> };
+    const me = resolvedOperation("/admin/auth/me", "get") as {
+      responses?: Record<string, unknown>;
+    };
     const schema = (
       me?.responses?.["200"] as {
         content?: { "application/json"?: { schema?: { properties?: Record<string, unknown> } } };
@@ -528,7 +538,9 @@ describe("OpenAPI spec — foundation", () => {
     expect(profileProps?.direction).toBeDefined();
 
     // /admin/auth/me additionally exposes panelLocale.
-    const adminMe = spec.paths["/admin/auth/me"]?.get as { responses?: Record<string, unknown> };
+    const adminMe = resolvedOperation("/admin/auth/me", "get") as {
+      responses?: Record<string, unknown>;
+    };
     const adminProps = (
       (
         adminMe?.responses?.["200"] as {

@@ -3,6 +3,7 @@ import {
   codeOf,
   defineIranGateway,
   gatewayRefused,
+  undecided,
   queryValue,
   type VerifyAnswer,
   type LookupContext,
@@ -24,12 +25,14 @@ import { callGatewayAnswer, unreachable } from "./iran/transport.js";
  * - The amount compared is `amount`, what the payer paid. Where an operator
  *   has Vandar charge its fee to the payer, that includes the fee and the
  *   kit refuses the payment: charge the fee to the merchant.
- * - Refusals come as Persian sentences, not codes: none of them is read, only
- *   the HTTP status and `status`. No sandbox is public.
+ * - Refusals come as Persian sentences, not codes, but for the limits: no
+ *   sentence is read, only the HTTP status, `status` and a limit's `code`. No sandbox is public.
  */
 
 export const VANDAR_PROVIDER_KEY = "vandar";
 const HOST = "https://ipg.vandar.io";
+/** `IPG_TRANSACTION_AMOUNT_LIMIT_EXCEEDED` and its two daily siblings. */
+const LIMIT_CODE = /^IPG_[A-Z_]+_LIMIT_EXCEEDED$/;
 
 interface VandarAnswer {
   status?: number | string;
@@ -78,8 +81,16 @@ export const vandarPaymentProvider = defineIranGateway({
       !body.token
     ) {
       // Vandar names a refusal in a sentence; an authentication or validation
-      // status is the instance's to fix, anything else the gateway's.
-      throw gatewayRefused(VANDAR_PROVIDER_KEY, "send", status, status === 401 || status === 422);
+      // status is the instance's to fix, anything else the gateway's. Its three
+      // limits (this amount, and the day's count and total) are a 422 too, and
+      // carry a code: they refuse this payment, and the next may pass.
+      const overLimit = typeof body.code === "string" && LIMIT_CODE.test(body.code);
+      throw gatewayRefused(
+        VANDAR_PROVIDER_KEY,
+        "send",
+        overLimit ? String(body.code) : status,
+        !overLimit && (status === 401 || status === 422),
+      );
     }
     return { providerRef: body.token, redirectUrl: `${HOST}/v4/${encodeURIComponent(body.token)}` };
   },
@@ -122,7 +133,9 @@ async function ask(context: LookupContext): Promise<VerifyAnswer> {
       return { kind: "unknown" };
     case 3:
       return { kind: "failed", reason: "declined", status: "expired" };
+    case 4:
+      return { kind: "failed", reason: "declined", status: "code_4" };
     default:
-      return { kind: "failed", reason: "declined", status: `code_${code ?? "none"}` };
+      return undecided(`code_${code ?? "none"}`);
   }
 }

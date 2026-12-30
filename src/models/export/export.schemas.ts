@@ -8,6 +8,7 @@ import {
   paginationMetaProperties,
   paginationQueryProperties,
 } from "../common.schemas.js";
+import { namedSchema } from "../named-schema.js";
 
 /**
  * AJV schemas for the export endpoints (M42 T42.1c).
@@ -515,7 +516,7 @@ export const reasonKeyProperties = { reasonKey, reasonParams } as const;
  * `includesPersonal` is reported and never accepted: it is what the export gate
  * DECIDED about the resolved columns, so it cannot be a flag a caller sets.
  */
-export const exportScheduleSchema = {
+export const exportScheduleSchema = namedSchema("ExportSchedule", {
   type: "object",
   additionalProperties: false,
   properties: {
@@ -549,7 +550,7 @@ export const exportScheduleSchema = {
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
   },
-} as const;
+} as const);
 
 /**
  * One firing. `objectKey` names where the file landed so an operator can find

@@ -1,7 +1,8 @@
 /** English catalog — admin (bulk / saved views) (M27 T27.9 batch D). */
 export const enAdmin: Readonly<Record<string, string>> = {
   "admin.provide_at_least_one_id": "Provide at least one id.",
-  "admin.saved_view_query_is_too_large": "Saved view `query` is too large.",
+  "admin.saved_view_query_is_too_large":
+    "This view holds too many filters to be saved. Remove some and try again.",
   "saved_view.sort_invalid": "A saved view's `sort` must be a non-empty string.",
   "saved_view.columns_invalid": "A saved view's `columns` must be a list of column keys.",
   "saved_view.filters_invalid": "A saved view's `filters` must be an object.",
@@ -34,7 +35,7 @@ export const enAdmin: Readonly<Record<string, string>> = {
     "Each capability may be granted once. Granted more than once: {capabilities}",
   "role.unknown_role": "Unknown role: {roles}",
   "role.still_assigned":
-    "This role is still in use: {count} person(s) hold it or have an open invitation to it. Pass `reassignTo` to move them to another role first.",
+    "This role is still in use: {count} person(s) hold it or have an open invitation to it. Choose another role for them first.",
   "role.system_role_cannot_be_deleted":
     "A system role cannot be deleted — it is provisioned by the instance.",
   "role.system_role_edit_would_be_undone":

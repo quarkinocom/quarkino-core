@@ -176,7 +176,7 @@ export default function adminClaimRoutes(fastify: FastifyInstance) {
         security: sec,
         params: claimIdParamsSchema,
         body: claimTransitionBodySchema,
-        response: { 200: adminClaimResponseSchema, 400: errorRef, ...writes },
+        response: { 200: adminClaimResponseSchema, 400: errorRef, ...writes, 502: errorRef },
       },
     },
     postTransitionClaim,

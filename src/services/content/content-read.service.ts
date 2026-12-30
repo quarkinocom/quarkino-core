@@ -8,13 +8,14 @@ import {
   findEntriesByIds,
   findEntryByUrlEncode,
   findEntryBySlug,
-  findPublishedEntrySummaries,
+  findAddressedEntrySummaries,
   findPublishedGroupIdBySlug,
   findPublishedGroupIdByUrlEncode,
   findReadableSisters,
   publishedEntryExists,
   listEntries,
   type EntryWithComposition,
+  type AddressedEntrySummary,
   type PublicEntrySummary,
 } from "../../repositories/content/entry.repository.js";
 import { findFilteredPublishedEntryIds } from "../../repositories/content/content-query.repository.js";
@@ -28,7 +29,8 @@ import { allowedFilterFieldKeys } from "./filters/allowed-fields.js";
 import { resolveFields } from "./entry-mappers.js";
 import { resolveSeo } from "./seo/seo-resolve.js";
 import { validateSeo } from "./seo/seo-validation.js";
-import { buildEntryJsonLd } from "./seo/entry-jsonld.js";
+import { entryPathsOf } from "../seo/entry-paths.js";
+import { buildEntryJsonLd, hasEntryJsonLd } from "./seo/entry-jsonld.js";
 import { priceAudience, resolvePriceForRead, toPublicPrice } from "../catalog/price.service.js";
 import { priceInReaderLanguage } from "../catalog/campaign-badge.js";
 import {
@@ -42,9 +44,12 @@ import {
   collectReferenceIds,
   resolveData,
   type PublicEntry,
+  type PublicEntryPrice,
   type PublicEntryTermRef,
   type PublicLocaleRef,
+  type PublicVariant,
 } from "./content-view.js";
+import { resolveMessage } from "../../i18n/message-catalog.js";
 import { localeDirection } from "../../i18n/locales.js";
 import { AppError, BadRequestError, NotFoundError } from "../../utils/app-error.js";
 import {
@@ -150,6 +155,8 @@ interface PreparedPage {
   needs: Map<string, EntryNeeds>;
   summaries: Map<string, PublicEntrySummary>;
   assets: Map<string, AssetDto>;
+  /** Where the entries, and those they point at, live on the site, by id. */
+  paths: ReadonlyMap<string, string>;
 }
 
 /**
@@ -209,9 +216,58 @@ function inheritFor(
   return { getType, getEntry: base.getEntry };
 }
 
-function summaryMap(rows: PublicEntrySummary[]): Map<string, PublicEntrySummary> {
-  return new Map(rows.map((summary) => [summary.id, summary]));
+/** The summaries as an answer carries them: the address columns stay behind. */
+function summaryMap(rows: AddressedEntrySummary[]): Map<string, PublicEntrySummary> {
+  return new Map(rows.map(({ id, type, slug, title }) => [id, { id, type, slug, title }]));
 }
+
+/**
+ * The addresses the JSON-LD of `entries` states, their own and those of the
+ * entries they point at, as the canonical and the sitemap state them. No read,
+ * unless a type among them composes its addresses out of ancestors; and
+ * nothing at all for entries no JSON-LD is written for.
+ */
+async function statedPaths(
+  entries: readonly EntryWithComposition[],
+  targets: readonly AddressedEntrySummary[],
+  getType: (id: string) => Promise<ContentTypeWithFields | null>,
+): Promise<ReadonlyMap<string, string>> {
+  const described = [];
+  for (const entry of entries) {
+    const type = await getType(entry.contentTypeId);
+    if (!type || !hasEntryJsonLd(type.key)) continue;
+    const { id, slug, seo, path, contentTypeId } = entry;
+    const contentType = { key: type.key, config: type.config };
+    described.push({ id, slug, seo, path, contentTypeId, contentType });
+  }
+  if (described.length === 0) return new Map();
+  return entryPathsOf([
+    ...described,
+    ...targets.map(({ id, slug, seo, path, contentTypeId, type, config }) => ({
+      ...{ id, slug, seo, path, contentTypeId },
+      contentType: { key: type, config },
+    })),
+  ]);
+}
+
+/**
+ * What a description may be made of when nobody wrote one: the fields that hold
+ * prose. A choice's value, a date or an address is a string too, and
+ * `in_stock` is no description of a page; nor is one word of a text field,
+ * which is a stock code or a name.
+ */
+function proseOf(
+  fields: Record<string, unknown>,
+  specs: ReturnType<typeof resolveFields>,
+): Record<string, unknown> {
+  const prose = new Set(specs.filter(({ type }) => PROSE.has(type)).map(({ key }) => key));
+  return Object.fromEntries(
+    Object.entries(fields).filter(
+      ([key, value]) => prose.has(key) && typeof value === "string" && /\S\s+\S/.test(value),
+    ),
+  );
+}
+const PROSE: ReadonlySet<string> = new Set(["TEXT", "TEXTAREA", "RICHTEXT"]);
 
 async function assetMap(ids: string[], baseUrl: string): Promise<Map<string, AssetDto>> {
   if (ids.length === 0) return new Map();
@@ -244,10 +300,12 @@ async function preparePage(
     for (const id of need.targetIds) targetIds.add(id);
     for (const id of need.assetIds) assetIds.add(id);
   }
+  const targets = await findAddressedEntrySummaries([...targetIds], gate.sql("e"));
   return {
     needs,
-    summaries: summaryMap(await findPublishedEntrySummaries([...targetIds], gate.sql("e"))),
+    summaries: summaryMap(targets),
     assets: await assetMap([...assetIds], baseUrl),
+    paths: await statedPaths(entries, targets, getType),
   };
 }
 
@@ -306,8 +364,9 @@ async function buildPublicEntry(
 
   // Both maps may be the whole PAGE's — every lookup below is by id, so ids
   // belonging to another row are never reached.
-  const summaries =
-    page?.summaries ?? summaryMap(await findPublishedEntrySummaries([...targetIds], gate.sql("e")));
+  const targets = page ? [] : await findAddressedEntrySummaries([...targetIds], gate.sql("e"));
+  const summaries = page?.summaries ?? summaryMap(targets);
+  const paths = page?.paths ?? (await statedPaths([entry], targets, getType));
   const assets = page?.assets ?? (await assetMap([...assetIds], baseUrl));
 
   // 🔒 Field-level gating. Stripped from the RESOLVED payload rather than
@@ -390,7 +449,14 @@ async function buildPublicEntry(
     });
   }
 
-  const seo = resolveSeo({ title: entry.title, seo: entry.seo, fields }, seoDefaults);
+  const seo = resolveSeo(
+    {
+      title: entry.title,
+      seo: entry.seo,
+      fields: proseOf(fields, entryType ? resolveFields(entryType) : []),
+    },
+    seoDefaults,
+  );
   // Resolve the chosen OG image asset id to its absolute URL (null if the asset
   // is gone — never a broken link).
   seo.ogImageUrl = seo.ogImage ? (assets.get(seo.ogImage)?.url ?? null) : null;
@@ -437,10 +503,14 @@ async function buildPublicEntry(
 
   seo.jsonLd = buildEntryJsonLd({
     typeKey: entryType?.key ?? "",
+    id: entry.id,
     slug: entry.slug,
     title: entry.title,
     fields,
     seo,
+    paths,
+    homeLabel: () =>
+      resolveMessage("content.breadcrumb_home", priceOptions.badgeLocale ?? entry.locale),
     publishedAt: entry.publishedAt ? entry.publishedAt.toISOString() : null,
     webUrl,
     siteName: seoDefaults.defaultTitle,
@@ -468,6 +538,7 @@ async function buildPublicEntry(
     // write and does not move it, as it does not move the row.
     updatedAt: entry.updatedAt.toISOString(),
     price: price ? toPublicPrice(price) : null,
+    ...(price ? headlineOf(toPublicPrice(price), variants?.variants ?? []) : {}),
     // ABSENT where it was not resolved — a listing, or anything with no price
     // — rather than present as null. Every payload that had no window before
     // this column existed therefore serves byte-identically, which is what the
@@ -483,6 +554,23 @@ async function buildPublicEntry(
     // ABSENT unless a cap is set, so an uncapped product serves as it did.
     ...(variants?.maxPerOrder != null ? { maxPerOrder: variants.maxPerOrder } : {}),
     engagement,
+  };
+}
+
+/**
+ * The price a product is shown "from": the cheapest of its variants on sale, the
+ * first of equal ones in display order, or its own where none is priced. The
+ * card's rule (`priceFromOf` in the catalogue's read), over the same prices.
+ */
+function headlineOf(own: PublicEntryPrice, variants: readonly PublicVariant[]) {
+  const priced = variants.flatMap(({ price }) => (price ? [price] : []));
+  const cheapest = priced.reduce<PublicEntryPrice | null>(
+    (least, price) => (least === null || price.amountMinor < least.amountMinor ? price : least),
+    null,
+  );
+  return {
+    priceFrom: cheapest ?? own,
+    pricesVary: new Set(priced.map((price) => price.amountMinor)).size > 1,
   };
 }
 

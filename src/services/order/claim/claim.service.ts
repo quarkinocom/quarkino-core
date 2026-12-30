@@ -29,6 +29,7 @@ import { isCustomerVisibleOrder } from "../order-visibility.js";
 import { CLAIM_DETAIL_INCLUDE } from "./claim.repository.js";
 import { initialClaimStateKey, resolveClaimState } from "./claim-workflow.service.js";
 import type { ClaimWithDetail } from "./claim-types.js";
+import { claimWord } from "./claim-word.js";
 
 /**
  * Raising and reading a return (M40 T40.1b, T40.1c).
@@ -403,7 +404,7 @@ async function raiseOnOrder(
       {
         claimNumber: claim.claimNumber,
         orderNumber: order.orderNumber,
-        reasonName: reason.name,
+        reasonName: await claimWord(reason, claim.locale),
       },
       {
         ...recordRecipients(claim),
@@ -420,7 +421,7 @@ async function raiseOnOrder(
     {
       claimNumber: claim.claimNumber,
       orderNumber: order.orderNumber,
-      reasonName: reason.name,
+      reasonName: await claimWord(reason),
     },
     { dedupeKey: `claim.raised.ops-${claim.id}` },
   );

@@ -8,6 +8,7 @@ import {
   SHIPPING_RULE_UNITS,
 } from "../../services/shipping/rules/types.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { namedSchema } from "../named-schema.js";
 
 /** What the carrier list can be sorted and bounded by (#544 T544.4). */
 export const shippingCarrierListContract = defineListContract({
@@ -100,7 +101,7 @@ export const shippingSlotListQuerySchema = {
 
 const DELIVERY_TYPES = ["HOME_DELIVERY", "PRIVATE_PICKUP", "DIGITAL"] as const;
 
-const zoneSchema = {
+const zoneSchema = namedSchema("ShippingZone", {
   type: "object",
   required: ["id", "key", "name", "countryCodes", "matchesUnion", "sortOrder"],
   properties: {
@@ -126,7 +127,7 @@ const zoneSchema = {
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
   },
-} as const;
+} as const);
 
 /**
  * One rule on a method, as the engine reads it — `ShippingRule` (#1096).
@@ -146,7 +147,7 @@ const shippingRuleSchema = {
   },
 } as const;
 
-const methodSchema = {
+const methodSchema = namedSchema("ShippingMethod", {
   type: "object",
   required: ["id", "key", "title", "deliveryType", "enabled", "sortOrder"],
   properties: {
@@ -228,7 +229,7 @@ const methodSchema = {
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
   },
-} as const;
+} as const);
 
 const windowConfigSchema = {
   type: "object",
@@ -252,7 +253,7 @@ const windowConfigSchema = {
   },
 } as const;
 
-const slotSchema = {
+const slotSchema = namedSchema("DeliverySlot", {
   type: "object",
   required: ["id", "methodId", "startTime", "endTime", "capacity", "enabled"],
   properties: {
@@ -275,7 +276,7 @@ const slotSchema = {
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
   },
-} as const;
+} as const);
 
 const rateSchema = {
   type: "object",
@@ -579,7 +580,7 @@ export const slotListResponseSchema = {
 
 // --- carriers & shipments (T29.23) -----------------------------------------
 
-const carrierSchema = {
+const carrierSchema = namedSchema("ShippingCarrier", {
   type: "object",
   required: ["id", "key", "name", "providerKey", "enabled", "credentialFields"],
   properties: {
@@ -595,7 +596,7 @@ const carrierSchema = {
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
   },
-} as const;
+} as const);
 
 const carrierWriteProps = {
   name: { type: "string", minLength: 1, maxLength: 120 },
@@ -762,7 +763,7 @@ export const rateListResponseSchema = {
 
 // --- public offers ---------------------------------------------------------
 
-const offerSchema = {
+const offerSchema = namedSchema("ShippingOffer", {
   type: "object",
   required: ["methodId", "methodKey", "title", "amountMinor", "currencyCode"],
   properties: {
@@ -791,14 +792,14 @@ const offerSchema = {
       required: ["thresholdMinor", "remainingMinor"],
       additionalProperties: false,
       description:
-        "The method's “free over” threshold and how much more this basket needs to reach it (0 once reached), measured before or after the basket's discount codes as the shop's `shipping_free_threshold_basis` says. Only on a basket's quote, and absent for a method without such a rule.",
+        "The method's “free over” threshold and how much more this basket needs to reach it (0 once reached), measured before or after the basket's discount codes as the shop's `shipping_free_threshold_basis` says. Only on a basket's quote. The key is absent, never null, for a method without such a rule.",
       properties: {
         thresholdMinor: { type: "integer", minimum: 0 },
         remainingMinor: { type: "integer", minimum: 0 },
       },
     },
     // The bookable delivery calendar, present only for a slot-booking method.
-    window: {
+    window: namedSchema("DeliveryWindow", {
       type: ["object", "null"],
       properties: {
         timezone: { type: "string" },
@@ -833,9 +834,9 @@ const offerSchema = {
           },
         },
       },
-    },
+    }),
   },
-} as const;
+} as const);
 
 export const offersQuerySchema = {
   type: "object",
@@ -859,7 +860,7 @@ export const cartShippingQuoteQuerySchema = {
   additionalProperties: false,
 } as const;
 
-export const offersResponseSchema = {
+export const offersResponseSchema = namedSchema("ShippingOffers", {
   type: "object",
   required: ["offers", "pickup"],
   properties: {
@@ -868,7 +869,7 @@ export const offersResponseSchema = {
     // Present only when the shop turned shipping off (T29.16 `shipping.active`).
     unavailableReason: { type: ["string", "null"] },
   },
-} as const;
+} as const);
 
 /** `GET /admin/orders/drafts/{id}/shipping-options` (#222): the offers, for a draft. */
 export const draftShippingOptionsResponseSchema = {

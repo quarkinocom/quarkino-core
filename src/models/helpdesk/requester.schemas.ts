@@ -8,6 +8,7 @@
  * `test/unit/helpdesk-requester-schemas.test.ts` holds it.
  */
 import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
+import { namedSchema } from "../named-schema.js";
 
 /** The body of a TEXT message (`HELPDESK_MESSAGE_BODY_MAX`). */
 const BODY_MAX = 10_000;
@@ -30,7 +31,7 @@ const ticketLinkProperties = {
   number: { type: "integer" },
 } as const;
 
-export const requesterTicketSchema = {
+export const requesterTicketSchema = namedSchema("HelpdeskRequesterTicket", {
   type: "object",
   additionalProperties: false,
   required: [
@@ -91,7 +92,7 @@ export const requesterTicketSchema = {
       },
     },
   },
-} as const;
+} as const);
 
 /** What a guest's link opens: their ticket, or their chat (#340). */
 export const guestConversationSchema = {
@@ -111,7 +112,7 @@ export const guestConversationSchema = {
   },
 } as const;
 
-export const requesterAttachmentSchema = {
+export const requesterAttachmentSchema = namedSchema("HelpdeskAttachment", {
   type: "object",
   additionalProperties: false,
   required: ["id", "name", "size", "mime", "state"],
@@ -126,9 +127,9 @@ export const requesterAttachmentSchema = {
       description: "`pending` until the file's scan clears it; an infected file is never listed.",
     },
   },
-} as const;
+} as const);
 
-export const requesterMessageSchema = {
+export const requesterMessageSchema = namedSchema("HelpdeskRequesterMessage", {
   type: "object",
   additionalProperties: false,
   required: ["id", "seq", "author", "body", "redacted", "attachments", "createdAt"],
@@ -155,7 +156,7 @@ export const requesterMessageSchema = {
     attachments: { type: "array", items: requesterAttachmentSchema },
     createdAt: { type: "string", format: "date-time" },
   },
-} as const;
+} as const);
 
 export const requesterTicketListSchema = {
   type: "object",

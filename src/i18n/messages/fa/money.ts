@@ -25,7 +25,16 @@ export const faMoney: Readonly<Record<string, string>> = {
     "سامانه به یک ارز پیش‌فرض نیاز دارد — ابتدا ارز دیگری را پیش‌فرض کنید.",
   "currency.default_must_be_active":
     "ارز پیش‌فرض باید فعال باشد — ابتدا آن را فعال کنید یا ارز دیگری را پیش‌فرض کنید.",
-  "currency.in_use": "ارز «{code}» هنوز در استفاده است توسط: {blockers}.",
+  "currency.in_use": "ارز «{code}» هنوز در کار است: {blockers}. ابتدا آن‌ها را تغییر دهید.",
+  "currency.use.default": "ارز پیش‌فرض",
+  "currency.use.orders": "{count} سفارش",
+  "currency.use.contentType": "تنظیمات فروش {count} نوع محتوا",
+  "currency.use.orderRefundAttempts": "{count} بازپرداخت در جریان",
+  "currency.use.subscriptionChargeAttempts": "{count} پرداخت عضویت در جریان",
+  "currency.use.paymentTransactions": "{count} پرداخت در جریان",
+  "currency.use.wallets": "{count} کیف پول دارای موجودی",
+  "currency.use.walletDeposits": "{count} شارژ کیف پول در جریان",
+  "currency.use.walletTopUpProducts": "{count} محصول شارژ کیف پول در حال فروش",
   "currency.minor_unit_locked":
     "برای «{code}» مبلغ ثبت شده است، پس واحد خردش دیگر قابل تغییر نیست.",
   "currency.provider_manual": "ورود دستی توسط ادمین",

@@ -36,7 +36,6 @@ team's working files:
 | `tools/`           | that server's code and knowledge files                            |
 | `docs/milestones/` | the core team's plans, decisions in the making, and their reasons |
 | `docs/mr/`         | the core team's merge-request notes                               |
-| `docs/ISSUES.md`   | the mirror of the issue tracker                                   |
 
 Nor anything outside the round's own directory: the machine's other checkouts, its home directory
 and the credentials kept there.

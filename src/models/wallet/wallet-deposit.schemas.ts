@@ -2,6 +2,7 @@
 import { cursorPageSchema, cursorQueryProperties } from "../../utils/cursor.js";
 import { actorSchema } from "../common.schemas.js";
 import { WALLET_DEPOSIT_STATUSES } from "../../services/wallet/wallet-deposit-history.service.js";
+import { namedSchema } from "../named-schema.js";
 
 const INSTANT = { type: "string", format: "date-time" } as const;
 
@@ -96,14 +97,14 @@ const DEPOSIT_REQUIRED = [
   "paidAt",
 ] as const;
 
-const depositSchema = {
+const depositSchema = namedSchema("WalletDeposit", {
   type: "object",
   required: [...DEPOSIT_REQUIRED],
   additionalProperties: false,
   properties: depositProperties,
-} as const;
+} as const);
 
-const staffDepositSchema = {
+const staffDepositSchema = namedSchema("AdminWalletDeposit", {
   type: "object",
   required: [...DEPOSIT_REQUIRED, "userId", "reversedMinor", "refundReportedAt"],
   additionalProperties: false,
@@ -128,7 +129,7 @@ const staffDepositSchema = {
         "owed is `amountMinor` less `reversedMinor`.",
     },
   },
-} as const;
+} as const);
 
 // ── A person's own ───────────────────────────────────────────────────────────
 

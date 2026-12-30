@@ -3,6 +3,8 @@
 import { InventoryItemState } from "../../generated/prisma/enums.js";
 import { openResponse } from "../common.schemas.js";
 import { assetSchema } from "../media/media.schemas.js";
+import { productImageSchema } from "../catalog/catalog-public.schemas.js";
+import { namedSchema } from "../named-schema.js";
 
 /** What a stock reason is called to a reader (#212). */
 export const reasonLabelProperties = {
@@ -14,7 +16,7 @@ export const reasonLabelProperties = {
   labelKey: { type: ["string", "null"], description: "Null for a word of the operator's own." },
 } as const;
 
-const reasonSchema = {
+const reasonSchema = namedSchema("InventoryReason", {
   type: "object",
   properties: {
     id: { type: "string" },
@@ -27,7 +29,7 @@ const reasonSchema = {
     sortOrder: { type: "integer" },
   },
   required: ["id", "kind", "key", "name", "label", "labelKey", "isSystem", "isActive", "sortOrder"],
-} as const;
+} as const);
 
 /**
  * Deliberately NOT paginated (#531).
@@ -61,10 +63,12 @@ export const movementKindListResponseSchema = {
         properties: {
           key: { type: "string" },
           sign: { type: "string", enum: ["in", "out", "either"] },
+          label: { type: "string", description: "Its name, in the request's language." },
+          labelKey: { type: "string" },
           meaning: { type: "string", description: "In the request's language." },
           meaningKey: { type: "string" },
         },
-        required: ["key", "sign", "meaning", "meaningKey"],
+        required: ["key", "sign", "label", "labelKey", "meaning", "meaningKey"],
       },
     },
   },
@@ -656,11 +660,34 @@ export const ownWaitlistResponseSchema = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["productUnitId", "title", "email", "joinedAt", "notifiedAt"],
+        required: [
+          "productUnitId",
+          "title",
+          "productId",
+          "slug",
+          "path",
+          "image",
+          "email",
+          "joinedAt",
+          "notifiedAt",
+        ],
         properties: {
           productUnitId: { type: "string" },
           /** The product's title; null where its product is gone. */
           title: { type: ["string", "null"] },
+          productId: {
+            type: ["string", "null"],
+            description:
+              "The product, as `GET /catalog/products?ids=` takes it. Null, with `slug`, `path` " +
+              "and `image`, where the product is gone, unpublished or not this account's to read.",
+          },
+          slug: { type: ["string", "null"] },
+          path: {
+            type: ["string", "null"],
+            description: "The product's address on the site, as the sitemap states it.",
+          },
+          /** The picture the product's card shows; null where it has none, too. */
+          image: productImageSchema,
           /** The address it will be written to; null where the account has none. */
           email: { type: ["string", "null"] },
           joinedAt: { type: "string", format: "date-time" },

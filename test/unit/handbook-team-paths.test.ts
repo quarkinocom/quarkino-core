@@ -18,8 +18,8 @@ import { trackedFiles } from "../helpers/tracked-files.js";
  * The cases of the handbook's tests that look for the core team's own working
  * files in the tree (#1460).
  *
- * `.claude/`, `tools/`, `.mcp.json`, `docs/milestones/`, `docs/mr/` and
- * `docs/ISSUES.md` are the core team's (`TEAM_PATHS` in
+ * `.claude/`, `tools/`, `.mcp.json`, `docs/milestones/` and `docs/mr/`
+ * are the core team's (`TEAM_PATHS` in
  * `scripts/project/gate.ts`), and the handbook names them so a project's team
  * knows what it may ignore. A project's checkout need not carry them, so a
  * case that holds them to exist, or counts the top of the tree against the

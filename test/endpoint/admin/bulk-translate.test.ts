@@ -614,8 +614,9 @@ describe("POST /admin/i18n/bulk-translate/ — the one act that spends", () => {
     // "1043 is now 9387" is — and `moved` says WHICH of the two shifted, so a
     // price change is distinguishable from a selection change.
     const message = started.json().error.message;
-    expect(message).toContain(String(quotedCostMinor));
-    expect(message).toContain(String(Math.ceil(A_UNITS * 9)));
+    const money = (minor: number) => (minor / 100).toFixed(2);
+    expect(message).toContain(`${money(quotedCostMinor)} for`);
+    expect(message).toContain(`${money(Math.ceil(A_UNITS * 9))} for`);
     expect(message).toContain("cost");
     expect(message, "a rendered message, not a template").not.toContain("{");
 

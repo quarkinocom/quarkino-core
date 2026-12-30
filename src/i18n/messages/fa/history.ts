@@ -126,5 +126,5 @@ export const faHistory: Readonly<Record<string, string>> = {
   "label.not_applicable": "این برچسب برای آن نوع رکورد تعریف نشده است.",
   "label.not_applicable_to": "برچسب «{key}» را نمی‌توان روی {ownerType} گذاشت.",
   "label.too_deep": "برچسب‌ها حداکثر تا {max} سطح می‌توانند تودرتو باشند.",
-  "label.bulk_requires_label": "برای عملیات گروهی برچسب، پارامتر «label» لازم است.",
+  "label.bulk_requires_label": "برچسبی برای موردهای انتخاب‌شده برگزینید.",
 };

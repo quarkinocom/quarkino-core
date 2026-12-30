@@ -60,6 +60,11 @@ export interface ResolvedCartLine {
   /** Which variant the line is for; absent on a line of a product without variants. */
   variant?: { productUnitId: string; optionValues: Record<string, unknown> };
   quantity: number;
+  /**
+   * The most one order may take of the line's unit, null where the shop set no
+   * cap. Absent from a line that is not a stored cart's.
+   */
+  maxPerOrder?: number | null;
 }
 
 /** A line to drop from the stored cart: the product, and its unit for a variant's line. */
@@ -269,6 +274,7 @@ export async function resolveActiveLines(
           }
         : {}),
       quantity: line.quantity,
+      maxPerOrder: (line.productUnitId && units.get(line.productUnitId)?.maxPerOrder) || null,
     });
   }
 

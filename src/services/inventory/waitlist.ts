@@ -10,6 +10,14 @@ import { apiBaseUrl } from "../notifications/api-base-url.js";
 import { notify } from "../notifications/notify.js";
 import { ensureImplicitUnit } from "../../repositories/catalog/product-unit.repository.js";
 import { PRODUCT_TYPE_KEY } from "../catalog/product-type-key.js";
+import { picturedIn, productImagesOf } from "../catalog/catalog-read.service.js";
+import type { ProductImage } from "../catalog/catalog-view.js";
+import {
+  findReadableProductsForDisplay,
+  type ProductDisplayRow,
+} from "../../repositories/catalog/product-display.repository.js";
+import { entryPathsOf, entryReaderGate } from "../../modules/content/public/readers.js";
+import { getDefaultLocale } from "../i18n/locale-settings.js";
 
 /**
  * The back-in-stock waitlist (M38 T38.6a, D38.2).
@@ -442,6 +450,15 @@ export interface OwnWaitlistEntry {
   productUnitId: string;
   /** The product's title, or null where its product is gone. */
   title: string | null;
+  /**
+   * The product as the catalogue links to it: what `?ids=` takes, its slug, its
+   * address and its card's picture. All null together where the product is
+   * gone, unpublished, or not this account's to read.
+   */
+  productId: string | null;
+  slug: string | null;
+  path: string | null;
+  image: ProductImage | null;
   /** The address it will be written to; null where the account has none. */
   email: string | null;
   joinedAt: string;
@@ -454,7 +471,7 @@ export interface OwnWaitlistEntry {
  * bought, not left), newest first. Rows an address made before they signed in
  * are not here, because nothing ties them to the account but the address.
  */
-export async function listOwnWaitlist(userId: string): Promise<OwnWaitlistEntry[]> {
+export async function listOwnWaitlist(userId: string, baseUrl = ""): Promise<OwnWaitlistEntry[]> {
   const rows = await prisma.stockWaitlistEntry.findMany({
     where: { userId, purchasedAt: null, unsubscribedAt: null },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -481,13 +498,46 @@ export async function listOwnWaitlist(userId: string): Promise<OwnWaitlistEntry[
       }
     }
   }
-  return rows.map((row) => ({
-    productUnitId: row.productUnitId,
-    title: titles.get(row.productUnit.translationGroupId) ?? null,
-    email: row.email,
-    joinedAt: row.createdAt.toISOString(),
-    notifiedAt: row.notifiedAt?.toISOString() ?? null,
-  }));
+  const products = await readableProducts(groups, userId);
+  const shown = [...products.values()];
+  const [images, paths] = await Promise.all([
+    productImagesOf(shown, baseUrl, picturedIn(shown)),
+    entryPathsOf(shown),
+  ]);
+  return rows.map((row) => {
+    const product = products.get(row.productUnit.translationGroupId);
+    return {
+      productUnitId: row.productUnitId,
+      title: titles.get(row.productUnit.translationGroupId) ?? null,
+      productId: product?.id ?? null,
+      slug: product?.slug ?? null,
+      path: product ? (paths.get(product.id) ?? `/${product.slug}`) : null,
+      image: product ? (images.get(product.id) ?? null) : null,
+      email: row.email,
+      joinedAt: row.createdAt.toISOString(),
+      notifiedAt: row.notifiedAt?.toISOString() ?? null,
+    };
+  });
+}
+
+/**
+ * The product of each group as this person may open it: its row in the language
+ * its page is looked up by, else the oldest they may read.
+ */
+async function readableProducts(
+  groups: readonly string[],
+  userId: string,
+): Promise<Map<string, ProductDisplayRow>> {
+  const out = new Map<string, ProductDisplayRow>();
+  if (groups.length === 0) return out;
+  const shown = await getDefaultLocale();
+  const gate = (await entryReaderGate(userId)).sql("e");
+  for (const row of await findReadableProductsForDisplay(groups, gate)) {
+    if (!out.has(row.translationGroupId) || row.locale === shown) {
+      out.set(row.translationGroupId, row);
+    }
+  }
+  return out;
 }
 
 /**

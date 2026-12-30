@@ -68,6 +68,8 @@ export const EVENTS_USAGE =
 
 export const ACCOUNT_USAGE = "account reset-password <email>";
 
+export const MEDIA_USAGE = "media clean-svg [--dry-run]";
+
 export const DIVISION_PACK_USAGE =
   "division-pack list | install <key> | uninstall <key> [--dry-run] [--locale <l>]";
 

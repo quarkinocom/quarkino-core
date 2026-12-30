@@ -237,6 +237,15 @@ export const PRICE_SAMPLE_INTERVAL_MS = 6 * 60 * 60 * 1000;
 export const PRODUCT_RANKINGS_INTERVAL_MS = 60 * 60 * 1000;
 
 /**
+ * How often the worker tells a shop front's receivers that a campaign started or
+ * ended, and what a product's units now offer (#295, D-016). A MINUTE: the most
+ * either is behind, and the most often one product is told of, however often its
+ * pieces are held and released.
+ */
+export const CAMPAIGN_EDGES_INTERVAL_MS = 60 * 1000;
+export const UNIT_OFFERS_INTERVAL_MS = 60 * 1000;
+
+/**
  * How often the watchlist sweep looks for a price that fell (M55 T55.5, #556).
  *
  * DAILY, and slower than the sampler above on purpose: the comparison it makes
@@ -343,6 +352,9 @@ export const NOTIFICATION_REMINDER_INTERVAL_MS = 5 * 60_000;
  * and the per-alert unique key makes an overlapping run harmless.
  */
 export const CLAIM_SLA_INTERVAL_MS = 5 * 60_000;
+
+/** How often buyers of invoices that have fallen due are told. Terms are whole days, so an hour is soon. */
+export const INVOICE_OVERDUE_INTERVAL_MS = 60 * 60 * 1000;
 
 /**
  * How often the wallet gives back holds whose time is up (M80 T80.3). A hold's

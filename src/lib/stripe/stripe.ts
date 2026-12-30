@@ -20,7 +20,8 @@ function secretKey(): string {
 
 export function getPublishableKey(): string {
   const key = process.env.STRIPE_PUBLISHABLE_KEY?.trim();
-  if (!key) throw new Error("Stripe is not configured (STRIPE_PUBLISHABLE_KEY is unset).");
+  if (!key)
+    throw new StripeError("Stripe is not configured (STRIPE_PUBLISHABLE_KEY is unset).", 401);
   return key;
 }
 

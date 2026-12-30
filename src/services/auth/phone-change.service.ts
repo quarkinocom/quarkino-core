@@ -11,12 +11,19 @@ import {
   findUserByPendingPhoneCode,
   findUserByPhone,
   setPendingPhoneChange,
+  stampPhoneVerified,
 } from "../../repositories/user/user.repository.js";
 import { generateNumericCode, hashOtpCode } from "../../utils/crypto.js";
 import { requireEnv } from "../../config/load-env.js";
 import { isExpired } from "../authz/grant-expiry.js";
 import { normalise } from "./identifiers.js";
-import { UnauthorizedError, ValidationError } from "../../utils/app-error.js";
+import {
+  ConflictError,
+  RateLimitedError,
+  UnauthorizedError,
+  ValidationError,
+} from "../../utils/app-error.js";
+import { countAndCheck } from "../security/degradable-counter.js";
 import type { User } from "../../generated/prisma/client.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 
@@ -101,6 +108,127 @@ export function pendingPhoneChangeOf(
 }
 
 /**
+ * \u{1F512} How often one account may CHANGE its phone number (#870).
+ *
+ * `User.phone` is `@unique`, so a write that collides answers 400 and a write
+ * that does not answers 200 \u2014 which makes this endpoint a lookup for whether a
+ * given mobile number has an account here. Any signed-in person can repeat it
+ * with a different number each time, undoing each success with `phone: null`.
+ * One endpoint away, the two-phase email change refuses a taken address
+ * *without saying so* (M34 T34.6b AC 6), so the product held both positions.
+ *
+ * \u{1F534} #870 could only NARROW that oracle, and said so: *"What closes it is
+ * the email flow's shape \u2014 accept the write, hold the number as pending, and
+ * only commit it when a code sent TO that number comes back \u2014 and that flow
+ * does not exist."* It exists now (#1086). The write no longer carries the
+ * phone, so there is no unique violation to read and no 400 to count: a taken
+ * number and a free one produce the same pending state and the same response,
+ * and the difference between them is only whether an SMS was sent.
+ *
+ * This ceiling stays, and what it bounds has changed rather than gone. A
+ * request now SPENDS MONEY \u2014 an SMS through a metered gateway \u2014 on a
+ * destination the caller chooses, which is the open-relay shape the email
+ * change is rate-limited for. Six an hour is generous for a person, who changes
+ * their number a handful of times in a lifetime, and it is the bill an abuser
+ * cannot run past.
+ *
+ * Counted on every CHANGE rather than on every refusal, which is what keeps it
+ * honest in both eras: metering only the rejections would have left the
+ * complement free, and it is the send that costs, not the outcome.
+ *
+ * `failClosed` because `User.phone` is a sign-in IDENTIFIER (`identifiers.ts`
+ * resolves it and `password-login.ts` signs that account in), which the
+ * degradable counter's own comment names as the one case that must not fall
+ * back to a per-instance count an attacker multiplies.
+ *
+ * One count for both requests that send a code, a change and the proof of the
+ * present number: what is bounded is the messages, not the reason for them.
+ */
+const PHONE_CODES_PER_WINDOW = 6;
+const PHONE_CODE_WINDOW_SECONDS = 60 * 60;
+
+/** Count one request for a code against the account, or refuse it. */
+export async function spendPhoneCode(userId: string): Promise<void> {
+  const budget = await countAndCheck(`profile:phone-change:${userId}`, {
+    limit: PHONE_CODES_PER_WINDOW,
+    windowSeconds: PHONE_CODE_WINDOW_SECONDS,
+    expectedInstances: 1,
+    failClosed: true,
+  });
+  if (!budget.allowed) {
+    throw new RateLimitedError({ messageKey: "account.phone_changed_too_often" });
+  }
+}
+
+/** Whether a code can reach this number now; refused before anything is stored. */
+async function assertReachableBySms(phone: string): Promise<void> {
+  const reachable = (await kindStoppedBecause("sms")) ? [] : await channelsForKind("sms", phone);
+  if (reachable.length === 0) {
+    throw new ValidationError(
+      { phone: "account.phone_verification_unavailable" },
+      { messageKey: "account.phone_verification_unavailable" },
+    );
+  }
+}
+
+/**
+ * The stored hash of a code that proves the number the account HAS.
+ *
+ * Another hash than a change's, so that the two never stand for one another:
+ * this code was asked for with a session alone, and a change needs a fresh
+ * step-up. Were they the same, a number support or an import replaces while
+ * the code is out would be moved back by it, on no proof of the owner's.
+ */
+const presentNumberHash = (code: string) =>
+  hashOtpCode(`present-number:${code}`, requireEnv("OTP_PEPPER"));
+
+/**
+ * Send a code to the number the account already has and nobody has proved: one
+ * that support or an import wrote.
+ *
+ * No step-up, unlike a change. Nothing moves: the number signs this account in
+ * already, by a code sent to it, and that sign-in proves it just the same. And
+ * the account that needs this most, one with a phone and nothing else, has no
+ * way to step up until its number is proved. What a stolen session gains is a
+ * message to the owner; and the proof opens no step-up by phone until its
+ * cooldown has passed.
+ *
+ * No other account can have proved the number: `User.phone` is unique, so this
+ * account is the only one that holds it.
+ */
+export async function requestPresentPhoneCode(userId: string): Promise<PendingPhoneChange> {
+  const user = await findUserById(userId);
+  if (!user || user.deletedAt) throw new UnauthorizedError({ messageKey: "auth.user_gone" });
+  if (!user.phone) {
+    throw new ValidationError(
+      { phone: "account.phone_not_set" },
+      { messageKey: "account.phone_not_set" },
+    );
+  }
+  if (user.phoneVerifiedAt) {
+    throw new ConflictError({ messageKey: "account.phone_already_verified" });
+  }
+  await spendPhoneCode(userId);
+  await assertReachableBySms(user.phone);
+
+  const code = generateNumericCode(OTP_CODE_LENGTH);
+  const codeHash = presentNumberHash(code);
+  const expiresAt = new Date(Date.now() + PENDING_PHONE_CHANGE_MINUTES * 60 * 1000);
+  await setPendingPhoneChange(user.id, { phone: user.phone, codeHash, expiresAt });
+  const { firstName, locale } = addresseeOf(user);
+  await notify(
+    "account.phone_change_confirm",
+    { firstName, code, expiresAt: expiresAt.toISOString() },
+    {
+      user: user.phone,
+      dedupeKey: `phone-verify-${user.id}-${codeHash.slice(0, 12)}-code`,
+      locale,
+    },
+  );
+  return { phone: user.phone, expiresAt };
+}
+
+/**
  * Open a pending change. Returns the pending state, never the code.
  *
  * Called from `PATCH /me/profile` rather than from an endpoint of its own, so
@@ -141,13 +269,7 @@ export async function requestPhoneChange(params: {
     );
   }
 
-  const reachable = (await kindStoppedBecause("sms")) ? [] : await channelsForKind("sms", phone);
-  if (reachable.length === 0) {
-    throw new ValidationError(
-      { phone: "account.phone_verification_unavailable" },
-      { messageKey: "account.phone_verification_unavailable" },
-    );
-  }
+  await assertReachableBySms(phone);
 
   const code = generateNumericCode(OTP_CODE_LENGTH);
   const codeHash = hashOtpCode(code, requireEnv("OTP_PEPPER"));
@@ -208,7 +330,9 @@ export async function confirmPhoneChange(
   code: string,
 ): Promise<PhoneChangeOutcome> {
   const codeHash = hashOtpCode(code.trim(), requireEnv("OTP_PEPPER"));
-  const user = await findUserByPendingPhoneCode(userId, codeHash);
+  const changing = await findUserByPendingPhoneCode(userId, codeHash);
+  const user =
+    changing ?? (await findUserByPendingPhoneCode(userId, presentNumberHash(code.trim())));
   // A code that names no pending change, or somebody else's, gets the same
   // answer: there is nothing here to complete. Never a response that says which.
   if (!user || user.deletedAt || !user.pendingPhone) {
@@ -226,6 +350,13 @@ export async function confirmPhoneChange(
   }
 
   const phone = user.pendingPhone;
+  // A code to the present number stamps it, and only while it is still the
+  // number: one that support or an import replaced meanwhile is not put back.
+  if (!changing) {
+    if (await stampPhoneVerified(user.id, phone)) return "changed";
+    await clearPendingPhoneChange(user.id);
+    return "unavailable";
+  }
   // Checked again HERE, not only at request time: the number may have been
   // claimed by somebody else while this change was open, and the unique index
   // below is the only thing that could be trusted to notice.

@@ -16,6 +16,7 @@ import {
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 import { cursorPageSchema, cursorQueryProperties } from "../../utils/cursor.js";
 import { defineListContract } from "../../utils/list-query.js";
+import { namedSchema } from "../named-schema.js";
 
 /** What the list can be sorted and bounded by. */
 export const broadcastListContract = defineListContract({
@@ -51,7 +52,7 @@ const buttonSchema = {
   required: ["text"],
 } as const;
 
-const localeContentSchema = {
+const localeContentSchema = namedSchema("BroadcastContent", {
   type: "object",
   additionalProperties: false,
   properties: {
@@ -87,7 +88,7 @@ const localeContentSchema = {
     },
   },
   required: ["text"],
-} as const;
+} as const);
 
 const contentSchema = {
   type: "object",
@@ -193,7 +194,7 @@ export const broadcastIdParamsSchema = {
   required: ["id"],
 } as const;
 
-const countsSchema = {
+const countsSchema = namedSchema("BroadcastCounts", {
   type: "object",
   additionalProperties: false,
   description:
@@ -220,9 +221,9 @@ const countsSchema = {
     },
   },
   required: ["total", "sent", "failed", "skipped", "pending", "final"],
-} as const;
+} as const);
 
-const broadcastSchema = {
+const broadcastSchema = namedSchema("Broadcast", {
   type: "object",
   additionalProperties: false,
   properties: {
@@ -298,7 +299,7 @@ const broadcastSchema = {
     "createdAt",
     "updatedAt",
   ],
-} as const;
+} as const);
 
 export const broadcastResponseSchema = {
   type: "object",

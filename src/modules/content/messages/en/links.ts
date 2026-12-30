@@ -64,7 +64,7 @@ export const enLinks: Readonly<Record<string, string>> = {
 
   // --- the canonical answer (M65 T65.2) -------------------------------------
   "seo.canonical.one_address_required":
-    "Ask about one thing: either a path, or a content type with a slug or a url key.",
+    "Ask about one thing: either a path, or a content type with the slug or the key of one entry.",
   "seo.canonical.not_a_path":
     "That is not a path on this site. Use a root-relative path such as \u201c/old-page\u201d.",
 

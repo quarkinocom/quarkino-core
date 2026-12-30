@@ -59,9 +59,10 @@ function moneyProperties(tree: unknown, out: { name: string; schema: Json }[] = 
 describe("the document says where money stops (#86)", () => {
   it("🔴 #86: no money property lacks a maximum unless the table says why", () => {
     const all = moneyProperties(document);
-    // The walk found them: 202 `…Minor` and 68 `…Cents` in the document of the day.
-    expect(all.length).toBeGreaterThan(250);
-    expect(all.filter(({ name }) => name.endsWith("Minor")).length).toBeGreaterThan(190);
+    // The walk found them. A named resource is written once, so the copies its
+    // operations had are one (270 before the names, 247 on the day of them).
+    expect(all.length).toBeGreaterThan(230);
+    expect(all.filter(({ name }) => name.endsWith("Minor")).length).toBeGreaterThan(170);
 
     const without = all.filter(({ schema }) => typeof schema.maximum !== "number");
     const report = { set: 0, kept: [], excluded: [] };

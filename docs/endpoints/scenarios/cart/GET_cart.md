@@ -100,9 +100,26 @@ cannot see — which is why S14 still asserts `kind` is absent.
 | S13 | 🔴 the `cart` feature switched off                           | 404 — a disabled feature hides its existence (M23 D3), never 403                      | feature-gate         |
 | S14 | `requiresShipping` on the wire, for a physical basket        | `true` in the serialised body (#840); `kind` still absent from the line               | contract             |
 
+## What a line shows beside its money
+
+`test/endpoint/cart/line-display.test.ts`. Every answer that carries a cart gives each line, saved ones
+included, an `image`, a `path` and, for a variant's line, `variant.options` in the reader's language. They
+are read once for the whole answer (`displayCartLines`), after the view is built, so checkout and the
+coupon checks, which read the view for its numbers, pay nothing for them.
+
+| #   | Given / When                                                   | Then                                                                                           | Class    |
+| --- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | -------- |
+| S15 | products with a featured picture, none, and a legacy one       | `image` equals the product's card in `/catalog/products`; null where the card has none         | happy    |
+| S16 | a declared address, a type's path pattern, and neither         | `path` is the address the sitemap states: declared, else patterned or composed, else `/{slug}` | happy    |
+| S17 | 🔴 a Persian reader; an add's answer; a line saved for later   | `options` with the field's and the value's labels, a missing one falling back as on the page   | locale   |
+| S18 | 🔴 one line, then six                                          | the same number of statements                                                                  | contract |
+| S19 | a variant capped at 3, a product capped at 20, one with no cap | `maxPerOrder` 3, 20 and null                                                                   | happy    |
+| S20 | 🔴 what the lines show, counted apart from the money           | one statement: the picture, the address and the type in one read                               | contract |
+
 **Not applicable:** `validation` (no body, no query this endpoint reads beyond `?locale`),
 `forbidden` (public — S8/S10 carry the ownership question instead), `conflict` (idempotent read),
 `list` (a cart is one object, not a collection), `ratelimit` — every endpoint here is rate-limited by the `public-unauthenticated` tier (100/minute, keyed by IP, `src/config/rate-limit-tiers.ts`); none declares a bespoke limit and none is in `METERED_ENDPOINTS`. Not asserted by exhausting it: the limiter's state is not reset between tests the way the database is, so 101 requests would leave every later scenario in the file sharing a spent allowance.
 
 `locale` is exercised one document over, on `POST /cart/coupon` S10, because the only translatable
-string a cart read can carry is a dropped code's reason and it takes a coupon to produce one.
+sentence a cart read can carry is a dropped code's reason and it takes a coupon to produce one. The
+option labels are S17's.

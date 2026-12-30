@@ -7,10 +7,10 @@
  * npm run gate -- --list           # print the definition and run nothing
  * ```
  *
- * The point is not convenience. It is that `.gitlab-ci.yml` and a person at a
+ * The point is not convenience. It is that `.github/workflows/ci.yml` and a person at a
  * terminal read the SAME list, so a command cannot reach one and not the other
- * — which is exactly how `gen:index:check` and `spec:diff` came to run in CI
- * and in no document anybody had.
+ * — which is exactly how `spec:diff` came to run in CI and in no document
+ * anybody had.
  *
  * The summary names the step that failed. A gate whose failure has to be found
  * by scrolling a log is one people learn to run less often.

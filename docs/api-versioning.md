@@ -60,7 +60,7 @@ merge request carrying both labels is a decision, so `breaking-change` wins.
 
 **`spec:diff` is red LOCALLY on every branch that changes the API, break or no break.** The local
 gate runs it without `--allow-breaking` because there is no merge request on your laptop whose
-labels could be read; `.gitlab-ci.yml` reads `$CI_MERGE_REQUEST_LABELS` and passes the flag. So a
+labels could be read; `.github/workflows/ci.yml` reads the pull request's labels and passes the flag. So a
 red `spec:diff` in `npm run gate` is a question, not a verdict. Ask it properly:
 
 ```bash
@@ -78,7 +78,7 @@ merge request is actually looking.
 
 **The label needs a breaking marker, and a marker needs the label (M74 T74.3).** The label is what
 a reviewer sees; the release reads commits, not labels (D-005). So the commit that breaks says so:
-`feat(api)!: …`, or a `BREAKING CHANGE:` footer. `release:hygiene` fails a merge request that
+`feat(api)!: …`, or a `BREAKING CHANGE:` footer. `release:hygiene` fails a range that
 carries one without the other, and names the commits. It asks the release's own commit analyzer,
 so a marker it accepts is one the release reads. CI reads the labels when the pipeline is created:
 after adding or removing one, run a new pipeline.
@@ -167,16 +167,18 @@ npm run spec:diff -- --against-release latest
 npm run spec:diff -- --against-release v1.0.0-rc.2
 ```
 
-Every release carries its `openapi.json` as an asset (`.releaserc.json`), and this mode downloads
-it from the release (`CI_API_V4_URL`, `CI_PROJECT_ID`, and `CI_JOB_TOKEN` or `GITLAB_TOKEN`). The
-verdict and the two labels are the same. CI runs it on every merge request (`spec:release`).
+The document is read from the release's git tag, where it is the same file the release attaches as an
+asset. `latest` is the highest final version this commit contains, and before the first final one the
+highest candidate: once `v1.0.0` exists, no later `-rc` is compared with. The clone must hold the tags
+(`git fetch --tags`). The verdict and the two labels are the same. CI runs it on every pull request,
+beside the merge-base comparison (`spec:release` in the gate).
 
 `main` may hold an accepted breaking change for a while before the release is cut. A merge request
 opened in that time is not failed for it: CI passes `--merge-base <sha>`, and a breaking change the
 merge base already has against the release is listed under "Already on the merge base" and not
 counted. What the branch itself breaks is counted as before, and needs its label as before.
-`latest` before the first release passes and says there is no released contract yet. A named tag
-that does not exist, or a release without the asset, is an error and not a pass.
+A clone that holds no release tag, a tag that does not exist and a tag without the document are
+errors and not a pass.
 
 **What the report prints, in either mode.** Breaking changes, unclassified changes and the breaks
 already on the merge base are printed one line each, always. The additive section is printed whole
@@ -11705,3 +11707,426 @@ five-star review would otherwise outrank a product a hundred people saved.
 | `POST /admin/exports` (`people.customers`)                       | additive              | Thirteen columns of the default address, from `addressFirstName` to `addressLongitude`, behind `users.personal.export`.                                                                                                                                                                                                                                           |
 | `POST /admin/imports/people.customers` and its preview and apply | additive, new refusal | Takes the same columns, each optional, so an older file is read as before. A filled one is judged as `/me/addresses` judges it and refused by its cell. An address an import made is updated and never doubled. One the customer made or changed since is kept: the row is skipped with `transfer.import.customer.address_kept`, or writes its other cells alone. |
 | `GET /admin/imports`                                             | additive              | The thirteen columns in the importer's list.                                                                                                                                                                                                                                                                                                                      |
+
+### A refusal speaks to the person who reads it (#362)
+
+The messages an operator meets no longer name a property, a parameter or an internal kind: they use the
+labels of the form, in the language of the request. **No key, status or `details.fieldParams` changed.** A
+client that took anything out of a sentence reads `details` instead, and a parameter that confirms a
+change (`force`, `reassignTo`) is described on the parameter.
+
+| Operation                                                                       | Change    | Detail                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /admin/currencies/{code}`                                                | behaviour | 409 `currency.in_use` carries `details.uses`, `[{ use, count }]`: what still needs the currency and how many of each.                                                                                                             |
+| `DELETE /admin/tax/classes/{id}`                                                | behaviour | 409 `tax.class_in_use` carries `details.uses`, `{ rates, shippingMethods, products, trashedProducts, contentTypes }`.                                                                                                             |
+| `DELETE /admin/roles/{id}`                                                      | behaviour | 409 `role.still_assigned` carries `details.count`.                                                                                                                                                                                |
+| `PATCH /admin/coupons/{id}`                                                     | behaviour | 409 `coupon.rules_governed_by_rulebook` names the promotion, and carries `details.rulebookId`.                                                                                                                                    |
+| `POST /admin/coupons/`, `PATCH /admin/coupons/{id}`, and the promotions' drafts | behaviour | A refused rule's `message` is in the reader's language (was: English), and counts the rules from one (was: `rules[0]`).                                                                                                           |
+| `POST /admin/shipping/methods`, `PATCH /admin/shipping/methods/{id}`            | behaviour | 422 `shipping.rules_invalid` names the rule by its label and place, counted from one, and the setting by its label.                                                                                                               |
+| `PUT /admin/order-workflow/states`, `PUT /admin/order-workflow/transitions`     | behaviour | 422 `order_workflow.unbacked_meaning` names the state, the move and the missing effect by their labels, and carries the raw `state`, `demand`, `effectKey` and `via` in `details.fieldParams.states`.                             |
+| `GET /me/notification-preferences`                                              | behaviour | `mandatoryReason` is in the reader's language (was: English).                                                                                                                                                                     |
+| every operation in Persian                                                      | behaviour | One thing has one name (`docs/persian-glossary.md`): a stock location, an export, an import, a promotion, a credit note and others are renamed. Shipped templates and upload policies that nobody edited follow at the next sync. |
+
+### The resources have names in the document (#20, 1465 A5)
+
+| Surface                                  | Change | Detail                                                                                                                                                                                |
+| ---------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `components.schemas`                     | names  | 35 → 168. New are the resources and envelopes that several answers carry: `Broadcast`, `Coupon`, `ShippingMethod`, `OrderDraft`, `MembershipPlan`, `HelpdeskConversation`, `Address`… |
+| every operation that carries one of them | names  | Says `$ref` where it wrote the shape out.                                                                                                                                             |
+
+**The types of a generated client change their names; the shapes do not.** What was `GetAdminCouponsResponse["coupons"][number]`
+is also `Coupon`. No answer and no validation differs: the names are put on the finished document, and the schemas a
+route validates and serialises with are the same objects (`src/models/named-schema.ts`, `src/plugins/openapi-named.ts`).
+`npx tsx scripts/openapi/same-shapes.ts --base v1.0.0-rc.5` resolves every `$ref` in both documents and finds them equal,
+operation by operation, descriptions included; `spec:diff` reports no change.
+
+**From 1.0.0 a name is contract**, because a client's code imports it. `spec:diff` resolves references and does not see a
+renamed component, so check that yourself. A resource that repeats without a name fails
+`test/contract/named-schemas.test.ts`.
+
+**How others do it.** `fastify-type-provider-zod` names a schema by an `id` in a registry and lifts it into the components
+in `transformObject` ([README](https://github.com/turkerdev/fastify-type-provider-zod)); this is the same for plain JSON
+Schema. `@fastify/swagger`'s own way, `addSchema` and a `$ref` in the route, stays for a schema that contains itself: it
+would have put a `$ref` in every route and every serializer. A name belongs to the schema object that was given it, so two
+shapes that are only equal today keep apart.
+
+The document is 6.2 MB on disk, from 8.2 (3.1 from 3.6 served). An app starts as fast as before; the first request for the
+document takes about 0.1 s longer.
+
+### A cart line has its picture, its address and its options in words
+
+| Surface                                                                                                                                                                                                                                                                | Change   | Detail                                                                                                                                                                                                                                                                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every answer with a `cart`: `GET /cart/`, `POST /cart/lines`, `PATCH /cart/lines/{lineKey}`, `DELETE /cart/lines/{productId}`, `POST /cart/gift`, `POST /cart/reserve`, `POST` and `DELETE /cart/coupon`, `DELETE /cart/coupon/{code}`, `POST /me/orders/{id}/reorder` | additive | Each of `lines` and `saved` has `image` (`{url, alt?}` or null, the picture of the product's card in `/catalog/products`) and `path` (the address its canonical and the sitemap state). A variant's line has `variant.options`: `[{key, label, value, valueLabel}]`, in the reader's language. |
+
+`variant.optionValues` stays as it was: `options` is the same choice in words, labelled as `GET /catalog/products/{slug}`
+labels it.
+
+### A shelf shows a product's own picture, and an entry's real address
+
+| Operation                | Change    | Detail                                                                                                                                                                                                                                                                                                                   |
+| ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /collections/{key}` | behaviour | An entry's `image` is the picture its card shows (`featured_image`), else its social image, else null (was: the social image alone, so a product with a picture answered null). A picture is still an asset: a product whose only picture is an old address typed into `product_media` answers its social image or null. |
+| `GET /collections/{key}` | behaviour | `path` is the address the canonical and the sitemap state: a type's path pattern and composed addresses count, and a declared path is normalised (was: `/{slug}` for both, and the declared path as typed).                                                                                                              |
+
+### The saved list by content type, with a picture and an address
+
+| Operation                | Change   | Detail                                                                                                                                                                            |
+| ------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /me/saved-articles` | additive | `type`, a content type's key: only the saved entries of that type, and `total` counts them alone. A key no type has answers 200 with an empty list, as `GET /search?types=` does. |
+| `GET /me/saved-articles` | additive | Each item has `typeKey` (the same as `type`, which stays), `path` and `image`, by the rules of `GET /collections/{key}`.                                                          |
+
+### An address says its city and its province in the reader's language
+
+| Surface                                                                                                                                                                                                                                                                                                   | Change   | Detail                                                                                                                                                                                                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every answer with an address or an order's `shipTo`: `/me/addresses`, `/admin/users/{id}`, `/admin/users/{id}/addresses`, `GET /admin/orders/drafts/lookup/customers/{userId}/addresses`, `GET /admin/orders/deliveries`, and every operation that answers an order, to its customer, a guest or the desk | additive | `cityName` and `provinceName`: the names of the city (or else the town) and the province the address's place (`divisionId`) lies in, in the reader's language, else the default language, else the base name. Null where it names no place, or the place lies in none. |
+| `GET /admin/users/{id}`, `GET /admin/users/{id}/addresses`, `GET /admin/orders/drafts/lookup/customers/{userId}/addresses`, `GET /admin/orders/deliveries`                                                                                                                                                | additive | `divisionId`, null where the address names no place.                                                                                                                                                                                                                   |
+| `POST` and `PATCH /me/addresses`, `POST /checkout`, `POST /checkout/preview`, `PUT /admin/orders/drafts/{id}/address`, `PUT /admin/orders/{id}/address`                                                                                                                                                   | additive | The address may carry the two names as an answer gave them. They are not read and not stored (`readOnly`).                                                                                                                                                             |
+
+`city` and `province` are unchanged: the text that was typed, or the place's base name and the province's ISO code where
+they were left out. The names end in `Name` because the place tree calls the same thing `name`, and stand beside the
+stored fields rather than in their place, so a client that prints the stored text on a label still does. An order keeps
+no name: they are read from the place when the answer is made, and a renamed place is named anew on old orders.
+
+### A top-up where no payment method is set up is refused, and leaves nothing waiting
+
+| Operation                        | Change    | Detail                                                                                                                                                                                                                                                                                                                                                                                         |
+| -------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /me/wallets/{id}/deposits` | behaviour | An amount with no `methodKey`, where the instance's default gateway has no credentials or ones it does not know: 422 `wallet.deposit_amount_unavailable` by `amountMinor`, or 422 `payments.method_required` by `methodKey` where another method can take the currency (was: 400 `payment_gateway.gateway_unavailable`, "try again shortly", with the deposit and its payment left `PENDING`). |
+| `POST /me/wallets/{id}/deposits` | behaviour | A `methodKey` whose gateway is not set up: 422 `payments.method_unavailable` by `methodKey` (was: 400 `payment_gateway.not_configured` or `payment_gateway.gateway_unavailable`, with the deposit left `PENDING`).                                                                                                                                                                             |
+| Every payment by card            | behaviour | An instance with Stripe's secret key and no publishable key begins no payment at Stripe: 400 `payment_gateway.gateway_unavailable` (was: a payment was made there and the answer was 500).                                                                                                                                                                                                     |
+
+A gateway that refused this payment alone (its amount, a daily limit) is 400 `payment_gateway.gateway_refused`, as before;
+ZarinPal's `-9` about an amount and Vandar's limits are now among these (were: `gateway_unavailable`), at checkout too, and
+ZarinPal's rate limit (`-12`) is a 502 (was: 400).
+
+In the first two the deposit and its attempt end `FAILED`, and no gateway holds a payment for them. A gateway that did not
+answer (502) still leaves both open: it may hold one.
+
+### A campaign's start and end, and what a product's units offer, are told (#295)
+
+| Surface                                                                                                   | Change    | Detail                                                                                                                                                                     |
+| --------------------------------------------------------------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/webhooks/events`, `POST` and `PATCH /admin/webhooks/` `events`, the API document's `webhooks` | additive  | New events `commerce.campaign.started` and `commerce.campaign.ended`: `campaignId`, `key`, `scope`, `startsAt`, `endsAt`.                                                  |
+| The same three surfaces                                                                                   | additive  | New event `commerce.unit.availabilityChanged`: `entryId`, `organizationId`, `typeKey`, `slug`, `entryLocale`, `units` (`productUnitId`, `availability`). Never a quantity. |
+| `POST /admin/campaigns`, `PATCH` and `DELETE /admin/campaigns/{id}`                                       | behaviour | A change that makes a campaign run, or stops one that ran, states `started` or `ended` beside `commerce.campaign.changed`. No answer changes.                              |
+
+A minute late at most, by the worker, except a campaign an operator changed, which is told with the change. Why a job
+and a trigger, and what is not told: [D-016](decisions/D-016-events-no-write-states.md).
+
+### A customer pays with store credit any number of times
+
+| Operation         | Change    | Detail                                                                                                                                                                                                                                          |
+| ----------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /checkout/` | behaviour | `useWallet: true` from a cart that already left eight resolved holds (a purchase paid with credit, or a checkout that was abandoned or failed, each leaves one) places its hold (was: 409 `wallet.hold_not_active`, at the ninth and for good). |
+
+### A purchase stays one when an edit leaves it owing (#356)
+
+| Operation                                                       | Change    | Detail                                                                                                                                                               |
+| --------------------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /content/{typeKey}/{slug}/reviews`                         | behaviour | `verifiedPurchase` is true for an order that was paid and then edited until it owes (#79), and false for one that was cancelled, its cash not yet returned included. |
+| A code with the `FIRST_ORDER` rule, wherever a basket is priced | behaviour | The same order counts as the customer's earlier purchase, and a cancelled one does not.                                                                              |
+
+### The balance of an edited order is paid online (#79)
+
+An order that was paid and then edited until it owes is `PARTIALLY_PAID` in the state it is in. Its balance, and only
+that, can now be paid by its customer; before, an operator had to record it.
+
+| Operation                                                                            | Change      | Detail                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/orders/{id}/payment-links`                                              | behaviour   | 201 for such an order (was: 409 `checkout.order_not_payable`), in every state that has not ended. A closed one is still 409 `checkout.order_not_payable`.                                                                                                                                                                                                                                             |
+| `POST /checkout/pay-link`, `POST /checkout/{orderId}/pay`                            | behaviour   | Start a payment of the balance (was: 404 and 409). An open attempt for the same amount is resumed; one for another amount is withdrawn and replaced.                                                                                                                                                                                                                                                  |
+| `POST /checkout/{orderId}/offline-payment`, its `receipt` and `receipt/upload`       | behaviour   | The same by a transfer: a new attempt with its own tracking code (was: 409).                                                                                                                                                                                                                                                                                                                          |
+| A payment that arrives for such an order, by any gateway or a confirmed receipt      | behaviour   | Added to `paidCents`. `PAID` if that covers the total as it is now, with the event `payment_balance_settled`; else the order owes the rest, with the new event `payment_balance_received`. No stock, coupon, invoice or mail follows, and `paidAt` stays. An order cancelled, refunded or closed meanwhile does not take it: the payment is marked `payments.not_applied` and the operators are told. |
+| `POST /admin/orders/{id}/refund`, a cancel, a return                                 | behaviour   | An order with several payments at a gateway is refunded one by one, the newest first, each for no more than it took: `refunds` and the refund attempts have an entry for each. If a later one is refused the request fails, `refundedCents` keeps what went back, and the same request sends only the rest.                                                                                           |
+| `POST /admin/orders/{id}/refund`, `PATCH /admin/orders/{id}/status` to cancelled     | new refusal | 409 `common.changed_since_read` when a balance is paid while the order is being called off: asked again, it is returned too. A balance that is open is withdrawn at its gateway first.                                                                                                                                                                                                                |
+| `POST /admin/orders/{id}/payments`                                                   | behaviour   | What is owed is now worked out as a link and the customer's own payment work it out. After a part refund at a gateway and an edit, the desk took less than was owed (422 `order_desk.payment_exceeds_owed`) or nothing (409 `checkout.order_not_payable`).                                                                                                                                            |
+| `POST /checkout/{orderId}/pay`, `POST /checkout/pay-link`, a payment link's `status` | behaviour   | The same sum: money that is on the ledger and that the order does not count yet is not asked for a second time.                                                                                                                                                                                                                                                                                       |
+| `POST /webhooks/stripe` (`charge.refunded`)                                          | behaviour   | Counted against the charge it names. The order is refunded once every charge is back.                                                                                                                                                                                                                                                                                                                 |
+
+The order goes on naming the charge that first paid it (`paymentReference` in the export and on the invoice); every
+payment is in `GET /admin/payments/transactions?orderId=`. Shopify also leaves an edited order as it is and has the
+merchant send an invoice for the difference
+([editing orders](https://help.shopify.com/en/manual/fulfillment/managing-orders/editing-orders)); its refund lists a
+transaction for each payment it gives back, with its parent
+([refundCreate](https://shopify.dev/docs/api/admin-graphql/latest/mutations/refundCreate)), and Stripe bounds a refund by
+the charge it names ([refunds](https://docs.stripe.com/refunds)). Newest first, because the balance is the part an edit
+added, and a small refund then touches one charge.
+
+### An invoiced order refuses a change of its amount (#79)
+
+| Operation                                                                                                                     | Change      | Detail                                                                                                                                                                                                                                                              |
+| ----------------------------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/orders/{id}/lines`, `DELETE /admin/orders/{id}/lines/{lineId}`, `POST /admin/orders/{id}/coupons/{code}/release` | new refusal | 409 `order_desk.edit_invoiced` once the order has an issued invoice, which as shipped is from its payment on. It was written so before, but looked at a number the issued invoice never put on the order: the edit went through and the invoice kept the old total. |
+| `GET /admin/orders/{id}/edit-policy`                                                                                          | behaviour   | `amountChangesRefusedBecause` says `order_desk.edit_invoiced` for such an order.                                                                                                                                                                                    |
+
+A shop that edits paid orders moves `effect.issue_invoice` to `hand_to_courier`
+([when the invoice is issued](order-workflow.md#when-the-invoice-is-issued)).
+
+### An invoice exists once it is issued (#79)
+
+| Operation                                          | Change      | Detail                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| -------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /me/orders/{id}/invoice`                      | new refusal | 409 `order.invoice_not_issued_yet` for a paid order whose invoice is not issued. It answered a paper worked out from the order and took a number for it, which could be another order's (#872) and which stopped the desk from editing the order. An order that already has such a number is answered as before, and its invoice is issued under that number; only where another invoice already has it is a new one taken. |
+| An invoice issued by a later move than the payment | behaviour   | `issuedAt`, the number and its year are those of the moment it is issued (were: the first payment's). `effectiveAt` stays the payment's. One issued by the payment is as before.                                                                                                                                                                                                                                            |
+| An order that finishes without an invoice          | additive    | The event `invoice_not_issued` and the message `order.invoice_not_issued.ops`, once.                                                                                                                                                                                                                                                                                                                                        |
+
+### What a message says is in its reader's language (#79)
+
+| What                                                                                                         | Change    | Detail                                                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An amount in an email, an inbox row, a text or a pattern (`formattedTotal`, `formattedRefund`, …)            | behaviour | The currency's own symbol on its own side, in the digits of the copy's language: `۸۴۰٬۰۰۰ تومان`, `€12.50` (was `IRT 840000`, `EUR 12.50`). The inbox row's `data` keeps the plain form. |
+| A date with no time (`estimatedDelivery`, `dueDate`, …)                                                      | behaviour | Written out in the instance's calendar and the copy's language (was `YYYY-MM-DD`).                                                                                                       |
+| `courier`, `trackingCode`, `estimatedDelivery` with no value, and `refundNote`                               | behaviour | "the courier", "not given" and "refunded in full" in the copy's language (were English, or blank).                                                                                       |
+| `stateName` and `reasonName` of a return's messages                                                          | behaviour | The shipped names in the return's language (were the English column).                                                                                                                    |
+| `wallet.credited`, `wallet.debited`, `payments.confirmed`, `payments.rejected`, `payments.receipt_submitted` | additive  | `formattedAmount` (and `formattedBalance`), which the shipped texts now use. `amount`, `balance` and `currency` are still given.                                                         |
+| `catalog.favourite_price_drop`                                                                               | additive  | `formattedOldPrice` and `formattedNewPrice`, which the shipped text now uses: it named no currency.                                                                                      |
+| A parameter of an approved SMS pattern with no value                                                         | behaviour | Sent as `-`, never empty: a gateway may refuse the whole text for one empty value.                                                                                                       |
+| A value of an approved SMS pattern                                                                           | behaviour | In the language the pattern is bound for. Where the instance held no text of its own in that language, the value was in the fallback text's.                                             |
+
+### A refusal that names an amount names money (#79)
+
+| Refusal                                                                                                                                                                                                                                         | Change    | Detail                                                                                                                                                                                                                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `order_desk.payment_exceeds_owed`, `order_payment.return_exceeds_held`, `order.refund_return_by_hand_first`, `order_desk.free_line_over_bound`, `checkout.price_changed`, `wallet.top_up_price_below_minimum`, `translation_bulk.quote_expired` | behaviour | The amounts in `message` and `details.fields` carry their currency's symbol and decimals, in the language of the answer: "€100.00" (was the bare number of minor units, `10000`). `coupon.min_subtotal` did so in the shop's language and does now in the reader's. The keys and the statuses are as they were. |
+
+### What a card paid above the total goes back, and the order stays paid (#79)
+
+| Operation                                                             | Change   | Detail                                                                                                                                                                                     |
+| --------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /admin/orders/{id}/payments/excess-refund`                      | new      | Gives back through the gateway what is held above the total after an edit lowered it. No body; `Idempotency-Key` as on the refund. 409 `order_payment.no_excess_held` where there is none. |
+| `settlement` of `GET /admin/orders/{id}/edit-policy` and of the edits | additive | `gatewayRefundableCents`. `refundableCents` no longer counts what has gone back since.                                                                                                     |
+| `GET /admin/orders/{id}`                                              | additive | `settlement`, the same three figures, and `refundedCents`.                                                                                                                                 |
+| `GET /admin/orders/`                                                  | additive | `refundedCents` on each order.                                                                                                                                                             |
+
+### A payment for more than the order costs is said, and so is a gateway that refuses a refund (#79)
+
+| Operation                                                                            | Change    | Detail                                                                                                                                                                                                                                              |
+| ------------------------------------------------------------------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A payment confirmed after its order was made cheaper                                 | behaviour | The order's `paidCents` is what it received (was 0), the event `paid_above_total` says so, and `settlement` counts the difference as refundable. The order is paid and invoiced for its own total, as before.                                       |
+| `POST /admin/orders/{id}/refund`, `PATCH /admin/orders/{id}/status`, a return's move | behaviour | A gateway that refuses is 502 `order_payment.refund_refused`, or `order_payment.refund_refused_in_part` where an earlier payment's part went back; one that did not answer is 502 `order_payment.refund_unanswered`. All were 500 `error.internal`. |
+| `POST /me/orders/{id}/cancel`                                                        | behaviour | The same is 502 `order.cancel_refund_failed` for the customer (was 500). The order is not cancelled.                                                                                                                                                |
+
+### A stock movement says its place, its kind has a name, and a refused count names the open one (#79)
+
+| Operation                                   | Change    | Detail                                                                                                                                                    |
+| ------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/inventory/units/{id}/movements` | additive  | `location {id, key, name}` on each movement.                                                                                                              |
+| `GET /admin/inventory/kinds`                | additive  | `label`, the kind's name in the reader's language, and `labelKey`.                                                                                        |
+| `POST /admin/inventory/stocktakes`          | behaviour | 409 `inventory.stocktake_unit_already_counted` carries `details.stocktake {id, note, openedBy {id, name}, location}`; the message no longer holds the id. |
+
+### The desk lists the teams a conversation may go to, and names the one it went to (#79)
+
+| Operation                                                     | Change   | Detail                                                                                                                                                    |
+| ------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/helpdesk/departments`                             | additive | New: `{ departments: [{ id, name }] }`, the acting organisation's active teams, `name` by locale. Asks `helpdesk_conversations.list` and `helpdesk:work`. |
+| `POST /admin/helpdesk/conversations/{id}/assign`, `…/release` | additive | `moved.department { id, name }` beside `departmentId`, null where it has no team.                                                                         |
+
+### A report schedule says whose it is, and names the recipients it refuses (#79)
+
+| Operation                                                                                        | Change    | Detail                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/report-schedules/`, `GET /admin/report-schedules/{id}` and the answers of the writes | additive  | `organization {id, name}`.                                                                                                                                      |
+| `PUT`, `DELETE /admin/report-schedules/{id}`, `PATCH /admin/report-schedules/{id}/enabled`       | behaviour | One of another organisation, which the caller may read, is 403 `report_schedule.of_another_organization` (was 404). One they may not read is still 404.         |
+| `POST /admin/report-schedules/`, `PUT /admin/report-schedules/{id}`                              | behaviour | 400 `report_schedule.recipient_not_permitted` names every such recipient, in `details.recipients [{userId, name}]` and in the message (was the first one's id). |
+
+### An attempt ends only where the gateway spoke of the money, and a refused start ends at once
+
+| Operation                                                                                           | Change    | Detail                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| --------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET` and `POST /payments/return/{providerKey}`, `GET /checkout/return/{providerKey}`, the re-check | behaviour | A verification refused for a rate limit, the shop's own setup, a fault of the gateway's or a code it does not document leaves the attempt `PENDING` and answers `status=pending` (was: `FAILED`, `status=failed`). `FAILED` and `CANCELLED` are for an answer that says it was not paid, was given back, or was another amount. Undecided when the re-check's window ends, it is `FAILED` and flagged `payments.recheck_unresolved`, as with no answer. |
+| `POST /me/payments`, `POST /checkout/{orderId}/pay`, `POST /me/wallets/{id}/deposits`               | behaviour | A start refused with a 400 `payment_gateway.*` closes its attempt `FAILED`, and a deposit with it (was: both stayed `PENDING`). An order stays payable, and names the attempt it named before. A start with no answer (502) still leaves both open.                                                                                                                                                                                                     |
+| `POST /me/payments` with an `Idempotency-Key`                                                       | behaviour | The key of a refused start, sent again, is 409 `payments.attempt_closed` where its stored answer is no longer replayed: pay again with a new key.                                                                                                                                                                                                                                                                                                       |
+
+### An uploaded SVG is parsed, not patched
+
+| Operation                      | Change  | Detail                                                                                                                                                                   |
+| ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| every upload that takes an SVG | meaning | The file is parsed and written again from an allowlist of elements and attributes, so its bytes differ from what was sent. References stay only inside the document.     |
+| the same                       | refusal | One that is not well formed (a tag left open, a value without quotes, two roots) is `422 media.file_is_not_a_valid_svg`, the key a file that is no SVG already answered. |
+
+The method and the lists' starting point are DOMPurify's
+([tags.ts](https://github.com/cure53/DOMPurify/blob/main/src/tags.ts),
+[attrs.ts](https://github.com/cure53/DOMPurify/blob/main/src/attrs.ts)). `htmlparser2`, already installed for
+`sanitize-html`, reads it.
+
+### A tax class is not deleted under a save (#356)
+
+| Operation                                                                                                                | Change  | Detail                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DELETE /admin/tax/classes/{id}`                                                                                         | meaning | Waits for a product or a shipping method being saved with the class, and counts it: 409 `tax.class_in_use`.                                    |
+| `POST /admin/entries`, `PATCH /admin/entries/{id}`, `POST /admin/shipping/methods`, `PATCH /admin/shipping/methods/{id}` | meaning | A class deleted while the save ran is the 422 a class that does not exist always was.                                                          |
+| `POST /admin/entries/{id}/versions/{versionId}/rollback`                                                                 | refusal | A version naming a tax class deleted since: 422 on `tax_class`, `tax.class_not_found`. It used to bring back a product that could not be sold. |
+
+### A storage migration says what it switched (#356)
+
+| Operation                                                                                                                                                                                                                               | Change   | Detail                                                                                                                                                                                                                                                                    |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/storage/migrations`, `GET /admin/storage/migrations`, `GET /admin/storage/migrations/{id}`, `POST /admin/storage/migrations/{id}/cancel`, `POST /admin/storage/migrations/{id}/delete-source`, `GET /admin/storage/status` | additive | `activated` on a migration: null, or `activeFrom`, `activeTo`, `privateFrom`, `privateTo`, `policiesRepointed`, and `fallbackOff` and `mirrorOff` where it switched one off. Set from the moment of the switch, so one that ends `FAILED` or `CANCELLED` after it has it. |
+
+### A storage location nobody configures says so (#356)
+
+| Operation                   | Change   | Detail                                                                                                                                                                                                      |
+| --------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/storage/status` | additive | `configured` on each location. False where only rows, a rule or a setting name it. `source` keeps its two values, so nothing that reads it changes; it says nothing of a location with `configured: false`. |
+
+### A label kept for others is shown on a record's detail (#356)
+
+| Operation                                                                                                            | Change            | Detail                                                                                                                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| admin details of users, orders, entries, submissions, coupons, taxonomies, media, forms, spec forms, cases and posts | meaning, additive | `labels` holds every label on the record, one kept for other operators too, and each has `canApply`. It used to leave that one out, while `GET /admin/labels/records/{ownerType}/{ownerId}` showed it. |
+| the admin lists of the same kinds, `GET /admin/cases/documents`                                                      | meaning           | `?label=` of a label kept for other operators finds its records; it matched nothing.                                                                                                                   |
+
+Putting it on and taking it off are refused as before. The restriction is on use: the list of labels has named it since #133.
+GitHub too asks for access to apply and dismiss a label, not a second one to read it on an issue
+([managing labels](https://docs.github.com/en/issues/using-labels-and-milestones-to-track-work/managing-labels)).
+
+### Three notices may go to an account with a phone alone (#356)
+
+No route or shape changes. The text of each is seeded off, so an instance that upgrades sends nothing new until an operator
+turns one on.
+
+| Operation                         | Change   | Detail                                                                                                                                                                                                                                    |
+| --------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/notifications/events` | additive | `account.welcome`, `auth.new_device` and `invoice.overdue` may be routed to a text, off, `smsForm: "pattern"`. It goes to an account, or an invoice, that has a phone and no email; one that has an email is written to there, as before. |
+| the sign-in operations            | meaning  | `auth.new_device` by text is at most one a day and account. The browser names itself, so a text for every new one would let one account make the shop pay without end. By email it is still one for each browser.                         |
+
+### The canonical and the site's identity are the storefront's (F-420, F-421, #356)
+
+| Operation            | Change  | Detail                                                                                                                                                                                            |
+| -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /seo/canonical` | meaning | With `x-storefront-key`, found among that organisation's pages, its translations too. Another organisation's page is 404 `content.not_found`; it was answered under the storefront's own address. |
+| `GET /seo/site`      | meaning | With `x-storefront-key`, the organisation's own name, legal name, tagline, logo, contact and social profiles, each the instance's where it has not set one.                                       |
+
+Without the key, and on an instance with one organisation, both answer as before. The sitemap and `GET /seo/robots` are unchanged.
+
+### A location that was the mirror is not removed in silence
+
+| Operation                                | Change   | Detail                                                                                                                                                        |
+| ---------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DELETE /admin/storage/locations/{name}` | refusal  | 409 `storage.location_keeps_copies` for a location in `formerMirrors`: it holds copies no row names, and a file deleted after it is removed would stay there. |
+| the same                                 | additive | `?forgetCopies=true` removes it all the same and takes it off `formerMirrors`. It also takes off a former mirror nothing configures any more, which was 404.  |
+
+### A person's file is not opened off the record
+
+| Operation                                                                         | Change  | Detail                                                                                                                                                        |
+| --------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/submissions/{id}/files/{assetId}`                                     | refusal | 503 `form.submission_file_not_recorded` and none of the file when the audit row of the download cannot be written. It was sent, and the lost row only logged. |
+| `GET /admin/payments/transactions/{id}/receipt`                                   | refusal | The same, 503 `payments.receipt_not_recorded`.                                                                                                                |
+| `GET /admin/cases/{id}/documents/{docId}/download`                                | refusal | The same, 503 `case.document_not_recorded`; the token is spent, so ask for a new one. A person opening their own document is not refused.                     |
+| `GET /admin/exports/jobs/{id}/download`, `GET /admin/exports/download/{token}`    | refusal | The same, 503 `transfer.download_not_recorded`, for a file with personal columns.                                                                             |
+| `GET /admin/users/export`, `GET /admin/newsletter/subscribers/export`             | refusal | The same key and status, for every such file: each row of it is a person.                                                                                     |
+| `GET /admin/forms/{id}/submissions/export`, `GET /admin/reports/{key}?format=csv` | refusal | The same, for a file with personal columns. Each file sent this way is now a `transfer.downloaded` row of its own as well.                                    |
+| A scheduled export's delivery                                                     | refusal | The same: the run is `FAILED`, nothing is delivered, and the schedule stays on. Each delivery is a `transfer.downloaded` row, by the schedule's creator.      |
+
+### A private link's refusal is a page in a browser
+
+| Operation                    | Change         | Detail                                                                                                                                                                                                              |
+| ---------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /media/private/{token}` | representation | A refusal is `text/html` when `Accept` names `text/html`: the same status and sentence, in the reader's language. Any other `Accept`, `*/*` included, gets the envelope as before. Every refusal is now `no-store`. |
+
+### The media library says whether files are checked
+
+| Operation           | Change   | Detail                                                                                                                         |
+| ------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /admin/media/` | additive | `scanningEnabled`, beside `total`: the setting `media_scan_enabled`, which an operator without `settings.view` could not read. |
+
+### Whose old addresses a rule covers, by name; and when the box is read
+
+| Operation                                                               | Change        | Detail                                                                                                                              |
+| ----------------------------------------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/links/redirects`, `/{id}` and the writes that answer a rule | additive      | `appliesTo` of a rule of kind `address` carries `id` and `name`, null once the type or vocabulary is deleted.                       |
+| `PATCH /admin/content-types/{id}`                                       | documentation | `redirectOldAddresses` is read when `hierarchy.composedUrls` is switched on too, as it always was. Switching it off writes no rule. |
+
+### The number an account has can be verified
+
+| Operation                              | Change   | Detail                                                                                                                                                                                    |
+| -------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /me/profile/phone/code`          | new      | Sends a code to the account's present, unverified number. 409 `account.phone_already_verified`, 422 `account.phone_not_set`. No step-up; counted with the changes of number, six an hour. |
+| `POST /me/profile/phone/confirm`       | additive | Takes that code too and answers `changed`; `unavailable` also when the number was replaced meanwhile.                                                                                     |
+| `GET /me/profile`, `PATCH /me/profile` | additive | `phoneVerified`. `pendingPhone` equals `phone` while the present number is being proved.                                                                                                  |
+
+### Naming a route for both audiences, and the inbox channel's name
+
+| Operation                                                   | Change   | Detail                                                                                                                                                       |
+| ----------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /admin/notifications/events/{key}/test`               | additive | `audience` takes `BOTH`. `USER` and `ADMIN` find a route for `BOTH` where that audience has none of its own; it was `no_route`.                              |
+| `GET /admin/notifications/channels`, `/{id}`, `PATCH /{id}` | meaning  | `name` of the inbox channel the system made comes in the reader's language until somebody renames it. A `PATCH` that sends that phrase back renames nothing. |
+| the tests of a chat channel                                 | text     | 400 `notification.test_no_chat_identity` says that a messenger's own bot or app links an account, and the panel does not.                                    |
+
+### An updated customer row says that its address was kept
+
+| Operation                                                             | Change   | Detail                                                                                                                                                           |
+| --------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the preview of `people.customers`                                     | additive | A row with `action: "update"` carries `reason` `transfer.import.customer.address_kept` when the customer's own address was left as it is. Only skipped rows did. |
+| `POST /admin/imports/jobs/{id}/apply`, `GET /admin/imports/jobs/{id}` | additive | `kept` and `keptCounts`: the written rows with a reason. `skips` and `skipCounts` are skipped rows alone, as before.                                             |
+
+### Each storefront its own sitemap and robots (F-420, #356)
+
+| Operation                                                                                        | Change   | Detail                                                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /seo/sitemap`, `/seo/sitemap.xml`, `/seo/sitemap-{locale}-{index}.xml`, `/seo/sitemap.html` | meaning  | With `x-storefront-key`, the organisation's own pages at its own address. Without it, the instance's, less the pages of an organisation whose `storefront_url` is an address of its own. |
+| `GET /seo/robots`                                                                                | meaning  | With the key, that organisation's sitemap address and its own rules, the instance's for the one it has not set.                                                                          |
+| the settings of an organisation                                                                  | additive | `robots_allow` and `robots_disallow` may be set for one organisation.                                                                                                                    |
+
+### The buyer of an overdue invoice is told
+
+| What              | Change    | Detail                                                                                                                                                                                                                            |
+| ----------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `invoice.overdue` | behaviour | Sent, once for each invoice on terms, within the hour after its due date while its order is neither paid nor cancelled. It was never sent. Nothing for an invoice that fell due before the upgrade. No answer of the API changes. |
+
+### A tax class is held by the sale rules and by an import too
+
+| Operation                                   | Change  | Detail                                                                                                                                                                                      |
+| ------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUT /admin/content-types/{key}/sale-rules` | refusal | 422 on `tax_class` when the class is deleted while the rules are saved. The rules named a class that was gone.                                                                              |
+| An import of `content.entries`              | refusal | A row whose `tax_class` names no class, or a retired one the entry does not already have, is an error of that row: `tax.class_not_found`, `tax.class_inactive`. It was written as it stood. |
+
+### Money at a gateway that has no refund is given back by a person, and recorded (#79)
+
+Every redirect gateway (`refundSupported: false`), and one that is not installed any more.
+
+| Operation                                            | Change    | Detail                                                                                                                                                                                                                                                                                            |
+| ---------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/orders/{id}/payments/returns`           | behaviour | Takes what such a gateway holds beside what was received by hand (was 422 `order_payment.return_exceeds_held`).                                                                                                                                                                                   |
+| `POST /admin/orders/{id}/refund`, a move to refunded | behaviour | 422 `order.refund_return_by_hand_first` with the amount, before anything is asked (was 400 `payment_gateway.refund_not_supported`, or 503 `payment.provider_unknown`). Recording the last of the money moves the order to refunded. A shop's own move without the guard is 409 with the same key. |
+| A cancel, by the desk or the customer                | behaviour | Goes through (was the same 400): the order stays `PAID`, with the event `refund_due` and `moneyByHand.dueCents`, until the return is recorded.                                                                                                                                                    |
+| A return (claim) that is accepted                    | behaviour | Goes through (was the same 400), and its part is due by hand.                                                                                                                                                                                                                                     |
+| `moneyByHand` of `GET /admin/orders/{id}`            | behaviour | Counts it, in `heldCents` and `dueCents`.                                                                                                                                                                                                                                                         |
+| `settlement`                                         | additive  | `handReturnableCents`: what of `refundableCents` a person gives back. `owedCents` is 0 on an order that says `PAID` or `REFUNDED`, whatever has gone back since.                                                                                                                                  |
+
+### An order's page says more of what a shop's front had to work out
+
+| Operation                                                                                            | Kind        | What changed                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /checkout/`                                                                                    | additive    | 409 `checkout.in_progress` carries `details.orderId` and `details.orderNumber` of the order the other request placed, when it is placed and is this buyer's own. Absent when the other request has only cancelled the basket's earlier order and not placed its own yet.                                                                                                        |
+| `GET /me/orders/`, `GET /me/orders/{id}`, `POST /orders/lookup`                                      | additive    | `lastPayment.failure`: null, or why the latest attempt ended without paying: `reasonKey` (`declined`, `abandoned`, `expired`, `no_answer`, `under_review`, `refused_by_shop`, `not_started`, `withdrawn`), `reason` (its sentence in the reader's language) and `rejectionReason` (what the operator who refused a receipt wrote to the payer). Never a gateway's code or text. |
+| the same reads                                                                                       | behaviour   | `invoiceNumber` is the issued invoice's number (was null for every invoice issued as a document, so for every new one), and is set exactly when `GET /me/orders/{id}/invoice` answers 200: paid, and issued. A front shows the invoice's link by it, not by the status.                                                                                                         |
+| `returnUrl` of `POST /checkout/{orderId}/pay`, `POST /me/payments`, `POST /me/wallets/{id}/deposits` | description | What comes back on it is written out: `payment` (the attempt's id, read at `GET /me/payments/{id}`; absent when the return names no attempt of this shop) and `status` (`paid`, `failed`, `cancelled`, `pending`), set over any of the same name; the page's other parameters stay. Nothing changed.                                                                            |
+| `POST /checkout/preview`                                                                             | description | `expectedTotalMinor` is `money.totalMinor`, the total before store credit, with `useWallet` or without; `payableMinor` in its place is 409 `checkout.price_changed`. Nothing changed.                                                                                                                                                                                           |
+| `POST /checkout/`, `POST /checkout/preview`                                                          | additive    | `address.label` (up to 50 characters): the buyer's own name for the address, as their address book has it. Kept with the order; an unknown key was 400.                                                                                                                                                                                                                         |
+| `GET /me/orders/`, `GET /me/orders/{id}`, `POST /orders/lookup`                                      | additive    | `shipTo.label`, when the checkout sent one. No operator's read carries it, and an address the desk corrects has none. An order placed before has none.                                                                                                                                                                                                                          |
+
+### What a storefront draws without a second read (BG-020, 032, 082, 083, 085, 090, 091, 093)
+
+| Operation                                                             | Change   | Detail                                                                                                                      |
+| --------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------- |
+| every answer with a cart                                              | additive | `maxPerOrder` on a line: the most one order may take of it, null for no cap.                                                |
+| `GET /me/waitlist`                                                    | additive | `productId`, `slug`, `path` and `image` on a row; null where the product is gone, unpublished or not the account's to read. |
+| `GET /catalog/suggest`                                                | additive | `total`: how many products the list's `search` finds for the same words.                                                    |
+| `GET /catalog/collections`                                            | additive | `parentId`: the collection it is filed under, null at the root and where visitors may not read the parent.                  |
+| `GET /catalog/products/{slug}`, `GET /content/{typeKey}/{slug}`       | additive | `priceFrom` and `pricesVary`, as the product's card says them; absent where `price` is null.                                |
+| `GET /collections/{key}`                                              | additive | `price`, `priceFrom`, `pricesVary` and `availability` on a product, its card's, in the shop's currency.                     |
+| `GET /me/saved-articles`, `GET /cart/shipping-quote`, `GET /me/inbox` | text     | What `type` takes; that `freeShipping` is absent and never null; what `kind` and `data` of a notice hold.                   |
+
+### Structured data states the addresses the sitemap does
+
+`seo` of every public read of an entry.
+
+| What                        | Change  | Detail                                                                                                                                                           |
+| --------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| addresses in `seo.jsonLd`   | meaning | A product's, its offers', an article's and each step's of the trail follow a path pattern and composed addresses. They were `/{slug}`, a page that is not there. |
+| the first step of the trail | meaning | "Home" in the reader's language.                                                                                                                                 |
+| a price in `IRT`            | meaning | Told as `IRR`, ten times the amount: a toman has no ISO 4217 code. `price` and every other amount stay in tomans.                                                |
+| `seo.metaDescription`       | meaning | Where nobody wrote one, taken from a text field of more than one word alone. A choice's value, a date or a link was taken too.                                   |

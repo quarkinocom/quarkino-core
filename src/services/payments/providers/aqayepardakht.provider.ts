@@ -2,6 +2,7 @@ import { credential, type GatewayMethod } from "./iran/config.js";
 import {
   defineIranGateway,
   gatewayRefused,
+  undecided,
   queryValue,
   type LookupContext,
   type VerifyAnswer,
@@ -58,11 +59,7 @@ async function ask({ method, providerRef, amount }: LookupContext): Promise<Veri
   if (code === "0") return { kind: "cancelled", status: "0" };
   if (code === "-8") return { kind: "unknown" };
   if (code === "-10") return { kind: "failed", reason: "amount_mismatch", status: code };
-  return {
-    kind: "failed",
-    reason: code !== null && CONFIGURATION.has(code) ? "configuration" : "declined",
-    ...(code !== null ? { status: code } : {}),
-  };
+  return undecided(code, code !== null && CONFIGURATION.has(code));
 }
 
 export const aqayepardakhtPaymentProvider = defineIranGateway({

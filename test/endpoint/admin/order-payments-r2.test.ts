@@ -9,6 +9,7 @@ const notifyMock = vi.hoisted(() => ({ notify: vi.fn() }));
 vi.mock("../../../src/services/notifications/notify.js", () => notifyMock);
 
 const { buildApp } = await import("../../../src/app.js");
+const { bustCurrencyCache } = await import("../../../src/services/currency/currency.service.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../../helpers/db.js");
 const { asAdmin } = await import("../../helpers/actors.js");
 const { expectError } = await import("../../helpers/contract.js");
@@ -48,11 +49,15 @@ const makeOrder = () =>
     lines: [{ title: "Bag", reference: "REF-1", unitPriceCents: 10000 }],
   });
 
-const record = (orderId: string, body: Record<string, unknown>) =>
+const record = (
+  orderId: string,
+  body: Record<string, unknown>,
+  headers: Record<string, string> = {},
+) =>
   app.inject({
     method: "POST",
     url: `/admin/orders/${orderId}/payments`,
-    headers: { cookie },
+    headers: { cookie, ...headers },
     payload: body,
   });
 
@@ -67,5 +72,29 @@ describe("POST /admin/orders/{id}/payments — F-639: an order with nothing owed
     const other = await makeOrder();
     const over = await record(other.id, { amountCents: 10001, method: "cash" });
     expect(expectError(over, 422, "VALIDATION_FAILED").key).toBe("order_desk.payment_exceeds_owed");
+  });
+});
+
+describe("an amount in a refusal", () => {
+  it("🔴 is money in the reader's language: its currency, its decimals, their digits", async () => {
+    await prisma.currency.upsert({
+      where: { code: "EUR" },
+      update: {},
+      create: { code: "EUR", name: "Euro", symbol: "€", minorUnit: 2 },
+    });
+    await bustCurrencyCache();
+    const order = await makeOrder();
+    const over = async (language: string) =>
+      (
+        await record(
+          order.id,
+          { amountCents: 10001, method: "cash" },
+          { "accept-language": language },
+        )
+      ).json().error;
+    expect((await over("en")).message).toContain("the €100.00 still owed");
+    const persian = await over("fa");
+    expect(persian.message).toContain("€۱۰۰٫۰۰");
+    expect(JSON.stringify(persian.details)).toContain("€۱۰۰٫۰۰");
   });
 });

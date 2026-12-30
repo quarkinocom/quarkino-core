@@ -3,6 +3,7 @@ import { logger } from "../../../lib/logger.js";
 import { notify } from "../../notifications/notify.js";
 import { contactLabel } from "../../notifications/record-contact.js";
 import { isUniqueViolation } from "../../../database/unique-violation.js";
+import { claimWord } from "./claim-word.js";
 
 /**
  * Watching the return queue age (M51 T51.8a, #317).
@@ -89,10 +90,10 @@ export async function sweepClaimSla(now: Date = new Date()): Promise<ClaimSlaRep
 
       await notify("claim.ageing", {
         claimNumber: claim.claimNumber,
-        stateName: state.name,
+        stateName: await claimWord(state),
         ageHours: String(Math.floor(ageMinutes / 60)),
         customer: contactLabel(claim),
-        reasonName: claim.reason.key,
+        reasonName: await claimWord(claim.reason),
       });
       report.alerted += 1;
     }

@@ -87,6 +87,7 @@ describe("GET /catalog/suggest", () => {
       collections: [],
       brands: [],
       products: [],
+      total: 0,
     });
   });
 
@@ -180,10 +181,27 @@ describe("GET /catalog/suggest", () => {
     expect(byBrand.brands).toEqual([{ id: brand.id, slug: brand.slug, title: brand.title }]);
   });
 
-  it("S7 a keystroke counts nothing, and tests the search on the collections alone", async () => {
+  it("S10 200 — `total` is the list's own, past the box's limit and beyond titles, for this reader", async () => {
+    for (let i = 0; i < 3; i += 1) {
+      await publishedProduct(ids, { slug: `lamp-${i}`, title: `Lamp ${i}` });
+    }
+    const tagged = await publishedProduct(ids, { slug: "shade", title: "Shade" });
+    const { data } = await prisma.entry.findUniqueOrThrow({ where: { id: tagged.id } });
+    await prisma.entry.update({
+      where: { id: tagged.id },
+      data: { data: { ...(data as object), tagline: "for a lamp" } },
+    });
+    const box = (await get("/catalog/suggest?q=lamp&limit=2")).json();
+    expect(box.products).toHaveLength(2);
+    expect(box.total).toBe(4);
+    expect((await get("/catalog/products?search=lamp")).json().total).toBe(4);
+    expect((await get("/catalog/suggest?q=zzzz")).json().total).toBe(0);
+  });
+
+  it("S7 a keystroke counts once, and tests the search on the collections alone", async () => {
     // Over 2 000 products whose titles all hold the word, each COUNT and each
-    // search over the products' text was 70-80 ms; the box shows five cards
-    // and no total, and a shop's collections are few.
+    // search over the products' text was 70-80 ms. Off the stored text a count is
+    // under a millisecond, and the box pays one; a shop's collections are few.
     await publishedProduct(ids, { slug: "lamp-a", title: "Lamp A" });
     await publishedCollection(ids, "lamps", "Lamps");
     const sql: string[] = [];
@@ -203,7 +221,7 @@ describe("GET /catalog/suggest", () => {
     } finally {
       spy.mockRestore();
     }
-    expect(sql.filter((text) => /COUNT\(/i.test(text))).toEqual([]);
+    expect(sql.filter((text) => /COUNT\(/i.test(text))).toHaveLength(1);
     const collections = sql.filter((text) => text.includes("key = 'collection'"));
     expect(collections).toHaveLength(1);
     expect(collections[0]).toMatch(/AS MATERIALIZED/);

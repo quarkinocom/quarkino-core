@@ -2,11 +2,13 @@ import type { FastifyInstance } from "fastify";
 import {
   deletePhoneChange,
   postPhoneChangeConfirm,
+  postPresentPhoneCode,
 } from "../../controllers/account/phone-change.controller.js";
 import {
   confirmPhoneChangeBodySchema,
   pendingPhoneChangeResponseSchema,
   phoneChangeResultResponseSchema,
+  phoneCodeSentResponseSchema,
 } from "../../models/account/phone-change.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
 
@@ -48,6 +50,34 @@ import { errorRef } from "../../models/common.schemas.js";
  * it spends is money rather than attempts.
  */
 export default function phoneChangeRoutes(fastify: FastifyInstance) {
+  fastify.post(
+    "/profile/phone/code",
+    {
+      onRequest: fastify.authenticate,
+      schema: {
+        tags: ["profile"],
+        summary: "Send a code to the account's present, unverified number",
+        operationId: "requestMyPhoneCode",
+        description:
+          "For a number support or an import wrote, which `PATCH /me/profile` cannot prove: sending " +
+          "the same number changes nothing. `POST /me/profile/phone/confirm` takes the code. It " +
+          "replaces a change that is open. Counted with the changes of number, six an hour. A " +
+          "verified number is 409 `account.phone_already_verified`; no number, 422 " +
+          "`account.phone_not_set`; one no gateway reaches, 422 " +
+          "`account.phone_verification_unavailable`.",
+        security: [{ cookieAuth: [] }],
+        response: {
+          200: phoneCodeSentResponseSchema,
+          401: errorRef,
+          409: errorRef,
+          422: errorRef,
+          429: errorRef,
+        },
+      },
+    },
+    postPresentPhoneCode,
+  );
+
   fastify.post<{ Body: { code: string } }>(
     "/profile/phone/confirm",
     {
@@ -58,9 +88,10 @@ export default function phoneChangeRoutes(fastify: FastifyInstance) {
         summary: "Confirm a pending phone change with the code sent to the new number",
         operationId: "confirmMyPhoneChange",
         description:
-          "Commits the pending number to the account and stamps it verified. Answers 200 with an " +
+          "Commits the pending number to the account and stamps it verified, or stamps the present " +
+          "one where the code was asked for it (`changed` too). Answers 200 with an " +
           "`outcome` of `changed`, `expired`, or `unavailable` — the last when somebody else " +
-          "claimed the number while the change was open. A code that names no pending change, or " +
+          "claimed the number while the change was open, or the present number was replaced. A code that names no pending change, or " +
           "another account's, is 422 and says nothing about which.",
         security: [{ cookieAuth: [] }],
         body: confirmPhoneChangeBodySchema,

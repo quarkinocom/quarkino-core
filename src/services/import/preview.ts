@@ -63,7 +63,7 @@ export interface PreviewRow {
   /** The matched record, when there is one. */
   recordId?: string;
   errors?: ImportCellError[];
-  /** Why a skipped row is skipped, when its definition says. */
+  /** Why a row is skipped, or what a written row leaves alone, when its definition says. */
   reason?: SkipReason;
 }
 
@@ -304,7 +304,7 @@ async function describeRow(
     kind: "described",
     action: written.action,
     ...(match.kind === "matched" && match.id ? { recordId: match.id } : {}),
-    ...(written.action === "skip" && written.reason ? { reason: written.reason } : {}),
+    ...(written.reason ? { reason: written.reason } : {}),
   };
 }
 

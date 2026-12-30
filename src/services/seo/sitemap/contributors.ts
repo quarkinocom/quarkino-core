@@ -7,6 +7,7 @@ import { canonicalPathOf } from "../canonical-url.js";
 import { getDefaultLocale } from "../../i18n/locale-settings.js";
 import { isVisible } from "../../membership/content-gate.js";
 import { defineSitemapContributor } from "./define.js";
+import { rowsOf } from "./site.js";
 import type { SitemapContributor, SitemapUrl } from "./types.js";
 
 /**
@@ -145,9 +146,11 @@ export const entriesContributor: SitemapContributor = defineSitemapContributor({
   key: "content.entries",
   label: "Content entries",
   group: "Content",
-  urls: async () => {
+  perSite: true,
+  urls: async (site) => {
     const found = await prisma.entry.findMany({
       where: {
+        ...rowsOf(site),
         status: "PUBLISHED",
         deletedAt: null,
         contentType: { isRoutable: true },
@@ -272,6 +275,8 @@ export const taxonomyContributor: SitemapContributor = defineSitemapContributor(
   key: "content.taxonomy_terms",
   label: "Taxonomy terms",
   group: "Categories",
+  // The vocabularies are the instance's, and every storefront serves their pages.
+  perSite: true,
   urls: async () => {
     const pattern = await getTermPathPattern();
     const rows = await prisma.term.findMany({
@@ -316,7 +321,8 @@ export const staticRoutesContributor: SitemapContributor = defineSitemapContribu
   key: "seo.static_routes",
   label: "Static routes",
   group: "Site",
-  urls: async () => {
+  perSite: true,
+  urls: async (site) => {
     // The home page of a content site changes when its CONTENT does, so its
     // last-modified is the newest published change rather than null. Saying
     // "we do not know" about the one URL a crawler checks most often is the
@@ -324,7 +330,12 @@ export const staticRoutesContributor: SitemapContributor = defineSitemapContribu
     // gives a crawler no reason to come back.
     const newest = await prisma.entry.aggregate({
       _max: { updatedAt: true },
-      where: { status: "PUBLISHED", deletedAt: null, contentType: { isRoutable: true } },
+      where: {
+        ...rowsOf(site),
+        status: "PUBLISHED",
+        deletedAt: null,
+        contentType: { isRoutable: true },
+      },
     });
     return [
       {

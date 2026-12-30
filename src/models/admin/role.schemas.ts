@@ -11,6 +11,7 @@ import { declaredCapabilities } from "../../services/authz/capability-registry.j
 import { defineListContract } from "../../utils/list-query.js";
 import { actorSchema, expectedVersionSchema, recordVersionSchema } from "../common.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { namedSchema } from "../named-schema.js";
 
 /** What the roles list can be sorted and bounded by (#544 T544.4). */
 export const roleListContract = defineListContract({
@@ -205,10 +206,19 @@ export const setUserRolesBodySchema = {
 export const deleteRoleQuerySchema = {
   type: "object",
   additionalProperties: false,
-  properties: { reassignTo: { type: "string", minLength: 1, maxLength: 64 } },
+  properties: {
+    reassignTo: {
+      type: "string",
+      minLength: 1,
+      maxLength: 64,
+      description:
+        "The role that takes over the people and the open invitations of this one. Without it, a " +
+        "role still in use is not deleted (409 `role.still_assigned`).",
+    },
+  },
 } as const;
 
-export const userRolesResponseSchema = {
+export const userRolesResponseSchema = namedSchema("UserRoles", {
   type: "object",
   additionalProperties: false,
   properties: {
@@ -239,7 +249,7 @@ export const userRolesResponseSchema = {
     capabilities: { type: "array", items: { type: "string" } },
   },
   required: ["userId", "roles", "capabilities"],
-} as const;
+} as const);
 
 /**
  * `PATCH /admin/users/:id/roles/:roleId` — bound one grant, or unbound it (#150).

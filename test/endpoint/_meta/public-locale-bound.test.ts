@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readSchemaSource } from "../../helpers/schema-source.js";
 import { join } from "node:path";
 import { REPO_ROOT } from "./org-scope-predicates.js";
 
@@ -79,7 +79,7 @@ function resolveIdentifier(source: string, name: string): string {
 describe("the public locale bound lives in one place (#929)", () => {
   const scanned = ROUTE_FILES.map((file) => ({
     file,
-    blocks: querystringBlocks(readFileSync(join(REPO_ROOT, file), "utf8")),
+    blocks: querystringBlocks(readSchemaSource(join(REPO_ROOT, file))),
   }));
 
   it("🔴 finds the querystrings it is meant to be scanning", () => {
@@ -116,9 +116,8 @@ describe("the public locale bound lives in one place (#929)", () => {
   it("🔴 and the shared bound is a real bound, both directions", () => {
     // The rule above is satisfied by every route naming a schema that bounds
     // nothing. This is what makes it mean something.
-    const shared = readFileSync(
+    const shared = readSchemaSource(
       join(REPO_ROOT, "src/models/content/content-public.schemas.ts"),
-      "utf8",
     );
     const at = shared.indexOf(`export const ${SHARED} = {`);
     expect(at, `${SHARED} not found`).toBeGreaterThan(-1);

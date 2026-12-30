@@ -1,5 +1,6 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { readSchemaSource } from "../../helpers/schema-source.js";
 import { layerDirs } from "../../helpers/source-layers.js";
 
 /**
@@ -209,7 +210,7 @@ export function indexSchemas(
 ): Map<string, IndexedSchema[]> {
   const out = new Map<string, IndexedSchema[]>();
   for (const file of layerDirs(repoRoot, "models").flatMap((dir) => walk(dir))) {
-    const source = readFileSync(file, "utf8");
+    const source = readSchemaSource(file);
 
     const locals = new Map<string, string>();
     for (const m of source.matchAll(OPEN_OBJECT_CONST)) {

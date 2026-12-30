@@ -4,6 +4,7 @@ import {
   codeOf,
   defineIranGateway,
   gatewayRefused,
+  undecided,
   pickReturnFields,
   queryValue,
   type VerifyAnswer,
@@ -37,6 +38,7 @@ const PAYMENT_PAGE = "https://ikc.shaparak.ir/iuiv3/IPG/Index/";
 const CONFIGURATION = new Set(["3", "909", "912", "914", "915", "916", "918", "922", "63", "907"]);
 const ABANDONED = new Set(["17", "5"]);
 const INVALID_TOKEN = "920";
+const REVERSED = "2";
 
 interface Answer {
   responseCode?: string | number;
@@ -183,11 +185,9 @@ export const irankishPaymentProvider = defineIranGateway({
     }
     const code = codeText(result?.responseCode) || codeText(body.responseCode);
     if (code === INVALID_TOKEN) return { kind: "unknown" };
-    return {
-      kind: "failed",
-      reason: CONFIGURATION.has(code) ? "configuration" : "declined",
-      ...(code ? { status: code } : {}),
-    };
+    if (ABANDONED.has(code)) return { kind: "cancelled", status: code };
+    if (code === REVERSED) return { kind: "failed", reason: "declined", status: code };
+    return undecided(code, CONFIGURATION.has(code));
   },
 
   async reverse(context) {

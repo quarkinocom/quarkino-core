@@ -126,7 +126,7 @@ describe("GET /admin/orders/{id} — an order event's text, in the reader's lang
       message: resolveMessage("order.event.refund_due", "fa"),
       note: null,
     });
-    expect(en!.message).toBe("Money received by hand has to be given back.");
+    expect(en!.message).toBe("Money has to be given back by hand.");
     expect(fa!.message).not.toBe(en!.message);
   });
 

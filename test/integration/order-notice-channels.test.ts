@@ -13,6 +13,7 @@ const { prisma, resetDatabase } = await import("../helpers/db.js");
 const { setFeature } = await import("../helpers/features.js");
 const { syncReferenceData } = await import("../../src/data/reference/sync.js");
 const { notify } = await import("../../src/services/notifications/notify.js");
+const { bustCurrencyCache } = await import("../../src/services/currency/currency.service.js");
 const { encryptSecret } = await import("../../src/lib/crypto/secret-box.js");
 const { processNotificationDelivery } =
   await import("../../src/lib/queue/workers/notification-delivery.worker.js");
@@ -383,6 +384,78 @@ describe("order and stock texts on a gateway that sends approved patterns", () =
       shape: "pattern",
       patternRef: "shipped-code",
       values: { order: "Q-1", tracking: "T-1" },
+    });
+  });
+
+  it("🔴 a text by approved pattern says every value as a Persian reader reads it, and none is blank", async () => {
+    const toman = { symbol: "تومان", symbolPosition: "AFTER", minorUnit: 0 } as const;
+    await prisma.currency.upsert({
+      where: { code: "IRT" },
+      update: { ...toman, isActive: true },
+      create: { code: "IRT", name: "Toman", ...toman },
+    });
+    await bustCurrencyCache();
+    await prisma.notificationChannel.deleteMany({ where: { type: "SMS_TWILIO" } });
+    const gateway = await prisma.notificationChannel.create({
+      data: { name: "IPPanel", type: "SMS_IPPANEL", isActive: true, isDefault: true, config: {} },
+    });
+    const bound = {
+      [SHIPPED]: ["orderNumber", "trackingCode", "courier", "estimatedDelivery"],
+      "order.placed": ["orderNumber", "formattedTotal"],
+      "order.cancelled": ["orderNumber", "refundNote"],
+    };
+    for (const [eventKey, variables] of Object.entries(bound)) {
+      await prisma.notificationChannelPattern.create({
+        data: {
+          channelId: gateway.id,
+          eventKey,
+          audience: "USER",
+          locale: "fa",
+          patternRef: `p-${eventKey}`,
+          params: variables.map((variable) => ({ param: variable, variable })),
+        },
+      });
+      await prisma.notificationEventChannel.update({
+        where: { id: (await smsRoute(eventKey)).id },
+        data: { isEnabled: true },
+      });
+    }
+    const account = await customer();
+    await prisma.user.update({ where: { id: account.id }, data: { locale: "fa" } });
+    const values = async (eventKey: string, facts: Record<string, string>) => {
+      queues.notificationDeliveryQueue.add.mockClear();
+      await notify(eventKey, facts, {
+        accounts: account.id,
+        accountKinds: ORDER_KINDS,
+        locale: "fa",
+        dedupeKey: `t-${++n}`,
+      });
+      const job = queues.notificationDeliveryQueue.add.mock.calls
+        .map((call) => call[1] as NotificationDeliveryJobData)
+        .find((one) => one.channelKind === "sms");
+      return job?.patterns?.byChannel[gateway.id]?.values;
+    };
+    const orderNumber = "Q-1";
+    expect(
+      await values(SHIPPED, {
+        orderNumber,
+        trackingCode: "",
+        courier: "",
+        estimatedDelivery: "2026-12-24",
+      }),
+    ).toEqual({
+      orderNumber,
+      trackingCode: "ثبت نشده",
+      courier: "پیک",
+      estimatedDelivery: "۲۴ دسامبر ۲۰۲۶",
+    });
+    expect(await values("order.placed", { orderNumber, formattedTotal: "IRT 840000" })).toEqual({
+      orderNumber,
+      formattedTotal: "۸۴۰٬۰۰۰ تومان",
+    });
+    expect(await values("order.cancelled", { orderNumber, refundNote: "" })).toEqual({
+      orderNumber,
+      refundNote: "-",
     });
   });
 });

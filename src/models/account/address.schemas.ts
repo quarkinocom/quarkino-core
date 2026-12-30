@@ -6,6 +6,7 @@ import {
 import { defineListContract } from "../../utils/list-query.js";
 import { paginationQueryProperties } from "../common.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { namedSchema } from "../named-schema.js";
 
 /** What the addresses list can be sorted and bounded by (#544 T544.4). */
 export const addressListContract = defineListContract({
@@ -81,7 +82,7 @@ export const addressIdParamsSchema = {
   additionalProperties: false,
 } as const;
 
-const addressSchema = {
+const addressSchema = namedSchema("Address", {
   type: "object",
   properties: {
     id: { type: "string" },
@@ -101,7 +102,7 @@ const addressSchema = {
     divisionId: { type: ["string", "null"] },
     isDefault: { type: "boolean" },
   },
-} as const;
+} as const);
 
 export const addressResponseSchema = {
   type: "object",

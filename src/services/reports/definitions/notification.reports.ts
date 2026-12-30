@@ -352,7 +352,7 @@ const notificationDeliveryAnalytics: ReportDefinition = defineReport({
     "Engagement is counted in DISTINCT DELIVERIES, never in tracking rows: a message with three " +
     "tracked links clicked is one reader, and counting the rows would say three. On a channel " +
     "that cannot report opens at all \u2014 SMS, push, the in-app inbox \u2014 the engagement " +
-    "columns read `not_supported` rather than zero, because a zero open rate on a channel with " +
+    "columns are marked as not supported rather than zero, because a zero open rate on a channel with " +
     "no open pixel is a number somebody will retire a channel over.\n\n" +
     "An operator\u2019s TEST sends are excluded. They are real messages with a real cost and the " +
     "usage ledger counts them, but they are not the shop serving a customer, which is the only " +

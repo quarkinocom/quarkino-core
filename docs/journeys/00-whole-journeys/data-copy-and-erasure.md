@@ -85,7 +85,7 @@ Read from the models' own declarations (`src/modules/*/models.ts` and the kernel
 - **Deleted, kernel**: `Address`, `UserPhone`, `UserNotification`, `UserRelation`, `SavedView`,
   `ExportColumnPreset`, `TransferRowError`, `ReportScheduleRecipient`, `DataExportRequest`, `AdminNavPref`,
   `DashboardWidget`, `RefreshToken`, `OtpToken`, `RecoveryCode`, `PasswordHistory`, `WebAuthnCredential`,
-  `TrustedDevice`, `GoogleIdentity`, `ExternalIdentity`, `SessionHandoff`, `TermsAcceptance`,
+  `TrustedDevice`, `ExternalIdentity`, `SessionHandoff`, `TermsAcceptance`,
   `IdempotencyRecord`, `Membership`, `RoleAssignment`, `LabelOperator`, `OrganizationInvitation`,
   `NotificationTrackingEvent`, `NotificationDigestWindow`, `NotificationDigestItem`, `NotificationPreference`,
   `OnboardingProgress`, `PushSubscription`.

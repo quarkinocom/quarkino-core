@@ -4,6 +4,7 @@ import { paginationMetaProperties } from "../common.schemas.js";
 import { defineListContract, windowSituations } from "../../utils/list-query.js";
 import { paginationQueryProperties } from "../common.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { namedSchema } from "../named-schema.js";
 
 /** What the campaigns list can be sorted and bounded by (#544 T544.4). */
 export const campaignListContract = defineListContract({
@@ -31,7 +32,7 @@ export const campaignListQuerySchema = {
 const KINDS = ["PERCENT", "FIXED", "PRICE_OVERRIDE"] as const;
 const SCOPES = ["ALL", "CONTENT_TYPE", "TERM", "ENTRY", "PRICE_LIST"] as const;
 
-const campaignSchema = {
+const campaignSchema = namedSchema("Campaign", {
   type: "object",
   properties: {
     id: { type: "string" },
@@ -69,7 +70,7 @@ const campaignSchema = {
     active: { type: "boolean" },
   },
   required: ["id", "key", "name", "discountKind", "value", "scope", "targetNames", "active"],
-} as const;
+} as const);
 
 export const campaignListResponseSchema = {
   type: "object",

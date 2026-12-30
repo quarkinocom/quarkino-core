@@ -33,7 +33,9 @@ export const enAccount: Readonly<Record<string, string>> = {
   "account.phone_invalid": "That does not look like a phone number.",
   "account.phone_unchanged": "That is already the number on your account.",
   "account.phone_verification_unavailable":
-    "We cannot send a confirmation code to that number, so it cannot be added right now.",
+    "We cannot send a confirmation code to that number, so it cannot be confirmed right now.",
+  "account.phone_not_set": "You have no phone number on your account. Add one first.",
+  "account.phone_already_verified": "Your phone number is already verified.",
   "account.phone_code_invalid": "That code is not valid. Check it and try again.",
 
   // Preferences (M34 T34.6a). The refusal names the key it refused, so a

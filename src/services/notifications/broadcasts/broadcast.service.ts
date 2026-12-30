@@ -32,6 +32,7 @@ import {
   NotFoundError,
   ServiceUnavailableError,
   ValidationError,
+  type MessageTerms,
 } from "../../../utils/app-error.js";
 import {
   cursorOrderBy,
@@ -120,10 +121,11 @@ function refuse(
   field: string,
   messageKey: string,
   params?: Record<string, string | number>,
+  terms?: MessageTerms,
 ): ValidationError {
   return new ValidationError(
     { [field]: messageKey },
-    { messageKey, ...(params ? { params } : {}) },
+    { messageKey, ...(params ? { params } : {}), ...(terms ? { terms } : {}) },
   );
 }
 
@@ -186,6 +188,7 @@ async function checkedContent(content: BroadcastContent, kind: ChannelKind) {
   const out: BroadcastContent = {};
   for (const locale of locales) {
     const at = `content.${locale}`;
+    const kindWord = `notification.kind_word.${kind}`;
     if (!(await isEnabledLocale(locale))) {
       throw refuse(at, "broadcast.locale_not_enabled", { locale });
     }
@@ -194,10 +197,13 @@ async function checkedContent(content: BroadcastContent, kind: ChannelKind) {
     if (text === "") throw refuse(`${at}.text`, "broadcast.text_required", { locale });
     const subject = given.subject?.trim() ?? "";
     if (KIND_HAS_TITLE[kind] && subject === "") {
-      throw refuse(`${at}.subject`, "broadcast.subject_required", { locale, kind });
+      throw refuse(`${at}.subject`, "broadcast.subject_required", { locale }, { kind: kindWord });
     }
     const notForKind = (field: string) =>
-      refuse(`${at}.${field}`, "broadcast.content_not_for_kind", { field, kind });
+      refuse(`${at}.${field}`, "broadcast.content_not_for_kind", undefined, {
+        kind: kindWord,
+        field: `broadcast.part.${field}`,
+      });
     if (!KIND_HAS_TITLE[kind] && subject !== "") throw notForKind("subject");
     const buttons: ChatButton[] = given.buttons ?? [];
     if (kind !== "chat" && buttons.length > 0) throw notForKind("buttons");
@@ -910,7 +916,7 @@ export async function cancelBroadcast(id: string, operatorId: string, now: Date 
   if (!cancelled && after.status !== "CANCELLED") {
     throw new ConflictError({
       messageKey: "broadcast.not_cancellable",
-      params: { status: after.status },
+      terms: { status: `broadcast.status_word.${after.status}` },
     });
   }
   return { ...(await viewOf(after)), cancelled, stopped };

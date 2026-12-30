@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
 
@@ -26,8 +27,14 @@ const { encryptSecret } = await import("../../../src/lib/crypto/secret-box.js");
 const { syncNotificationEvents } =
   await import("../../../src/services/notifications/events/sync.js");
 const { notify } = await import("../../../src/services/notifications/notify.js");
+const { notificationEventCatalogue } =
+  await import("../../../src/services/notifications/reference-data.js");
+const { syncReference } = await import("../../helpers/reference.js");
+const { fieldsHash } = await import("../../../src/data/reference/ledger.js");
 
 const ROOT = "/admin/notifications/channels";
+/** One whose texts may go either way, and which may be switched off. */
+const ORDINARY = "form.submission_ack";
 const EVENT = "auth.otp_code_sms";
 
 let app: FastifyInstance;
@@ -337,6 +344,50 @@ describe("PATCH /admin/notifications/events/{key} — the form an event's text t
       payload,
     });
 
+  it("🔴 the upgrade that lets an event go as a text leaves a form an operator chose alone", async () => {
+    const admin = await operator();
+    const keys = ["account.welcome", "auth.new_device", "invoice.overdue"];
+    const [untouched, returned, chosen] = keys as [string, string, string];
+    const old = () =>
+      prisma.notificationEvent.updateMany({
+        where: { key: { in: [untouched, returned] } },
+        data: { smsForm: "either" },
+      });
+    await old();
+    // One was changed and changed back; one says text; one was only switched off.
+    await patch(admin.cookie, returned, { smsForm: "text" });
+    await patch(admin.cookie, returned, { smsForm: "either" });
+    await patch(admin.cookie, chosen, { smsForm: "text" });
+    await patch(admin.cookie, untouched, { isEnabled: false });
+
+    // What the release before wrote in the ledger: its default, untouched.
+    const hash = fieldsHash({ isEnabled: true, smsForm: "either" }, ["isEnabled", "smsForm"]);
+    for (const rowKey of keys) {
+      const id = { definition: "notifications.events", rowKey };
+      await prisma.referenceDataLedger.upsert({
+        where: { definition_rowKey: id },
+        update: { hash },
+        create: { ...id, owner: "kernel", hash, appliedVersion: "1.0.0" },
+      });
+    }
+
+    const migration = readFileSync(
+      "prisma/migrations/20270301090100_account_and_invoice_texts/migration.sql",
+      "utf8",
+    );
+    for (const statement of migration.replace(/^--.*$/gm, "").split(";")) {
+      if (statement.trim()) await prisma.$executeRawUnsafe(statement);
+    }
+    // As an upgrade does, the reference data follows, and has its own idea of a default.
+    await syncReference(notificationEventCatalogue);
+    const forms = await prisma.notificationEvent.findMany({ where: { key: { in: keys } } });
+    expect(Object.fromEntries(forms.map((row) => [row.key, row.smsForm]))).toEqual({
+      [untouched]: "pattern",
+      [returned]: "either",
+      [chosen]: "text",
+    });
+  });
+
   it("a code is declared `pattern`, an ordinary event `either`, and an operator may change it", async () => {
     const admin = await operator();
     const read = async (key: string) =>
@@ -349,7 +400,7 @@ describe("PATCH /admin/notifications/events/{key} — the form an event's text t
       ).json().smsForm;
 
     expect(await read(EVENT)).toBe("pattern");
-    expect(await read("account.welcome")).toBe("either");
+    expect(await read(ORDINARY)).toBe("either");
 
     const res = await patch(admin.cookie, EVENT, { smsForm: "either" });
     expect(res.statusCode).toBe(200);
@@ -364,9 +415,10 @@ describe("PATCH /admin/notifications/events/{key} — the form an event's text t
     const admin = await operator();
     // An event of a group nobody may switch off is refused (F-552), so this
     // one is an ordinary event.
-    expect(
-      (await patch(admin.cookie, "account.welcome", { isEnabled: false })).json(),
-    ).toMatchObject({ isEnabled: false, smsForm: "either" });
+    expect((await patch(admin.cookie, ORDINARY, { isEnabled: false })).json()).toMatchObject({
+      isEnabled: false,
+      smsForm: "either",
+    });
     expect((await patch(admin.cookie, EVENT, {})).statusCode).toBe(400);
     expect((await patch(admin.cookie, EVENT, { smsForm: "voice" })).statusCode).toBe(400);
   });

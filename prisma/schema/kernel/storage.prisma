@@ -138,6 +138,9 @@ model StorageMigration {
   /// Per table, rows found at the source: what a dry run reports.
   tables        Json    @default("{}")
   lastError     String? @map("last_error")
+  /// What it switched, written with the switch itself: it stands whatever the
+  /// last sweep then says, so a migration that ended `FAILED` still tells it.
+  activated     Json?
 
   startedById String?   @map("started_by_id")
   startedAt   DateTime? @map("started_at")

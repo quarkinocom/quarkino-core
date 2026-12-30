@@ -448,6 +448,8 @@ describe("who may opt in", () => {
       "POST /admin/orders/drafts/{id}/lines",
       // #172: a line added to a placed order, and its refund.
       "POST /admin/orders/{id}/lines",
+      // #79: what a card was charged above the total.
+      "POST /admin/orders/{id}/payments/excess-refund",
       "POST /admin/orders/{id}/refund",
       "POST /admin/reservations/{id}/convert",
       "POST /admin/reservations/{id}/extend",

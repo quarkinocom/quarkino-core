@@ -1,15 +1,15 @@
 /** Persian catalog — specs (M27 T27.9 batch D). */
 export const faSpec: Readonly<Record<string, string>> = {
   "spec.forms_are_the_instances":
-    "فرم‌های مشخصات، با گروه‌ها و کلیدهایشان، میان همهٔ سازمان‌ها مشترک‌اند؛ از این رو فقط تیم خود سامانه (سازمان ریشه) یا دارندهٔ این مجوز با «:all_orgs» می‌تواند آن‌ها را بسازد، تغییر دهد، ترتیبشان را عوض کند، ترجمه کند یا حذف کند.",
+    "فرم‌های مشخصات، با گروه‌ها و کلیدهایشان، میان همهٔ سازمان‌ها مشترک‌اند؛ از این رو فقط تیم خود سامانه، یا کسی که مجوزش همهٔ سازمان‌ها را در بر می‌گیرد، می‌تواند آن‌ها را بسازد، تغییر دهد، ترتیبشان را عوض کند، ترجمه کند یا حذف کند.",
   "spec.no_spec_form_applies_to_this": "هیچ فرم مشخصاتی برای این ورودی اعمال نمی‌شود.",
   "spec.provide_at_least_one_slug_to": "برای مقایسه حداقل یک اسلاگ بدهید.",
   "spec.no_comparable_published_entries_found": "هیچ ورودی منتشرشدهٔ قابل مقایسه‌ای پیدا نشد.",
   "spec.spec_form_not_found": "فرم مشخصات پیدا نشد.",
   "spec.spec_group_not_found": "گروه مشخصات پیدا نشد.",
   "spec.spec_key_not_found": "کلید مشخصات پیدا نشد.",
-  "spec.config_min_must_be_config_max": "config.min باید ≤ config.max باشد.",
-  "spec.config_maxlength_must_be_a_positive": "config.maxLength باید یک عدد صحیح مثبت باشد.",
+  "spec.config_min_must_be_config_max": "کمینه نباید از بیشینه بزرگ‌تر باشد.",
+  "spec.config_maxlength_must_be_a_positive": "بیشترین طول باید عددی صحیح و بزرگ‌تر از صفر باشد.",
   "spec.a_spec_form_with_that_key": "فرم مشخصاتی با این کلید از قبل وجود دارد.",
   "spec.all_ids_must_be_groups_of":
     "ترتیب تازه باید همهٔ گروه‌های این فرم را، هرکدام دقیقاً یک بار، فهرست کند.",
@@ -26,10 +26,12 @@ export const faSpec: Readonly<Record<string, string>> = {
   "spec.all_ids_must_be_keys_of":
     "ترتیب تازه باید همهٔ کلیدهای این گروه را، هرکدام دقیقاً یک بار، فهرست کند.",
   "spec.values_invalid": "برخی مقادیر مشخصات نیاز به بررسی دارند.",
-  // پیام‌های پویا (درون‌ریزی‌شده) مشخصات (M27 T27.9b).
+  // پیام‌های پویا (دارای جانشین) مشخصات (M27 T27.9b).
   "spec.value_key_not_in_form": "مقدار به کلیدی خارج از فرم تفکیک‌شده ارجاع می‌دهد: {keyId}.",
-  "spec.disabled_group_unknown": "disabledGroupIds به گروه ناشناختهٔ {id} ارجاع می‌دهد.",
-  "spec.disabled_key_unknown": "disabledKeyIds به کلید ناشناختهٔ {id} ارجاع می‌دهد.",
+  "spec.disabled_group_unknown":
+    "یکی از گروه‌های مشخصات که اینجا خاموش کرده‌اید دیگر در فرم این محصول نیست. صفحه را دوباره باز کنید و از نو تلاش کنید.",
+  "spec.disabled_key_unknown":
+    "یکی از مشخصاتی که اینجا خاموش کرده‌اید دیگر در فرم این محصول نیست. صفحه را دوباره باز کنید و از نو تلاش کنید.",
   "spec.value_for_disabled_key":
     "درخواست هم‌زمان به کلید {keyId} پاسخ می‌دهد و آن را غیرفعال می‌کند. یکی از این دو را بفرستید — " +
     "وضعیت ذخیره‌شده تنها می‌تواند یکی از آن‌ها را نگه دارد.",

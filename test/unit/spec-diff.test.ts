@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import {
   ERROR_KEYS_KEY,
   INFO_SAMPLE,
@@ -15,7 +15,8 @@ import {
   verdict,
   type SpecChange,
 } from "../../scripts/spec-diff/lib.js";
-import { releaseSpec, sourceFromEnv, SPEC_ASSET } from "../../scripts/spec-diff/release.js";
+import { lastRelease, releaseSpec } from "../../scripts/spec-diff/release.js";
+import { gitFixture, removeGitFixtures } from "../helpers/git-fixture.js";
 
 /**
  * The breaking-change taxonomy, one case per rule (#21 AC9, M49 T49.7).
@@ -1007,113 +1008,59 @@ describe("an experimental operation (M75 T75.1 AC2)", () => {
 });
 
 describe("--against-release: the spec a release published (M75 T75.1 AC3)", () => {
-  const released = spec(responseWith({ type: "object", properties: { id: { type: "string" } } }));
-  const ASSET = "https://gitlab.test/api/v4/projects/7/packages/generic/release/1.0.0/openapi.json";
+  const PATH = "docs/endpoints/openapi.json";
+  const withId = spec(responseWith({ type: "object", properties: { id: { type: "string" } } }));
+  const withoutId = spec(responseWith({ type: "object", properties: {} }));
+  afterAll(removeGitFixtures);
 
-  /** A GitLab that answers from a table, and records what it was asked with. */
-  function gitlab(answers: Record<string, { status: number; body?: unknown }>) {
-    const asked: { url: string; headers: unknown }[] = [];
-    const fake = ((url: string, init?: { headers?: unknown }) => {
-      asked.push({ url, headers: init?.headers });
-      const answer = answers[url] ?? { status: 404 };
-      return Promise.resolve(
-        new Response(JSON.stringify(answer.body ?? {}), { status: answer.status }),
-      );
-    }) as unknown as typeof fetch;
-    return {
-      asked,
-      source: {
-        api: "https://gitlab.test/api/v4",
-        project: "7",
-        headers: { "JOB-TOKEN": "t" },
-        fetch: fake,
-      },
-    };
-  }
-  const release = (links: unknown[]) => ({
-    status: 200,
-    body: { tag_name: "v1.0.0", assets: { links } },
-  });
-
-  it("reads the release, then the asset it links, with the credential on both", async () => {
-    const { asked, source } = gitlab({
-      "https://gitlab.test/api/v4/projects/7/releases/v1.0.0": release([
-        { name: "recipe.schema.json", url: "https://gitlab.test/other" },
-        { name: SPEC_ASSET, url: ASSET },
-      ]),
-      [ASSET]: { status: 200, body: released },
-    });
-    expect(await releaseSpec("v1.0.0", source)).toEqual({
-      kind: "found",
-      tag: "v1.0.0",
-      spec: released,
-    });
-    expect(asked.map((request) => request.url)).toEqual([
-      "https://gitlab.test/api/v4/projects/7/releases/v1.0.0",
-      ASSET,
-    ]);
-    expect(asked.every((request) => (request.headers as Record<string, string>)["JOB-TOKEN"])).toBe(
-      true,
+  const runner = (cwd: string, ...args: string[]) =>
+    spawnSync(
+      join(process.cwd(), "node_modules/.bin/tsx"),
+      [join(process.cwd(), "scripts/spec-diff/run.ts"), ...args],
+      { cwd, encoding: "utf8" },
     );
+
+  it.each([
+    [["v1.0.0-rc.2", "v1.0.0-rc.10", "v1.0.0-rc.9"], "v1.0.0-rc.10"],
+    [["v1.0.0-rc.10", "v1.0.0", "v0.9.0"], "v1.0.0"],
+    [["v1.9.0", "v1.10.0", "v1.11.0-rc.1"], "v1.10.0"],
+    [["", "nightly", "v1", "panel-v9.0.0"], null],
+  ])("the last release of %j is %j", (tags, last) => {
+    expect(lastRelease(tags)).toBe(last);
   });
 
-  it("fails a stable break against the released spec, as it does against a merge base", async () => {
-    const { source } = gitlab({
-      "https://gitlab.test/api/v4/projects/7/releases/permalink/latest": release([
-        { name: SPEC_ASSET, url: ASSET },
-      ]),
-      [ASSET]: { status: 200, body: released },
-    });
-    const found = await releaseSpec("latest", source);
-    if (found.kind !== "found") throw new Error("expected a release");
-    const now = spec(responseWith({ type: "object", properties: {} }));
-    expect(verdict(compareSpecs(found.spec, now)).exitCode).toBe(1);
-    expect(verdict(compareSpecs(found.spec, now), { acceptedBy: "breaking-change" }).exitCode).toBe(
-      0,
-    );
-    expect(verdict(compareSpecs(found.spec, released)).exitCode).toBe(0);
-  });
+  it("reads the tag's document, not the working tree's, and fails a break against it", () => {
+    const repo = gitFixture();
+    repo.change("feat: one", { [PATH]: JSON.stringify(withId) });
+    repo.git("tag", "v1.0.0-rc.1");
+    repo.change("feat: two", { [PATH]: JSON.stringify(withoutId) });
 
-  it("answers `latest` before the first release, and refuses everything else it cannot read", async () => {
-    expect(await releaseSpec("latest", gitlab({}).source)).toEqual({ kind: "no-release" });
-    await expect(releaseSpec("v9.9.9", gitlab({}).source)).rejects.toThrow(/answered 404/);
-    const noAsset = gitlab({
-      "https://gitlab.test/api/v4/projects/7/releases/v1.0.0": release([]),
-    });
-    await expect(releaseSpec("v1.0.0", noAsset.source)).rejects.toThrow(
-      /carries no `openapi.json`/,
-    );
-    const lost = gitlab({
-      "https://gitlab.test/api/v4/projects/7/releases/v1.0.0": release([
-        { name: SPEC_ASSET, url: ASSET },
-      ]),
-    });
-    await expect(releaseSpec("v1.0.0", lost.source)).rejects.toThrow(/could not download/);
-    const unreachable = gitlab({
-      "https://gitlab.test/api/v4/projects/7/releases/permalink/latest": { status: 500 },
-    });
-    await expect(releaseSpec("latest", unreachable.source)).rejects.toThrow(/answered 500/);
-  });
-
-  it("finds GitLab from CI's variables, and says what is missing", () => {
-    expect(sourceFromEnv({})).toMatch(/CI_API_V4_URL and CI_PROJECT_ID/);
+    expect(releaseSpec("latest", PATH, repo.work)).toEqual({ tag: "v1.0.0-rc.1", spec: withId });
+    const failed = runner(repo.work, "--against-release", "latest");
+    expect(failed.stdout).toContain("Compared with the spec release v1.0.0-rc.1 published.");
+    expect(failed.status, failed.stderr).toBe(1);
     expect(
-      sourceFromEnv({ CI_API_V4_URL: "https://g/api/v4/", CI_PROJECT_ID: "7", CI_JOB_TOKEN: "j" }),
-    ).toEqual({ api: "https://g/api/v4", project: "7", headers: { "JOB-TOKEN": "j" } });
+      runner(repo.work, "--against-release", "latest", "--accepted-by=breaking-change").status,
+    ).toBe(0);
+    // What the merge base already broke is not this branch's.
+    expect(runner(repo.work, "--against-release", "latest", "--merge-base", "HEAD").status).toBe(0);
+  });
+
+  it("🔴 refuses a clone without its tags, a tag nobody made and one without the document", () => {
+    const repo = gitFixture();
+    repo.change("feat: one", { "a.txt": "a" });
+    const none = runner(repo.work, "--against-release", "latest");
+    expect(none.status, "no tag must not read as nothing broke").toBe(2);
+    expect(none.stderr).toContain("fetch the tags");
+    expect(() => releaseSpec("v9.9.9", PATH, repo.work)).toThrow(/at the tag v9\.9\.9/);
+    repo.git("tag", "v1.0.0");
+    expect(() => releaseSpec("latest", PATH, repo.work)).toThrow(/could not read .* at the tag/);
   });
 
   it("the runner takes one source, a merge base or a release, never both or neither", () => {
-    const run = (...args: string[]) =>
-      spawnSync("npx", ["tsx", "scripts/spec-diff/run.ts", ...args], {
-        cwd: process.cwd(),
-        encoding: "utf8",
-        env: { ...process.env, CI_API_V4_URL: "", CI_PROJECT_ID: "" },
-      });
+    const run = (...args: string[]) => runner(process.cwd(), ...args);
     expect(run().status).toBe(2);
     expect(run("--base", "HEAD", "--against-release", "latest").status).toBe(2);
-    const noGitlab = run("--against-release", "latest");
-    expect(noGitlab.status).toBe(2);
-    expect(noGitlab.stderr).toContain("CI_API_V4_URL");
     // A merge base to set aside from is a question about a release only.
     expect(run("--base", "HEAD", "--merge-base", "HEAD").status).toBe(2);
   });
@@ -1154,14 +1101,6 @@ describe("breaks the merge base already has are not the branch's (#1417)", () =>
 
   it("with no merge base to read from, every break is the branch's", () => {
     expect(splitInherited([accepted], [])).toEqual({ own: [accepted], inherited: [] });
-  });
-
-  it("CI hands the release comparison its merge base", () => {
-    const ci = readFileSync(join(process.cwd(), ".gitlab-ci.yml"), "utf8");
-    const job = ci.slice(ci.indexOf("\nspec:release:"));
-    const script = job.slice(0, job.indexOf("\n  rules:"));
-    expect(script).toContain('git fetch --depth=1 origin "$CI_MERGE_REQUEST_DIFF_BASE_SHA"');
-    expect(script).toContain("--against-release latest $BASE $ALLOW");
   });
 });
 

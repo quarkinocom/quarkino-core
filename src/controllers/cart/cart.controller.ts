@@ -10,6 +10,7 @@ import {
   swapLineUnit,
   type CartView,
 } from "../../services/cart/cart.service.js";
+import { displayCartLines } from "../../services/cart/cart-line-display.js";
 import { resolveCartForRequest as resolveCart } from "../../services/cart/cart-session.js";
 import { suggestionsForCart } from "../../services/cart/cart-suggestions.service.js";
 import { CART_SUGGESTIONS_DEFAULT } from "../../models/cart/cart.schemas.js";
@@ -36,7 +37,10 @@ async function sendCart(request: FastifyRequest, reply: FastifyReply, view: Cart
     .send({ cart: await cartPayload(request, view) });
 }
 
-/** The cart as every cart answer carries it, its dropped codes' reasons in the reader's language. */
+/**
+ * The cart as every cart answer carries it: its lines with their pictures,
+ * addresses and options, and its dropped codes' reasons, in the reader's language.
+ */
 export async function cartPayload(request: FastifyRequest, view: CartView) {
   const locale = await resolveRequestLocale(request);
   const couponsDropped = view.couponsDropped.map((drop) => ({
@@ -53,7 +57,19 @@ export async function cartPayload(request: FastifyRequest, view: CartView) {
         }),
       }
     : null;
-  return { ...view, couponsDropped, giftPackagingDropped };
+  // One pass over the basket and the saved lines, so the reads do not double.
+  const displayed = await displayCartLines(
+    [...view.lines, ...view.saved],
+    locale,
+    request.server.config.PUBLIC_APP_URL,
+  );
+  return {
+    ...view,
+    lines: displayed.slice(0, view.lines.length),
+    saved: displayed.slice(view.lines.length),
+    couponsDropped,
+    giftPackagingDropped,
+  };
 }
 
 export async function getCart(request: FastifyRequest, reply: FastifyReply) {

@@ -1,3 +1,4 @@
+import { assetSchema } from "../media/media.schemas.js";
 import { openResponse, paginationMetaProperties } from "../common.schemas.js";
 
 /**
@@ -55,12 +56,22 @@ export const savedArticleListSchema = {
       type: "array",
       items: {
         type: "object",
-        required: ["entryId", "title", "slug", "type", "savedAt"],
+        required: ["entryId", "title", "slug", "type", "typeKey", "path", "image", "savedAt"],
         properties: {
           entryId: { type: "string" },
           title: { type: "string" },
           slug: { type: "string" },
-          type: { type: "string" },
+          type: {
+            type: "string",
+            description:
+              "The content type's key: `typeKey`, by its older name. `product` for a product; the " +
+              "others are the types the instance defines (`article`, `page`, ...), so not a closed list.",
+          },
+          typeKey: { type: "string" },
+          /** Its address on the site, as its canonical and the sitemap state it. */
+          path: { type: "string" },
+          /** The picture its card shows, else its social image, else null: as on a shelf. */
+          image: { oneOf: [{ type: "null" }, assetSchema] },
           savedAt: { type: "string" },
         },
       },

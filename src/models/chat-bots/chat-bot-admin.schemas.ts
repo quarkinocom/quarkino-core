@@ -1,5 +1,6 @@
 import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
+import { namedSchema } from "../named-schema.js";
 
 /** The desk of the `chat_bots` module (D11 of #1470). */
 
@@ -39,7 +40,7 @@ export const chatBotUpdateListQuerySchema = {
   },
 } as const;
 
-const chatBotUpdateRowSchema = {
+const chatBotUpdateRowSchema = namedSchema("ChatBotUpdate", {
   type: "object",
   additionalProperties: false,
   required: [
@@ -82,7 +83,7 @@ const chatBotUpdateRowSchema = {
     receivedAt: { type: "string", format: "date-time" },
     handledAt: { type: ["string", "null"], format: "date-time" },
   },
-} as const;
+} as const);
 
 export const chatBotUpdateListResponseSchema = {
   type: "object",

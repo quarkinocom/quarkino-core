@@ -6,9 +6,10 @@ import { parse } from "yaml";
 import { KEEP_TAGS } from "../../../scripts/release/image.js";
 
 /**
- * The images the CI jobs run in (#1306): what `ci/images.txt` records, what
- * the Dockerfiles are, and what `.gitlab-ci.yml` names, held together. No job
- * installs a system package at run time, which is what the images are for.
+ * The images a GitLab job runs in (#1306): what `ci/images.txt` records, what
+ * the Dockerfiles are, and what a project's pipeline
+ * (`ci/project.gitlab-ci.yml`) names, held together. The core's own jobs run
+ * on GitHub's runners and use none of them; a project's use `docker`.
  */
 
 const ROOT = join(import.meta.dirname, "../../..");
@@ -30,14 +31,16 @@ type Job = {
   script?: string[];
   after_script?: string[];
 };
-const CI = parse(read(".gitlab-ci.yml")) as Record<string, Job> & { stages: string[] };
+const CI = parse(read("ci/project.gitlab-ci.yml")) as Record<string, Job> & {
+  stages: string[];
+};
 const JOBS = Object.entries(CI).filter(
   (entry): entry is [string, Job] =>
     typeof entry[1] === "object" && !Array.isArray(entry[1]) && "stage" in entry[1],
 );
 
 describe("the CI images", () => {
-  it("are the three the jobs need, each recorded with the Dockerfile it is", () => {
+  it("are each recorded with the Dockerfile it is", () => {
     expect(IMAGES.map((image) => image.name)).toEqual(["node", "docker", "sign"]);
     for (const image of IMAGES) {
       const actual = createHash("sha256")
@@ -46,7 +49,7 @@ describe("the CI images", () => {
       expect(
         image.sha256,
         `ci/${image.name}.Dockerfile changed: raise its version in ci/images.txt and in ` +
-          ".gitlab-ci.yml, and record its sha256 there. A version in the registry is never rebuilt.",
+          "ci/project.gitlab-ci.yml, and record its sha256 there. A version in the registry is never rebuilt.",
       ).toBe(actual);
     }
   });
@@ -60,7 +63,7 @@ describe("the CI images", () => {
     }
   });
 
-  it("are named by the jobs at the version recorded, and by no other", () => {
+  it("are named by the jobs at the version recorded", () => {
     const named = new Set<string>();
     for (const [job, definition] of JOBS) {
       const image = definition.image ?? "";
@@ -71,11 +74,11 @@ describe("the CI images", () => {
       expect(own[2], `${job} names ${image}`).toBe(recorded!.version);
       named.add(own[1]!);
     }
-    expect([...named].sort()).toEqual(IMAGES.map((image) => image.name).sort());
+    expect([...named]).toEqual(["docker"]);
   });
 
   it("hold what the jobs' scripts run, so no job installs a package when it runs", () => {
-    const text = read(".gitlab-ci.yml")
+    const text = read("ci/project.gitlab-ci.yml")
       .split("\n")
       .filter((line) => !line.trimStart().startsWith("#"))
       .join("\n");
@@ -97,9 +100,8 @@ describe("the job that makes them", () => {
     expect(CI.stages[0]).toBe("prepare");
     expect(job.stage).toBe("prepare");
     expect(job.image).toBe("docker:28-cli");
-    expect(job.script).toEqual(["sh scripts/ci/images.sh"]);
-    // In every pipeline: a job that names an image may `needs:` it anywhere.
-    expect(job).not.toHaveProperty("rules");
+    // The one image a project's jobs name; the others are not built in a fork.
+    expect(job.script).toEqual(["sh scripts/ci/images.sh docker"]);
   });
 
   it("is waited for by every job that names an image and leaves the stage order", () => {

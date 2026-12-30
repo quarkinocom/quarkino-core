@@ -6,6 +6,7 @@ import {
   reverseListSchema,
   specSheetSchema,
 } from "./content-public.schemas.js";
+import { namedSchema } from "../named-schema.js";
 
 /**
  * The row/column editing contract (M46 T46.1a).
@@ -66,8 +67,11 @@ export const rowDeleteQuerySchema = {
   type: "object",
   additionalProperties: false,
   properties: {
-    /** Confirms removing a row that still holds blocks — they go with it. */
-    force: { type: "boolean", default: false },
+    force: {
+      type: "boolean",
+      default: false,
+      description: "Confirms removing a row that still holds blocks: they go with it.",
+    },
   },
 } as const;
 
@@ -82,7 +86,7 @@ const layoutColumnSchema = {
   },
 } as const;
 
-export const layoutRowSchema = {
+export const layoutRowSchema = namedSchema("LayoutRow", {
   type: "object",
   required: ["id", "shape", "sortOrder", "depth", "parentBlockId", "columns"],
   properties: {
@@ -93,7 +97,7 @@ export const layoutRowSchema = {
     parentBlockId: { type: ["string", "null"] },
     columns: { type: "array", items: layoutColumnSchema },
   },
-} as const;
+} as const);
 
 export const layoutRowResponseSchema = {
   type: "object",
@@ -273,7 +277,7 @@ export const publicLayoutSchema = {
  * `layout`, `specs` and `ugc` are absent — not null — for a type that has not
  * turned each on, which is why none of them is required.
  */
-export const contentPageResponseSchema = {
+export const contentPageResponseSchema = namedSchema("ContentPage", {
   type: "object",
   required: ["entry", "breadcrumbs", "reverse"],
   properties: {
@@ -305,7 +309,7 @@ export const contentPageResponseSchema = {
       },
     },
   },
-} as const;
+} as const);
 
 // --- copying a row between pages (M52 T52.9) --------------------------------
 

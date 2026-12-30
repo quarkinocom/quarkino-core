@@ -1,7 +1,10 @@
 import { failWalletDeposit, type TopUpPaymentRequest } from "../../modules/wallet/public/index.js";
 import { WALLET_DEPOSIT_KIND } from "../../modules/payments/public/payables.js";
 import { findLatestPaymentTransactionFor } from "../../repositories/payments/payment-transaction.repository.js";
-import { startPayment, type PaymentSession } from "./payment-start.service.js";
+import { ValidationError } from "../../utils/app-error.js";
+import { listPayableMethods } from "./my-payments.service.js";
+import { resolveDefaultPaymentProviderKey } from "./payment-provider.service.js";
+import { isRefusedStart, startPayment, type PaymentSession } from "./payment-start.service.js";
 
 /**
  * Paying into a wallet (M29 T29.17d), the half that takes the money.
@@ -29,7 +32,9 @@ import { startPayment, type PaymentSession } from "./payment-start.service.js";
  * it from the deposit, which for a product recorded the price it was opened
  * at, and that is the amount every confirmation is compared with (D81.6).
  */
-export async function startDepositPayment(request: TopUpPaymentRequest): Promise<PaymentSession> {
+export async function startDepositPayment(
+  request: TopUpPaymentRequest,
+): Promise<PaymentSession | null> {
   try {
     return await startPayment({
       payable: { kind: WALLET_DEPOSIT_KIND, id: request.depositId },
@@ -43,10 +48,54 @@ export async function startDepositPayment(request: TopUpPaymentRequest): Promise
     // A method that is not enabled, or cannot take the currency, is refused
     // before an attempt is written. The deposit was opened for this payment
     // alone, so it is closed and not left waiting for money nobody was asked
-    // for. Where an attempt WAS written (the gateway failed after it), the
-    // deposit stays open: whatever confirms that attempt has to find it.
+    // for. Where an attempt WAS written, the start has closed both if the
+    // gateway refused; if it did not answer they stay open, for whatever
+    // confirms that attempt has to find the deposit.
     const attempt = await findLatestPaymentTransactionFor(WALLET_DEPOSIT_KIND, request.depositId);
-    if (!attempt) await failWalletDeposit(request.depositId, "CANCELLED");
-    throw error;
+    if (!attempt) {
+      await failWalletDeposit(request.depositId, "CANCELLED");
+      throw error;
+    }
+    if (!notSetUp(error)) throw error;
+    return refusedForWantOfAMethod(request);
   }
+}
+
+/** A start the instance's own setup refused: no credentials for the gateway, or ones it does not know. */
+const NOT_SET_UP = new Set([
+  "payment_gateway.not_configured",
+  "payment_gateway.gateway_unavailable",
+]);
+// A gateway that did not answer has the second key too, as a 502, which is no refusal.
+const notSetUp = (error: unknown): boolean =>
+  isRefusedStart(error) && NOT_SET_UP.has(error.messageKey ?? "");
+
+/**
+ * What the buyer is told, in terms of what their client can do next. "Try again
+ * shortly" is what the gateway's refusal says, and here it is never true.
+ *
+ * A method they chose is not available: choose another. Where they chose none,
+ * the instance's default gateway was asked: if another method can take the
+ * money they are to choose it, and if none can, nobody here takes a payment,
+ * which is the wallet's own refusal (null).
+ */
+async function refusedForWantOfAMethod(request: TopUpPaymentRequest): Promise<null> {
+  if (request.methodKey !== null) {
+    throw new ValidationError(
+      { methodKey: "payments.method_unavailable" },
+      { messageKey: "payments.method_unavailable" },
+    );
+  }
+  const asked = await resolveDefaultPaymentProviderKey();
+  const others = await listPayableMethods({
+    currencyCode: request.priceCurrencyCode,
+    payableKind: WALLET_DEPOSIT_KIND,
+  });
+  if (others.some((method) => method.providerKey !== asked)) {
+    throw new ValidationError(
+      { methodKey: "payments.method_required" },
+      { messageKey: "payments.method_required" },
+    );
+  }
+  return null;
 }

@@ -105,6 +105,12 @@ export interface SettlementContext {
   /** The system (a gateway's word) or the operator at the desk, with what they hold. */
   readonly actor: PaymentActor;
   /**
+   * On a closure: false where the gateway refused to begin the attempt, so it
+   * never had a reference and `onStarted` was never called for it. What the
+   * record mirrors of an attempt is then another's, and is to be left alone.
+   */
+  readonly begun?: boolean;
+  /**
    * True where the attempt was confirmed BEFORE this call and what followed
    * that confirmation threw (review P6): the gateway delivered the same
    * confirmation again, or an operator confirmed it again, and the follow-on

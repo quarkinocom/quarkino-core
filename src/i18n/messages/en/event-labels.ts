@@ -25,9 +25,9 @@ export const enKernelEventLabels: Readonly<Record<string, string>> = {
   "kernel_event.account.password_removed.label": "Your password was removed",
   "kernel_event.account.password_removed.description":
     "When somebody signed in to an account removes its password, so that it signs in with a one-time code only. Sent to the account's holder.",
-  "kernel_event.account.phone_change_confirm.label": "Confirm a new phone number",
+  "kernel_event.account.phone_change_confirm.label": "Confirm a phone number",
   "kernel_event.account.phone_change_confirm.description":
-    "When somebody asks to move their account to a new mobile number. Sent by text message to the new number, with the code that completes the change.",
+    "When somebody confirms a mobile number: a new one for their account, or the one it has that was never confirmed. Sent by text message to that number, with the code that completes it.",
   "kernel_event.account.phone_change_requested.label": "A phone change was requested",
   "kernel_event.account.phone_change_requested.description":
     "When a change to another mobile number is asked for. Sent to the account's email, so its holder learns of a change they did not ask for.",

@@ -27,19 +27,19 @@ export const enShipping: Readonly<Record<string, string>> = {
   "shipping.slot_invalid": "The delivery-slot settings are invalid.",
   // What is wrong with one field of a rule, a window or a slot (#96, F-636).
   "shipping.rules_not_a_list": "The rules must be a list.",
-  "shipping.rule_malformed": "rules[{index}] must be an object with a type.",
-  "shipping.rule_type_unknown": "rules[{index}]: there is no rule type “{type}”.",
-  "shipping.rule_config_malformed": "rules[{index}] ({type}): the config must be an object.",
-  "shipping.rule_field_required": "rules[{index}] ({type}): {field} is required.",
-  "shipping.rule_one_of_required": "rules[{index}] ({type}): {first} or {second} is required.",
-  "shipping.rule_tiers_required":
-    "rules[{index}] ({type}): at least one tier with an amount is required.",
+  "shipping.rule_malformed": "Rule {place} has no type. Choose one, or remove the rule.",
+  "shipping.rule_type_unknown": "Rule {place}: there is no rule of the type “{type}”.",
+  "shipping.rule_config_malformed":
+    "Rule {place} (“{type}”): its settings cannot be read. Remove it and add it again.",
+  "shipping.rule_field_required": "Rule {place} (“{type}”): {field} is required.",
+  "shipping.rule_one_of_required": "Rule {place} (“{type}”): {first} or {second} is required.",
+  "shipping.rule_tiers_required": "Rule {place} (“{type}”): add at least one tier, with its fee.",
   "shipping.rule_positive_integer":
-    "rules[{index}] ({type}): {field} must be a whole number above zero.",
-  "shipping.rule_field_unknown": "rules[{index}] ({type}): {field} is not a setting of this rule.",
+    "Rule {place} (“{type}”): {field} must be a whole number above zero.",
+  "shipping.rule_field_unknown": "Rule {place} (“{type}”): it has no setting {field}.",
   "shipping.rule_field_not_whole":
-    "rules[{index}] ({type}): {field} must be a whole number, zero or more.",
-  "shipping.rule_config_invalid": "rules[{index}] ({type}): {reason}",
+    "Rule {place} (“{type}”): {field} must be a whole number, zero or more.",
+  "shipping.rule_config_invalid": "Rule {place} (“{type}”): {reason}",
   "shipping.window_lead_days": "Must be a whole number of days, zero or more.",
   "shipping.window_max_advance_days": "Must be a whole number of days, one or more.",
   "shipping.window_never_opens":

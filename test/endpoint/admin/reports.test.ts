@@ -1,6 +1,7 @@
 import { Readable } from "node:stream";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
+import { resolved, type Json, type OpenApiFile } from "../../../scripts/openapi/lib.js";
 import { makeQueueMocks } from "../../helpers/queue-mocks.js";
 import { memoryPutStream } from "../../helpers/storage.js";
 import type { MediaStorage } from "../../../src/lib/storage/media-storage.js";
@@ -492,9 +493,11 @@ describe("GET /admin/reports/{key} — running one report", () => {
         };
       }
     ).swagger();
-    const run =
+    const run = resolved(
       spec.paths["/admin/reports/{key}"]!.get!.responses["200"]!.content["application/json"]!
-        .schema;
+        .schema as unknown as Json,
+      (spec as unknown as OpenApiFile).components.schemas,
+    ) as Schema;
     expect(run.required).toContain("cache");
     expect(run.properties!.cache!.required).toEqual(
       expect.arrayContaining(["cached", "cachedAt", "ageSeconds", "periodClosed"]),

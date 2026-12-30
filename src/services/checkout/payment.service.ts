@@ -1,6 +1,8 @@
 import { assertMayActOnOrder } from "./order-access.js";
 import { findOrderById } from "../../repositories/order/order.repository.js";
-import { resolveOrderState } from "../order/workflow/workflow.service.js";
+import { owedMinorOf, wasSettled, type HeldFigures } from "../order/money-by-hand.js";
+import { takesPayment } from "../order/order-balance.js";
+import { openAtAGateway, paymentAttemptsOf, withdrawAttempt } from "../order/open-attempts.js";
 import { readOrderRulesSnapshot } from "../order/order-rules-snapshot.js";
 import {
   DEFAULT_PAYMENT_PROVIDER,
@@ -92,17 +94,7 @@ export async function startPaymentForOrder(
   // confirm the id names a real order, which is the one bit they were missing.
   if (!order) throw new NotFoundError({ messageKey: "order.not_found" });
   await assertMayActOnOrder(order, { requesterUserId, guestToken, authorisedByLink });
-  // Payable = the order has not settled and is still in a PENDING state — a
-  // question for the workflow, not a comparison against a literal key.
-  const state = await resolveOrderState(order.stateKey);
-  // `PARTIALLY_PAID` is payable: the balance is owed, and refusing it would
-  // mean a deposit locked the customer out of settling (M39 T39.5d AC4 — this
-  // is one of the enumerated read sites, and it handles the new value rather
-  // than treating it as PAID).
-  if (
-    state?.category !== "PENDING" ||
-    (order.paymentStatus !== "PENDING" && order.paymentStatus !== "PARTIALLY_PAID")
-  ) {
+  if (!(await takesPayment(order))) {
     throw new ConflictError({ messageKey: "checkout.order_not_payable" });
   }
 
@@ -128,12 +120,18 @@ export async function startPaymentForOrder(
   // lowers what the order owes, and handing out the old secret charged the
   // whole order again on top of it. An attempt for another amount is closed
   // here and a new one is started for the balance.
-  if (order.paymentIntentId) {
+  //
+  // An order settled before (#79) names the charge that paid it, so its open
+  // attempt is found on the ledger instead (`balanceAttempt`).
+  const settled = wasSettled(order);
+  const balance = settled ? await balanceAttempt(order) : null;
+  if (balance?.resumed) return balance.resumed;
+  if (order.paymentIntentId && !settled) {
     const provider = requirePaymentProvider(order.paymentProviderKey ?? DEFAULT_PAYMENT_PROVIDER);
     const open = provider.resume
       ? await findPaymentTransactionByProviderRef(order.paymentIntentId)
       : null;
-    const owedNow = order.totalCents - order.walletAppliedCents - order.paidCents;
+    const owedNow = await owedMinorOf(order);
     if (open && open.status === "PENDING" && open.amountMinor !== owedNow) {
       // Withdrawn at the gateway FIRST: closing it only in the ledger left the
       // old secret live, and a gateway's word reopens a closed attempt, so the
@@ -164,7 +162,7 @@ export async function startPaymentForOrder(
   // reaches here as PENDING; a zero remainder is therefore a defensive guard.
   // Less what has already ARRIVED (M39 T39.5d): a deposit taken at the desk
   // means the card is charged for the balance, not for the whole order again.
-  const payableCents = order.totalCents - order.walletAppliedCents - order.paidCents;
+  const payableCents = await owedMinorOf(order);
   if (payableCents <= 0) {
     throw new ConflictError({ messageKey: "checkout.order_not_payable" });
   }
@@ -203,16 +201,18 @@ export async function startPaymentForOrder(
   // attempt computes a higher one. The provider's own key moves with it, or
   // ZarinPal answers the retry with the authority it minted for the attempt the
   // customer walked away from.
-  const attemptNo = await countPaymentAttemptsForOrder(order.id);
+  const attemptNo = balance?.attemptNo ?? (await countPaymentAttemptsForOrder(order.id));
 
   // 🔒 Three conditions, and each one is a real refusal rather than defensive
   // padding (AC 8): a guest has no account to store a card against, a provider
   // that cannot hold a mandate must not be asked to — `providerSupportsMandates`
   // checks the methods exist and not merely that the flag is set — and an order
   // with no membership plan on it has nothing that would ever renew, so storing
-  // a card for it would be taking an authorisation we have no use for.
+  // a card for it would be taking an authorisation we have no use for. Nor at a
+  // balance: the card is attached by the settling move, which has been made.
   const wantsMandate =
     storeCard &&
+    !settled &&
     order.userId !== null &&
     providerSupportsMandates(provider.key) &&
     (await plansOnOrder(prisma, order.lines)).length > 0;
@@ -242,4 +242,49 @@ export async function startPaymentForOrder(
       ? { redirectUrl: session.next.redirectUrl }
       : {}),
   };
+}
+
+/**
+ * Where a payment of a settled order's balance goes on from (#79): the session
+ * of the attempt that is open for what is owed now, or the number of the next.
+ *
+ * Read from the ledger in one read, so two starts at one moment cannot open two
+ * payments: both find nothing and take one number, or the later one finds the
+ * earlier's attempt. An attempt its gateway has not named yet is being started
+ * by somebody else, and is joined under its own number. One for another amount
+ * is withdrawn, as for an order not paid yet (F-106).
+ */
+async function balanceAttempt(
+  order: HeldFigures,
+): Promise<{ resumed: PaymentSession | null; attemptNo: number }> {
+  const owedNow = await owedMinorOf(order);
+  const attempts = await paymentAttemptsOf(order.id);
+  const next = { resumed: null, attemptNo: attempts.length };
+  let answer: { resumed: PaymentSession | null; attemptNo: number } = next;
+  for (const attempt of openAtAGateway(attempts)) {
+    if (!attempt.providerRef) {
+      const number = /^order-pay:.+:(\d+)$/.exec(attempt.idempotencyKey ?? "")?.[1];
+      if (answer === next && number && attempt.amountMinor === owedNow) {
+        answer = { resumed: null, attemptNo: Number(number) };
+      }
+    } else if (attempt.amountMinor !== owedNow) {
+      await withdrawAttempt(attempt, {
+        source: "order-pay:amount-changed",
+        reason: "The amount due changed; a new attempt was started for the balance.",
+      });
+    } else if (answer === next) {
+      const provider = requirePaymentProvider(attempt.providerKey);
+      // A gateway that cannot resume needs a new reference: a new attempt.
+      if (!provider.resume) continue;
+      const resumed = await provider.resume(attempt.providerRef);
+      answer = {
+        ...next,
+        resumed: {
+          clientSecret: resumed.clientSecret ?? "",
+          publishableKey: provider.publicConfig?.().publishableKey ?? "",
+        },
+      };
+    }
+  }
+  return answer;
 }

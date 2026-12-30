@@ -29,9 +29,9 @@ export const faUploadPolicy: Readonly<Record<string, string>> = {
   "upload_policy.unknown_key": "سیاست بارگذاری‌ای با کلید «{key}» وجود ندارد.",
   "upload_policy.config_not_supported": "فیلد «{type}» تنظیمات بارگذاری نمی‌پذیرد.",
 
-  "upload.too_large": "این فایل از {mb} مگابایتی که این سیاست اجازه می‌دهد بزرگ‌تر است.",
-  "upload.too_large_kb": "این فایل از {kb} کیلوبایتی که این سیاست اجازه می‌دهد بزرگ‌تر است.",
-  "upload.too_large_bytes": "این فایل از {bytes} بایتی که این سیاست اجازه می‌دهد بزرگ‌تر است.",
+  "upload.too_large": "فایل‌ها در اینجا حداکثر می‌توانند {mb} مگابایت باشند.",
+  "upload.too_large_kb": "فایل‌ها در اینجا حداکثر می‌توانند {kb} کیلوبایت باشند.",
+  "upload.too_large_bytes": "فایل‌ها در اینجا حداکثر می‌توانند {bytes} بایت باشند.",
   "upload.too_small": "این فایل کوچک‌تر از چیزی است که این سیاست می‌پذیرد.",
   "upload.type_not_allowed": "فایل‌های نوع «{type}» اینجا پذیرفته نمی‌شوند.",
   "upload.extension_not_allowed": "فایل‌های با پسوند «.{value}» اینجا پذیرفته نمی‌شوند.",

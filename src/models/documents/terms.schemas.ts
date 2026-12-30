@@ -7,6 +7,7 @@ import {
   DOCUMENT_BODY_MAX_LENGTH,
   DOCUMENT_KEY_PATTERN,
 } from "../../services/documents/terms.constants.js";
+import { namedSchema } from "../named-schema.js";
 
 /** No document reaches a hundred thousand versions; a number above it is not a version. */
 const DOCUMENT_VERSION_MAX = 100_000;
@@ -142,11 +143,11 @@ const versionProperties = {
   updatedAt: { type: "string", format: "date-time" },
 } as const;
 
-export const termsVersionResponseSchema = {
+export const termsVersionResponseSchema = namedSchema("TermsDocumentVersion", {
   type: "object",
   required: ["version", "state", "isCurrent", "bodies"],
   properties: versionProperties,
-} as const;
+} as const);
 
 const documentProperties = {
   key: { type: "string" },
@@ -159,17 +160,20 @@ const documentProperties = {
   updatedAt: { type: "string", format: "date-time" },
 } as const;
 
-export const termsDocumentResponseSchema = {
+export const termsDocumentResponseSchema = namedSchema("TermsDocument", {
   type: "object",
   required: ["key", "title", "isRequired", "currentVersion", "versions"],
   properties: {
     ...documentProperties,
     versions: {
       type: "array",
-      items: { type: "object", properties: versionProperties },
+      items: namedSchema("TermsDocumentVersionSummary", {
+        type: "object",
+        properties: versionProperties,
+      }),
     },
   },
-} as const;
+} as const);
 
 export const termsDocumentListResponseSchema = {
   type: "object",

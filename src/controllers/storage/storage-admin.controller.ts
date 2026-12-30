@@ -115,17 +115,19 @@ export async function updateStorageLocationHandler(
 }
 
 export async function deleteStorageLocationHandler(
-  request: FastifyRequest<{ Params: { name: string } }>,
+  request: FastifyRequest<{ Params: { name: string }; Querystring: { forgetCopies?: boolean } }>,
   reply: FastifyReply,
 ) {
   forTheInstance(request, "storage.config");
-  await removeLocation(request.params.name);
+  const removed = await removeLocation(request.params.name, {
+    forgetCopies: request.query.forgetCopies === true,
+  });
   await audit(
     request,
     AuditAction.StorageLocationDeleted,
     AuditTargetType.StorageLocation,
     request.params.name,
-    {},
+    removed.forgotCopies ? removed : {},
   );
   return reply.code(204).send();
 }

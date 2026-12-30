@@ -11,11 +11,11 @@ What each unit owns, read off its manifest. What a module is, and how to add one
 | `content`    | —                               | 6        | 31           | 5       | 3         |
 | `wallet`     | —                               | 1        | 5            | 0       | 3         |
 | `payments`   | `wallet`                        | 1        | 6            | 0       | 1         |
-| `commerce`   | `content`, `wallet`, `payments` | 5        | 38           | 6       | 11        |
+| `commerce`   | `content`, `wallet`, `payments` | 5        | 38           | 6       | 14        |
 | `engagement` | `content`                       | 6        | 19           | 0       | 0         |
 | `chat_bots`  | `payments`                      | 1        | 2            | 1       | 0         |
 | `helpdesk`   | —                               | 2        | 13           | 1       | 8         |
-| **all**      |                                 | 39       | 199          | 31      | 39        |
+| **all**      |                                 | 39       | 199          | 31      | 42        |
 
 ### `kernel` — The kernel
 
@@ -330,7 +330,7 @@ Catalog, cart, checkout, orders and returns, invoices, shipping, tax, currency, 
 - `subscription-lifecycle` (`startSubscriptionLifecycleWorker`)
 - `order-close-sweep` (`startOrderCloseSweepWorker`)
 
-**Schedules (11)**
+**Schedules (14)**
 
 - `reservation-release` on the `reservation-release` queue
 - `subscription-lifecycle` on the `subscription-lifecycle` queue
@@ -339,17 +339,23 @@ Catalog, cart, checkout, orders and returns, invoices, shipping, tax, currency, 
 - `commerce-ops-alert` on the `commerce-ops-alert` queue
 - `price-sample` on the `notification-reminder` queue
 - `product-rankings` on the `notification-reminder` queue
+- `campaign-edges` on the `notification-reminder` queue
+- `unit-offers` on the `notification-reminder` queue
 - `watchlist-alerts` on the `notification-reminder` queue
 - `claim-sla` on the `notification-reminder` queue
+- `invoice-overdue` on the `notification-reminder` queue
 - `waitlist-sweep` on the `reservation-release` queue
 - `invoice-render-sweep` on the `invoice-render` queue
 
-**Jobs on another unit's queue (4)**
+**Jobs on another unit's queue (7)**
 
 - `price-sample` on the `notification-reminder` queue
 - `product-rankings` on the `notification-reminder` queue
+- `campaign-edges` on the `notification-reminder` queue
+- `unit-offers` on the `notification-reminder` queue
 - `watchlist-alerts` on the `notification-reminder` queue
 - `claim-sla` on the `notification-reminder` queue
+- `invoice-overdue` on the `notification-reminder` queue
 
 ### `engagement` — Engagement
 

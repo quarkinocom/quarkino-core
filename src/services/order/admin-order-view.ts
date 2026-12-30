@@ -1,3 +1,4 @@
+import { NO_PLACE_NAMES } from "../geo/place-names.js";
 import { toOrderDTO } from "../../models/order/order.mappers.js";
 import type { OperatorOrderDTO } from "../../models/order/order.types.js";
 import {
@@ -12,7 +13,7 @@ import { ValidationError } from "../../utils/app-error.js";
 import { pageMeta, resolvePage, type PageRequest } from "../../utils/pagination.js";
 import type { OrgReach } from "../authz/org-reach.js";
 import { wholeName } from "../user/person-reach.js";
-import { dueByHandOf, heldMinorOf, moneyByHand, type HeldFigures } from "./money-by-hand.js";
+import { dueByHandOf, heldByWhom, heldMinorOf, type ChargedOrder } from "./money-by-hand.js";
 import type { AddressSnapshot } from "./order-composition.js";
 import { DRAFT_STATE_KEY } from "./order-desk.service.js";
 import { loadOrderWorkflow } from "./workflow/workflow.service.js";
@@ -34,6 +35,7 @@ export async function presentOrdersForOperator(
     ...toOrderDTO(order),
     deliverySlot: slots.get(order.id) ?? chosen.get(order.id) ?? null,
     couponCodes: codes.get(order.id) ?? [],
+    refundedCents: order.refundedCents,
   }));
 }
 
@@ -43,12 +45,15 @@ export async function presentOrdersForOperator(
  * refunded) owes all of it, a deposit included. Any other owes what its accepted
  * returns said was due (`refund_due`), less what was given back by hand since, or
  * what it holds past its total once an edit brought that down (#79): whichever is
- * more. What a gateway or the wallet holds of it is not money by hand.
+ * more. What the wallet holds of it, or a gateway that can give it back, is not money by hand.
  */
 export async function moneyByHandOf(
-  order: Pick<OrderWithDetail, "stateKey" | "events"> & HeldFigures,
+  order: Pick<OrderWithDetail, "stateKey" | "events"> & ChargedOrder,
 ): Promise<{ heldCents: number; dueCents: number }> {
-  const [{ heldMinor }, workflow] = await Promise.all([moneyByHand(order.id), loadOrderWorkflow()]);
+  const [{ byPersonMinor: heldMinor }, workflow] = await Promise.all([
+    heldByWhom(order),
+    loadOrderWorkflow(),
+  ]);
   const category = workflow.stateByKey.get(order.stateKey)?.category;
   if (category === "CANCELLED" || category === "REFUNDED") {
     return { heldCents: heldMinor, dueCents: heldMinor };
@@ -121,6 +126,9 @@ function deliveredTo(shipTo: unknown) {
     secondPhone: to.secondPhone || null,
     latitude: to.latitude ?? null,
     longitude: to.longitude ?? null,
+    divisionId: to.divisionId ?? null,
+    // In the reader's language, where the answer is made (`plugins/place-names.ts`).
+    ...NO_PLACE_NAMES,
   };
 }
 

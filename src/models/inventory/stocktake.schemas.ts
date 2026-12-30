@@ -7,6 +7,7 @@ import {
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 import { defineListContract, SEARCH_MAX_CHARS } from "../../utils/list-query.js";
 import { adminUnitSchema, reasonLabelProperties } from "./inventory.schemas.js";
+import { namedSchema } from "../named-schema.js";
 
 /** Stock across products, and the count of it (D5 of #1470). */
 
@@ -75,6 +76,7 @@ export const unitMovementListResponseSchema = {
           "documentType",
           "documentId",
           "inventoryItemId",
+          "location",
         ],
         properties: {
           id: { type: "string" },
@@ -99,6 +101,17 @@ export const unitMovementListResponseSchema = {
           documentId: { type: ["string", "null"] },
           /** The piece that moved, for a unit tracked by serial. */
           inventoryItemId: { type: ["string", "null"] },
+          location: {
+            type: "object",
+            additionalProperties: false,
+            required: ["id", "key", "name"],
+            properties: {
+              id: { type: "string" },
+              key: { type: "string" },
+              name: { type: "string" },
+            },
+            description: "The place it came into or left, a retired one included.",
+          },
         },
       },
     },
@@ -183,7 +196,7 @@ export const stocktakeListQuerySchema = {
   },
 } as const;
 
-const stocktakeSchema = {
+const stocktakeSchema = namedSchema("Stocktake", {
   type: "object",
   additionalProperties: false,
   required: [
@@ -220,7 +233,7 @@ const stocktakeSchema = {
     /** How many lines the close wrote a movement for; 0 while it is open. */
     linesAdjusted: { type: "integer" },
   },
-} as const;
+} as const);
 
 export const stocktakeResponseSchema = {
   type: "object",

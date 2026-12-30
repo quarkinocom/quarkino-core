@@ -1,5 +1,5 @@
 import { makeCoupon } from "../helpers/coupons.js";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Prisma } from "../../src/generated/prisma/client.js";
 import type { FastifyInstance } from "fastify";
 import { ROOT_ORGANIZATION_ID } from "../../src/services/organization/constants.js";
@@ -43,7 +43,8 @@ const { shippingFixture } = await import("../fixtures/shipping.js");
 const { bustFeatureStatesCache } = await import("../../src/lib/cache/feature-flags-cache.js");
 const { bustSaleRules } = await import("../../src/services/commerce/sale-rules/resolve.js");
 const { createOrderFromCart } = await import("../../src/services/checkout/checkout.service.js");
-const { findCartByToken } = await import("../../src/repositories/cart/cart.repository.js");
+const { findCartByToken, findCartByUserId } =
+  await import("../../src/repositories/cart/cart.repository.js");
 const { handleStripeEvent } = await import("../../src/services/payments/stripe-webhook.service.js");
 const { transitionOrder } = await import("../../src/services/order/workflow/transition.service.js");
 const { createOrder } = await import("../../src/repositories/order/order.repository.js");
@@ -234,6 +235,105 @@ describe("wallet at checkout (T29.17c)", () => {
     const holds = await prisma.walletHold.findMany({ orderBy: { createdAt: "asc" } });
     expect(holds.map((hold) => hold.status)).toEqual(["RELEASED", "SETTLED"]);
     expect(holds[1]!.idempotencyKey).toBe(`wallet-hold:cart:${cart.id}:after:${first.id}`);
+  });
+
+  /**
+   * A customer's cart is one row for every purchase, and each leaves a resolved
+   * hold behind. The key was looked for past eight of them at most, so the
+   * ninth purchase was refused, and each one after it, for good.
+   */
+  describe("🔴 a cart that has paid with store credit before", () => {
+    // The service, not the route: the route allows fewer presses a minute than this makes.
+    const pay = async (userId: string) =>
+      createOrderFromCart(
+        (await findCartByUserId(userId, ROOT_ORGANIZATION_ID))!,
+        { shippingMethodId: pickupMethodId, consentAccepted: true, useWallet: true },
+        userId,
+      );
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+    /** `count` resolved holds as rc.5 leaves them: chained, and noted nowhere. */
+    async function chainOf(cartId: string, walletId: string, count: number): Promise<string> {
+      let key = `wallet-hold:cart:${cartId}`;
+      for (let i = 0; i < count; i += 1) {
+        const { hold } = await walletRepo.placeHold({
+          walletId,
+          amountMinor: 1000,
+          kind: "ORDER_PAYMENT",
+          idempotencyKey: key,
+        });
+        await walletRepo.releaseHold(hold.id);
+        key = `wallet-hold:cart:${cartId}:after:${hold.id}`;
+      }
+      return key;
+    }
+
+    it("pays for the ninth purchase and the ones after it, each at the cost of the second", async () => {
+      const { user, wallet, cookie } = await makeCustomerWithBalance(100000);
+      const lookups = vi.spyOn(walletApi, "findHold");
+      const asked: number[] = [];
+      for (let n = 1; n <= 11; n += 1) {
+        await cartWith(cookie, (await makeProduct(`piece-${n}`, 1000)).id);
+        lookups.mockClear();
+        await expect(pay(user.id), `purchase ${n}`).resolves.toBeDefined();
+        asked.push(lookups.mock.calls.length);
+      }
+      expect(await prisma.cart.count()).toBe(1);
+      expect(await prisma.order.count({ where: { paymentStatus: "PAID" } })).toBe(11);
+      expect(await availableOf(wallet.id)).toBe(89000);
+      expect(asked).toEqual([1, ...Array<number>(10).fill(2)]);
+    });
+
+    it("goes on from a chain made before the cart noted its key, longer than the old limit", async () => {
+      const { user, wallet, cookie } = await makeCustomerWithBalance(60000);
+      await cartWith(cookie, (await makeProduct("bag", 50000)).id);
+      const cart = await prisma.cart.findFirstOrThrow();
+      const next = await chainOf(cart.id, wallet.id, 12);
+      await pay(user.id);
+      const hold = await prisma.walletHold.findUniqueOrThrow({ where: { idempotencyKey: next } });
+      expect(hold.status).toBe("SETTLED");
+      const after = await prisma.cart.findUniqueOrThrow({ where: { id: cart.id } });
+      expect(after.walletHoldKey).toBe(next);
+    });
+
+    it("a noted key the chain has passed (a release before this one ran meanwhile) is walked on from", async () => {
+      const { user, wallet, cookie } = await makeCustomerWithBalance(60000);
+      await cartWith(cookie, (await makeProduct("bag", 50000)).id);
+      const cart = await prisma.cart.findFirstOrThrow();
+      const next = await chainOf(cart.id, wallet.id, 3);
+      await prisma.cart.update({
+        where: { id: cart.id },
+        data: { walletHoldKey: `wallet-hold:cart:${cart.id}` },
+      });
+      await pay(user.id);
+      expect(
+        await prisma.walletHold.findUniqueOrThrow({ where: { idempotencyKey: next } }),
+      ).toMatchObject({ status: "SETTLED" });
+    });
+
+    it("two presses at once, past the old limit, place one hold between them", async () => {
+      const { user, wallet, cookie } = await makeCustomerWithBalance(200000);
+      await cartWith(cookie, (await makeProduct("bag", 50000)).id);
+      const cart = await prisma.cart.findFirstOrThrow();
+      const next = await chainOf(cart.id, wallet.id, 9);
+      // Both have read the key before either places its hold.
+      const real = walletApi.hold;
+      let arrived = 0;
+      let open!: () => void;
+      const both = new Promise<void>((resolve) => (open = resolve));
+      const hold = vi.spyOn(walletApi, "hold").mockImplementation(async (...args) => {
+        arrived += 1;
+        if (arrived === 2) open();
+        await both;
+        return real(...args);
+      });
+      const answers = await Promise.allSettled([pay(user.id), pay(user.id)]);
+      expect(hold.mock.calls.map(([input]) => input.idempotencyKey)).toEqual([next, next]);
+      expect(answers.some((answer) => answer.status === "fulfilled")).toBe(true);
+      expect(await prisma.walletHold.count()).toBe(10);
+      expect(await availableOf(wallet.id)).toBe(150000);
+    });
   });
 
   it("🔴 F-130: a paid order takes its pieces and its code out of the basket", async () => {

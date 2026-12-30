@@ -102,6 +102,7 @@ export function validateSaleValues(input: ValidateSaleValuesInput): Record<strin
     throw new ForbiddenError({
       messageKey: "sale_rules.panel_forbidden",
       params: { fields: forbidden.sort().join(", ") },
+      terms: { fields: forbidden.map((key) => fieldOf.get(key)?.labelKey ?? key) },
     });
   }
   if (Object.keys(fieldErrors).length > 0) {

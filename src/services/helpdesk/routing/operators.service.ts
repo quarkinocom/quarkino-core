@@ -2,6 +2,7 @@ import type { AgentStatus } from "../../../models/helpdesk/admin-agent.schemas.j
 import { findAgentProfiles } from "../../../repositories/helpdesk/agent-profile.repository.js";
 import {
   departmentOfOrganization,
+  findActiveTeams,
   findOperatorCandidateIds,
   findOperatorNames,
 } from "../../../repositories/helpdesk/operator.repository.js";
@@ -11,6 +12,7 @@ import { canTakeChat, teamCanTakeChat } from "../chat/lifecycle/availability.js"
 import { chatRoomsOf, type ChatLimitSource } from "../chat/routing/capacity.js";
 import { visibleConversationOrThrow } from "../core/conversation.service.js";
 import type { OperatorScope } from "../core/operator-scope.js";
+import { asLocaleMap } from "./agent.service.js";
 import { canWorkIn } from "./assignment.service.js";
 import { presentAmong } from "./presence.service.js";
 
@@ -172,4 +174,15 @@ export async function listOperators(
     page: query.page,
     pageSize: query.pageSize,
   };
+}
+
+/**
+ * `GET /admin/helpdesk/departments`: the teams a conversation may be moved to,
+ * for the same people the picker answers. The assignment and the transfer take
+ * an active team of the organisation and no other, so no other is listed.
+ */
+export async function listTeams(scope: OperatorScope) {
+  if (!scope.work) throw new ForbiddenError({ messageKey: "auth.you_do_not_have_permission_to" });
+  const teams = await findActiveTeams(scope.orgId);
+  return { departments: teams.map(({ id, name }) => ({ id, name: asLocaleMap(name) })) };
 }

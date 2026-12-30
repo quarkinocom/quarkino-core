@@ -2,7 +2,6 @@ import type { Prisma } from "../../../generated/prisma/client.js";
 import { captureChange } from "../../history/capture.js";
 import { defineAccountMergeStep, type AccountMergeStep, type MergeContext } from "./define.js";
 import { moveRowsWhereFree } from "./move.js";
-import { GOOGLE_PROVIDER_KEY } from "../../identity/google.js";
 
 /**
  * The kernel's part of a merge of two accounts (M81 T81.12, D81.10): what the
@@ -16,7 +15,7 @@ import { GOOGLE_PROVIDER_KEY } from "../../identity/google.js";
 type Tx = Prisma.TransactionClient;
 
 /**
- * Outside identities and Google's. An identity moves, so that signing in
+ * Outside identities, a Google link among them. An identity moves, so that signing in
  * through it reaches the survivor; where both accounts have one of a provider
  * the survivor keeps its own and the absorbed account's is dropped, and the
  * note says which, for the audit entry. A provider's key is not personal; a
@@ -47,33 +46,10 @@ async function identities(tx: Tx, { fromUserId, intoUserId }: MergeContext) {
       data: { userId: intoUserId },
     });
   }
-  const movedKeys = moved.map((row) => row.provider);
-  const droppedKeys = dropped.map((row) => row.provider);
-
-  // M81 T81.22: a Google link is one of the identities above. What follows is
-  // the copy a release before this one left in `google_identities` (nothing
-  // writes the table any more; it is dropped a release later): it goes where
-  // the link went. It is reported only where the copy stood alone, since the
-  // link itself is named above.
-  const reported = new Set([...movedKeys, ...droppedKeys]);
-  const google = await tx.googleIdentity.findUnique({
-    where: { userId: fromUserId },
-    select: { id: true },
-  });
-  if (google) {
-    const own = await tx.googleIdentity.findUnique({
-      where: { userId: intoUserId },
-      select: { id: true },
-    });
-    if (own) {
-      await tx.googleIdentity.deleteMany({ where: { id: google.id } });
-      if (!reported.has(GOOGLE_PROVIDER_KEY)) droppedKeys.push(GOOGLE_PROVIDER_KEY);
-    } else {
-      await tx.googleIdentity.update({ where: { id: google.id }, data: { userId: intoUserId } });
-      if (!reported.has(GOOGLE_PROVIDER_KEY)) movedKeys.push(GOOGLE_PROVIDER_KEY);
-    }
-  }
-  return { identitiesMoved: movedKeys, identitiesDropped: droppedKeys };
+  return {
+    identitiesMoved: moved.map((row) => row.provider),
+    identitiesDropped: dropped.map((row) => row.provider),
+  };
 }
 
 /**

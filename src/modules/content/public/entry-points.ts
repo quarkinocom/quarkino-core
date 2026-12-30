@@ -1,6 +1,10 @@
 import type { Prisma } from "../../../generated/prisma/client.js";
 import type { ContentTypeWithFields } from "../../../repositories/content/content-type.repository.js";
-import type { PublicVariant, PublicVariantOption } from "../../../services/content/content-view.js";
+import type {
+  PublicEntryPrice,
+  PublicVariant,
+  PublicVariantOption,
+} from "../../../services/content/content-view.js";
 import { defineDecoratable } from "../../../services/decoration/define.js";
 
 /**
@@ -79,6 +83,39 @@ export const ENTRY_VARIANTS_READ = defineDecoratable<ReadEntryVariants>({
   contractTest: "test/contract/entry-points.test.ts",
   description:
     "The options and variants an entry's page carries, asked for an entry that has a price. Content answers null; a module that sells an entry in variants answers them.",
+});
+
+/** Entries of any type a public list is showing, and the reader it is shown to. */
+export interface EntryOffersQuery {
+  readonly entries: readonly { readonly id: string; readonly typeKey: string }[];
+  readonly userId: string | null;
+  readonly locale: string;
+}
+
+/** A price as a card says it: an entry's own, less what the card says beside it. */
+type CardPrice = Omit<PublicEntryPrice, "onSale">;
+
+/** What a list says of an entry that is sold, as its card in the catalogue says it. */
+export interface EntryOffer {
+  price: CardPrice | null;
+  priceFrom: CardPrice | null;
+  pricesVary: boolean;
+  availability: string | null;
+}
+
+export type ReadEntryOffers = (query: EntryOffersQuery) => Promise<ReadonlyMap<string, EntryOffer>>;
+
+/**
+ * The offers of the entries a curated list shows, asked once for the page and
+ * never per entry. Content sells nothing and answers none, which leaves an
+ * entry without the keys.
+ */
+export const ENTRY_OFFERS_READ = defineDecoratable<ReadEntryOffers>({
+  id: "content.entry.readOffers",
+  since: "1.0.0",
+  contractTest: "test/contract/entry-points.test.ts",
+  description:
+    "The price and availability of the entries a curated list shows, by entry id, asked once for the page. Content answers none; a module that sells entries answers those it sells.",
 });
 
 export type { PublicVariant, PublicVariantOption };

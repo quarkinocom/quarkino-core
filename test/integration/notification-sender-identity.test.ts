@@ -205,9 +205,11 @@ describe("🔒 an identity is not a credential (AC5, AC7)", () => {
 
   it("clears an override when it is submitted empty", async () => {
     const channel = await createChannelForAdmin(smtp({ fa: { fromName: "فروشگاه" } }));
-    await updateChannelForAdmin(channel.id, {
-      config: { identities: { fa: { fromName: "" } } },
-    });
+    await updateChannelForAdmin(
+      channel.id,
+      { config: { identities: { fa: { fromName: "" } } } },
+      "en",
+    );
     const config = (await getChannelForAdmin(channel.id)).config as {
       identities: Record<string, unknown>;
     };

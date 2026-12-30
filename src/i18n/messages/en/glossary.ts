@@ -28,8 +28,8 @@ export const enGlossary: Readonly<Record<string, string>> = {
   "translation_bulk.not_found": "That bulk translation run was not found.",
   "translation_bulk.quote_expired":
     "The price moved between the estimate and this request ({moved}): you were quoted " +
-    "{quotedCostMinor} for {quotedUnits} characters and it is now {costMinor} for {units} " +
-    "({currencyCode}). Nothing was started. Re-run the estimate and confirm the new figure.",
+    "{quotedCost} for {quotedUnits} characters and it is now {cost} for {units}. " +
+    "Nothing was started. Re-run the estimate and confirm the new figure.",
   "translation_review.nothing_to_review":
     "This entry has no machine-written fields awaiting review.",
 };

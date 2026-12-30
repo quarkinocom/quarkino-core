@@ -1,3 +1,4 @@
+import { DRAFT_STATE_KEY } from "./draft-state.js";
 import { checkedAddressExtras } from "../account/address-extras.js";
 import { randomUUID } from "node:crypto";
 import { assertSpeaksForTheInstance, speaksForTheInstance } from "../authz/org-reach.js";
@@ -110,6 +111,7 @@ import {
   RateLimitedError,
   ValidationError,
 } from "../../utils/app-error.js";
+import { amountForReader } from "../currency/format-amount.js";
 
 /**
  * The order desk (M39 T39.1b) — where an operator builds an order for someone
@@ -126,8 +128,7 @@ import {
  * rather than after it.
  */
 
-/** The state key a draft lives in. Seeded as data; an owner may relabel it. */
-export const DRAFT_STATE_KEY = "draft";
+export { DRAFT_STATE_KEY };
 
 /**
  * Where a line came from (M39 T39.2a): `catalogue` for a piece the shop sells,
@@ -1830,7 +1831,7 @@ export async function addFreeLine(
   }
 
   await assertTaxClassApplies(order, input.taxClassKey);
-  const overriddenBy = await assertWithinFreeLineBounds(input, actor);
+  const overriddenBy = await assertWithinFreeLineBounds(input, order.currency, actor);
 
   const line = {
     origin: LINE_ORIGIN.free,
@@ -1932,6 +1933,7 @@ async function assertTaxClassApplies(order: OrderWithDetail, taxClassKey: string
  */
 async function assertWithinFreeLineBounds(
   input: FreeLineInput,
+  currencyCode: string,
   actor: { adminUserId: string; capabilities: CapabilitySet },
 ): Promise<string | null> {
   const bounds = await getFreeLineBounds(PRODUCT_TYPE_KEY);
@@ -1956,7 +1958,10 @@ async function assertWithinFreeLineBounds(
       { unitPriceCents: "order_desk.free_line_over_bound" },
       {
         messageKey: "order_desk.free_line_over_bound",
-        params: { maxUnit: bounds.maxUnitCents, maxTotal: bounds.maxTotalCents },
+        params: {
+          maxUnit: await amountForReader(bounds.maxUnitCents, currencyCode),
+          maxTotal: await amountForReader(bounds.maxTotalCents, currencyCode),
+        },
       },
     );
   }

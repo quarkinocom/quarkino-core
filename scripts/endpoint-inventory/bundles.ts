@@ -224,8 +224,7 @@ export const BUNDLE_SECTION_END = "<!-- END GENERATED BUNDLES -->";
 const laneLabel = (lane: LaneId) => `${lane} ${LANES[lane]}`;
 
 /**
- * The personas a bundle carries, as the emoji `personasFrom` in
- * `scripts/gitlab/parse-breakdown.mjs` reads to derive `persona::*` labels.
+ * The personas a bundle carries, as emoji.
  *
  * Derived rather than hand-listed 57 times, because the rules are genuinely
  * mechanical: every bundle is QA and API work; anything with a guarded endpoint
@@ -349,9 +348,7 @@ function sentenceJoin(parts: string[]): string {
  * One task section, in the shape the `milestone-breakdown` template mandates —
  * `Goal / why`, `Personas`, `Affected files (likely)`, `Sub-tasks`,
  * `Acceptance Criteria (AC)`, `Definition of Done (DoD)`. The field names are
- * load-bearing: `scripts/gitlab/create-issues.mjs` parses them into the issue
- * body and `lintTask` warns on anything missing, so a bundle rendered with
- * prettier-looking headings would generate half-empty issues.
+ * the template's, so every bundle reads like every other task.
  */
 function renderBundle(assignment: Assignment, work: ExistingWorkView): string {
   const { bundle, endpoints } = assignment;

@@ -1127,6 +1127,21 @@ describe("#66: the default address in the customers file", () => {
     );
     expect(result.counts).toMatchObject({ updated: 0, skipped: 2, failed: 0 });
     expect(result.skipCounts).toEqual({ "transfer.import.customer.address_kept": 2 });
+    expect(result).toMatchObject({ kept: [], keptCounts: {} });
+
+    // A row that changes something else is an update, and says the same (rc.5 said nothing).
+    const both = await run(
+      who,
+      withAddress([[row({ email: "own@example.test", firstName: "Renamed" }), HOME]]),
+    );
+    const reason = { key: "transfer.import.customer.address_kept", column: "addressLine1" };
+    expect(both.preview.samples.update).toEqual([
+      expect.objectContaining({ action: "update", reason }),
+    ]);
+    expect(both.result.counts).toMatchObject({ updated: 1, skipped: 0 });
+    expect(both.result.kept).toEqual([expect.objectContaining({ action: "update", ...reason })]);
+    expect(both.result.keptCounts).toEqual({ [reason.key]: 1 });
+    expect(both.result.skips).toEqual([]);
     expect((await book("ada@example.test"))[0]!.address1).toBe("Via Roma 1");
     expect((await book("own@example.test")).map((a) => a.address1)).toEqual(["Own 1"]);
   });

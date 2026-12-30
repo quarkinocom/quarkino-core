@@ -217,9 +217,6 @@ export const KERNEL_TABLE_SCOPE: Readonly<Record<string, TableScope>> = {
   InstanceBootstrap: global_(
     "the instance's own bootstrap (M71 T71.6): one row, what the instance was installed with, above every organisation.",
   ),
-  GoogleIdentity: global_(
-    "a credential belongs to the person who authenticates with it, not to a company they happen to work for.",
-  ),
   ExternalIdentity: global_(
     "who a PERSON is to another system (M81 T81.11). It belongs to the person and not to an organisation: one account acts in every organisation, and a messenger knows the person, not a company.",
   ),

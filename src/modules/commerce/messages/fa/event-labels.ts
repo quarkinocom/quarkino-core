@@ -128,7 +128,7 @@ export const faCommerceEventLabels: Readonly<Record<string, string>> = {
     "وقتی سفارشی به پیک سپرده می‌شود. به مشتری فرستاده می‌شود.",
   "commerce_event.order.invoice_not_issued.ops.label": "سفارش پرداخت‌شده فاکتور ندارد (عملیات)",
   "commerce_event.order.invoice_not_issued.ops.description":
-    "وقتی سفارشی پرداخت شده ولی فاکتورش صادرشدنی نیست. به نشانی‌های عملیات فرستاده می‌شود.",
+    "وقتی سفارشی پرداخت شده ولی فاکتورش صادرشدنی نیست، یا بدون فاکتور تمام شده است. به نشانی‌های عملیات فرستاده می‌شود.",
   "commerce_event.order.out_for_delivery.label": "سفارش در راه تحویل است",
   "commerce_event.order.out_for_delivery.description":
     "وقتی سفارشی برای تحویل نهایی در راه است. به مشتری فرستاده می‌شود.",

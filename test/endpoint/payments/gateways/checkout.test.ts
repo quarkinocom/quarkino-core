@@ -133,6 +133,53 @@ describe("POST /checkout/{orderId}/pay — an order paid through an Iranian gate
     });
   });
 
+  it("🔴 a start Saman refuses closes its attempt alone: the order is paid by the next one", async () => {
+    const { orderId, owed, cookie } = await orderStarted();
+    const before = await prisma.order.findUniqueOrThrow({ where: { id: orderId } });
+    gw.gatewaySays({ body: { status: -1, errorCode: "5" } });
+    const again = () =>
+      app.inject({ method: "POST", url: `/checkout/${orderId}/pay`, headers: { cookie } });
+    const refused = await again();
+    expect(refused.statusCode, refused.body).toBe(400);
+    expect(refused.json()).toMatchObject({ error: { key: "payment_gateway.gateway_refused" } });
+
+    const attempts = () =>
+      prisma.paymentTransaction.findMany({
+        where: { relatedId: orderId },
+        orderBy: { createdAt: "asc" },
+      });
+    expect((await attempts()).map((row) => row.status)).toEqual(["PENDING", "FAILED"]);
+    // The order still names the attempt that is open at the bank, and owes what it owed.
+    expect(await prisma.order.findUniqueOrThrow({ where: { id: orderId } })).toMatchObject({
+      paymentStatus: "PENDING",
+      stateKey: before.stateKey,
+      paymentIntentId: TOKEN,
+      paymentProviderKey: "saman",
+    });
+
+    gw.gatewaySays({ body: { status: 1, token: "saman-second" } });
+    expect((await again()).statusCode).toBe(200);
+    gw.gatewaySays(verified(owed));
+    expect(gw.resultOf(await bankPostsBack({ Token: "saman-second" }))).toBe("paid");
+    expect(await prisma.order.findUniqueOrThrow({ where: { id: orderId } })).toMatchObject({
+      paymentStatus: "PAID",
+    });
+    expect((await attempts()).map((row) => row.status)).toEqual(["PENDING", "FAILED", "CONFIRMED"]);
+  });
+
+  it("a start Saman does not answer leaves its attempt open", async () => {
+    const { orderId, cookie } = await orderStarted();
+    gw.gatewaySays({ timeout: true });
+    const res = await app.inject({
+      method: "POST",
+      url: `/checkout/${orderId}/pay`,
+      headers: { cookie },
+    });
+    expect(res.statusCode).toBe(502);
+    const rows = await prisma.paymentTransaction.findMany({ where: { relatedId: orderId } });
+    expect(rows.map((row) => row.status)).toEqual(["PENDING", "PENDING"]);
+  });
+
   it("a verified return pays the order, once", async () => {
     const { orderId, owed } = await orderStarted();
     gw.gatewaySays(verified(owed));

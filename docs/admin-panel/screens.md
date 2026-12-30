@@ -32,6 +32,13 @@ took the address meanwhile: ask again with another) or `expired` (ask again). Ta
 `GET /admin/auth/me`, never from the query. A spent or cancelled link lands on the storefront with
 `status=invalid`: nothing says whose it was. It needs `ADMIN_APP_URL` set on the instance.
 
+**The operator's own phone** is the account's, `GET /me/profile` (`phone`, `phoneVerified`, `pendingPhone`), and what a test
+message by SMS is sent to; it must be verified. A new number is `PATCH /me/profile` `{ phone }` (step-up), a number that is
+there and not verified is `POST /me/profile/phone/code` (no step-up; 409 `account.phone_already_verified`), and both end with
+`POST /me/profile/phone/confirm` `{ code }`, or `DELETE /me/profile/phone` to give up. Six requests an hour, together. `/me/phones/` is
+something else, the contact numbers of an address book: nothing there is ever verified, so do not send an operator to it.
+**This browser's push** is `/me/push-devices`: `POST` registers it, `GET` lists them, `DELETE /me/push-devices/{id}` removes one.
+
 ## Phase 2: Shell and shared kits
 
 ### `shell`
@@ -100,7 +107,7 @@ say so, rather than "empty". A restore asks what an edit asks: 403, or 409
 - **Labels.** `GET /admin/labels/records/{ownerType}/{ownerId}` lists a record's labels with
   `displayName` (the caller's language) and `canApply`; a record's detail and the lists of users, orders,
   entries, submissions, coupons, taxonomies, media, forms, spec forms, cases and posts carry `labels` and
-  take `?label=<key>`. A picker for one kind of record (a bulk action too) asks `GET /admin/labels/?ownerType=orders`;
+  take `?label=<key>`; a detail's carry `canApply` too, so draw the cross only where it is true. A picker for one kind of record (a bulk action too) asks `GET /admin/labels/?ownerType=orders`;
   `ownerTypes` in the answer lists the kinds. `GET /admin/labels/` lists every label, also one kept for other operators
   (`canApply: false`): show it, disabled, since applying it is 403 `label.not_yours_to_use`.
   Who may use a label (`/admin/labels/{id}/operators`) is the instance's to see and set: 403
@@ -257,7 +264,7 @@ matches the English label (#20 D14).
 
 - **Name a provider by its `localizedLabel`**, never by `type` (#210). A kind with `featureOff` cannot have a
   channel until that feature is on: show it disabled, with a link to the feature. The inbox has no
-  `configFields`: its form is a name, and `config` is `{}`. A new instance starts with one, "In-app inbox"; an upgraded one has it switched off, for the operator to switch on.
+  `configFields`: its form is a name, and `config` is `{}`. A new instance starts with one, "In-app inbox", answered in the reader's language until somebody renames it (sending that same name back renames nothing); an upgraded one has it switched off, for the operator to switch on.
 - **Build the channel form from `GET /admin/notifications/providers/`**: per channel kind, each provider's
   `configFields` (`kind` text, secret, number, boolean or select; `required`, `min`/`max`, `options`,
   `pattern` with `patternMessageKey` for the sentence to show, `labelKey`, `scopesSecret` for a field
@@ -270,7 +277,7 @@ matches the English label (#20 D14).
 - **Templates**: `variableInfo` (`name`, `labelKey`, `example` or null) labels the variables in the
   order of `variables`. An audience the event is not sent to, and a consent-gated text without its
   unsubscribe variable, are 422. Reset restores the copy of the kind.
-- **Patterns the order and stock texts need.** On a gateway that sends approved patterns, these events
+- **Patterns the order, stock and account texts need.** On a gateway that sends approved patterns, these events
   go as a pattern or not at all (`smsForm: "pattern"`, seeded; the text route itself is seeded off).
   Switched on with no pattern bound for the event and the recipient's language (or the instance's), each
   text is a `FAILED` delivery whose `error` and attempt name the reason (the event "is sent as a
@@ -279,30 +286,39 @@ matches the English label (#20 D14).
   (`PUT …/channels/{id}/patterns`), each of its parameters fed by one of the event's variables (the
   instance's name is not a variable: write it into the pattern's text):
 
-  | Event                     | Variables a parameter may take                                |
-  | ------------------------- | ------------------------------------------------------------- |
-  | `order.confirmation`      | `orderNumber`, `formattedTotal`                               |
-  | `order.edited`            | `orderNumber`, `summary`                                      |
-  | `order.handed_to_courier` | `orderNumber`, `courier`                                      |
-  | `order.shipped`           | `orderNumber`, `trackingCode`, `courier`, `estimatedDelivery` |
-  | `order.out_for_delivery`  | `orderNumber`, `trackingCode`                                 |
-  | `order.delivered`         | `orderNumber`                                                 |
-  | `order.cancelled`         | `orderNumber`, `refundNote`                                   |
-  | `order.state_changed`     | `orderNumber`, `stateName`, `stateKey`                        |
-  | `order.withdrawal`        | `orderNumber`                                                 |
-  | `order.placed`            | `orderNumber`, `formattedTotal`                               |
-  | `order.refunded`          | `orderNumber`                                                 |
-  | `claim.raised`            | `claimNumber`, `orderNumber`, `reasonName`                    |
-  | `claim.received`          | `claimNumber`, `orderNumber`                                  |
-  | `claim.finalised`         | `claimNumber`, `orderNumber`, `formattedRefund`               |
-  | `claim.rejected`          | `claimNumber`, `orderNumber`, `rejectionReason`               |
-  | `timeline.node_confirmed` | `reference`, `stepLabel`                                      |
-  | `reservation.expiring`    | `title`, `reference`, `expiresAt`, `hoursLeft`                |
-  | `inventory.back_in_stock` | `product`, `shopUrl`, `leaveUrl`, `unsubscribeToken`          |
+  Amounts, dates and words arrive in the text's language, and a parameter with no value as `-`.
 
-  `order.placed` and `order.refunded` are seeded with every route off, the email's and the inbox's
-  too (#69), and `isEnabled: true`: the event's own switch is not what holds them. Read an event as switched on
-  only with a route whose `isEnabled` is true, and show these as not switched on yet (#358).
+  | Event                     | Variables a parameter may take                                          |
+  | ------------------------- | ----------------------------------------------------------------------- |
+  | `order.confirmation`      | `orderNumber`, `formattedTotal`                                         |
+  | `order.edited`            | `orderNumber`, `summary`                                                |
+  | `order.handed_to_courier` | `orderNumber`, `courier`                                                |
+  | `order.shipped`           | `orderNumber`, `trackingCode`, `courier`, `estimatedDelivery`           |
+  | `order.out_for_delivery`  | `orderNumber`, `trackingCode`                                           |
+  | `order.delivered`         | `orderNumber`                                                           |
+  | `order.cancelled`         | `orderNumber`, `refundNote`                                             |
+  | `order.state_changed`     | `orderNumber`, `stateName`, `stateKey`                                  |
+  | `order.withdrawal`        | `orderNumber`                                                           |
+  | `order.placed`            | `orderNumber`, `formattedTotal`                                         |
+  | `order.refunded`          | `orderNumber`                                                           |
+  | `claim.raised`            | `claimNumber`, `orderNumber`, `reasonName`                              |
+  | `claim.received`          | `claimNumber`, `orderNumber`                                            |
+  | `claim.finalised`         | `claimNumber`, `orderNumber`, `formattedRefund`                         |
+  | `claim.rejected`          | `claimNumber`, `orderNumber`, `rejectionReason`                         |
+  | `timeline.node_confirmed` | `reference`, `stepLabel`                                                |
+  | `reservation.expiring`    | `title`, `reference`, `expiresAt`, `hoursLeft`                          |
+  | `inventory.back_in_stock` | `product`, `shopUrl`, `leaveUrl`, `unsubscribeToken`                    |
+  | `account.welcome`         | `firstName`                                                             |
+  | `auth.new_device`         | `at`, `ip`, `device`                                                    |
+  | `invoice.overdue`         | `documentNumber`, `orderNumber`, `formattedTotal`, `dueDate`, `ageDays` |
+
+  An account with a phone and no email hears of itself only by text (#356): the last three, each off until
+  switched on. Say beside `auth.new_device` that it is one text a day and account at most, whatever the number of
+  devices, and that a sign-up by phone sends it beside the welcome.
+
+  An event's switch in the list follows `isEnabled` and nothing else. Where it is on and no route has `isEnabled: true`,
+  put the mark "Every route off" beside it: nothing is sent, and the switch is not why. `order.placed` and
+  `order.refunded` start like that, the email's and the inbox's routes included (#69, #358).
 
   A gateway without patterns sends the written text. An operator who wants free text on a pattern
   gateway sets the event's form to `either` or `text` (`PATCH /admin/notifications/events/{key}`).
@@ -376,7 +392,8 @@ files would land on a public location, the default one included, is refused
 
 **Nav** `system.storage` (`storage.view`; changes need `storage.config`, from `storage:configure`). Read
 `GET /admin/storage/status` first: the active and private locations, every location with whether it
-answered, how many objects of each kind it holds and which upload rules point at it (`uploadPolicies`), and rows that name no location yet (zero after an
+answered, whether anything configures it (`configured`: false is a name only rows, a rule or a setting mention; do
+not show its `source`, say that its configuration has to come back), how many objects of each kind it holds and which upload rules point at it (`uploadPolicies`), and rows that name no location yet (zero after an
 upgrade). Locations set here are S3-compatible; the credential is write-only (`credentialsSet`, a
 fingerprint). Send `revision` with a change. A location that holds objects keeps its endpoint and
 bucket and cannot be removed: say so before the operator types. A key id and its secret are sent
@@ -384,7 +401,9 @@ together (400 `storage.credentials_pair`); a location that receives private file
 publicly readable (409 `storage.location_receives_private_files`); removing one that is the active,
 private, fallback or mirror location or a rule's target is 409 `storage.location_in_use` (`details.by`:
 `active`, `private`, `fallback`, `mirror`, `upload_policies`), one a migration that is not over names (its
-bucket, endpoint and public flag are held then too) 409 `storage.location_in_migration` (link to the migration), and one rows still name 409 `storage.location_holds_objects`. **Test** answers which of write,
+bucket, endpoint and public flag are held then too) 409 `storage.location_in_migration` (link to the migration), and one rows still name 409 `storage.location_holds_objects`. One named in `formerMirrors` is 409
+`storage.location_keeps_copies`: show its sentence as a warning with a box to confirm, and send `?forgetCopies=true`. A name
+that is `configured: false` and in `formerMirrors` is forgotten by the same call, so offer it there too. **Test** answers which of write,
 look up and delete failed; show `put.error` etc. as the store said it. **Private location** takes a
 private location or null (follow the active one); a public one, or null while the active one is public,
 is 409 `storage.private_location_public`. The active location has no control here: it changes when a
@@ -411,7 +430,9 @@ history, newest first, by cursor. Poll `GET /admin/storage/migrations/{id}` whil
 - objects and bytes copied (`bytesCopied` is a decimal string).
 
 A migration that failed on a row did not activate. One that activated and then failed or was cancelled
-in its last sweep has already switched, and its answer does not say so: read `activeLocation` again. **Cancel** ends a queued one at once and stops a running one between rows (409
+in its last sweep has already switched: `activated` (null where nothing was) names the active and the private
+location before and after, `policiesRepointed`, and `fallbackOff` and `mirrorOff` where it switched one off. Show
+it beside the status, whatever the status is. **Cancel** ends a queued one at once and stops a running one between rows (409
 `storage.migration_not_running` once it ended). **Remove the source's copies** (`storage.destroy`)
 appears on a migration that ended (`COMPLETED`, `FAILED` or `CANCELLED`), was not a dry run and has no
 `sourceDeleteRequestedAt`; otherwise it is 409 `storage.migration_not_completed` (whose message names the
@@ -507,7 +528,7 @@ link answers 403 `payment.methods_instance_only`. Say that it is worked from the
 - A provider and `isOffline` that disagree are 422 on `isOffline` (`payment.offline_provider_mismatch`);
   a currency the instance does not list is 422 on `currencyCodes`.
 - None of the redirect gateways refunds through the gateway (`payment_gateway.refund_not_supported`).
-  Say so on the method; an order paid through one reads `refundSupported: false` ([orders](#orders)).
+  Say so on the method: the shop sends the money back itself and records it; an order paid through one reads `refundSupported: false` ([orders](#orders)).
 
 ### `shipping`
 
@@ -556,7 +577,8 @@ a zone no rate names is deleted (`DELETE /admin/tax/zones/{id}`).
   have it yet is refused it (422 `tax.class_inactive` on `tax_class`): grey it out in the product's
   picker. **A class nothing names is deleted** (`DELETE /admin/tax/classes/{id}`, experimental); while a
   rate, a shipping method, a product (one in the trash is told apart, as `trashedProducts`) or a sale
-  config names it the answer is 409 `tax.class_in_use`, whose message says which and how many. Offer "retire" beside "delete".
+  config names it the answer is 409 `tax.class_in_use`, whose message says which and how many and whose
+  `details.uses` holds the counts to link by. Offer "retire" beside "delete".
 - **A rate made by mistake is deleted** (`DELETE /admin/tax/rates/{id}`, experimental); to change a
   rate from a date on, end it with `validTo` and add the next. Overlapping rates are 409
   `tax.rate_overlap`.
@@ -579,7 +601,8 @@ Offer a transition only the `effects` the read returns: one the instance does no
 viewer's language: show it as it is, and use `code` and `detail` only to point at the state or move (#221).
 Two moves every draft needs cannot be removed or pointed elsewhere (#348): the one to the initial state, and
 `abandon_draft` to a cancelled one. That is 409 `order_workflow.draft_move_required`, naming the `move`.
-See [order-workflow.md](../order-workflow.md).
+See [order-workflow.md](../order-workflow.md). `effect.issue_invoice` decides whether a paid order can be edited: on
+`settle_payment` it cannot, on `hand_to_courier` it can. Say so where that key is moved.
 
 ### `service-clients`
 
@@ -599,7 +622,7 @@ of [that table](../webhooks.md#the-events-a-storefront-rebuilds-on)), each with 
 clicks and a QR code. A short link's `expiresAt` in the past is 422 `short_link.expiry_in_past`, and its
 QR needs a live target.
 A redirect of kind `address` covers every old address of the type or the vocabulary in `appliesTo` (#304): show
-"Old addresses of Product" and not its `sourcePath`, link to the type or the vocabulary, and offer pause, note,
+"Old addresses of Product" (`appliesTo.name`, or its `key` when `name` is null because it was deleted) and not its `sourcePath`, link to the type or the vocabulary by `appliesTo.id`, and offer pause, note,
 status and delete only; its addresses are 409 `redirect.address_rule_follows_its_pattern`. Filter by
 `matchKind`.
 
@@ -663,6 +686,7 @@ options from a list with `config.optionsFrom`: offer the sources of
   whole value) and `config.checksum` (`luhn` or `mod11_descending`, offered as a choice). One that is
   not valid, or on another type, is 422 on its own setting: `content.field_pattern_invalid`,
   `content.field_checksum_invalid`.
+- Saving the sale rules with a tax class that was deleted meanwhile is 422 on `tax_class`: read the options again.
 - Sale rules have their own endpoint: a `config.sale` that differs from the stored one is 422
   `content.sale_rules_have_their_own_endpoint` (use `PUT /admin/content-types/{key}/sale-rules`, where
   `null` returns a rule to inheriting and a withheld panel is 403 `sale_rules.panel_forbidden`).
@@ -683,7 +707,11 @@ options from a list with `config.optionsFrom`: offer the sources of
   pattern is written otherwise (#304), listed under `links`. A bad pattern is 422 on `config.pathPattern` (`config.path_pattern_not_a_pattern`,
   `config.path_pattern_unknown_placeholder`, `config.path_pattern_slug_last`), and so is a pattern on
   a type whose URLs compose from its hierarchy (`config.path_pattern_with_composed_urls`): disable the
-  box while `hierarchy.composedUrls` is ticked.
+  box while `hierarchy.composedUrls` is ticked. Switching `hierarchy.composedUrls` **on** moves every address of the
+  type too and reads the same `redirectOldAddresses`, so show the same ticked box beside that switch when it is turned on.
+  Switching it **off** writes no rule, on purpose: an address made from the tree (`/parent/child`) is not one pattern
+  that a rule could cover. Show no box then, and warn before the save: "The addresses made from the tree stop
+  working, and nothing sends visitors on from them."
 
 The sale rules tab is read-only for an operator whose view has no panels: their save is 403 (#181), so hide the tab or
 its Save button when `panels` is empty.
@@ -764,7 +792,8 @@ experimental. Outside identities are in the user's detail; an operator unlinks o
 - An absorbed account answers 410 `user.merged` with `error.details.mergedIntoId`: open the survivor.
 - Impersonating a disabled account is 409 `impersonation.subject_disabled`.
 - `GET /admin/users/export` takes every filter the list takes, `label` and the date ranges included:
-  pass the grid's filters.
+  pass the grid's filters. 503 `transfer.download_not_recorded`, here and on the newsletter's, a form's and a
+  report's file: it could not be recorded who took it, so no file came. Say so, and "Try again".
 - Changing a person's phone does not change it (#252): the new number waits for the code sent to it,
   which the person enters signed in. Show `pendingPhone` (the number and when it lapses) beside the
   phone, and say in the save's confirmation that the person must enter the code. The email and the old
@@ -828,15 +857,14 @@ the library is searched with `q`, `folder`, `unfiled` and `mimeFamily`, its "mis
 `missingAltText=true`, and `GET /admin/media/folders`
 feeds a folder picker. Experimental. On a file whose `scan.status` is `FAILED` or `SKIPPED`, "Check again" (`media.edit`) →
 `POST /admin/media/{id}/rescan` → 202, `PENDING`: say first that the file is served to nobody until the
-verdict. 409 `media.scanning_off` while `media_scan_enabled` is off: offer no button then. Every asset carries `isPrivate`; a private one answers `url` null,
+verdict. 409 `media.scanning_off` while `media_scan_enabled` is off: offer no button while `scanningEnabled` of `GET /admin/media/` is false. Every asset carries `isPrivate`; a private one answers `url` null,
 and so do each size and the video's cover (#178). Branch on `isPrivate`, never build an `<img>` from a
 private asset, and draw an icon by kind in the library and the picker. A private file has no public address: to open one, `POST /admin/media/{id}/private-link`
 (`private_links.create`, from the capability `media:private_link`, plus the permission of the file's
 content), with an optional `variant` (`original` by default, or one of the file's renditions), answers
 201 `{ url, expiresAt, expiresInSeconds, variant }`, good for a few minutes (the setting
-`media_private_link_ttl_seconds`, 120 by default). Open `url` (a path on the API: see [the desk's files](#helpdesk-desk)) in a new tab without the session cookie,
-or copy it with its countdown. A file still being scanned, or quarantined, gets a link that answers 404
-when opened: read `scan.status` of the asset first (`CLEAN` and `SKIPPED` are served) and say which it is (#349). A file the operator may not open is 404. A
+`media_private_link_ttl_seconds`, 120 by default). Open `url` (a path on the API: see [the desk's files](#helpdesk-desk)) in a new tab without the session cookie (a refusal is a page there, in the browser's language, with "Try again" where it helps, so the panel needs no dialog of its own),
+or copy it with its countdown. No link is made for a file still being checked, or one that did not pass (the two 409s below): read `scan.status` of the asset first (`CLEAN` and `SKIPPED` are served) and say which it is (#349). A link made before the file was withheld answers 404 when opened. A file the operator may not open is 404. A
 public file is 409 `media.private_link_public_file` (use its URL); a case document
 (`media.private_link_case_document`), a submission's file and a payment receipt
 (`media.private_link_opened_elsewhere`) are 409 and open from their own record. A file still being checked
@@ -886,6 +914,11 @@ also declares `statusCategory`, `statusLabel`, `lastPayment` and, on a line, `va
 `image`, as optional: the customer's reads fill them and the admin's do not, so the panel does not rely
 on them.
 
+**The place's names.** Beside the stored `city` and `province` (text, often the place's base name or a province's
+code), every address has `cityName` and `provinceName` in the operator's language: show them, and the text where
+they are null. The desk's lookup, the deliveries and a person's addresses have `divisionId` too: send it with a
+draft's address. The two names may be sent back and are not read.
+
 **The map pin and the second phone (#66).** An address, on the order (`shipTo`), in the desk's lookup and in
 a person's book (`people`), may have `latitude` and `longitude`, both or neither, and `secondPhone`, often a
 landline. Show the pin on a map or as a link, and copy all three when an address is picked for a draft: both
@@ -897,7 +930,7 @@ day and hours, null without a seat; a draft's is the one chosen, not yet booked,
 also has what was chosen, to redraw the form: `shippingMethodId`, `shippingMethodKey`, `deliverySlotId`,
 `deliveryDate`; a storefront order has its method as a title and courier only. `deliveryFormAnswers` is on
 the page and the draft, not the list. `GET /admin/orders/deliveries?from=&to=` (at most 92 days,
-`methodId`) is the day's round, each with `recipient`, `phone`, `city`, `address`, and for the courier `secondPhone`, `latitude` and `longitude` (#66) (null on an order with no address). **An edit moves what is paid (#79):** read `paymentStatus` and `settlement` again after adding or removing a line or releasing a code. A paid order can become `PARTIALLY_PAID` in the state it is in: offer "Record a payment" for the balance, not a link (409). An unpaid one can become `PAID` and move on. **Money to give back by hand:** the page's `moneyByHand.dueCents`; show it
+`methodId`) is the day's round, each with `recipient`, `phone`, `city`, `address`, and for the courier `secondPhone`, `latitude` and `longitude` (#66), and its place (`divisionId`, `cityName`, `provinceName`) (null on an order with no address). **An invoiced order takes no edit of its amount** (409 `order_desk.edit_invoiced`): as shipped that is every paid order; read `amountChangesRefusedBecause` of `GET /admin/orders/{id}/edit-policy` before offering one. **An edit moves what is paid (#79):** read `paymentStatus` and `settlement` again after adding or removing a line or releasing a code. A paid order can become `PARTIALLY_PAID` in the state it is in: show the balance (`totalCents` less `walletAppliedCents` and `paidCents`), and offer both "Record a payment" and "Send a payment link" for it, in every state that has not ended, unless it is closed or a draft. The customer can also pay it from their own order. An unpaid one can become `PAID` and move on. **Money to give back by hand:** the page's `moneyByHand.dueCents`; show it
 until it is 0, and prefill the return with it.
 
 - **Whom an order is for.** `email` may be null: then `phone` (E.164) is there, and at least one of the
@@ -911,23 +944,40 @@ until it is 0, and prefill the return with it.
   `agreedTerms` (`key`, `version`, `versionId`, or null) opens the terms it was placed under
   ([documents](#documents)). `refundedCents` can pass `totalCents`: a refund gives back the whole charge, an overpayment left by an edit
   included (#79). `refundSupported: false` means the gateway cannot give the money back:
-  offer no gateway refund.
+  offer no gateway refund, but "Record a return".
+  An order paid again after an edit has two payments at the gateway, and a refund makes one entry in `refunds` for each. Where
+  the second is refused, the request fails and the first stays: read the order again, show what went back
+  (`refundedCents`, and the event `partially_refunded`), and let the operator press again for the rest.
 - **The history.** Each of `events` is `{ type, message, note, createdAt }`. `message` is in the
   reader's language, made when it is read (#312); an event stored before keeps its English sentence.
   `note` is what an operator typed on the move, for colleagues: show it apart from the message, as
   the team's. The customer never sees it. The same text and note are in the timeline's payload.
 - **Moves.** Send `expectedState` with `PATCH …/status`: an order no longer in it is 409
-  `common.changed_since_read` and nothing is written. Cancelling a placed order needs a `reason` (422
+  `common.changed_since_read` and nothing is written. A cancel or a refund answers the same when a balance is
+  paid at that moment (#79): the money sent back before it stays counted; read again and press again. Cancelling a placed order needs a `reason` (422
   `order.cancel_reason_required`): the operators' note, which the customer never sees. Offer
   `cancellationReasonKey` beside it, one of `customer_request`, `out_of_stock`,
   `payment_not_received`, `superseded`, `shop_decision`: that ready reason, translated, is what the
   customer reads (`shop_decision` when none is chosen). The list is a fixed catalogue in code, not
   the shop's to extend: a cause that fits none of them is `shop_decision`, and the detail goes in the
   note. Two closes at once: the second is 409 `order_close.already_closed`.
-- **Money given back by hand.** An order paid by hand and cancelled stays `PAID` with a `refund_due`
+- **Money given back by hand.** Cash, a transfer, and a payment at a gateway with no refund (every redirect gateway,
+  `refundSupported: false`; #79): `moneyByHand.heldCents`. The shop sends it back and records it here, with the
+  transfer's reference in `bankRef`. Such an order that is cancelled stays `PAID` with a `refund_due`
   event until the return is recorded: `POST /admin/orders/{id}/payments/returns`
-  (`order_desk.payments.create`), which sends nothing and refuses more than is held. Until then
-  `POST …/refund` is 422 `order.refund_return_by_hand_first`: offer the return instead.
+  (`order_desk.payments.create`), which sends nothing and refuses more than is held (422 `order_payment.return_exceeds_held`). Until then
+  `POST …/refund` is 422 `order.refund_return_by_hand_first`, with the amount: offer the return instead. The last of it moves a paid
+  order to refunded by itself; an accepted return's part is due the same way. Send an `idempotencyKey` per form: without one a second
+  press records a second return.
+- **Money above the total.** `settlement` on the order's read, as on every edit's answer: `owedCents`, `refundableCents`, and
+  its two parts. `handReturnableCents` above 0: offer "Record a return" with that amount (`…/payments/returns`, above); the order
+  stays paid. `gatewayRefundableCents` above 0: offer "Give back" with that amount:
+  `POST /admin/orders/{id}/payments/excess-refund` (`orders.process`, no body, an `Idempotency-Key`) gives it back
+  and the order stays paid. 409 `order_payment.no_excess_held`: read the order again. The event `paid_above_total` says a payment
+  arrived for more than the order cost by then.
+- **A gateway that does not give back.** 502 from a refund, an excess refund or a cancel: `order_payment.refund_refused` (nothing
+  went back), `order_payment.refund_refused_in_part` (some did: read the order again) or `order_payment.refund_unanswered`
+  (nobody knows: do not offer the button again; the next press is 409 `refund_resolution.attempt_unanswered` until it is decided).
 - **Payments at the desk.** An order with nothing owed is 409 `checkout.order_not_payable`; more than the
   balance is 422 `order_desk.payment_exceeds_owed`. A draft, an ended or a closed order takes no money
   (409 `order_payment.order_draft`, `…order_ended`, `…order_closed`); `effectiveAt` in the future or past
@@ -989,7 +1039,7 @@ The list filters by `orderId` (one order's payments, for the order page) and `re
 (one payable's). Confirming an outgoing attempt is 409 `payment.outgoing_not_confirmable`, and an open online one its gateway has not
 confirmed is 409 `payment.gateway_not_confirmed`: offer Confirm for a receipt (`CLAIMED`, or an offline method's `PENDING`) and
 for a row flagged `payments.amount_mismatch` or `payments.apply_refused` that is still open. A rejection's
-reason is in `reason`; `bankRef` is what the payer gave. Every read of a receipt is audited (`payment_receipt.opened`). An attempt a reused
+reason is in `reason`; `bankRef` is what the payer gave. Every read of a receipt is audited (`payment_receipt.opened`); when that cannot be written, 503 `payments.receipt_not_recorded` and no file: offer "Try again". An attempt a reused
 gateway receipt tried to confirm carries `opsFlag: "payments.charge_reused"`: show `opsFlag` for review.
 A row's `reason` is shown as `GET /admin/payments/transactions` gives it: an operator's own words, or, for a gateway attempt the scheduled re-check closed (#174), a sentence already in the operator's language. A filter on `opsFlag=payments.recheck_unresolved` is the list to work: attempts the bank never answered for, for which offer both buttons though they are `FAILED`: Confirm asks the gateway once more (200 paid; 409 `payment.gateway_not_confirmed`, it said no and the row leaves the list; 502 `payment_gateway.gateway_unavailable`, still silent; 409 `payment.not_confirmable`, nothing to ask with), and Reject, once it was looked up in the gateway's panel, takes the mark off. `payments.disputed` is a card payment its payer disputes, to answer at the gateway, and `payments.dispute_lost` one the payer's bank took back.
 
@@ -1029,15 +1079,15 @@ leaves what one location holds, with `quantityAtLocation`: show it beside the to
 
 - **Show a reason by `label` and edit it by `name`** (#212): `label` is the shipped name in the reader's language, or
   the operator's own word (`labelKey` null); a form that puts `label` into `name` stores a translation. The
-  kinds' `meaning` is in the reader's language too: use it as the help text of the kind.
+  kinds' `label` and `meaning` are in the reader's language too: the name of the kind, and its help text.
 - **A unit's ledger**: `GET /admin/inventory/units/{id}/movements` (experimental), newest first, each
-  with reason, who recorded it (null for the system) and the document; `balance` is the total whatever
+  with reason, place (`location`), who recorded it (null for the system) and the document; `balance` is the total whatever
   the filter.
 - **Stock locations** (experimental, `inventory.config`): the list with `?includeRetired=true`, retired ones
   greyed. Add with a key and a name (`POST /admin/inventory/locations`; the key is chosen once: say so),
   rename, retire and bring back (`PATCH …/locations/{id}`). Retiring is 409 for the default one (offer no
   button), one that holds stock (`inventory.location_holds_stock`, `details.units`: link to the stock
-  list with its `locationId`) and one being counted.
+  list with its `locationId` and `includeRetired=true`: what holds it there may be a retired unit) and one being counted.
 - **Move stock between locations**: a form with unit, from, to and quantity, the locations from
   `GET /admin/inventory/locations` (experimental, the default first), narrowed to the unit's `organizationId`.
   With only the default there, offer "Add a location" instead.
@@ -1058,7 +1108,8 @@ leaves what one location holds, with `quantityAtLocation`: show it beside the to
   `inventory.warranty_not_found` when none is registered.
 - **Stocktakes**: with more than one location, ask which is counted (`stockLocationId`, the default one
   preselected) and name it on the count's page and list (`location`; null on a count opened before 1.0.0-rc.5,
-  which is of every place, #358). A unit on another open count of the same location is 409 `inventory.stocktake_unit_already_counted`; units
+  which is of every place, #358). A unit on another open count of the same location is 409 `inventory.stocktake_unit_already_counted`:
+  link to the count in `details.stocktake` (`id`, `note`, `openedBy`, `location`); units
   that cannot be counted are 422 `inventory.stocktake_units_not_countable` (`details.productUnitIds`); a batch
   with counts of units not on this count is 422 `inventory.stocktake_line_not_in_count`, all of them in
   `details.lines`, and none of it is kept (#267). A
@@ -1117,7 +1168,8 @@ with `:all_orgs`): anyone else is 403 `wallet.instance_only` and has no menu ite
 **Nav** `engagement.leads`. Read, status, reply, export. A FILE answer carries `file` (`assetId`,
 `name`, `mimeType`, `sizeBytes`, `downloadUrl`, `scan`; null when the file is gone): when `scan.status` is
 `CLEAN` or `SKIPPED` download it, and otherwise say which it is; the address is
-`GET /admin/submissions/{id}/files/{assetId}` (`submissions.view`, an attachment, audited), never by the
+`GET /admin/submissions/{id}/files/{assetId}` (`submissions.view`, an attachment, audited; 503 `form.submission_file_not_recorded` with "Try again" when the
+audit row cannot be written), never by the
 public media address, which answers 404 for a private file. `formSlug` of another organisation's form is
 404 `form.form_not_found`. A lead whose sender gave only a phone has `contactEmail: null` and
 `contactPhone` set, in the list (which now carries `contactPhone`) and the detail: show the phone where the
@@ -1157,7 +1209,9 @@ documents. A download goes through a short token: never a permanent link. The re
 `approved`, `rejected` or `any`. The download token needs `cases.edit`, the permission that reviews a
 document; status moves and assignment stay `cases.process`. An assignee must hold it in the case's organisation, or for
 every organisation: fill the picker from `GET /admin/cases/{id}/assignees`, which lists whoever the assignment accepts. An infected file is 404. A case carries
-`ownerUserId` beside `ownerEmail`.
+`ownerUserId` beside `ownerEmail`. A document's
+download that cannot be audited is 503 `case.document_not_recorded` and no file; its token is spent, so "Try again" asks for a
+new one.
 
 ### `helpdesk-desk`
 
@@ -1233,8 +1287,10 @@ The writes (#182 C5b):
   first"), `…/release`, and `…/assign { assigneeId?, departmentId?, note }`; a move to another team
   needs a note. A release and an assignment answer the conversation, and `moved: null`; when the move
   took it out of the operator's sight (a team they are not on, without `helpdesk:oversee`) every part
-  is null and `moved: { conversationId, assigneeId, departmentId }` says where it went (#333): say
-  "Moved to <team>", drop the row and close the conversation, never an error. Fill the assignee picker from `GET /admin/helpdesk/operators?conversationId={id}`
+  is null and `moved: { conversationId, assigneeId, departmentId, department: { id, name } }` says where it went (#333): say
+  "Moved to <team>" by `moved.department.name`, drop the row and close the conversation, never an error. Fill the team picker from
+  `GET /admin/helpdesk/departments` (the active teams, for whoever works a conversation) and the assignee picker from
+  `GET /admin/helpdesk/operators?conversationId={id}`
   (with `departmentId` when the team changes, #183): for a lead (`helpdesk:assign`) whoever it lists,
   the assignment accepts, and anyone else is the 422 `helpdesk.assignee_not_eligible`, so offer
   exactly those rows. An agent without `helpdesk:assign` may only hand over the live chat they serve,
@@ -1318,8 +1374,8 @@ only here: a lead sets it.
 Teams tab listing the organisation's teams, each opening these settings, and the same as a Helpdesk
 tab of a team's page (`helpdesk:configure`). The item asks `helpdesk_settings.list`, so a configurer
 who works no queue (no `engagement.helpdesk`) still reaches it. The team list is
-`GET /admin/departments`, which asks `departments.list`: hide the Teams tab without it (no helpdesk
-route lists teams yet). **Rights:** `helpdesk_settings.list` for the item and the widgets; listing
+`GET /admin/departments`, which asks `departments.list`: hide the Teams tab without it (the
+desk's own `GET /admin/helpdesk/departments` lists only active teams, for `helpdesk:work`). **Rights:** `helpdesk_settings.list` for the item and the widgets; listing
 the teams needs `departments.list`; choosing an operator to set a limit uses the picker
 (`GET /admin/helpdesk/operators`), which needs `helpdesk:work`. The organisation's admin holds all
 three. The routing strategy, a picker of
@@ -1440,7 +1496,9 @@ before the first firing): show a skipped or failed firing from it, not from `las
 (`anomalyRule`, or null): show it, and send null to remove it; an edit that leaves it out keeps it (#349). The CSV of a
 report is metered (30 an hour per operator, then 429 `report.csv_too_often` with `Retry-After`). A
 schedule's recipient must be an active member of its organisation (400
-`report_schedule.recipient_not_permitted`). Labels, descriptions, columns, series and the catalogue's
+`report_schedule.recipient_not_permitted`, with every one of them in `details.recipients [{userId, name}]`: mark each).
+A schedule says whose it is (`organization {id, name}`): on one of another organisation offer no change, but "act in
+<name>" (a write is 403 `report_schedule.of_another_organization`). Labels, descriptions, columns, series and the catalogue's
 `categories` (the picker's headings, in order) come in the request's language (#20 D14); a `labelKey`
 or `descriptionKey` of null marks a literal.
 
@@ -1462,7 +1520,8 @@ another account; 404 `transfer.download_expired`: it is gone.
 **Nav** `data.exports`, `data.export_destinations`. Every export is a job. Presets, destinations, schedules, quota (rows taken, and `requestLimit`: how many requests an hour are accepted). A job made from a saved view links back to it (`savedView`; a null `name` means it is gone). Personal columns are marked: ask for
 the reason where the API does. Collect a finished file with
 `GET /admin/exports/jobs/{id}/download`: only the requester may, an unfinished job is 403
-`transfer.download_refused`, a file past its seven days 404 `transfer.download_expired`. A job left
+`transfer.download_refused`, a file past its seven days 404 `transfer.download_expired`, and one with
+personal columns 503 `transfer.download_not_recorded` when the collection cannot be audited ("Try again"). A job left
 running by a dead worker ends `FAILED` (`transfer.failed_stalled`). A weekly or monthly schedule needs
 `dayOfWeek` or `dayOfMonth`. The catalogue's names, descriptions and column labels come in the
 request's language, each with its `labelKey` or `descriptionKey` (null for a literal); the file's
@@ -1470,10 +1529,12 @@ headers stay English, and a column's `key` joins the two (#20 D14).
 
 ### `imports`
 
-**Nav** `data.imports`. Template, upload, preview with a result per row, then apply. Never skip the preview. A customer row
+**Nav** `data.imports`. Template, upload, preview with a result per row, then apply. Never skip the preview. An entry row whose tax
+class is not there or is retired is an error on `field:tax_class` (`tax.class_not_found`, `tax.class_inactive`). A customer row
 that changes a phone leaves that number unverified (#253): say so on the preview of such a row. It may carry the
-default address (#66); one the customer made or changed is not overwritten, which the skipped rows say with
-`transfer.import.customer.address_kept`.
+default address (#66); one the customer made or changed is not overwritten, and the row says so with
+`transfer.import.customer.address_kept`: a skipped row, and one that changed something else too (`action: "update"` with a `reason` in
+the preview; `kept` and `keptCounts`, beside `skips` and `skipCounts`, in the result). Show it on both.
 A preview once the job started is 409 `transfer.import.preview.not_previewable`. Offer "download the
 refused rows": `GET /admin/imports/jobs/{id}/failures` answers the operator's own file, only the failed
 rows, with a column saying why (XLSX for a spreadsheet, CSV otherwise), to correct and upload again; 404

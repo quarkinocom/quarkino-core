@@ -18,7 +18,7 @@ import {
   type AdminTransactionListQuery,
 } from "../../services/payments/payment-transaction-admin.service.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../../services/audit/audit.service.js";
-import { ForbiddenError, NotFoundError } from "../../utils/app-error.js";
+import { ForbiddenError, NotFoundError, ServiceUnavailableError } from "../../utils/app-error.js";
 import { safeFilename } from "../media/media.controller.js";
 import { reasonReader } from "./payment-reason.js";
 
@@ -183,6 +183,11 @@ export async function getTransactionReceipt(
       metadata: { assetId: asset.id },
     },
     request.log,
+    // A payer's paper is not opened off the record: no row, no bytes.
+    () => {
+      object.body.destroy();
+      return new ServiceUnavailableError({ messageKey: "payments.receipt_not_recorded" });
+    },
   );
   return reply
     .header("Content-Disposition", `attachment; filename="${safeFilename(asset.originalName)}"`)

@@ -20,6 +20,7 @@ import {
   paginationMetaProperties,
   paginationQueryProperties,
 } from "../common.schemas.js";
+import { namedSchema } from "../named-schema.js";
 
 /** A row, a total or a drilled-through record: the report's own shape (#1096). */
 const reportOutputSchema = openResponse(OPEN_REASON.reportOutput);
@@ -303,7 +304,7 @@ const comparisonSchema = {
  * and are not reimplemented — which is also why `author` here is the same actor
  * reference every other admin surface renders.
  */
-export const reportAnnotationSchema = {
+export const reportAnnotationSchema = namedSchema("ReportAnnotation", {
   type: "object",
   additionalProperties: false,
   properties: {
@@ -330,7 +331,7 @@ export const reportAnnotationSchema = {
         "colleague was called.",
     },
   },
-} as const;
+} as const);
 
 export const reportAnnotationResponseSchema = {
   type: "object",
@@ -369,7 +370,7 @@ export const updateReportAnnotationBodySchema = {
   },
 } as const;
 
-export const runReportResponseSchema = {
+export const runReportResponseSchema = namedSchema("ReportResult", {
   type: "object",
   additionalProperties: false,
   // Every field `RunReportOutput` guarantees (#407). `comparison` and
@@ -426,7 +427,7 @@ export const runReportResponseSchema = {
     annotations: { type: "array", items: reportAnnotationSchema },
     ...paginationMetaProperties,
   },
-} as const;
+} as const);
 
 /** A queued export, as this surface reports it (T43.3d). One shape with the forms export's (#1143). */
 const transferJobSchema = transferJobHandleSchema;

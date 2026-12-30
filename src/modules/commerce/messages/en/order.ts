@@ -11,6 +11,7 @@ export const enOrder: Readonly<Record<string, string>> = {
     "Give a first and a last day, the last not before the first, at most {days} days in all.",
   "order.refund_one_at_a_time": "Refund orders one at a time, from each order's own page.",
   "order.invoice_after_paid": "An invoice is available once the order has been paid.",
+  "order.invoice_not_issued_yet": "The invoice for this order has not been issued yet.",
   "order.invalid_eta": "Invalid estimated-delivery date.",
   "order.already_refunded": "This order has already been refunded.",
   "order.only_paid_refundable": "Only a paid order can be refunded.",
@@ -34,7 +35,9 @@ export const enOrder: Readonly<Record<string, string>> = {
   "order.cancel_deposit_held":
     "Money has already arrived for this order, so it is not cancelled as unpaid. What was received has to be settled with the shop first.",
   "order.refund_return_by_hand_first":
-    "Part of this payment ({amount}, in the smallest unit) was received by hand. Give it back and record that first.",
+    "{amount} of this payment can only be given back by hand. Give it back and record that first.",
+  "order.cancel_refund_failed":
+    "The payment provider did not confirm the refund, so your order is not cancelled. Contact the shop.",
   "order.cancel_reason_required": "Say why the order is cancelled.",
   "order.cancel_receipt_waiting":
     "A payment receipt for this order is waiting to be checked. Confirm or reject it before the order is cancelled.",
@@ -54,7 +57,19 @@ export const enOrder: Readonly<Record<string, string>> = {
     '"{key}" is not a valid key (lower-case letters, digits and underscores).',
   "order_workflow.invalid_category": "That is not one of the available state categories.",
   "order_workflow.unbacked_meaning":
-    'The state "{state}" declares {demand}, and nothing brings that about: the way in ({via}) does not carry `{effectKey}`.',
+    "The state {state} says that its orders are {promise}, but {reason}",
+  "order_workflow_word.promise.paid": "paid",
+  "order_workflow_word.promise.refunded": "refunded",
+  "order_workflow_word.effect_word.mark_paid":
+    "Records the settlement on the order (payment status + paid-at)",
+  "order_workflow_word.effect_word.refund_payment":
+    "Refunds the settled payment at its gateway, before anything is written",
+  "order_workflow_word.unbacked_move":
+    "the move {move} into it lacks the effect “{effect}”. Add that effect to the move, or change the state.",
+  "order_workflow_word.unbacked_start":
+    "every order starts in it, so the effect “{effect}” never runs. Change the state, or start orders in another one.",
+  "order_workflow_word.unbacked_entry":
+    "orders can be created directly in it, so the effect “{effect}” never runs. Change the state, or do not create orders in it.",
   "order_workflow.unknown_effect": "Unknown workflow effect: {key}.",
   "order_workflow.unknown_event":
     'Unknown notification event in "{key}": this instance sends no event "{event}".',

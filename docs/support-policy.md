@@ -79,9 +79,9 @@ release that announced the deprecation before the one that removes it.
   one. The fix is made there, and the issue stays confidential until the release.
 - **A fix ships to every supported line at once**: a patch of the newest minor and of the two
   before it, on the same day.
-- **The release says so.** The GitLab release of each of those patches has a security section:
+- **The release says so.** The GitHub release of each of those patches has a security section:
   what was affected, from which version, and how serious it is. The release notes are the
   announcement. There is no separate channel, and an instance does not check for updates by itself
   (IDEA-74.2).
-- **To hear of them**, watch the project's releases on GitLab (the notification level "Custom",
-  with "New release"), and upgrade within the patch's major as [`upgrade.md`](upgrade.md) says.
+- **To hear of them**, watch the project's releases on GitHub (_Watch > Custom >
+  Releases_), and upgrade within the patch's major as [`upgrade.md`](upgrade.md) says.

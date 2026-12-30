@@ -145,11 +145,9 @@ export const EXEMPTIONS: readonly Exemption[] = [
   { path: "tools/project-mcp/knowledge/19-quark-gap-analysis.md", reason: EXCLUDED },
   { path: "tools/project-mcp/knowledge/99-notes.md", reason: EXCLUDED },
   { path: "tools/project-mcp/knowledge/quark-api-surface.json", reason: EXCLUDED },
-  { path: ".gitlab-ci.yml", reason: COMPANY_HOST },
   { path: "deploy/dokploy/.env.example", reason: COMPANY_HOST },
   { path: "deploy/dokploy/README.md", reason: COMPANY_HOST },
   { path: "docs/endpoints/openapi.json", reason: COMPANY_HOST },
-  { path: "scripts/gitlab/gl.mjs", reason: COMPANY_HOST },
   { path: "src/plugins/swagger.plugin.ts", reason: COMPANY_HOST },
   {
     path: "scripts/neutrality/policy.ts",

@@ -259,6 +259,13 @@ model Campaign {
   /// Storefront badge copy, e.g. "Summer sale" (translatable via M28).
   badgeLabel String? @map("badge_label")
 
+  /// What `commerce.campaign.started` and `.ended` last said of it (#295,
+  /// D-016): whether it runs, and the end told, if its window has ended.
+  /// Written by the telling alone, in raw SQL, so `updatedAt` stays the
+  /// operator's last change.
+  toldRunning Boolean   @default(false) @map("told_running")
+  toldEndAt   DateTime? @map("told_end_at")
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 

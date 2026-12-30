@@ -63,7 +63,13 @@
       "title": "My account and security",
       "navigation": null,
       "match": ["/admin/auth/me"],
-      "also": ["/me/security", "/me/preferences", "/me/notification-preferences"]
+      "also": [
+        "/me/security",
+        "/me/preferences",
+        "/me/notification-preferences",
+        "/me/profile",
+        "/me/push-devices"
+      ]
     },
     {
       "id": "shell",
@@ -465,7 +471,8 @@
       "match": [
         "/admin/helpdesk/conversations",
         "/admin/helpdesk/tickets",
-        "/admin/helpdesk/operators"
+        "/admin/helpdesk/operators",
+        "/admin/helpdesk/departments"
       ]
     },
     {
@@ -480,7 +487,7 @@
       "phase": 9,
       "title": "A team's helpdesk settings: how its queue is routed, its chat hours and limits",
       "navigation": "engagement.helpdesk_settings",
-      "match": ["/admin/helpdesk/departments", "/admin/helpdesk/operators/{userId}"]
+      "match": ["/admin/helpdesk/departments/{id}", "/admin/helpdesk/operators/{userId}"]
     },
     {
       "id": "helpdesk-canned-replies",

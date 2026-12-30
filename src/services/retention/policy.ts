@@ -418,10 +418,6 @@ export const KERNEL_RETENTION_POLICY: Readonly<Record<string, RetentionEntry>> =
     "a live link between an account and a person's id in another system (M81 T81.11), kept " +
       "while the account lives. Nothing unlinks by itself: `lastSeenAt` is what an operator reads.",
   ),
-  GoogleIdentity: retained(
-    "the copy of a live Google link that the release before M81 T81.22 reads. It goes with the " +
-      "link (an unlink, an erasure), and the table goes by a contract migration, never on a clock.",
-  ),
   Label: retained("an operator's vocabulary. It goes when somebody deletes it, never on a clock."),
   LabelAssignment: retained("goes with its label."),
   LabelOperator: retained(

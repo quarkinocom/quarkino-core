@@ -1,7 +1,9 @@
 /** English catalog — content engine: types, fields, entries, blocks, albums, references (M27 T27.7 batch B). */
 export const enContent: Readonly<Record<string, string>> = {
   "content.sort_with_search":
-    "A `q` search is ordered by relevance and cannot also take a `sort`. Drop one.",
+    "Search results are ordered by relevance and cannot be sorted another way. Clear the search or the sort.",
+  // The first step of a page's trail, in its structured data.
+  "content.breadcrumb_home": "Home",
   // ── content types / fields (shared "not found" / conflict) ─────────────
   "content.type_not_found": "Content type not found.",
   "content.field_not_attached": "That field is not attached to this content type.",
@@ -83,15 +85,17 @@ export const enContent: Readonly<Record<string, string>> = {
   "content.field_range_impossible":
     "The minimum ({min}) is greater than the maximum ({max}), so no value can satisfy the field.",
   "content.field_length_range_impossible":
-    "minLength ({min}) is greater than maxLength ({max}), so no value can satisfy the field.",
-  "content.field_reference_requires_type": "A REFERENCE field requires a refContentTypeKey.",
-  "content.field_taxonomy_requires_key": "A TAXONOMY field requires a taxonomyKey.",
+    "The shortest length ({min}) is greater than the longest ({max}), so no value can satisfy the field.",
+  "content.field_reference_requires_type": "Choose the content type this field links to.",
+  "content.field_taxonomy_requires_key": "Choose the taxonomy this field takes its terms from.",
   "content.field_group_too_deep": "Group nesting is too deep (max 2 levels).",
   "content.field_group_requires_subfield": "A GROUP field requires at least one sub-field.",
-  "content.field_gallery_asset_kind": "A GALLERY assetKind must be IMAGE or VIDEO.",
-  "content.field_album_asset_kind": "An ALBUM assetKind must be IMAGE, VIDEO, or RAW.",
-  "content.field_album_access": "An ALBUM access must be public, members, or lead.",
-  "content.field_lead_form_slug_context": "leadFormSlug is only valid on a lead-access ALBUM.",
+  "content.field_gallery_asset_kind": "A gallery holds pictures or videos: choose one of them.",
+  "content.field_album_asset_kind": "An album holds pictures, videos or files: choose one of them.",
+  "content.field_album_access":
+    "Choose who may download from this album: everybody, members, or people who fill in a form.",
+  "content.field_lead_form_slug_context":
+    "Only an album whose files are given for a filled-in form can have a form.",
   "content.field_unique_requires_shared":
     "A field can only be unique across translations if it is also shared.",
   "content.field_shared_nested": "Only a top-level field can be shared across translations.",
@@ -103,7 +107,7 @@ export const enContent: Readonly<Record<string, string>> = {
   "content.field_variant_nested": "Only a top-level field can be a variant option.",
   "content.field_variant_needs_own_options":
     "A variant option stores its own options; it cannot take them from a list.",
-  "content.field_lead_form_slug_empty": "leadFormSlug must be a non-empty string.",
+  "content.field_lead_form_slug_empty": "Choose the form people fill in before they download.",
   // ── inheritance ────────────────────────────────────────────────────────
   "content.inherit_cycle": "Inheritance would form a cycle.",
   // ── list filter parser ─────────────────────────────────────────────────
@@ -140,7 +144,8 @@ export const enContent: Readonly<Record<string, string>> = {
   "entry.slug_exists": "An entry with that slug already exists for this type and locale.",
   "entry.duplicate_name_taken_concurrently":
     "Another copy took that slug or address while this one was being written. Try again \u2014 the next free name will be picked.",
-  "entry.unpublish_after_publish": "unpublishAt must be after publishAt.",
+  "entry.unpublish_after_publish":
+    "The time to unpublish must come after the time to publish. Change one of the two.",
   "entry.seo_fields_invalid": "Some SEO fields need your attention.",
   "entry.schedule_invalid_datetime": "{label} must be a valid ISO date-time.",
   "entry.schedule_template":
@@ -155,7 +160,8 @@ export const enContent: Readonly<Record<string, string>> = {
   "entry.translation_type_mismatch":
     "Entries must be the same content type to be linked as translations.",
   // ── entry blocks (composition) ─────────────────────────────────────────
-  "block.type_invalid": "blockTypeId must reference an active BLOCK-kind content type.",
+  "block.type_invalid":
+    "Choose a kind of block that is in use. This one is switched off, or is not a block.",
   "block.no_nesting": "Cannot compose blocks inside a BLOCK-kind entry.",
   "block.not_found": "Block not found on this entry.",
   "block.id_set_mismatch": "A new order must list every block of this entry, each exactly once.",
@@ -188,38 +194,36 @@ export const enContent: Readonly<Record<string, string>> = {
   "content.subfield_key_invalid": 'Invalid sub-field key "{key}".',
   "content.subfield_key_duplicate": 'Duplicate sub-field key "{key}".',
   "content.lead_form_slug_unpublished":
-    'leadFormSlug "{slug}" must reference a real, published form.',
+    "The form “{slug}” is not published. Publish it, or choose another form.",
   "content.sale_rules_have_their_own_endpoint":
     "Sale rules are changed through the sale rules endpoint of the content type, which checks each rule and records the change.",
   "content.inherits_from_not_reference":
-    'config.inheritsFrom.fieldKey "{fieldKey}" must be a REFERENCE field of this type.',
+    "An entry can inherit only through a field that links to another entry, and “{fieldKey}” is not one of this type's. Choose another field.",
   "content.card_field_unknown":
-    'config.card.fields names "{fieldKey}", which is no active field of this type.',
+    "“{fieldKey}” is not an active field of this type, so its card cannot show it. Take it off the card, or choose another field.",
   "content.card_field_type_not_allowed":
-    'config.card.fields: "{fieldKey}" is a picture, a group, an album, a taxonomy or rich text, which a card does not carry.',
+    "A card cannot show “{fieldKey}”: a picture, a group, an album, a taxonomy or rich text does not fit on one. Choose another field.",
   "content.card_field_not_public":
-    'config.card.fields: "{fieldKey}" has a read permission or is for members only, and a card is read by everybody.',
+    "Everybody can read a card, and “{fieldKey}” is for members only or needs a permission to be read. Choose another field.",
   "content.breadcrumb_parent_not_reference":
-    'config.breadcrumbParentField "{fieldKey}" must be a REFERENCE field of this type.',
+    "The breadcrumb's parent must be a field that links to another entry, and “{fieldKey}” is not one of this type's. Choose another field.",
   "content.spec_form_key_unknown":
-    'config.specFormKey "{key}" must reference a real active spec form.',
+    "The spec form “{key}” does not exist or is switched off. Choose another one.",
   "content.case_form_slug_unpublished":
-    'config.case.formSlug "{slug}" must reference a published form.',
+    "The case form “{slug}” is not published. Publish it, or choose another form.",
   "content.reverse_relation_unknown_type":
     'Reverse relation "{relation}" names an unknown content type "{type}".',
   "content.reverse_relation_not_reference":
-    'Reverse relation "{relation}": "{field}" is not a REFERENCE field of "{type}".',
+    "The reverse relation “{relation}” reads the field “{field}” of “{type}”, which does not link to another entry. Choose another field.",
   "reference.has_incoming":
     "This entry is referenced by {count} other {noun}. Remove those references first.",
   "content.field_item_fields_invalid": "An item field-set must be a list of fields.",
   "content.item_field_has_values":
-    'Removing "{field}" would discard values on {count} item(s). Pass `force` to proceed.',
+    "Removing “{field}” would throw away what {count} item(s) hold in it. Confirm the removal to go on.",
   "content.option_has_values":
-    "Removing {options} would leave {count} entry/entries holding a choice this field no longer " +
-    "offers. Pass `force` to remove it; the entries keep what they hold.",
+    "{count} entry/entries hold {options}, which this field would no longer offer. Confirm the removal to go on: the entries keep what they hold.",
   "content.field_key_has_values":
-    'Renaming "{key}" would leave {count} entry/entries holding values at an address nothing ' +
-    "claims. Pass `force` to rename and move those values with it.",
+    "{count} entry/entries hold a value under the key “{key}”. Confirm the change to rename it and move those values with it.",
   "content.field_widen_with_rename":
     "Changing the type and the key in one request is two migrations over the same values, and the order is not ours to choose. Do them one at a time: {key}.",
   "content.field_type_has_values":

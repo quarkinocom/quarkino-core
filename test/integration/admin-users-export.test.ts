@@ -7,6 +7,7 @@ vi.mock("../../src/lib/queue/queues.js", () => mockQueues);
 
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase } = await import("../helpers/db.js");
+const { loseAuditRowsOf } = await import("../helpers/lost-audit.js");
 
 // T4.16 — admin users CSV export (filtered set, safe columns, no secrets).
 
@@ -72,6 +73,20 @@ describe("admin users CSV export (T4.16)", () => {
     expect(lines).toHaveLength(4);
     expect(res.body).toContain("sofia@example.com");
     expect(res.body).toContain("Sofia,Rossi,CUSTOMER,ACTIVE,true");
+  });
+
+  it("🔴 sends no file when it cannot be recorded who took it (#356)", async () => {
+    loseAuditRowsOf("bulk_export.taken");
+    try {
+      const res = await app.inject({ method: "GET", url: "/admin/users/export", headers: H() });
+      expect(res.statusCode, res.body).toBe(503);
+      expect(res.json().error.key).toBe("transfer.download_not_recorded");
+      expect(res.body).not.toContain("sofia@example.com");
+    } finally {
+      vi.restoreAllMocks();
+    }
+    const again = await app.inject({ method: "GET", url: "/admin/users/export", headers: H() });
+    expect(again.statusCode).toBe(200);
   });
 
   it("never leaks password material", async () => {

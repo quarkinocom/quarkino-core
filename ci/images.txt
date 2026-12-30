@@ -3,7 +3,7 @@
 # A job names an image as $CI_REGISTRY_IMAGE/ci-<name>:<version>. `ci_images`
 # builds and pushes a version the registry does not hold, and never one it
 # does: a version is its Dockerfile, for good. To change an image, edit its
-# Dockerfile, raise its version here and in .gitlab-ci.yml, and record the new
+# Dockerfile, raise its version here and in ci/project.gitlab-ci.yml, and record the new
 # sha256 (`sha256sum ci/<name>.Dockerfile`). test/unit/release/ci-images.test.ts
 # holds the three together.
 #

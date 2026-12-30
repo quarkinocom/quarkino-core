@@ -6,8 +6,11 @@ import {
   variantSaleWindowSchema,
 } from "../common.schemas.js";
 import { priceSchema } from "../commerce/price.schemas.js";
+/** A price as a page states it, for the lists that state one too. */
+export { priceSchema };
 import { assetSchema } from "../media/media.schemas.js";
 import { TYPE_KEY_PATTERN } from "./type-key.js";
+import { namedSchema } from "../named-schema.js";
 
 /** A published entry's, or block's, resolved field values (#1096). */
 const authoredFields = openResponse(OPEN_REASON.authoredContent);
@@ -345,8 +348,8 @@ export const publicEntryComponentSchema = {
   $id: "PublicEntry",
   type: "object",
   // What `buildPublicEntry` always writes, a teaser's included, null where it
-  // may be null. `gated`, `saleWindow`, `options`, `variants` and
-  // `maxPerOrder` are absent where they do not apply.
+  // may be null. `gated`, `priceFrom`, `pricesVary`, `saleWindow`, `options`,
+  // `variants` and `maxPerOrder` are absent where they do not apply.
   required: [
     "id",
     "type",
@@ -420,6 +423,14 @@ export const publicEntryComponentSchema = {
         "A value it inherits from a parent entry does not move it.",
     },
     price: priceSchema,
+    // As on the product's card; absent, with `pricesVary`, where `price` is null.
+    priceFrom: priceSchema,
+    pricesVary: {
+      type: "boolean",
+      description:
+        "True when the variants on sale are sold at more than one price. `priceFrom` is then the " +
+        "cheapest of them, and otherwise the one price there is. Both absent where nothing is priced.",
+    },
     saleWindow: saleWindowObject,
     maxPerOrder: {
       type: "integer",
@@ -715,7 +726,7 @@ export const specSheetKeySchema = {
   },
 } as const;
 
-export const specSheetSchema = {
+export const specSheetSchema = namedSchema("SpecSheet", {
   type: "object",
   required: ["formKey", "name", "description", "groups"],
   properties: {
@@ -740,7 +751,7 @@ export const specSheetSchema = {
       },
     },
   },
-} as const;
+} as const);
 
 /** The comparison matrix — `SpecComparison` in `spec-compare.service.ts`. */
 export const specComparisonSchema = {

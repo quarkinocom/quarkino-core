@@ -40,6 +40,8 @@ export const faReport: Readonly<Record<string, string>> = {
 
   // --- scheduled delivery (T43.3c) -----------------------------------------
   "report_schedule.not_found": "چنین زمان‌بندی‌ای وجود ندارد.",
+  "report_schedule.of_another_organization":
+    "این زمان‌بندی از آن سازمان دیگری است. برای تغییر آن، به آن سازمان بروید.",
   "report_schedule.run_failed": "آخرین اجرا به هیچ‌کس تحویل نشد.",
   "report_schedule.run_partial": "آخرین اجرا به همهٔ گیرندگان تحویل نشد.",
   "report_schedule.run_skipped": "آخرین اجرا رد شد.",
@@ -50,7 +52,7 @@ export const faReport: Readonly<Record<string, string>> = {
   "report_schedule.no_recipients":
     "هر زمان‌بندی دست‌کم به یک گیرنده نیاز دارد. گزارشی که کسی دریافتش نمی‌کند، کاری است که بیهوده اجرا می‌شود.",
   "report_schedule.recipient_not_permitted":
-    "حساب {recipient} اجازهٔ اجرای این گزارش را ندارد، پس ارقام آن هم برایش فرستاده نمی‌شود.",
+    "این افراد اجازهٔ اجرای این گزارش را ندارند، پس ارقام آن هم برایشان فرستاده نمی‌شود: {recipients}.",
   // --- anomaly alerts (M59 T59.3, #403) -------------------------------------
   "report_schedule.anomaly_rule_invalid":
     "\u0642\u0627\u0639\u062f\u0647\u0654 \u0646\u0627\u0647\u0646\u062c\u0627\u0631\u06cc \u0628\u0627\u06cc\u062f \u06cc\u06a9 \u0634\u06cc\u0621 \u0628\u0627\u0634\u062f\u060c \u06cc\u0627 \u062e\u0627\u0644\u06cc \u0628\u0631\u0627\u06cc \u00ab\u0628\u062f\u0648\u0646 \u0642\u0627\u0639\u062f\u0647\u00bb.",

@@ -336,7 +336,16 @@ describe("POST /admin/inventory/stocktakes", () => {
     expect(named.json().stocktake.lines).toBe(1);
     const again = await ask("POST", BASE, counter, { productUnitIds: [one.id] });
     expect(again.statusCode).toBe(409);
-    expect(again.body).toContain("inventory.stocktake_unit_already_counted");
+    const { error } = again.json();
+    expect(error.key).toBe("inventory.stocktake_unit_already_counted");
+    // Which count, as a person knows it; its id is for the link, not the sentence.
+    expect(error.details.stocktake).toEqual({
+      id: stocktake.id,
+      note: "Spring",
+      openedBy: { id: stocktake.openedBy.id, name: stocktake.openedBy.displayName },
+      location: stocktake.location,
+    });
+    expect(error.message).not.toContain(stocktake.id);
   });
 
   it("S3 S4 S5 S6 refuses a count of nothing, and whoever may not open one", async () => {

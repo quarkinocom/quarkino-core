@@ -1,3 +1,5 @@
+import { namedSchema } from "../named-schema.js";
+
 /**
  * JSON schemas for the order-workflow admin API (M29 T29.13).
  *
@@ -70,7 +72,7 @@ export const orderWorkflowKeyParamsSchema = {
   additionalProperties: false,
 } as const;
 
-export const orderWorkflowResponseSchema = {
+export const orderWorkflowResponseSchema = namedSchema("OrderWorkflow", {
   type: "object",
   required: ["version", "states", "transitions", "effects"],
   properties: {
@@ -148,4 +150,4 @@ export const orderWorkflowResponseSchema = {
       },
     },
   },
-} as const;
+} as const);

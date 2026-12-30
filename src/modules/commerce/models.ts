@@ -806,6 +806,16 @@ export const COMMERCE_MODELS: readonly ModelDeclaration[] = Object.freeze([
     retention: retained(),
   }),
   defineModel({
+    model: "ProductUnitOfferChange",
+    // #295: a unit whose offer moved and was not told yet. It is the unit's.
+    scope: scoped("ProductUnit"),
+    // A unit, a word and a moment: whose basket held it is on the reservation.
+    personalData: NO,
+    // One row for a unit at most, removed when it is told and with its unit, so
+    // it cannot grow and a window over it would only lose a change.
+    retention: retained("at most one row for a unit, removed by the run that tells it."),
+  }),
+  defineModel({
     model: "ProductOptionMedia",
     // #1347 — keyed by translation group like `ProductUnit`, for its reason: a
     // group is not a table, so there is no parent row to inherit from.
@@ -1279,6 +1289,18 @@ export const COMMERCE_MODELS: readonly ModelDeclaration[] = Object.freeze([
     },
     retention: retained(),
     exportSection: "orders",
+  }),
+  defineModel({
+    model: "InvoiceOverdueNotice",
+    scope: scoped("LegalDocument"),
+    personalData: {
+      holds: "none",
+      because:
+        "an invoice's id and the time its buyer was told that it is overdue; no address and no text.",
+    },
+    retention: retained(
+      "kept as long as its invoice: without it the buyer would be told a second time.",
+    ),
   }),
   defineModel({
     model: "LegalDocumentRender",

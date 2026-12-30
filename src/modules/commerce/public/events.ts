@@ -79,11 +79,9 @@ export interface CampaignChangedPayload {
 /**
  * An operator made, changed or deleted a campaign. Written with the change.
  *
- * A campaign's price is worked out when it is read, so its window opening or
- * closing writes nothing and states nothing: there is no fact to state at that
- * moment. The window is in the payload instead, and a receiver that caches
- * prices rebuilds at `startsAt` and `endsAt` by its own clock. Campaigns are
- * the instance's (their model is global), so no organisation is named.
+ * Its window opening or closing is not a change of it: {@link CAMPAIGN_STARTED}
+ * and {@link CAMPAIGN_ENDED} say those. Campaigns are the instance's (their
+ * model is global), so no organisation is named.
  */
 export const CAMPAIGN_CHANGED = defineDomainEvent<CampaignChangedPayload>({
   key: "commerce.campaign.changed",
@@ -107,6 +105,117 @@ export const CAMPAIGN_CHANGED = defineDomainEvent<CampaignChangedPayload>({
       startsAt: MOMENT,
       endsAt: MOMENT,
       change: { type: "string", enum: ["created", "updated", "deleted"], maxLength: 7 },
+    },
+  },
+});
+
+export interface CampaignRunPayload {
+  readonly campaignId: string;
+  readonly key: string;
+  readonly scope: CampaignChangedPayload["scope"];
+  /** Its window as it stands; absent at an open end. `endsAt` is exclusive. */
+  readonly startsAt?: string;
+  readonly endsAt?: string;
+}
+
+const CAMPAIGN_RUN_SCHEMA = {
+  type: "object",
+  required: ["campaignId", "key", "scope"],
+  additionalProperties: false,
+  properties: {
+    campaignId: ID,
+    key: KEY,
+    scope: {
+      type: "string",
+      enum: ["ALL", "CONTENT_TYPE", "TERM", "ENTRY", "PRICE_LIST"],
+      maxLength: 12,
+    },
+    startsAt: MOMENT,
+    endsAt: MOMENT,
+  },
+} as const;
+
+/**
+ * A campaign began to run: its window opened, or an operator's change made it
+ * run. Told within a minute of the window by the worker, and in the transaction
+ * of the change where a change did it; once for each time it starts (D-016).
+ */
+export const CAMPAIGN_STARTED = defineDomainEvent<CampaignRunPayload>({
+  key: "commerce.campaign.started",
+  since: "1.0.0",
+  contractTest: "test/integration/campaign-edges.test.ts",
+  description:
+    "A campaign began to run: its window opened, or a change of it made it run. Within a minute of the moment. A campaign is the instance's own, so the payload names no organizationId.",
+  schema: CAMPAIGN_RUN_SCHEMA,
+});
+
+/** A campaign that ran stopped: its window closed, or it was changed, switched off or deleted. */
+export const CAMPAIGN_ENDED = defineDomainEvent<CampaignRunPayload>({
+  key: "commerce.campaign.ended",
+  since: "1.0.0",
+  contractTest: "test/integration/campaign-edges.test.ts",
+  description:
+    "A campaign that ran stopped: its window closed, or it was changed, switched off or deleted. Within a minute of the moment. A campaign is the instance's own, so the payload names no organizationId.",
+  schema: CAMPAIGN_RUN_SCHEMA,
+});
+
+export interface UnitAvailabilityChangedPayload {
+  /** The product's page: one event for each published language of it. */
+  readonly entryId: string;
+  readonly organizationId: string;
+  readonly typeKey: string;
+  readonly slug: string;
+  readonly entryLocale: string;
+  /** The units whose offer changed, and what each offers now. Never a quantity. */
+  readonly units: readonly {
+    readonly productUnitId: string;
+    readonly availability: "in_stock" | "reserved" | "sold" | "retired";
+  }[];
+}
+
+/** More units than a product may have on sale: a bound for the schema, not a rule of the shop. */
+const UNITS_IN_ONE_EVENT = 1000;
+
+/**
+ * What a published product's units offer is not what a visitor was last told
+ * (D-016). Stated by the worker within a minute, from what a trigger on the
+ * stock noted, so however the unit was written. A hold that came and went in
+ * between says nothing. How much is on the shelf is never said.
+ */
+export const UNIT_AVAILABILITY_CHANGED = defineDomainEvent<UnitAvailabilityChangedPayload>({
+  key: "commerce.unit.availabilityChanged",
+  since: "1.0.0",
+  contractTest: "test/integration/unit-availability-event.test.ts",
+  description:
+    "What a published product's units offer changed; one event for a product's page, within a minute, naming the units and what each offers now.",
+  schema: {
+    type: "object",
+    required: ["entryId", "organizationId", "typeKey", "slug", "entryLocale", "units"],
+    additionalProperties: false,
+    properties: {
+      entryId: ID,
+      organizationId: ID,
+      typeKey: { type: "string", minLength: 1, maxLength: 191 },
+      slug: { type: "string", minLength: 1, maxLength: 2048 },
+      entryLocale: { type: "string", minLength: 1, maxLength: 35 },
+      units: {
+        type: "array",
+        minItems: 1,
+        maxItems: UNITS_IN_ONE_EVENT,
+        items: {
+          type: "object",
+          required: ["productUnitId", "availability"],
+          additionalProperties: false,
+          properties: {
+            productUnitId: ID,
+            availability: {
+              type: "string",
+              enum: ["in_stock", "reserved", "sold", "retired"],
+              maxLength: 8,
+            },
+          },
+        },
+      },
     },
   },
 });

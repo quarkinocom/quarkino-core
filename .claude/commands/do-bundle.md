@@ -26,9 +26,7 @@ shell's default Node is old and nothing persists between calls: each Bash invoca
 shell. This is the first thing that bites, every time.
 
 > **GitHub, not GitLab.** Work is tracked on GitHub with `gh` (`issue-tracking`) and lands as a pull
-> request through the merge queue (`merge-request`). `glab`, `scripts/gitlab/*` and `.gitlab-ci.yml`
-> are the retired flow, kept in the tree for now and **never run**. The M30 round documents below are
-> history: they explain the method and its traps, and the lane you are in is the one you were given.
+> request through the merge queue (`merge-request`). The M30 round documents below are history: they explain the method and its traps, and the lane you are in is the one you were given.
 
 Read these five, in this order, before writing anything:
 

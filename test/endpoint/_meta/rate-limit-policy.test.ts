@@ -140,7 +140,10 @@ describe("every endpoint is in a rate-limit tier", () => {
     // token that opens a purchased file and outlives the request, which is the
     // property the tier is for. `GET /me/downloads` beside it reads rows the
     // caller already owns and is deliberately unmetered.
-    expect(Object.keys(METERED_ENDPOINTS).length, "the metered list changed size").toBe(23);
+    // 23 → 24. #79 adds `POST /admin/orders/{id}/payments/excess-refund`, which
+    // sends money back as the refund beside it does.
+    // 24 → 25. `POST /me/profile/phone/code` sends an SMS to the account's own number.
+    expect(Object.keys(METERED_ENDPOINTS).length, "the metered list changed size").toBe(25);
   });
 
   it("🔒 the endpoints that move money are metered, by name", () => {
@@ -157,6 +160,7 @@ describe("every endpoint is in a rate-limit tier", () => {
     const movesMoney = [
       "POST /admin/orders/{id}/payments",
       "POST /admin/orders/{id}/refund",
+      "POST /admin/orders/{id}/payments/excess-refund",
       "POST /admin/orders/{id}/payment-links",
       "POST /admin/payments/transactions/{id}/confirm",
     ];

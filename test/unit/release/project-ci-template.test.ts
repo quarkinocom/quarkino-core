@@ -1,5 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -450,8 +457,9 @@ describe("the defaults a fork inherits", () => {
     expect(CONFIG.default.interruptible).toBe(true);
   });
 
-  it("is not read by the core's own pipeline (AC9)", () => {
-    expect(read(".gitlab-ci.yml")).not.toContain("project.gitlab-ci.yml");
+  it("is not read by the core's own workflows (AC9)", () => {
+    for (const name of readdirSync(join(ROOT, ".github/workflows")))
+      expect(read(`.github/workflows/${name}`), name).not.toContain("project.gitlab-ci.yml");
   });
 });
 

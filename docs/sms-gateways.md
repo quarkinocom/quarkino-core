@@ -58,6 +58,12 @@ Where the gateway can be asked about a pattern, it is asked at save. A code it d
 parameters that are not the pattern's are refused; `check` in the answer says whether the pattern
 is approved; a gateway that cannot be reached is not a refusal, and `check` is null.
 
+A value reaches the gateway as a person reads it: an amount with the currency's symbol on its own side
+and the language's digits, a date in the instance's calendar, "the courier" or "not given" where the
+order holds none. No parameter is ever empty: what has no value is sent as `-`. An empty one went out as
+it was; a gateway that refuses it answers 422, which is final, so no other channel was tried and the
+customer got nothing, with only a failed delivery in the log to say so.
+
 A recipient's language is tried first, then the instance's default. An instance with one gateway
 may instead keep a single code on the SMS template (`patternRef`, `patternArgs`); a binding on the
 channel wins over it.

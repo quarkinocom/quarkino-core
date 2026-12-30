@@ -1,3 +1,5 @@
+import { namedSchema } from "../named-schema.js";
+
 /**
  * Division packs, as the admin API answers them. A pack's own fields come from
  * its file; `install` is this instance's record of it, null until asked for.
@@ -39,7 +41,7 @@ export const divisionPackInstallQuerySchema = {
   },
 } as const;
 
-const installSchema = {
+const installSchema = namedSchema("DivisionPackInstall", {
   type: ["object", "null"],
   additionalProperties: false,
   required: [
@@ -81,7 +83,7 @@ const installSchema = {
       description: "The image carries another version than the one installed.",
     },
   },
-} as const;
+} as const);
 
 const packProperties = {
   key: { type: "string" },
@@ -116,12 +118,12 @@ const packProperties = {
 
 const packRequired = Object.keys(packProperties);
 
-export const divisionPackSchema = {
+export const divisionPackSchema = namedSchema("DivisionPack", {
   type: "object",
   additionalProperties: false,
   required: packRequired,
   properties: packProperties,
-} as const;
+} as const);
 
 export const divisionPackListResponseSchema = {
   type: "object",

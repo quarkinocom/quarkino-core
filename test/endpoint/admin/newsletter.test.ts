@@ -29,6 +29,7 @@ vi.mock("../../../src/services/notifications/notify.js", () => mockNotify);
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
+const { loseAuditRowsOf } = await import("../../helpers/lost-audit.js");
 
 const LIST = "/admin/newsletter/subscribers";
 const EXPORT = "/admin/newsletter/subscribers/export";
@@ -113,6 +114,20 @@ describe("admin newsletter subscribers (T30.64)", () => {
 
   // ───────────────────────────────────────────────────────────────────────────
   describe("GET /admin/newsletter/subscribers/export — the CSV", () => {
+    it("🔴 S7 503 — no file when it cannot be recorded who took it (#356)", async () => {
+      const cookie = await superAdmin();
+      await seed("reader@example.com");
+      loseAuditRowsOf("bulk_export.taken");
+      try {
+        const res = await app.inject({ method: "GET", url: EXPORT, headers: { cookie } });
+        expect(res.statusCode, res.body).toBe(503);
+        expect(res.json().error.key).toBe("transfer.download_not_recorded");
+        expect(res.body).not.toContain("reader@example.com");
+      } finally {
+        vi.restoreAllMocks();
+      }
+    });
+
     it("S1 200 — a formula planted by a stranger is neutralised in the export (#955)", async () => {
       // AC 4: "escapes CSV separators AND formula-leading characters". Both
       // halves hold now. This scenario used to record the second half failing,

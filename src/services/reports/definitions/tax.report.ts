@@ -84,7 +84,7 @@ const taxReportDefinition: ReportDefinition = defineReport({
   labelKey: "commerce_report.tax_vat_by_period.label",
   description:
     "Net, tax and gross over the window, grouped by period, jurisdiction and tax bucket " +
-    "(taxable / reverse_charge / export / exempt), with the tax split by component. Every " +
+    "(taxable, reverse charge, export, exempt), with the tax split by component. Every " +
     "figure comes from the order's frozen snapshot, so a later rule change never moves a " +
     "past period.",
   descriptionKey: "commerce_report.tax_vat_by_period.description",

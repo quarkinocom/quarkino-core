@@ -65,7 +65,7 @@ export const faOrderDesk = {
   "order_desk.edit_lines_frozen": "کالا از دست ما خارج شده — ردیف‌ها دیگر تغییر نمی‌کنند.",
   "order_desk.edit_address_frozen": "این سفارش هم‌اکنون نزد پیک است.",
   "order_desk.edit_invoiced":
-    "برای این سفارش فاکتور صادر شده؛ پیش از تغییر مبلغ به برگهٔ اعتباری نیاز است.",
+    "برای این سفارش فاکتور صادر شده؛ پیش از تغییر مبلغ به اعلامیهٔ بستانکار نیاز است.",
   "order_desk.customer_not_found": "مشتری‌ای با این شناسه وجود ندارد.",
   "order_desk.piece_unavailable": "{reference} دیگر در دسترس نیست، بنابراین پیش‌نویس تغییری نکرد.",
   "order_desk.piece_not_sellable": "{reference} قابل فروش نیست.",

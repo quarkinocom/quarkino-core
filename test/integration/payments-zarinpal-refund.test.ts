@@ -24,9 +24,8 @@ import { ROOT_ORGANIZATION_ID } from "../../src/services/organization/constants.
  * it as `SUCCEEDED`. A row saying a customer had been paid back when nothing
  * was sent is worse than any error.
  *
- * So it throws, and this file asserts what the claim machinery then does with
- * it: a `FAILED` attempt carrying the reason, and the claim GIVEN BACK, so the
- * money stays refundable by whatever channel the shop actually uses.
+ * So it throws, and the claim machinery does not ask it (#79): the money stays
+ * where it is, and a person who gave it back another way records that.
  *
  * ## And AC 5 is exercised against a provider that is not Stripe
  *
@@ -95,35 +94,16 @@ beforeEach(async () => {
 await composeFirstParty();
 
 describe("🔴 a gateway that cannot refund says so, and is not recorded as having refunded", () => {
-  it("records a FAILED attempt with the reason and gives the claim back (AC 4, AC 7)", async () => {
+  it("is not asked, so nothing is counted, and the money is a person's to give back (AC 4, AC 7, #79)", async () => {
     const order = await paidOrder("zarinpal");
-
-    await expect(refundOrderPayment(order.id)).rejects.toThrow();
-
-    const attempts = await attemptsFor(order.id);
-    expect(attempts).toHaveLength(1);
-    // FAILED, not SUCCEEDED-with-no-reference. The difference is whether the
-    // books believe a customer has their money.
-    expect(attempts[0]!.outcome).toBe("FAILED");
-    expect(attempts[0]!.failureReason ?? "").not.toBe("");
-    // No gateway reference, and the column that says WHERE a reference would
-    // have come from is not claiming one either.
-    expect(attempts[0]!.refundRef).toBeNull();
-
-    // The claim was released: the money is still refundable, by hand, through
-    // whatever channel the shop actually uses.
+    // It was asked, refused, and left a FAILED attempt with no way on. What it holds is
+    // returned by hand and recorded (`order-gateway-without-refund.test.ts`).
+    expect(await refundOrderPayment(order.id)).toBeNull();
+    expect(await refundOrderPayment(order.id, 4000, { key: "refund:claim:x" })).toBeNull();
+    expect(await attemptsFor(order.id)).toEqual([]);
     const after = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
     expect(after.refundedCents, "a refund that never happened must not be in the total").toBe(0);
-  });
-
-  it("is a FAILED classification, not an ERROR one — the money certainly did not move", async () => {
-    const order = await paidOrder("zarinpal");
-    await expect(refundOrderPayment(order.id)).rejects.toThrow();
-    // ERROR means "we never heard", and holds the claim because the money may
-    // be in flight. Here nothing was ever sent, so holding it would strand a
-    // refundable balance for a reason that does not exist.
-    const [attempt] = await attemptsFor(order.id);
-    expect(attempt!.outcome).not.toBe("ERROR");
+    expect(after.paymentStatus).toBe("PAID");
   });
 
   it("🔴 #736 AC2/AC4 — the ORDER DESK is told before the action is offered", async () => {
@@ -145,18 +125,19 @@ describe("🔴 a gateway that cannot refund says so, and is not recorded as havi
     expect((await getOrderForAdmin(stripe.id, REACH)).refundSupported).toBe(true);
   });
 
-  it("🔒 #736 AC3 — the flag is a courtesy to the caller, never the enforcement", async () => {
-    // A refund attempted ANYWAY — past the desk, from a script, from a retry —
-    // is still refused and still recorded. A flag that quietly became the guard
-    // would be a guard one `if` away from being removed by somebody tidying a
-    // UI concern out of a service.
-    const order = await paidOrder("zarinpal");
-    expect((await getOrderForAdmin(order.id, REACH)).refundSupported).toBe(false);
-
-    await expect(refundOrderPayment(order.id)).rejects.toThrow();
-    const attempts = await attemptsFor(order.id);
-    expect(attempts, "the refusal was not recorded").toHaveLength(1);
-    expect(attempts[0]!.outcome).toBe("FAILED");
+  it("🔒 #736 AC3 — the gateway's own refusal stands behind the flag", async () => {
+    // Asked anyway, by a caller that reads no flag, it still refuses and never
+    // answers "refunded".
+    const { requirePaymentProvider } =
+      await import("../../src/services/payments/payment-provider.service.js");
+    await expect(
+      requirePaymentProvider("zarinpal").refund({
+        providerRef: "ref",
+        amountMinor: 10000,
+        currencyCode: "IRR",
+        idempotencyKey: "k",
+      }),
+    ).rejects.toMatchObject({ messageKey: "payment_gateway.refund_not_supported" });
   });
 
   it("🔴 an order with no gateway behind it is not offered a gateway refund either", async () => {

@@ -10,6 +10,7 @@ export const faOrder: Readonly<Record<string, string>> = {
     "روز اول و آخر را بدهید؛ روز آخر پیش از روز اول نباشد و بازه بیش از {days} روز نشود.",
   "order.refund_one_at_a_time": "سفارش‌ها را یکی‌یکی و از صفحهٔ خود هر سفارش بازپرداخت کنید.",
   "order.invoice_after_paid": "فاکتور پس از پرداخت سفارش در دسترس خواهد بود.",
+  "order.invoice_not_issued_yet": "فاکتور این سفارش هنوز صادر نشده است.",
   "order.invalid_eta": "تاریخ تخمینی تحویل نامعتبر است.",
   "order.already_refunded": "این سفارش قبلاً بازپرداخت شده است.",
   "order.only_paid_refundable": "فقط یک سفارش پرداخت‌شده قابل بازپرداخت است.",
@@ -33,7 +34,9 @@ export const faOrder: Readonly<Record<string, string>> = {
   "order.cancel_deposit_held":
     "برای این سفارش پیش‌تر پولی رسیده است، پس به‌عنوان پرداخت‌نشده لغو نمی‌شود. نخست باید تکلیف پول دریافت‌شده با فروشگاه روشن شود.",
   "order.refund_return_by_hand_first":
-    "بخشی از این پرداخت ({amount} به کوچک‌ترین واحد پول) دستی دریافت شده است. نخست آن را پس بدهید و ثبت کنید.",
+    "{amount} از این پرداخت را فقط می‌توان دستی پس داد. نخست آن را پس بدهید و ثبت کنید.",
+  "order.cancel_refund_failed":
+    "درگاه پرداخت بازگشت پول را تأیید نکرد، پس سفارش شما لغو نشد. با فروشگاه تماس بگیرید.",
   "order.cancel_reason_required": "دلیل لغو سفارش را بنویسید.",
   "order.cancel_receipt_waiting":
     "رسید پرداختی برای این سفارش در انتظار بررسی است. پیش از لغو سفارش، آن را تأیید یا رد کنید.",
@@ -50,8 +53,18 @@ export const faOrder: Readonly<Record<string, string>> = {
   "order_workflow.invalid_graph": "این گردش‌کار منسجم نیست.",
   "order_workflow.invalid_key": "«{key}» کلید معتبری نیست (حروف کوچک، رقم و زیرخط).",
   "order_workflow.invalid_category": "این جزو دسته‌های وضعیت موجود نیست.",
-  "order_workflow.unbacked_meaning":
-    "وضعیت «{state}» ادعای {demand} دارد اما هیچ چیز آن را محقق نمی‌کند: مسیر ورود ({via}) فاقد «{effectKey}» است.",
+  "order_workflow.unbacked_meaning": "وضعیت {state} می‌گوید سفارش‌هایش {promise} است، اما {reason}",
+  "order_workflow_word.promise.paid": "پرداخت‌شده",
+  "order_workflow_word.promise.refunded": "بازپرداخت‌شده",
+  "order_workflow_word.effect_word.mark_paid": "ثبت تسویه روی سفارش (وضعیت پرداخت و زمان پرداخت)",
+  "order_workflow_word.effect_word.refund_payment":
+    "بازپرداخت مبلغ تسویه‌شده در درگاه، پیش از هر نوشتنی",
+  "order_workflow_word.unbacked_move":
+    "جابه‌جایی {move} به آن، اثر «{effect}» را ندارد. این اثر را به آن جابه‌جایی اضافه کنید یا وضعیت را تغییر دهید.",
+  "order_workflow_word.unbacked_start":
+    "همهٔ سفارش‌ها از همین وضعیت آغاز می‌شوند، پس اثر «{effect}» هرگز اجرا نمی‌شود. وضعیت را تغییر دهید یا سفارش‌ها را از وضعیت دیگری آغاز کنید.",
+  "order_workflow_word.unbacked_entry":
+    "سفارش می‌تواند مستقیم در آن ساخته شود، پس اثر «{effect}» هرگز اجرا نمی‌شود. وضعیت را تغییر دهید یا سفارشی را مستقیم در آن نسازید.",
   "order_workflow.unknown_effect": "اثر ناشناختهٔ گردش‌کار: {key}.",
   "order_workflow.unknown_event":
     "رویداد اعلان ناشناخته در «{key}»: این سامانه رویدادی به نام «{event}» نمی‌فرستد.",

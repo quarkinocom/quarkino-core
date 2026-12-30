@@ -54,7 +54,8 @@ export interface AgentView {
   chat: { load: number; own: number | null; limit: number; limitSource: ChatLimitSource };
 }
 
-function asLocaleMap(value: unknown): LocaleMap {
+/** A team's name in each language it was given one. */
+export function asLocaleMap(value: unknown): LocaleMap {
   const out: LocaleMap = {};
   if (value && typeof value === "object" && !Array.isArray(value)) {
     for (const [locale, text] of Object.entries(value)) {

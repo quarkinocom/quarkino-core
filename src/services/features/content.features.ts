@@ -11,7 +11,7 @@ export const contentFeatures: FeatureDefinition[] = [
     key: "search",
     label: "Full-text search",
     labelKey: "content_feature.search.label",
-    description: "The unified public /search across entries and taxonomy terms.",
+    description: "One public search across entries and taxonomy terms.",
     descriptionKey: "content_feature.search.description",
     group: "content",
     defaultEnabled: true,

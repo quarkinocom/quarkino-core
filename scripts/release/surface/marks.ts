@@ -278,6 +278,7 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "GET /admin/helpdesk/bans": HELPDESK_BANS,
   "POST /admin/helpdesk/bans": HELPDESK_BANS,
   "DELETE /admin/helpdesk/bans/{id}": HELPDESK_BANS,
+  "GET /admin/helpdesk/departments": HELPDESK_OPERATORS,
   "GET /admin/helpdesk/operators": HELPDESK_OPERATORS,
   "PUT /admin/helpdesk/operators/{userId}/chat-limit": HELPDESK_OPERATORS,
 
@@ -420,6 +421,9 @@ export const CLI: Readonly<Record<string, Mark>> = {
   account: experimental("new for #190: its words will follow the first operators who need it"),
   "division-pack": experimental(
     "new with the division packs: its lines will follow the panel's Packs tab as it settles",
+  ),
+  media: experimental(
+    "new: `clean-svg` rewrites stored SVG files; its lines will follow the first runs",
   ),
 };
 

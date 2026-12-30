@@ -22,8 +22,11 @@ export const enOrderEvent = {
   "order.event.paid_from_store_credit": "Paid in full from store credit.",
   "order.event.refunded": "Payment refunded.",
   "order.event.partially_refunded": "Part of the payment was refunded at the gateway.",
-  "order.event.payment_returned": "Money received by hand was given back.",
-  "order.event.refund_due": "Money received by hand has to be given back.",
+  "order.event.payment_returned": "Money was given back by hand.",
+  "order.event.paid_above_total":
+    "More was received than the order costs now. The difference is to be given back.",
+  "order.event.excess_refunded": "What the card was charged above the new total was given back.",
+  "order.event.refund_due": "Money has to be given back by hand.",
   "order.event.added_piece_unavailable": "The added piece was not available to sell.",
   "order.event.pieces_unavailable_at_sale":
     "Some pieces were no longer available when the order was paid.",

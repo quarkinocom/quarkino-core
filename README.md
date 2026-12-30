@@ -158,7 +158,6 @@ balancer.
 | `docs/extension-points.md`      | where a module plugs into the core (generated)                                                  |
 | `docs/milestones/`              | one document per milestone: the breakdown, the decisions taken, and why                         |
 | `docs/endpoints/INVENTORY.md`   | the generated per-endpoint QA matrix                                                            |
-| `docs/ISSUES.md`                | a generated mirror of the issue tracker                                                         |
 | `docs/mr/`                      | the description of every merge request, written as the work was done                            |
 | `deploy/compose/`               | the compose bundle an instance runs, and the five commands that install, upgrade and back it up |
 | `docs/install.md`               | installing an instance                                                                          |
@@ -257,7 +256,7 @@ npm run gate -- --list       # the commands, and where each one runs
 
 The commands are listed by `npm run gate -- --list`, each with where it runs and why. The list is
 `scripts/gate/definition.ts`; nothing else spells it out.
-`test/unit/gate-definition.test.ts` fails if `.gitlab-ci.yml` and the definition disagree in
+`test/unit/gate-definition.test.ts` fails if `.github/workflows/ci.yml` and the definition disagree in
 either direction, and if any document here starts spelling the commands out again.
 
 `npm run gate` prints each step's exit code and ends by naming the ones that failed.
@@ -448,7 +447,7 @@ src/
 prisma/            schema/ (split by owner, D-004), migrations/, factories/
 test/              unit/, integration/, endpoint/, harness/, performance/, helpers/
 docs/              see "Where the documentation is" above
-scripts/           generators and one-off maintenance; scripts/gitlab/* talks to the tracker
+scripts/           generators and one-off maintenance
 ```
 
 Two directories deserve a note because they are not what their names suggest:

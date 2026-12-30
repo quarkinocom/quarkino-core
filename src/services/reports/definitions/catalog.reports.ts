@@ -657,8 +657,8 @@ const blockUsage: ReportDefinition = defineReport({
     "The two counts are different questions and a retirement decision needs both: a type used " +
     "once on each of a hundred pages is a hundred conversations, and one used a hundred times on " +
     "a single page is one.\n\n" +
-    "\u26a0\ufe0f A block type that is placed ANYWHERE cannot be deleted. `EntryBlock.blockType` " +
-    "is `onDelete: Restrict`, so the database refuses \u2014 a non-zero count here is not a " +
+    "\u26a0\ufe0f A block type that is placed ANYWHERE cannot be deleted. The database refuses " +
+    "it \u2014 a non-zero count here is not a " +
     "preference, it is the thing standing between the type and its removal, and it must be " +
     "emptied first.\n\n" +
     "The figures describe the composition AS IT STANDS, not the window: a block placed two years " +
@@ -773,7 +773,7 @@ const blockUsage: ReportDefinition = defineReport({
         blockTypes: rows.length,
         unused: rows.filter((r) => r.uses === 0).length,
         deletion:
-          "`EntryBlock.blockType` is `onDelete: Restrict`. A type with any placement CANNOT be " +
+          "A type with any placement CANNOT be " +
           "deleted; the placements have to go first. A count of zero is the only row that means " +
           "\u201cremovable today\u201d.",
         window:

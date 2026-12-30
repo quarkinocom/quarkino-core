@@ -151,13 +151,13 @@ describe("POST /payments/return/{providerKey} — Behpardakht Mellat, start to r
     ]);
   });
 
-  it("a verify refused fails the attempt, with no settle", async () => {
+  it("🔴 a verify refused with no word on the money leaves the attempt pending, with no settle", async () => {
     const { deposit, orderId } = await started();
     const calls = gw.gatewaySays(verified("415"));
 
-    expect(gw.resultOf(await back(orderId))).toBe("failed");
+    expect(gw.resultOf(await back(orderId))).toBe("pending");
     expect(calls).toHaveLength(1);
-    expect(await gw.attemptStatus(deposit.transactionId)).toBe("FAILED");
+    expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
   });
 
   it("🔴 a settle that times out leaves the attempt pending, and the next return settles it once", async () => {

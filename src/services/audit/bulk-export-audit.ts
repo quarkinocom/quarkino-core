@@ -1,3 +1,4 @@
+import { ServiceUnavailableError } from "../../utils/app-error.js";
 import type { FastifyRequest } from "fastify";
 import { AuditAction, AuditTargetType, recordAudit } from "./audit.service.js";
 
@@ -60,5 +61,7 @@ export function recordBulkExport(
       },
     },
     request.log,
+    // Every row of these files is a person: no record, no file.
+    () => new ServiceUnavailableError({ messageKey: "transfer.download_not_recorded" }),
   );
 }

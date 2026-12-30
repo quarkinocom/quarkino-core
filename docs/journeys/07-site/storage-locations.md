@@ -52,7 +52,7 @@ flowchart TD
 1. The page asks `GET /admin/storage/status`. The answer gives the active location and the private location,
    with `privateLocationSet` false when the private one only follows the active one. It also gives the
    environment's location (`MEDIA_STORAGE_MODE`, where a row that names no location lives), the fallback, the
-   mirror, every location with `source` (`panel` or `environment`), `kind` (`disk` or `s3`), `isPublic`,
+   mirror, every location with `source` (`panel` or `environment`), `configured`, `kind` (`disk` or `s3`), `isPublic`,
    `reachable`, `objects` per kind (table) and the upload rules that point at it (`uploadPolicies`: id, key
    and name), `unrecorded` (rows that name no location yet) and the latest
    `migration`. The answer is `no-store`. Each location is probed in parallel, three seconds at most each.
@@ -64,13 +64,13 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                       | The answer                                     | What the person sees                                | What they can do                       |
-| --------------------------------------- | ---------------------------------------------- | --------------------------------------------------- | -------------------------------------- |
-| A store does not answer within 3 s      | 200, `reachable: false`                        | That location marked down; the page waits up to 3 s | Test it (J2) for the store's own words |
-| Rows name a location nothing configures | 200, listed `source: environment`, unreachable | A location nobody can open                          | Restore its configuration              |
-| `unrecorded` is not empty               | 200                                            | Rows written before locations were recorded         | Run the upgrade; a move refuses until  |
-| Operator of one organisation            | 403 `storage.instance_only`                    | No storage page                                     | Act for the instance                   |
-| Without `storage.view`                  | 403 `auth.you_do_not_have_permission_to`       | No storage page                                     |                                        |
+| What is different                       | The answer                                   | What the person sees                                | What they can do                       |
+| --------------------------------------- | -------------------------------------------- | --------------------------------------------------- | -------------------------------------- |
+| A store does not answer within 3 s      | 200, `reachable: false`                      | That location marked down; the page waits up to 3 s | Test it (J2) for the store's own words |
+| Rows name a location nothing configures | 200, listed `configured: false`, unreachable | A location nobody can open                          | Restore its configuration              |
+| `unrecorded` is not empty               | 200                                          | Rows written before locations were recorded         | Run the upgrade; a move refuses until  |
+| Operator of one organisation            | 403 `storage.instance_only`                  | No storage page                                     | Act for the instance                   |
+| Without `storage.view`                  | 403 `auth.you_do_not_have_permission_to`     | No storage page                                     |                                        |
 
 **What else changes.** The status read is a read, but its probe writes a small canary object
 (`health/canary.txt`) to a store that does not hold one yet. **Order and time.** Not cached. Two reads a
@@ -118,21 +118,22 @@ within 15 seconds. **Can it be taken back.** Remove it while nothing uses it (J3
 
 **If, and else.**
 
-| What is different                                                                                        | The answer                                              | What they can do                                    |
-| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------- |
-| Someone changed it since the read                                                                        | 409 `common.changed_since_read`                         | Read again, redo                                    |
-| Only the revision sent                                                                                   | 400 `validation.failed`                                 |                                                     |
-| A key id without a secret, or the other way round                                                        | 400 `storage.credentials_pair`                          | Send both                                           |
-| A new endpoint or bucket while a row names it                                                            | 409 `storage.location_holds_objects`                    | Add a new location and move the files there         |
-| Declared public while it receives private files                                                          | 409 `storage.location_receives_private_files`           |                                                     |
-| An environment name (`s3`, a named target, `local`)                                                      | 404 `storage.location_not_found`                        | Change the environment; or add it to the panel (J2) |
-| Remove while active, private, fallback, mirror or a rule's target                                        | 409 `storage.location_in_use`, `details.by` lists which | Point those elsewhere first                         |
-| Remove, a new endpoint or bucket, or declared public, while a migration that is not over names it (#339) | 409 `storage.location_in_migration` (#358)              | Wait for the move, or cancel it                     |
-| Remove while a row names it                                                                              | 409 `storage.location_holds_objects`                    | Move its files, clear the source, then remove       |
+| What is different                                                                                        | The answer                                              | What they can do                                                                                              |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Someone changed it since the read                                                                        | 409 `common.changed_since_read`                         | Read again, redo                                                                                              |
+| Only the revision sent                                                                                   | 400 `validation.failed`                                 |                                                                                                               |
+| A key id without a secret, or the other way round                                                        | 400 `storage.credentials_pair`                          | Send both                                                                                                     |
+| A new endpoint or bucket while a row names it                                                            | 409 `storage.location_holds_objects`                    | Add a new location and move the files there                                                                   |
+| Declared public while it receives private files                                                          | 409 `storage.location_receives_private_files`           |                                                                                                               |
+| An environment name (`s3`, a named target, `local`)                                                      | 404 `storage.location_not_found`                        | Change the environment; or add it to the panel (J2)                                                           |
+| Remove while active, private, fallback, mirror or a rule's target                                        | 409 `storage.location_in_use`, `details.by` lists which | Point those elsewhere first                                                                                   |
+| Remove, a new endpoint or bucket, or declared public, while a migration that is not over names it (#339) | 409 `storage.location_in_migration` (#358)              | Wait for the move, or cancel it                                                                               |
+| Remove one that was the mirror (`formerMirrors`)                                                         | 409 `storage.location_keeps_copies`                     | Empty the bucket, then remove it with `?forgetCopies=true`: copies of files deleted later stay there for good |
+| Remove while a row names it                                                                              | 409 `storage.location_holds_objects`                    | Move its files, clear the source, then remove                                                                 |
 
 **What else changes.** Audit `storage_location.updated` with each field from and to, and the credential as
 its fingerprint. A PATCH that changes nothing writes no audit row. A removal is audited
-`storage_location.deleted`. **Order and time.** Every process uses the new settings within 15 seconds; until
+`storage_location.deleted`, with `forgotCopies` and how many deletes were still owed there (`owedRemovals`) where it was a mirror. **Order and time.** Every process uses the new settings within 15 seconds; until
 then a process may still use the old credential. **Can it be taken back.** A change can be undone from the
 audit row, but the old secret is not in it. A removed location can be added again, with its credential.
 
@@ -191,7 +192,8 @@ mirror touches them. A direct-upload grant and a public URL are always the prima
 **Order and time.** Within 15 seconds in every process. **Can it be taken back.** Set it to `null`. What the
 mirror received stays there, and no row names it: the location joins `formerMirrors` in the status, and a file
 deleted or erased from then on is deleted there too (#346). Say so before the operator confirms. When the
-location does not answer, the hourly reconciliation deletes the copy. The copies of files that still exist go
+location does not answer, the hourly reconciliation deletes the copy; when its configuration is gone, the delete stays
+owed until it is configured again. Removing the location ends all that, so it asks first (J3). The copies of files that still exist go
 only when somebody clears the bucket; a mirror switched off before this rule existed is not on the list.
 
 ## Seen as a product
@@ -204,9 +206,10 @@ only when somebody clears the bucket; a mirror switched off before this rule exi
    cleared, cannot be removed, given another endpoint or bucket, or declared public: 409
    `storage.location_in_migration` (`migrationInFlightNames`, asked in
    src/services/storage/storage-admin.service.ts).
-5. **Found:** `GET /admin/storage/status` writes a canary object to each store that lacks one
-   (src/services/health/storage-probe.ts:51). A name that only rows mention is shown as
-   `source: environment` (src/services/storage/storage-admin.service.ts:553), which is not true. Checked.
+5. **Fixed (#356):** a name only rows, a rule or a setting mention is `configured: false`; `source` says who configures
+   the others, and keeps its two values. **Deliberate:** the read writes a canary object to a store that lacks one,
+   because a bucket whose credentials may not list answers 403 for a missing key, which would read as an outage
+   (src/services/health/storage-probe.ts).
 6. **Fixed (#356):** the alert is at most one per UTC clock hour, and one that failed to queue is tried again at the
    next use of the window (`alertOnWindowUse`, src/services/storage/storage-runtime.service.ts).
 7. The [upload policies](upload-policies.md) page says there is no list of places (J2, item 7). The status

@@ -59,7 +59,7 @@ const shortLinkCampaigns: ReportDefinition = defineReport({
   description:
     "Clicks per short link per campaign, summed from the daily counters. Two buckets are " +
     "declared rather than blank: an empty campaign means the link was followed with no " +
-    "`utm_campaign` at all — the ordinary case for a link shared in a message — and " +
+    "campaign at all — the ordinary case for a link shared in a message — and " +
     "“(other)” is everything past the per-day cardinality cap.\n\n" +
     "The measurement is aggregate by construction. There is no per-click record behind these " +
     "figures and there is no table that could hold one, so questions about who clicked, from " +

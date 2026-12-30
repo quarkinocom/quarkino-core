@@ -13,11 +13,10 @@ import {
   type MemberVisibility,
   type VisibleMemberRow,
 } from "../../repositories/content/collection-read.repository.js";
-import { findAssetsByIdsForOrg } from "../../repositories/media/asset.repository.js";
-import { withPosters } from "../media/posters.js";
-import { toAssetDto, type AssetDto } from "../../models/media/media-view.js";
-import { declaredCanonicalPathOf } from "../seo/canonical-url.js";
-import { validateSeo } from "./seo/seo-validation.js";
+import type { AssetDto } from "../../models/media/media-view.js";
+import { LISTED_ENTRY_SELECT, listedEntriesOf } from "./entry-listing.js";
+import { ENTRY_OFFERS_READ, type EntryOffer } from "../../modules/content/public/entry-points.js";
+import { decorated } from "../decoration/registry.js";
 import type { CollectionMemberType } from "../../models/content/collection.schemas.js";
 
 /**
@@ -102,11 +101,11 @@ export interface PublicCollectionItem {
     locale: string;
     /** The content type's key, so a client can ask for the entry or route by type (F-432). */
     typeKey: string;
-    /** Where the entry lives on the site: its declared canonical path, else `/{slug}`. */
+    /** Where the entry lives on the site, as its canonical and the sitemap state it. */
     path: string;
-    /** The entry's own picture (its social image), or null when it has none. */
+    /** The picture its card shows (`featured_image`), else its social image, else null. */
     image: AssetDto | null;
-  };
+  } & Partial<EntryOffer>;
   term?: { id: string; name: string; slug: string; taxonomyKey: string };
   user?: ActorRef;
 }
@@ -166,11 +165,15 @@ export function visitorVisibility(collection: { organizationId: string }): Membe
   };
 }
 
+/** Content's own part of {@link ENTRY_OFFERS_READ}. */
+const sellsNothing = (): Promise<ReadonlyMap<string, EntryOffer>> => Promise.resolve(new Map());
+
 /** Hydrate a page of member rows into their public shapes, one query per type. */
 async function hydrate(
   rows: readonly VisibleMemberRow[],
   organizationId: string,
   baseUrl: string,
+  reader: { userId: string | null; locale: string },
 ): Promise<PublicCollectionItem[]> {
   const entryIds = rows.map((r) => r.entryId).filter((id): id is string => id !== null);
   const termIds = rows.map((r) => r.termId).filter((id): id is string => id !== null);
@@ -187,14 +190,7 @@ async function hydrate(
           // "the ids are safe because of where they came from" is an argument
           // that survives exactly until somebody changes where they come from.
           where: { id: { in: entryIds }, ...whereForOrg("own_org", organizationId) },
-          select: {
-            id: true,
-            title: true,
-            slug: true,
-            locale: true,
-            seo: true,
-            contentType: { select: { key: true } },
-          },
+          select: { ...LISTED_ENTRY_SELECT, title: true, locale: true },
         }),
     termIds.length === 0
       ? []
@@ -205,35 +201,28 @@ async function hydrate(
     userIds.length === 0 ? new Map<string, ActorRef>() : resolvePublicActors(userIds),
   ]);
 
-  const imageIds = [
-    ...new Set(
-      entries
-        .map((e) => validateSeo(e.seo).value?.ogImage)
-        .filter((id): id is string => typeof id === "string" && id !== ""),
-    ),
-  ];
-  const images = new Map(
-    (await withPosters(await findAssetsByIdsForOrg(imageIds, organizationId))).map((asset) => [
-      asset.id,
-      toAssetDto(asset, baseUrl),
-    ]),
-  );
-  const entryById = new Map(
-    entries.map((e) => {
-      const imageId = validateSeo(e.seo).value?.ogImage;
-      return [
-        e.id,
-        {
-          id: e.id,
-          title: e.title,
-          slug: e.slug,
-          locale: e.locale,
-          typeKey: e.contentType.key,
-          path: declaredCanonicalPathOf(e),
-          image: (imageId ? images.get(imageId) : undefined) ?? null,
-        },
-      ] as const;
+  const [listed, offers] = await Promise.all([
+    listedEntriesOf(entries, baseUrl),
+    decorated(
+      ENTRY_OFFERS_READ,
+      sellsNothing,
+    )({
+      entries: entries.map((entry) => ({ id: entry.id, typeKey: entry.contentType.key })),
+      ...reader,
     }),
+  ]);
+  const entryById = new Map(
+    entries.map((e) => [
+      e.id,
+      {
+        id: e.id,
+        title: e.title,
+        slug: e.slug,
+        locale: e.locale,
+        ...listed.get(e.id)!,
+        ...offers.get(e.id),
+      },
+    ]),
   );
   const termById = new Map(terms.map((t) => [t.id, t]));
 
@@ -300,7 +289,10 @@ export async function readPublicCollection(
 
   return {
     collection: toPublicCollection(collection),
-    items: await hydrate(rows, collection.organizationId, baseUrl),
+    items: await hydrate(rows, collection.organizationId, baseUrl, {
+      userId,
+      locale: locale ?? "en",
+    }),
     total,
   };
 }

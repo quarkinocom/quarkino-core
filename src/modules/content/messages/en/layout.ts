@@ -15,7 +15,7 @@
  */
 export const enLayout: Readonly<Record<string, string>> = {
   "layout.templates_are_the_instances":
-    "Layout templates are shared by every organisation, so only the instance's own team (the root organisation), or a holder of the permission with `:all_orgs`, can create, change or delete them.",
+    "Layout templates are shared by every organisation, so only the instance's own team, or somebody whose permission covers every organisation, can create, change or delete them.",
   // --- the surface itself ---------------------------------------------------
   "layout.not_enabled":
     "This content type is not laid out in rows and columns. Turn layout on for the type first.",
@@ -37,11 +37,11 @@ export const enLayout: Readonly<Record<string, string>> = {
   "layout.block_type_not_a_container":
     "Blocks of type “{blockType}” cannot contain rows. Declare the type a container first.",
   "layout.block_contains_rows":
-    "That block still contains {rows} row(s). Removing it removes them too — repeat the request with force to confirm.",
+    "That block still contains {rows} row(s), and removing it removes them too. Confirm the removal to go on.",
 
   // --- destroying authored work --------------------------------------------
   "layout.row_not_empty":
-    "That row still holds {blocks} block(s). Removing it removes them too — repeat the request with force to confirm.",
+    "That row still holds {blocks} block(s), and removing it removes them too. Confirm the removal to go on.",
   "layout.reshape_would_discard_blocks":
     "Reshaping row {rowId} would drop {blocks} block(s). Move or delete them first.",
 

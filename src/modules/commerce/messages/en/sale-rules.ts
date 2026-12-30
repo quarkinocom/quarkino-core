@@ -1,11 +1,12 @@
 /** English catalog — sale rules (M29 T29.2). */
 export const enSaleRules: Readonly<Record<string, string>> = {
   "sale_rules.rules_are_the_instances":
-    "Sale rules are shared by every organisation, so only the instance's own team (the root organisation), or a holder of the permission with `:all_orgs`, can change them.",
+    "Sale rules are shared by every organisation, so only the instance's own team, or somebody whose permission covers every organisation, can change them.",
   // Panel-level availability.
   "sale_rules.not_enabled": "“{type}” is not a shop content type.",
   "sale_rules.stale_write": "These rules changed since you loaded them — reload and try again.",
   "sale_rules.panel_forbidden": "You do not have permission to change these rules: {fields}.",
+  "sale_rules.type_is_a_shop": "whether this content type is a shop",
   "sale_rules.panel_unavailable": "This rule belongs to a module that is turned off.",
   // Field-level reasons. These ride in `details.fields`, one message per field,
   // so they are intentionally parameter-free — the form descriptor already

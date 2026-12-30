@@ -3,14 +3,23 @@ import { findPaymentMethodByKey } from "../../repositories/payments/payment-meth
 import {
   attachProviderRef,
   createPaymentTransaction,
+  findPaymentTransactionById,
 } from "../../repositories/payments/payment-transaction.repository.js";
 import type { PayActor, Payable, PayableKind } from "../../modules/payments/public/payables.js";
-import { ConflictError, GoneError, NotFoundError, ValidationError } from "../../utils/app-error.js";
+import {
+  AppError,
+  ConflictError,
+  GoneError,
+  NotFoundError,
+  ValidationError,
+} from "../../utils/app-error.js";
+import { logger } from "../../lib/logger.js";
 import { payableKind } from "./payable-registry.js";
 import { allowedReturnUrl } from "../settings/storefront-url.js";
 import { organizationById } from "../settings/setting-resolution.js";
 import { resolveDefaultPaymentProvider } from "./payment-provider.service.js";
 import { getPaymentProvider } from "./providers/registry.js";
+import { REFUSED_START_SOURCE, settle } from "./payment-settlement.service.js";
 import type { PaymentProvider, PaymentStartResult } from "./providers/types.js";
 
 /**
@@ -170,6 +179,37 @@ export function methodLabel(method: PaymentMethod | null, provider: PaymentProvi
   return method ? (method.displayTitle ?? method.title) : (provider?.label ?? "");
 }
 
+/**
+ * Whether the gateway, or the instance's setup before it, REFUSED to begin the
+ * payment: a 400 of the gateways' own. No answer is a 502, and is not this: a
+ * payment may exist there.
+ */
+export const isRefusedStart = (error: unknown): error is AppError =>
+  error instanceof AppError &&
+  error.statusCode === 400 &&
+  (error.messageKey ?? "").startsWith("payment_gateway.");
+
+/**
+ * Nothing is held for a refused start, so its attempt is closed, and what it
+ * was opened for alone (a deposit) with it. An attempt that has a reference was
+ * begun by an earlier call under the same key: the refusal is not its end.
+ */
+async function closeRefused(transactionId: string, error: AppError): Promise<void> {
+  try {
+    const current = await findPaymentTransactionById(transactionId);
+    if (!current || current.providerRef) return;
+    await settle(transactionId, "FAILED", {
+      source: `${REFUSED_START_SOURCE}${current.providerKey}`,
+    });
+  } catch (fault) {
+    // The caller is answered what the gateway said, whatever became of the row.
+    logger.error(
+      { err: fault, transactionId, key: error.messageKey },
+      "payment start: a refused attempt could not be closed",
+    );
+  }
+}
+
 export async function startPayment(input: StartPaymentInput): Promise<PaymentSession> {
   const { kind, payable } = await payableFor(input);
   const returnUrl = input.returnUrl
@@ -213,7 +253,7 @@ export async function startPayment(input: StartPaymentInput): Promise<PaymentSes
     throw new ConflictError({ messageKey: "payments.attempt_closed" });
   }
 
-  const started = await provider.startPayment({
+  const request = {
     // The attempt's amount, which is the record's unless the attempt is an
     // earlier one answered again: what the gateway is asked for is what the
     // confirmation will be compared with.
@@ -223,7 +263,14 @@ export async function startPayment(input: StartPaymentInput): Promise<PaymentSes
     ...(payable.metadata ? { metadata: { ...payable.metadata } } : {}),
     idempotencyKey: input.gateway?.idempotencyKey ?? input.idempotencyKey ?? transaction.id,
     ...(input.gateway?.storeMandate ? { storeMandate: true } : {}),
-  });
+  };
+  let started: PaymentStartResult;
+  try {
+    started = await provider.startPayment(request);
+  } catch (error) {
+    if (isRefusedStart(error)) await closeRefused(transaction.id, error);
+    throw error;
+  }
 
   const withRef =
     transaction.providerRef === started.providerRef

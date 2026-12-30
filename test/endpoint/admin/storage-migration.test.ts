@@ -518,6 +518,52 @@ describe("POST /admin/storage/migrations — M8, activation", () => {
     );
     expect(await prisma.asset.count({ where: { storageTarget: "alpha" } })).toBe(0);
   });
+
+  const switched = {
+    activeFrom: "alpha",
+    activeTo: "beta",
+    privateFrom: null,
+    privateTo: null,
+    policiesRepointed: 0,
+  };
+
+  it("🔴 one that activated and then failed its last sweep says what it activated (#356)", async () => {
+    const admin = await asAdmin(app);
+    await anImage("alpha");
+    migration.setMigrationSettleForTests(async () => {
+      await anImage("alpha", { store: false });
+    });
+    const run = await migrate(admin.cookie, { source: "alpha", target: "beta", activate: true });
+    expect(run).toMatchObject({ status: "FAILED", activated: switched });
+    const read = await send(admin.cookie, "GET", `${BASE}/migrations/${run.id}`);
+    expect(read.json().migration).toMatchObject({ status: "FAILED", activated: switched });
+    const audit = await prisma.auditLog.findFirstOrThrow({
+      where: { action: "storage_migration.finished" },
+    });
+    expect(audit.metadata).toMatchObject({ activated: switched });
+  });
+
+  it("🔴 a worker that died after the switch is taken up again, and it is still told (#356)", async () => {
+    const admin = await asAdmin(app);
+    await anImage("alpha");
+    migration.setMigrationSettleForTests(() => Promise.reject(new Error("the worker died")));
+    await expect(
+      migrate(admin.cookie, { source: "alpha", target: "beta", activate: true }),
+    ).rejects.toThrow("the worker died");
+    const { id } = await prisma.storageMigration.findFirstOrThrow();
+    migration.setMigrationSettleForTests(async () => undefined);
+    await migration.runMigration(id);
+    expect(await prisma.storageMigration.findUniqueOrThrow({ where: { id } })).toMatchObject({
+      status: "COMPLETED",
+      activated: switched,
+    });
+  });
+
+  it("one that was not asked to activate says null", async () => {
+    const admin = await asAdmin(app);
+    const run = await migrate(admin.cookie, { source: "alpha", target: "beta" });
+    expect(run.activated).toBeNull();
+  });
 });
 
 describe("POST /admin/storage/migrations/{id}/cancel — M9", () => {
@@ -815,6 +861,47 @@ describe("PUT /admin/storage/mirror — M14, copies outlive the mirror and not t
     expect(store("alpha").objects.has("media/passport")).toBe(false);
     expect(store("beta").objects.has("media/passport")).toBe(false);
     expect(store("beta").objects.has("media/other")).toBe(true);
+  });
+
+  it("🔴 one whose configuration is gone is owed the delete, which waits until it is back", async () => {
+    const admin = await asAdmin(app);
+    await mirrorTo(admin.cookie, "beta");
+    await files.put("media/passport");
+    await mirrorTo(admin.cookie, null);
+    vi.unstubAllEnvs();
+    target("alpha");
+    await files.delete("media/passport");
+    expect(store("beta").objects.has("media/passport")).toBe(true);
+    const later = Date.now() + 2 * 60 * 60 * 1000;
+    await migration.reconcileStorageWrites(later);
+    expect(await prisma.storageWrite.count({ where: { location: "beta" } })).toBe(1);
+
+    target("beta");
+    await migration.reconcileStorageWrites(later);
+    expect(store("beta").objects.has("media/passport")).toBe(false);
+  });
+
+  it("🔴 one whose configuration is gone is forgotten only when the operator says so", async () => {
+    const admin = await asAdmin(app);
+    await mirrorTo(admin.cookie, "beta");
+    await mirrorTo(admin.cookie, null);
+    vi.unstubAllEnvs();
+    target("alpha");
+    await files.delete("media/passport");
+    const remove = (query = "") =>
+      app.inject({
+        method: "DELETE",
+        url: `${BASE}/locations/beta${query}`,
+        headers: { cookie: admin.cookie },
+      });
+    expect(expectError(await remove(), 409).key).toBe("storage.location_keeps_copies");
+    expect((await remove("?forgetCopies=true")).statusCode).toBe(204);
+    const config = await prisma.storageConfig.findUniqueOrThrow({ where: { id: "instance" } });
+    expect(config.formerMirrors).toEqual([]);
+    expect(await prisma.storageWrite.count({ where: { location: "beta" } })).toBe(0);
+    expect(expectError(await remove("?forgetCopies=true"), 404).key).toBe(
+      "storage.location_not_found",
+    );
   });
 
   it("🔴 one that cannot be reached then is tried again by the reconciliation", async () => {

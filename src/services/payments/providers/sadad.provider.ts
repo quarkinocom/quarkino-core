@@ -6,6 +6,7 @@ import {
   codeOf,
   defineIranGateway,
   gatewayRefused,
+  undecided,
   queryValue,
   type LookupContext,
   type VerifyAnswer,
@@ -158,7 +159,7 @@ async function ask({ method, providerRef }: LookupContext): Promise<VerifyAnswer
         { gateway: SADAD_PROVIDER_KEY, stage: "verify" },
         "payment gateway: verified a token for another order",
       );
-      return { kind: "failed", reason: "declined", status: "order_mismatch" };
+      return undecided("order_mismatch");
     }
     const receipt = body.RetrivalRefNo ? String(body.RetrivalRefNo) : token;
     return {
@@ -171,13 +172,6 @@ async function ask({ method, providerRef }: LookupContext): Promise<VerifyAnswer
   }
   if (code === INVALID_TOKEN) return { kind: "unknown" };
   if (code === REVERSED) return { kind: "failed", reason: "declined", status: String(code) };
-  if (code !== null && CONFIGURATION.has(code)) {
-    return { kind: "failed", reason: "configuration", status: String(code) };
-  }
   // Neither a yes nor a refusal we can call final: see the note above.
-  logger.warn(
-    { gateway: SADAD_PROVIDER_KEY, stage: "verify", code },
-    "payment gateway: an answer left for reconciliation",
-  );
-  throw unreachable();
+  return undecided(code, code !== null && CONFIGURATION.has(code));
 }

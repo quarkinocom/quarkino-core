@@ -400,4 +400,21 @@ describe("the scheduled re-check of pending gateway payments (#174)", () => {
     expect(calls.filter((c) => c.url.includes("vandar"))).toHaveLength(1);
     expect(report).toMatchObject({ confirmed: 1, skipped: 1 });
   });
+
+  it("🔴 an answer that says nothing of the money leaves that attempt, and the gateway's others are asked", async () => {
+    const odd = await zibalStarted(250_000, 1001);
+    const paid = await zibalStarted(250_000, 1002);
+    banksSay((_url, body) =>
+      body.includes("1001") ? { body: { result: 999 } } : zibalPaid(250_000),
+    );
+    expect(await recheckPendingPayments(later(5))).toMatchObject({ confirmed: 1, waiting: 1 });
+    expect(await gw.attemptStatus(odd.transactionId)).toBe("PENDING");
+    expect(await gw.attemptStatus(paid.transactionId)).toBe("CONFIRMED");
+
+    // Still not said when the window ends: closed, and an operator is to look.
+    await recheckPendingPayments(later(31));
+    expect(
+      await prisma.paymentTransaction.findUniqueOrThrow({ where: { id: odd.transactionId } }),
+    ).toMatchObject({ status: "FAILED", opsFlag: "payments.recheck_unresolved" });
+  });
 });

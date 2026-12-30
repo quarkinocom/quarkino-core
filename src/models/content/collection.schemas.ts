@@ -1,5 +1,6 @@
 import { defineListContract } from "../../utils/list-query.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { priceSchema } from "./content-public.schemas.js";
 import { assetSchema } from "../media/media.schemas.js";
 
 /** JSON schemas for the curated-collection API (M52 T52.3, T52.4, T52.5). */
@@ -306,10 +307,21 @@ export const publicCollectionItemSchema = {
         locale: { type: "string" },
         /** The content type's key: enough to link or to fetch the entry. */
         typeKey: { type: "string" },
-        /** The entry's address on the site: its canonical path, else `/{slug}`. */
+        /** The entry's address on the site, as its canonical and the sitemap state it. */
         path: { type: "string" },
-        /** The entry's own picture (its social image), or null. */
+        /** The picture its card shows (`featured_image`), else its social image, else null. */
         image: { oneOf: [{ type: "null" }, assetSchema] },
+        // On a product alone, as its card in the catalogue says them for this
+        // reader; absent on an entry of any other type.
+        price: priceSchema,
+        priceFrom: priceSchema,
+        pricesVary: { type: "boolean" },
+        availability: {
+          type: ["string", "null"],
+          description:
+            "With `price`, `priceFrom` and `pricesVary`: on a product alone, as its card in " +
+            "`GET /catalog/products` says them, in the shop's currency and for this reader.",
+        },
       },
     },
     term: {

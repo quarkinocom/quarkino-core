@@ -548,9 +548,8 @@ export const CONTENT_MODELS: readonly ModelDeclaration[] = Object.freeze([
   defineModel({
     model: "SitemapShard",
     scope: global_(
-      "the instance's public sitemap (M47 T47.4a). There is ONE sitemap at one address; a " +
-        "per-organisation shard would be a document nothing serves, because a crawler asks the " +
-        "site rather than a tenant.",
+      "the instance's public sitemap (M47 T47.4a), served to a request with no storefront key. " +
+        "An organisation's own is `OrganizationSitemapShard`.",
     ),
     personalData: {
       holds: "none",
@@ -573,6 +572,29 @@ export const CONTENT_MODELS: readonly ModelDeclaration[] = Object.freeze([
         "contributors. Regeneration already removes shards of a locale or index that no longer " +
         "exists; this is the backstop the policy's own reason describes, for an instance whose " +
         "sitemap has stopped being regenerated at all.",
+    },
+  }),
+  defineModel({
+    model: "OrganizationSitemapShard",
+    scope: scoped(),
+    personalData: {
+      holds: "none",
+      because:
+        "a rendered shard of one organisation's public sitemap, made entirely of URLs that are " +
+        "already public, as `SitemapShard` is.",
+    },
+    retention: purgeable(
+      "a rendered shard of an organisation's sitemap: pure cache, reproducible from the " +
+        "contributors, as `SitemapShard` is.",
+      { by: "age", days: 30, floorDays: 1 },
+    ),
+    purge: {
+      key: "organization_sitemap_shards",
+      model: "OrganizationSitemapShard",
+      column: "builtAt",
+      description:
+        "Rendered shards of the organisations' own sitemaps. Regeneration rebuilds the ones that " +
+        "are there; this collects those of a storefront nobody has asked for in a month.",
     },
   }),
   defineModel({

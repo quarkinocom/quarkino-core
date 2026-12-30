@@ -1,6 +1,7 @@
 import { createVerifier } from "fast-jwt";
 import { decryptSecret } from "../../../lib/crypto/secret-box.js";
 import { findSealedWidgetJwtSecret } from "../../../repositories/helpdesk/chat.repository.js";
+import { isEmailShaped } from "../../../utils/email.js";
 
 /**
  * A host application's word for its own user (#183 D9, shared-foundations §6):
@@ -67,7 +68,6 @@ const EMAIL_MAX = 254;
 
 /** Three base64url parts: what a compact JWS looks like. A visitor token never does. */
 const JWS_SHAPE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*$/;
-const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Whether the header carries a signed token rather than a visitor token. */
 export function looksSigned(token: unknown): token is string {
@@ -115,7 +115,7 @@ function siteUserOf(
   if (
     typeof payload.email === "string" &&
     payload.email.length <= EMAIL_MAX &&
-    EMAIL_SHAPE.test(payload.email.trim())
+    isEmailShaped(payload.email.trim())
   ) {
     user.email = payload.email.trim().toLowerCase();
   }

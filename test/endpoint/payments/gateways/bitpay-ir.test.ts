@@ -61,12 +61,24 @@ describe("GET /payments/return/{providerKey} — BitPay (bitpay.ir), start to re
     expect(deposit.redirectUrl).toBe(`https://bitpay.ir/payment/gateway-${ID_GET}-get`);
   });
 
-  it("a negative answer to send is a refusal", async () => {
-    gw.gatewaySays({ body: "-1" });
-    const res = await gw.tryDeposit(app, "bitpay_ir", 250_000);
-    expect(res.statusCode).toBe(400);
-    expect(res.json()).toMatchObject({ error: { key: "payment_gateway.gateway_unavailable" } });
-  });
+  it.each(["-1", "-4"])(
+    "a send refused for the key or the gateway (%s) is the instance's to fix",
+    async (body) => {
+      gw.gatewaySays({ body });
+      await gw.expectNotSetUp(await gw.tryDeposit(app, "bitpay_ir", 250_000));
+    },
+  );
+
+  it.each(["-2", "-3", "-5"])(
+    "🔴 any other negative answer (%s: -2 is the amount) refuses the payment, not the method",
+    async (body) => {
+      gw.gatewaySays({ body });
+      const res = await gw.tryDeposit(app, "bitpay_ir", 250_000);
+      expect(res.statusCode).toBe(400);
+      expect(res.json()).toMatchObject({ error: { key: "payment_gateway.gateway_refused" } });
+      expect(await gw.depositAndAttempt()).toEqual({ deposits: ["FAILED"], attempts: ["FAILED"] });
+    },
+  );
 
   it("the sandbox is the payment-test paths", async () => {
     const { prisma } = await import("../../../helpers/db.js");

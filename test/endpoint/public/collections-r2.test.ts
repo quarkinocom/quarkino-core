@@ -93,6 +93,78 @@ describe("GET /collections/{key} — round 2 (F-432, F-433, F-434)", () => {
     });
   });
 
+  it("R1, R2 — 🔴 a product shows its card's picture, and every entry the address the sitemap states", async () => {
+    const ct = await type();
+    await prisma.contentType.update({
+      where: { id: ct.id },
+      data: { config: { pathPattern: "/shop/{slug}" } },
+    });
+    const [featured, social, removed] = [
+      await anAssetIn("org_root"),
+      await anAssetIn("org_root"),
+      await anAssetIn("org_root"),
+    ];
+    await prisma.asset.delete({ where: { id: removed } });
+    const both = await entry(ct.id, {
+      data: { featured_image: { assetId: featured } },
+      seo: { ogImage: social },
+    });
+    const gone = await entry(ct.id, {
+      data: { featured_image: { assetId: removed } },
+      seo: { ogImage: social, canonicalPath: "/Special/" },
+    });
+    const none = await entry(ct.id);
+    const collection = await rail([both.id, gone.id, none.id]);
+
+    const items = (await read(collection.key)).json().items as {
+      entry: { image: { id: string } | null; path: string };
+    }[];
+    expect(items.map(({ entry: one }) => [one.image?.id ?? null, one.path])).toEqual([
+      [featured, `/shop/${both.slug}`],
+      [social, "/special"],
+      [null, `/shop/${none.slug}`],
+    ]);
+  });
+
+  it("R3 — 🔴 a product says what its card says of its price, at one cost however many there are", async () => {
+    const { catalogFixture } = await import("../../fixtures/catalog.js");
+    const { baseCurrency } = await import("../../../src/services/currency/reference-data.js");
+    const { syncReference } = await import("../../helpers/reference.js");
+    const { bustCurrencyCache } =
+      await import("../../../src/services/currency/currency.service.js");
+    const { countQueries } = await import("../../helpers/count-queries.js");
+    await catalogFixture();
+    await syncReference(baseCurrency);
+    await bustCurrencyCache();
+    const product = await prisma.contentType.findUniqueOrThrow({ where: { key: "product" } });
+    const sold = (priceCents: number) =>
+      entry(product.id, { data: { price_cents: priceCents, availability: "in_stock" } });
+    const lamps = [await sold(1000), await sold(2000), await sold(3000)];
+    const article = await entry((await type()).id);
+    const one = await rail([lamps[0]!.id, article.id]);
+    const three = await rail([...lamps.map(({ id }) => id), article.id]);
+
+    const items = (await read(three.key)).json().items as { entry: Record<string, unknown> }[];
+    const cards = (
+      await app.inject({
+        method: "GET",
+        url: `/catalog/products?ids=${lamps.map(({ id }) => id).join(",")}`,
+        remoteAddress: ip(),
+      })
+    ).json().products as Record<string, unknown>[];
+    expect(cards).toHaveLength(3);
+    cards.forEach(({ price, priceFrom, pricesVary, availability }, at) => {
+      expect(items[at]!.entry).toMatchObject({ price, priceFrom, pricesVary, availability });
+    });
+    expect(items[0]!.entry.price).toMatchObject({ amountMinor: 1000 });
+    // An entry nobody sells is as it was.
+    expect(Object.keys(items[3]!.entry)).not.toContain("price");
+
+    await read(one.key);
+    const single = await countQueries(() => read(one.key));
+    expect(await countQueries(() => read(three.key))).toBe(single);
+  });
+
   it("🔴 F-433: the editor's note (`purpose`) is not in the public answer", async () => {
     const ct = await type();
     const collection = await rail([(await entry(ct.id)).id]);

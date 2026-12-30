@@ -1,4 +1,4 @@
-import { addressExtrasBodyProperties } from "../common.schemas.js";
+import { addressExtrasBodyProperties, RETURN_URL_DESCRIPTION } from "../common.schemas.js";
 import { MONEY_AMOUNT_MAX } from "../../lib/money/amount-ceiling.js";
 
 /** Request schema for POST /checkout. */
@@ -14,6 +14,14 @@ const addressSchema = {
     { required: ["divisionId"], properties: { divisionId: { type: "string", maxLength: 64 } } },
   ],
   properties: {
+    label: {
+      type: ["string", "null"],
+      maxLength: 50,
+      description:
+        'What the buyer calls the address (`label` of `GET /me/addresses`, such as "Home"): kept ' +
+        "with the order and answered in its `shipTo` to its buyer alone. An address the shop " +
+        "corrects later has none.",
+    },
     firstName: { type: ["string", "null"], maxLength: 100 },
     lastName: { type: ["string", "null"], maxLength: 100 },
     company: { type: ["string", "null"], maxLength: 120 },
@@ -67,12 +75,7 @@ export const startPaymentBodySchema = {
       type: "string",
       minLength: 1,
       maxLength: 2048,
-      description:
-        "The page the payer returns to after a redirect gateway, on an origin the organisation " +
-        "allows (its storefront address, or one listed in `storefront_return_origins`); " +
-        "`payment` and `status` are set on it. Another origin: 422 " +
-        "`payments.return_url_not_allowed`, and no attempt is started. Absent: the storefront's " +
-        "result page.",
+      description: RETURN_URL_DESCRIPTION,
     },
   },
   additionalProperties: false,

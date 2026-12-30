@@ -20,6 +20,7 @@ import {
   UnauthorizedError,
 } from "../../utils/app-error.js";
 import { localeOrDefault } from "../i18n/locale-settings.js";
+import { isEmailShaped } from "../../utils/email.js";
 
 /**
  * Lead-gated album downloads (M18 T18.5). Submitting the gate (email + consent)
@@ -27,8 +28,6 @@ import { localeOrDefault } from "../i18n/locale-settings.js";
  * token, stored only as its SHA-256 hash and emailed to the user; the grant row
  * IS the captured lead. The download endpoint consumes it exactly once.
  */
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function sha256(value: string): string {
   return createHash("sha256").update(value).digest("hex");
@@ -56,7 +55,7 @@ export async function requestLeadDownload(
   params: RequestLeadDownloadParams,
 ): Promise<{ ok: true }> {
   const email = params.email.trim().toLowerCase();
-  if (!EMAIL_RE.test(email)) throw new BadRequestError({ messageKey: "album.email_required" });
+  if (!isEmailShaped(email)) throw new BadRequestError({ messageKey: "album.email_required" });
   if (params.consent !== true) throw new BadRequestError({ messageKey: "album.consent_required" });
 
   const type = await findContentTypeByKey(params.typeKey);

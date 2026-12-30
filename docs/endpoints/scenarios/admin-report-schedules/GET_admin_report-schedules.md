@@ -42,18 +42,18 @@ pins both halves: the creator sees it, a fully capable colleague does not.
 
 ## Scenarios
 
-| #   | Given / When                                                                            | Then                                                                                                      | Class      |
-| --- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---------- |
-| S1  | Two schedules for a report the caller may run                                           | 200 with both, `total: 2`, `page: 1`, `pageSize: 20`, each carrying its creator as an actor object        | happy      |
-| S2  | `?page=2&pageSize=1` over those two                                                     | 200 with the second alone and `total: 2`                                                                  | list       |
-| S3  | One schedule for a report the caller may run, one for a report they may not             | 200 with only the first, and `total: 1` — the filter is applied before the paging, so the count is theirs | ownership  |
-| S4  | An operator who may run no reports at all                                               | 200 with `schedules: []` and `total: 0` — silence, not a 403                                              | forbidden  |
-| S5  | No schedules at all                                                                     | 200 with an empty list and the documented page defaults                                                   | list       |
-| S6  | `?pageSize=101`; `?page=0`; `?sort=name`                                                | 400 `REQUEST_VALIDATION` each — refused, not clamped                                                      | validation |
-| S7  | `?locale=fa`                                                                            | 200 — injected into every querystring by the validator, so never an unknown key                           | validation |
-| S8  | A schedule whose report has left the registry, read by its creator and by a super-admin | The creator sees it; the colleague does not — #737's fallback is the creator, not the organisation        | ownership  |
-| S9  | No cookie; a garbage token; a signed-in customer                                        | 401, 401, 403                                                                                             | unauth     |
-| S10 | The list after a SENT firing                                                            | each schedule carries the same `lastRun` object, `errorKey` null (#134)                                   |
+| #   | Given / When                                                                            | Then                                                                                                                                 | Class      |
+| --- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| S1  | Two schedules for a report the caller may run                                           | 200 with both, `total: 2`, `page: 1`, `pageSize: 20`, each carrying its creator as an actor object and its `organization {id, name}` | happy      |
+| S2  | `?page=2&pageSize=1` over those two                                                     | 200 with the second alone and `total: 2`                                                                                             | list       |
+| S3  | One schedule for a report the caller may run, one for a report they may not             | 200 with only the first, and `total: 1` — the filter is applied before the paging, so the count is theirs                            | ownership  |
+| S4  | An operator who may run no reports at all                                               | 200 with `schedules: []` and `total: 0` — silence, not a 403                                                                         | forbidden  |
+| S5  | No schedules at all                                                                     | 200 with an empty list and the documented page defaults                                                                              | list       |
+| S6  | `?pageSize=101`; `?page=0`; `?sort=name`                                                | 400 `REQUEST_VALIDATION` each — refused, not clamped                                                                                 | validation |
+| S7  | `?locale=fa`                                                                            | 200 — injected into every querystring by the validator, so never an unknown key                                                      | validation |
+| S8  | A schedule whose report has left the registry, read by its creator and by a super-admin | The creator sees it; the colleague does not — #737's fallback is the creator, not the organisation                                   | ownership  |
+| S9  | No cookie; a garbage token; a signed-in customer                                        | 401, 401, 403                                                                                                                        | unauth     |
+| S10 | The list after a SENT firing                                                            | each schedule carries the same `lastRun` object, `errorKey` null (#134)                                                              |
 
 **Not applicable.** `round-trip`, `conflict`, `notfound` — a read with no id in the path; an empty page
 is S5. `pii` — recipients' addresses are carried deliberately; see the POST document. `locale`,

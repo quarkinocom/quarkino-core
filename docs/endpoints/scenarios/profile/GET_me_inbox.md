@@ -46,6 +46,10 @@ refused before it reaches a `LIKE`.
 | S7  | `?group=Order.` (uppercase, with a dot)         | 400 — refused by the schema pattern before any query runs                      | validation |
 | S8  | no cookie, then a garbage token                 | 401 both times                                                                 | unauth     |
 
+`data` is what the event lists as `inboxData`, and nothing it did not have. A restock
+(`kind: "inventory.back_in_stock"`) holds `shopUrl` alone; the product is in the words, and its row in
+`GET /me/waitlist`.
+
 **Not applicable:** `round-trip` (read-only), `forbidden` (there is no capability to lack — the
 session IS the authorisation), `conflict`, `notfound` (no id in the path), `feature-gate` (unflagged),
 `pii` (the rows are the caller's own by construction; S6 is the assertion that matters),

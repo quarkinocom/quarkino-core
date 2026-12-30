@@ -8,6 +8,7 @@ import { ERROR_CODES } from "../i18n/error-codes.js";
 import { CLIENT_VERSION_EXEMPT_ROUTES } from "./client-version.plugin.js";
 import type { DomainEvent } from "../services/events/define.js";
 import { openApiWebhooksOf } from "../services/webhooks/catalogue.js";
+import { withNamedComponents, withNameMarks } from "./openapi-named.js";
 import {
   withMoneyCeiling,
   withMultipartBodies,
@@ -523,7 +524,9 @@ export default fp(async function swaggerPlugin(
     // the guards read one access token from either place. Said here, once, and
     // not as a second entry in several hundred route files that the next route
     // would forget.
-    transform({ schema, url }) {
+    transform({ schema: declared, url }) {
+      // Which shapes have a name, while they are still the objects that got it.
+      const schema = withNameMarks(declared);
       // A route that reads a file part must describe it (#87): the JSON-body
       // validator cannot, and a document without the body leaves the client's
       // generator nothing to type the upload with. Fails at boot, at the route.
@@ -555,10 +558,9 @@ export default fp(async function swaggerPlugin(
         withMultipartBodies(documentObject.openapiObject);
         // Last, and a COPY: it adds `maximum` to money properties, which must
         // never reach the schemas the routes validate with (#86).
-        return withMoneyCeiling(
-          documentObject.openapiObject,
-          MONEY_AMOUNT_MAX,
-        ) as typeof documentObject.openapiObject;
+        const document = withMoneyCeiling(documentObject.openapiObject, MONEY_AMOUNT_MAX);
+        // On that copy, and after it: the ceiling reads an operation's own path.
+        return withNamedComponents(document) as typeof documentObject.openapiObject;
       }
       return documentObject.swaggerObject;
     },

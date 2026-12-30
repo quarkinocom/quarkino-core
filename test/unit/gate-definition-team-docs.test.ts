@@ -17,7 +17,7 @@ import { GATE } from "../../scripts/gate/definition.js";
  */
 describe("the gate is defined once (#698)", () => {
   it("🔒 fails when a document starts spelling the commands out again", () => {
-    // The third direction, and the one that was missed. `.gitlab-ci.yml`'s own header
+    // The third direction, and the one that was missed. The CI file's own header
     // said the gate was five commands — inside the file whose disagreement with the
     // documentation is what #698 is about — and the scan that found it found ten more.
     // The issue said there were two.
@@ -31,7 +31,7 @@ describe("the gate is defined once (#698)", () => {
       [
         "ls-files",
         ".claude",
-        ".gitlab-ci.yml",
+        ".github/workflows",
         "tools/project-mcp/knowledge",
         "docs/milestones/lane-contract.md",
         "README.md",

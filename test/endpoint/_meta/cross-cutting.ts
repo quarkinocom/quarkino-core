@@ -430,4 +430,16 @@ export const CROSS_CUTTING: Readonly<Record<string, CrossCuttingFile>> = {
       "labels, bulk, search. The claim is that they all answer alike, which no one endpoint holds, " +
       "and the fixture is two organisations and three people.",
   },
+  "admin/operator-sentences.test.ts": {
+    methods: ["GET", "POST", "PATCH"],
+    reason:
+      "what a refusal says to the person who reads it (#362): the words of the form, in their " +
+      "language, wherever a placeholder puts a code into a sentence. One case per kind of code " +
+      "(a rule's type and settings, a currency's uses, a mandatory group's reason), on whichever " +
+      "endpoint answers it; each endpoint's own file holds the rest of what it does.",
+    noEffect:
+      "every write under test is asserted to be REFUSED (400 or above), and the sentence of the " +
+      "refusal is the claim; the few writes that succeed only make the record it is about. That a " +
+      "refusal writes nothing is held in each endpoint's own file.",
+  },
 };

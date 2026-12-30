@@ -81,6 +81,8 @@ describe("POST /checkout/ — a new checkout of a basket supersedes its unpaid o
   /** A refusal with its status and its message key. */
   const refusal = (res: Parameters<typeof expectError>[0], status: number, key: string) =>
     expect(expectError(res, status).key).toBe(key);
+  const detailsOf = (res: { json: () => unknown }) =>
+    (res.json() as { error: { details?: Record<string, unknown> } }).error.details ?? {};
   /** What was queued to tell somebody, as one string to search. */
   const queued = () =>
     JSON.stringify([
@@ -290,6 +292,8 @@ describe("POST /checkout/ — a new checkout of a basket supersedes its unpaid o
     expect(statuses, `${a.body.slice(0, 200)} | ${b.body.slice(0, 200)}`).toEqual([201, 409]);
     const loser = a.statusCode === 409 ? a : b;
     refusal(loser, 409, "checkout.in_progress");
+    // The other request has cancelled the earlier order and not placed its own: no order to name.
+    expect(detailsOf(loser)).not.toHaveProperty("orderId");
 
     expect(await prisma.order.findUniqueOrThrow({ where: { id: earlierId } })).toMatchObject({
       stateKey: "cancelled",
@@ -340,11 +344,55 @@ describe("POST /checkout/ — a new checkout of a basket supersedes its unpaid o
       answers.map((r) => r.statusCode).sort(),
       answers.map((r) => r.body.slice(0, 200)).join(" | "),
     ).toEqual([201, 409]);
-    refusal(
-      answers.find((r) => r.statusCode === 409)!,
-      409,
-      "checkout.in_progress",
-    );
+    const loser = answers.find((r) => r.statusCode === 409)!;
+    refusal(loser, 409, "checkout.in_progress");
     expect(await prisma.order.count({ where: { cartId: cart.id } })).toBe(1);
+    // The order the other request placed: the page goes to it.
+    const placed = (
+      answers.find((r) => r.statusCode === 201)!.json() as {
+        order: { id: string; orderNumber: string };
+      }
+    ).order;
+    expect(detailsOf(loser)).toMatchObject({
+      orderId: placed.id,
+      orderNumber: placed.orderNumber,
+    });
+  });
+
+  it("U9 🔒 an order of the basket that is another person's is not named", async () => {
+    const { cookie, productId } = await guestCartWith(app, "tuning");
+    await prisma.entry.update({
+      where: { id: productId },
+      data: { data: { price_cents: 120_000, availability: "in_stock", product_kind: "SERVICE" } },
+    });
+    const cart = await cartOf(cookie);
+    // Written after this checkout read the basket's orders, by nobody this request knows.
+    const findMany = prisma.order.findMany.bind(prisma.order);
+    let foreign: { id: string; orderNumber: string } | null = null;
+    vi.spyOn(prisma.order, "findMany").mockImplementation((async (args: never) => {
+      const rows = await findMany(args);
+      const where = (args as { where?: { cartId?: string } } | undefined)?.where;
+      if (where?.cartId === cart.id && !foreign) {
+        const other = await guestCartWith(app, "other-tuning");
+        await prisma.entry.update({
+          where: { id: other.productId },
+          data: {
+            data: { price_cents: 120_000, availability: "in_stock", product_kind: "SERVICE" },
+          },
+        });
+        const placed = await checkout(other.cookie);
+        foreign = await prisma.order.update({
+          where: { id: orderIdOf(placed) },
+          data: { cartId: cart.id },
+        });
+      }
+      return rows;
+    }) as never);
+
+    const res = await checkout(cookie);
+    expect(foreign).not.toBeNull();
+    refusal(res, 409, "checkout.in_progress");
+    expect(res.body).not.toContain(foreign!.id);
+    expect(res.body).not.toContain(foreign!.orderNumber);
   });
 });

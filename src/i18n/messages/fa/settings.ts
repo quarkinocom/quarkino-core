@@ -6,12 +6,12 @@ export const faSettings: Readonly<Record<string, string>> = {
   "settings.locales_not_a_list":
     'زبان‌های فعال باید فهرستی JSON از کدهای زبان باشند، برای نمونه ["en", "fa"].',
   "settings.term_path_not_a_pattern":
-    "مسیر صفحه‌ی واژه باید با / شروع شود و فاصله، ? یا # نداشته باشد.",
+    "مسیر صفحهٔ دسته باید با / شروع شود و فاصله، ? یا # نداشته باشد.",
   "settings.payment_link_path_invalid":
     "مسیر باید با / شروع شود و جانشین `token` را یک بار داشته باشد و جانشین دیگری نداشته باشد.",
-  "settings.term_path_needs_slug": "مسیر صفحه‌ی واژه باید جانشین `slug` را داشته باشد.",
+  "settings.term_path_needs_slug": "مسیر صفحهٔ دسته باید جانشین `slug` را داشته باشد.",
   "settings.term_path_unknown_placeholder":
-    "مسیر صفحه‌ی واژه فقط می‌تواند از جانشین‌های `key` و `slug` استفاده کند.",
+    "مسیر صفحهٔ دسته فقط می‌تواند از جانشین‌های `key` و `slug` استفاده کند.",
   "settings.locales_empty": "دست‌کم یک زبان باید فعال بماند.",
   "settings.locales_unknown": "این‌ها زبان‌هایی نیستند که سامانه بشناسد: {codes}.",
   "settings.locales_missing_default":

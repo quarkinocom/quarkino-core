@@ -26,9 +26,14 @@ export const enNotification: Readonly<Record<string, string>> = {
   "notification.test_no_template":
     "No template is written for this event on this channel, so there is nothing to render.",
   "notification.test_no_chat_identity":
-    "You have no identity at the messenger this channel speaks to, so there is nobody to send the test to.",
+    "This channel sends to people's own accounts at its messenger, and yours is not linked, so there is nowhere to send you a test. The panel has no page for linking one: the bot or app added to this instance for that messenger does it.",
   "notification.buttons_not_supported_for_kind":
     "A {kind} message carries no buttons. Buttons belong to a chat message.",
+  "notification.kind_word.email": "email",
+  "notification.kind_word.inbox": "in-app",
+  "notification.kind_word.sms": "text",
+  "notification.kind_word.push": "push",
+  "notification.kind_word.chat": "chat",
   "notification.buttons_invalid": "The buttons are refused: {reason}.",
   "notification.test_render_refused":
     "This channel cannot send the built-in test message. A gateway that needs an approved pattern needs a test pattern set on the channel.",
@@ -64,7 +69,7 @@ export const enNotification: Readonly<Record<string, string>> = {
   "notification.the_chosen_channel_does_not_exist":
     "The chosen channel does not exist or has the wrong type.",
   "notification.smtp_config_incomplete":
-    "SMTP channel config is missing its host, port, or fromEmail.",
+    "The email channel is not complete: it needs the SMTP host, the SMTP port and the From address.",
   "notification.smtp_user_empty":
     "The SMTP channel has an empty user. Set SMTP_USER (or the channel's user): the relay must accept a login.",
   "notification.smtp_password_empty":
@@ -88,7 +93,7 @@ export const enNotification: Readonly<Record<string, string>> = {
   "notification.destination_match_invalid":
     'Destination match "{rule}" is not a dialing-code prefix (e.g. "+98") or the catch-all "*".',
   "notification.sms_config_incomplete":
-    "SMS channel config is missing accountSid, authToken, or fromNumber.",
+    "The SMS channel is not complete: it needs the account SID, the auth token and the sender number.",
   "notification.channel_sends_no_patterns":
     "This channel's gateway does not send approved patterns.",
   "notification.channel_pattern_not_found": "That pattern is not bound on this channel.",
@@ -112,7 +117,7 @@ export const enNotification: Readonly<Record<string, string>> = {
   "notification.route_order_must_list_every_step":
     "A reorder must list every step of the route exactly once.",
   "notification.push_subscription_invalid":
-    "A push subscription needs an endpoint and both browser keys.",
+    "A push subscription needs an address and both of the browser's keys.",
   "notification.push_subscription_not_found": "Push subscription not found.",
   // Channel config field labels — the admin form is generated from the
   // plugin's declared schema, so these are what it renders.
@@ -137,7 +142,7 @@ export const enNotification: Readonly<Record<string, string>> = {
   "notification.config.sms_price_per_message_minor": "Price per segment (minor units)",
   "notification.config.sms_currency": "Billing currency",
   "notification.push_config_incomplete":
-    "Push channel config is missing its VAPID subject, public key, or private key.",
+    "The push channel is not complete: it needs the VAPID contact, public key and private key.",
   "notification.config.fcm_project_id": "Firebase project id",
   "notification.config.fcm_client_email": "Service account email",
   "notification.config.fcm_private_key":
@@ -195,4 +200,13 @@ export const enNotification: Readonly<Record<string, string>> = {
   "notification.greeting.named": "Dear {name},",
   "notification.greeting.unnamed": "Hello,",
   "notification.greeting.someone": "there",
+  "notification.value.courier": "the courier",
+  "notification.value.not_given": "not given",
+  "notification.value.refunded_in_full": "Your payment has been refunded in full.",
+  "notification.value.guest": "A guest",
+  "notification.value.your_order": "your order",
+  "notification.value.your_top_up": "your wallet top-up",
+  "notification.value.a_payment": "a payment",
+  "notification.value.discount": "discount",
+  "notification.value.price_override": "price override",
 };

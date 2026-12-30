@@ -2,6 +2,7 @@ import { credential, type GatewayMethod } from "./iran/config.js";
 import {
   defineIranGateway,
   gatewayRefused,
+  undecided,
   queryValue,
   type LookupContext,
   type VerifyAnswer,
@@ -27,6 +28,9 @@ const SANDBOX_MERCHANT = "zibal";
 
 /** Merchant not found, inactive, invalid; IP not registered; callback refused. */
 const CONFIGURATION = new Set([102, 103, 104, 106, 115, 140]);
+
+/** A payment's `status`: internal error; paid, verified or not; a refund under way. */
+const NOT_SAID = new Set([-2, 1, 2, 16]);
 
 interface ZibalAnswer {
   result?: number;
@@ -98,9 +102,11 @@ async function ask({ method, providerRef }: LookupContext): Promise<VerifyAnswer
     // On a repeat, the amount comes from the inquiry, which reports a
     // payment's state without changing it.
     const facts = code === 100 ? body : await call("inquiry", "/v1/inquiry", { merchant, trackId });
+    // The inquiry may be refused where the verify was not: ask again for the amount.
+    if (typeof facts.amount !== "number") return undecided("no_amount");
     return {
       kind: "paid",
-      amount: typeof facts.amount === "number" ? facts.amount : -1,
+      amount: facts.amount,
       status: code === 100 ? "verified" : "already_verified",
       chargeId: providerRef,
       ...(facts.refNumber !== undefined && facts.refNumber !== null
@@ -110,14 +116,14 @@ async function ask({ method, providerRef }: LookupContext): Promise<VerifyAnswer
   }
   if (code === 203) return { kind: "unknown" };
   if (code === 202) {
+    // An internal error, or a payment whose own state is paid or being given back.
+    if (body.status !== undefined && NOT_SAID.has(body.status)) {
+      return undecided(`status_${body.status}`);
+    }
     // Not paid: `status` 3 is the payer's own cancel, anything else a decline.
     return body.status === 3 || body.status === -1
       ? { kind: "cancelled", status: `status_${body.status}` }
       : { kind: "failed", reason: "declined", status: `status_${body.status ?? "unknown"}` };
   }
-  return {
-    kind: "failed",
-    reason: code !== null && CONFIGURATION.has(code) ? "configuration" : "declined",
-    ...(code !== null ? { status: String(code) } : {}),
-  };
+  return undecided(code, code !== null && CONFIGURATION.has(code));
 }

@@ -17,7 +17,7 @@ perf:
 
 - **Auth:** public → issues a session
 - **Rate limit:** 20 / 10 minutes per IP (a generous abuse ceiling, not a security control — no brute-forceable secret is involved, the token is signed by Google)
-- **Test:** `test/endpoint/auth/google.test.ts`, and `test/endpoint/auth/google-identity.test.ts` for T1 to T12
+- **Test:** `test/endpoint/auth/google.test.ts`, and `test/endpoint/auth/google-identity.test.ts` for T1 to T14
 
 ## What this endpoint is for, and the thing a status code does not describe
 
@@ -42,21 +42,22 @@ The door used to keep its link in a table of its own (`google_identities`). It i
 messenger, with Google's `sub` as the subject: the door finds, links and refuses through the
 identity service ([`identities.md`](../../../identities.md)), so unlinking and merging are written
 once. What the door answers did not change, and `google.test.ts` passes as it stood. The scenarios
-of the move are T1 to T12 of the table below, in `test/endpoint/auth/google-identity.test.ts`.
+of the move are T1 to T14 of the table below, in `test/endpoint/auth/google-identity.test.ts`.
 
 - **The middle case above stays the door's own.** The identity contract never finds an account by
   an address a provider reports. Google's verified address is the one this instance has always
   taken on a provider's word, so the account is found or made here by email, as before, and then
   linked through the service.
-- **Two releases.** A migration copies every old row (T1: one copy per row, by the row's own id, so
+- **In steps.** A migration copies every old row (T1: one copy per row, by the row's own id, so
   a second run changes nothing; T2: a row it cannot place fails it with the count). The door reads
-  the new table only (T3 with the copy, T4 without it, the same request). It still writes the old
-  one, which is all the release before reads (T5), so a rollback finds the links made since.
+  the new table only (T3 with the copy, T4 without it, the same request) and writes it alone (T5). The
+  old table is empty since the release after `1.0.0-rc.5` (T14), nothing asks for it (T13), and the
+  release after that one drops it.
 - **The service's refusals are answered as a token that did not verify is** (401, one key): a
   deactivated account found by its subject (T8), and an address whose account already has another
   Google account linked (T7), which the old table refused with an unhandled error.
 - **A Google link is now read and removed like any identity**: `GET /me/identities` lists it and
-  `DELETE /me/identities/google` removes it from both tables (T11). The address still signs the
+  `DELETE /me/identities/google` removes it (T11). The address still signs the
   person in afterwards, and links again.
 
 ## Two defects this bundle found here, both repaired
@@ -92,7 +93,7 @@ security-activity feed. `assessSignIn` (the risk evaluation) is still not called
 | #   | Given / When                                                                | Then                                                                                                                                                                                                     | Class                  |
 | --- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
 | S1  | a first-time verified credential                                            | 200 `{ isNewUser: true, user }`; **round-trip** — the `User` row is stored lower-cased with `emailVerifiedAt` set, the Google link carries the `sub`, and the issued cookie authenticates `GET /auth/me` | happy 200 · round-trip |
-| S2  | a _different_ input — the same `sub` a second time                          | 200 `isNewUser: false`; exactly one `User` and one `GoogleIdentity`                                                                                                                                      | happy 200              |
+| S2  | a _different_ input — the same `sub` a second time                          | 200 `isNewUser: false`; exactly one `User` and one `ExternalIdentity`                                                                                                                                    | happy 200              |
 | S3  | a `sub` never seen, whose email already has an account from the code flow   | 200 `isNewUser: false`; the identity links to the **existing** user; no duplicate account                                                                                                                | happy 200 · round-trip |
 | S4  | body with no `idToken`                                                      | 400 `REQUEST_VALIDATION` with `details.fields` naming `idToken`                                                                                                                                          | validation             |
 | S5  | a credential Google refuses                                                 | 401; no cookies; no `User` created                                                                                                                                                                       | negative               |
@@ -109,9 +110,11 @@ security-activity feed. `assessSignIn` (the risk evaluation) is still not called
 | T7  | 🔴 an address whose account already has another Google account              | 401, byte-identical to a bad token; nothing linked, no session; the first Google account still signs in                                                                                                  | security               |
 | T8  | 🔴 a deactivated account, found by its subject                              | 401, byte-identical to a bad token; nothing written; reopened, it signs in                                                                                                                               | security               |
 | T9  | 🔴 an account found by its subject, with a second factor                    | `{ twoFactorRequired, challengeToken }`, no cookie, no session                                                                                                                                           | security               |
-| T10 | an export, then an erasure                                                  | the `google` line of `signIn` with its four keys, and the identity; after, neither table holds the link                                                                                                  | pii · round-trip       |
-| T11 | the person lists and removes the link                                       | listed without a subject; gone from both tables; the address signs in and links again                                                                                                                    | round-trip             |
-| T12 | a merge of the linked account into another                                  | the link and its copy name the survivor; `google` is named once in the audit entry; the link signs in there                                                                                              | round-trip             |
+| T10 | an export, then an erasure                                                  | the `google` line of `signIn` with its four keys, and the identity; after, no link is left                                                                                                               | pii · round-trip       |
+| T11 | the person lists and removes the link                                       | listed without a subject; gone; the address signs in and links again                                                                                                                                     | round-trip             |
+| T12 | a merge of the linked account into another                                  | the link names the survivor; `google` is named once in the audit entry; the link signs in there                                                                                                          | round-trip             |
+| T13 | the old table gone, as the release after this one leaves it                 | sign-in, unlink, merge, export and erasure all work: nothing asks for it                                                                                                                                 | round-trip             |
+| T14 | the migration that empties the old table                                    | every link as it was; a link a person removed does not come back                                                                                                                                         | round-trip             |
 
 **Not applicable:** `unauth` and `forbidden` — the endpoint is the way in, so there is no credential
 to be missing and no capability to lack. `notfound` — it takes no id or slug. `conflict` — a

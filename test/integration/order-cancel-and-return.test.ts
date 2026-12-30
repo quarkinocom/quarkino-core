@@ -182,13 +182,14 @@ describe("cancelling an order and giving its money back (#9, #10, #59)", () => {
     it("a paid order becomes refunded when the last of it is given back", async () => {
       const id = await order();
       await pay(id, 10000);
-      expect(refusal(await send("POST", `${id}/refund`))).toEqual([
-        422,
-        "order.refund_return_by_hand_first",
-      ]);
+      const early = await send("POST", `${id}/refund`);
+      expect(refusal(early)).toEqual([422, "order.refund_return_by_hand_first"]);
+      expect(early.json().error.message).toContain("€100.00");
       ok(await giveBack(id, 4000), 201);
       expect(await row(id)).toMatchObject({ stateKey: "paid", paymentStatus: "PAID" });
-      expect(refusal(await giveBack(id, 6001))).toEqual([422, "order_payment.return_exceeds_held"]);
+      const over = await giveBack(id, 6001);
+      expect(refusal(over)).toEqual([422, "order_payment.return_exceeds_held"]);
+      expect(over.json().error.message).toContain("No more than €60.00 is");
       ok(await giveBack(id, 6000), 201);
       expect(await row(id)).toMatchObject({
         stateKey: "refunded",

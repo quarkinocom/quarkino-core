@@ -1,6 +1,7 @@
 import { prisma } from "../../database/prisma.js";
 import type { User } from "../../generated/prisma/client.js";
 import { asciiDigits, completePhoneNumber } from "../../utils/phone.js";
+import { isEmailShaped } from "../../utils/email.js";
 
 /**
  * What a person may type in the "who are you" box (M34 T34.4b).
@@ -29,7 +30,6 @@ import { asciiDigits, completePhoneNumber } from "../../utils/phone.js";
 export const IDENTIFIER_TYPES = ["email", "phone", "username"] as const;
 export type IdentifierType = (typeof IDENTIFIER_TYPES)[number];
 
-const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Digits, optionally with a leading `+`. Everything else is punctuation. */
 const PHONE_DIGITS = /[^\d+]/g;
 const USERNAME_SHAPE = /^[a-z0-9._-]{3,32}$/;
@@ -48,7 +48,7 @@ export function normalise(type: IdentifierType, raw: string): string | null {
   switch (type) {
     case "email": {
       const value = trimmed.toLowerCase();
-      return EMAIL_SHAPE.test(value) ? value : null;
+      return isEmailShaped(value) ? value : null;
     }
     case "phone": {
       // Punctuation is presentation: `+39 333 123 4567`, `+39-333-1234567` and

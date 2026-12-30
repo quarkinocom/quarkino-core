@@ -61,8 +61,7 @@ A project's GitLab project reads its pipeline from `projects/ci/gitlab-ci.yml`, 
 [`ci/project-starter.gitlab-ci.yml`](../ci/project-starter.gitlab-ci.yml): the runner's tag and
 the npm mirror, and an `include: local` of [`ci/project.gitlab-ci.yml`](../ci/project.gitlab-ci.yml),
 the core's template (T82.7, D82.5). The template is a core file, so it moves with each rebase onto a
-core release and always matches the core the fork carries; the core's own `.gitlab-ci.yml` is left
-unedited and unused.
+core release and always matches the core the fork carries.
 
 | Job                                          | Merge request | Default branch | `<name>-v…` tag | What it runs                                                                                                      |
 | -------------------------------------------- | ------------- | -------------- | --------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -77,7 +76,7 @@ A core tag pushed to the fork's remote creates no pipeline, and a branch with no
 either. Nothing in the template names the core's GitLab project, its registry or its variables:
 a job token reaches its own project only, unless the core allow-lists every fork.
 [`test/unit/release/project-ci-template.test.ts`](../test/unit/release/project-ci-template.test.ts)
-evaluates the rules for each kind of ref with the evaluator the core's pipeline is held by, and holds
+evaluates the rules for each kind of ref, and holds
 every group run by one job and every command to a script or file the core has.
 
 ## What it leaves out
@@ -89,7 +88,7 @@ pins. `npm run project:gate -- --list` prints both lists.
 core's gate has no decision, when a decision names a step the gate no longer has, and when an entry
 names a file that is gone or that no longer says what the entry says it holds.
 
-**Steps** (twelve of the core's twenty-two):
+**Steps** (thirteen of the core's twenty-three):
 
 | Core step                                                               | Why a fork does not run it                                                                                                                        |
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -98,8 +97,9 @@ names a file that is gone or that no longer says what the entry says it holds.
 | `gen:collection:check`                                                  | it reads the committed API document; in a fork it passes and says nothing of the project's routes                                                 |
 | `gen:client:check`                                                      | it generates a client from the core's committed document; the project's own is `project:client`                                                   |
 | `gen:modules:check`, `gen:extension-points:check`, `gen:realtime:check` | `docs/modules.md`, `docs/extension-points.md` and `docs/realtime-kinds.md` list every registered module, contribution and first-party stream kind |
-| `gen:index:check`, `gen:data-contract:check`                            | the core's issue index, and a page read from the kernel's schema, which `project:check` shows unchanged                                           |
+| `gen:data-contract:check`                                               | a page read from the kernel's schema, which `project:check` shows unchanged                                                                       |
 | `gen:admin-panel:check`                                                 | the admin panel's index of the core's own operations, read from the core's committed document                                                     |
+| `release:hygiene`, `spec:release`                                       | upgrade notes, breaking markers and the last release's document are about the core's own releases                                                 |
 | `journeys:check`                                                        | the user journeys tell the core's own operations, read from the core's committed document                                                         |
 
 **Run on a merge request, on the project's document** (one of the core's steps): `spec:diff`.
@@ -111,13 +111,13 @@ request's base, so the project's pipeline runs it (T82.7) and a local `project:g
 core release that changes what the project's clients see shows here too, because the document is
 the whole instance's.
 
-**Test files** (eighteen: fourteen pins and four team files), the first fourteen each **a pin**: it states what the first-party composition is (the
+**Test files** (seventeen: fourteen pins and three team files), the first fourteen each **a pin**: it states what the first-party composition is (the
 routes per prefix, the tuple of capabilities, the list of catalogues, the four recipes, the number of reports, what
 `QUARKINO_MODULES` resolves to). A fork changes each by existing. They stay the core's.
 
 The list has a third kind, **a team file** (`kind: "team"`, #1460): a test that reads the core
-team's own working files (`.claude/`, `.mcp.json`, `tools/`, `docs/milestones/`, `docs/mr/`,
-`docs/ISSUES.md`: `TEAM_PATHS` in `scripts/project/gate.ts`), which a project's checkout does not
+team's own working files (`.claude/`, `.mcp.json`, `tools/`, `docs/milestones/`, `docs/mr/`:
+`TEAM_PATHS` in `scripts/project/gate.ts`), which a project's checkout does not
 have and need not. It fails there for what the checkout lacks, not for anything the project did,
 and it is green in the core and in a fork that still carries the files. Where only a case or two
 of a file read them, the cases are moved into a file of their own and that file is the entry, so
@@ -170,7 +170,6 @@ command of the core's gate was run by itself, and the suite in pieces.
 | `gen:inventory:check`        | **red**     | `INVENTORY.md`, the two graphs, `openapi.json` and `RATE-LIMITS.md` are out of date: four more routes                                                                                                                        |
 | `gen:bundles:check`          | **red**     | four endpoints belong to no bundle                                                                                                                                                                                           |
 | `gen:collection:check`       | green       | it reads the committed document, which did not move                                                                                                                                                                          |
-| `gen:index:check`            | green       |                                                                                                                                                                                                                              |
 | `gen:modules:check`          | **red**     | `docs/modules.md` and `docs/modules-inventory.md` are out of date                                                                                                                                                            |
 | `gen:extension-points:check` | **red**     | first a rule (the slot's `contractTest` did not name the slot), then, with that put right, the two catalogue files out of date                                                                                               |
 | `gen:data-contract:check`    | green       |                                                                                                                                                                                                                              |

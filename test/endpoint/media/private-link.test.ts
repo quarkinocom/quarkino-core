@@ -26,6 +26,7 @@ vi.mock("../../../src/lib/storage/s3-storage.js", async (importOriginal) => {
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { asAdmin, asAdminWithCapability, asOperatorIn } = await import("../../helpers/actors.js");
+const { expectError } = await import("../../helpers/contract.js");
 const { storageForTarget } = await import("../../../src/lib/storage/s3-storage.js");
 const { redactUrl } = await import("../../../src/config/log-redact.js");
 const { resetPrivateLinkKeyForTests } =
@@ -269,6 +270,53 @@ describe("GET /media/private/{token} — L9, a download that cannot be recorded 
     const res = await app.inject({ method: "GET", url });
     expect(res.statusCode, res.body).toBe(200);
     expect(res.rawPayload.equals(BYTES)).toBe(true);
+  });
+});
+
+describe("GET /media/private/{token} — L10, a refusal a person reads in a browser tab", () => {
+  const BROWSER = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+  const open = (url: string, accept: string, language = "en") =>
+    app.inject({ method: "GET", url, headers: { accept, "accept-language": language } });
+  const failOnce = () =>
+    vi.spyOn(prisma.auditLog, "create").mockRejectedValueOnce(new Error("the row is lost"));
+  afterEach(() => vi.restoreAllMocks());
+
+  it("🔴 is a page in the reader's language, with a way to try again and nothing of the token", async () => {
+    const asset = await aPrivateFile({ policy: "claim_evidence" });
+    const url = await linkFor(asset.id);
+    failOnce();
+    const res = await open(url, BROWSER, "fa");
+    expect(res.statusCode).toBe(503);
+    expect(res.headers["content-type"]).toBe("text/html; charset=utf-8");
+    expect(res.headers["cache-control"]).toBe("no-store");
+    expect(res.headers["content-security-policy"]).toMatch(/^default-src 'none'/);
+    expect(res.headers["content-security-policy"]).not.toContain("unsafe");
+    expect(res.headers["referrer-policy"]).toBe("no-referrer");
+    expect(res.body).toContain('lang="fa" dir="rtl"');
+    expect(res.body).toContain("باز شدن آن ثبت نشد");
+    expect(res.body).toContain('<a href="">تلاش دوباره</a>');
+    const token = url.slice("/media/private/".length);
+    for (const secret of [...token.split("."), asset.id, asset.originalName, asset.storageKey]) {
+      expect(res.body).not.toContain(secret);
+    }
+    // The same address again, which is what the link asks for.
+    expect((await open(url, BROWSER)).rawPayload.equals(BYTES)).toBe(true);
+  });
+
+  it("🔴 offers no second try for a link that has ended", async () => {
+    const res = await open("/media/private/not.a-token", BROWSER);
+    expect(res.statusCode).toBe(404);
+    expect(res.headers["content-type"]).toBe("text/html; charset=utf-8");
+    expect(res.body).toContain("This link is not valid, or has expired.");
+    expect(res.body).not.toContain("<a ");
+  });
+
+  it("is the envelope for everything else, and is not stored either", async () => {
+    for (const accept of ["application/json", "*/*", "text/html;q=0, application/json"]) {
+      const res = await open("/media/private/not.a-token", accept);
+      expect(expectError(res, 404).key).toBe("media.private_link_invalid");
+      expect(res.headers["cache-control"]).toBe("no-store");
+    }
   });
 });
 

@@ -84,7 +84,7 @@ export default tseslint.config(
         URL: "readonly",
         setTimeout: "readonly",
         clearTimeout: "readonly",
-        // Node 18+ web globals used by the GitLab issue-tracking scripts.
+        // Node 18+ web globals used by the maintenance scripts.
         fetch: "readonly",
         AbortSignal: "readonly",
       },

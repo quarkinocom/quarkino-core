@@ -10,6 +10,7 @@ import { REPORT_CALENDARS } from "../../utils/calendars.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { fieldComputationRef, fieldConditionSchema } from "../fields/condition.schema.js";
 import { TYPE_KEY_PATTERN } from "./type-key.js";
+import { namedSchema } from "../named-schema.js";
 const CONTENT_FIELD_TYPES = [
   "TEXT",
   "TEXTAREA",
@@ -96,11 +97,13 @@ export const updateContentFieldBodySchema = {
   minProperties: 1,
   additionalProperties: false,
   properties: {
-    /**
-     * Proceed with removing an item field that still holds stored values
-     * (M35 T35.2c). Refused without it, and audited with it.
-     */
-    force: { type: "boolean" },
+    /** M35 T35.2c. Refused without it, and audited with it. */
+    force: {
+      type: "boolean",
+      description:
+        "Confirms a change that entries feel: removing a member or an option they hold, or " +
+        "renaming the key their values are under. Without it, such a change is a 409.",
+    },
     key: { type: "string", pattern: "^[a-z][a-z0-9_]*$" },
     label: { type: "string", minLength: 1 },
     type: fieldTypeSchema,
@@ -115,7 +118,7 @@ export const updateContentFieldBodySchema = {
   },
 } as const;
 
-const contentFieldSchema = {
+const contentFieldSchema = namedSchema("ContentField", {
   type: "object",
   properties: {
     id: { type: "string" },
@@ -131,7 +134,7 @@ const contentFieldSchema = {
     maxLength: { type: ["integer", "null"] },
     isActive: { type: "boolean" },
   },
-} as const;
+} as const);
 
 export const contentFieldResponseSchema = {
   type: "object",
@@ -265,7 +268,9 @@ export const updateContentTypeBodySchema = {
     redirectOldAddresses: {
       type: "boolean",
       description:
-        "Read only when `config.pathPattern` changes. Left out or true: one redirect rule " +
+        "Read when the save moves the type's addresses: `config.pathPattern` changes, or " +
+        "`config.hierarchy.composedUrls` is switched on. Switching that off writes no rule, whatever " +
+        "this says, so the addresses made from the tree stop working. Left out or true: one redirect rule " +
         "(`GET /admin/links/redirects?matchKind=address`) sends every old address of the type to " +
         "its page's present one. False: the old addresses stop working.",
     },
@@ -273,7 +278,7 @@ export const updateContentTypeBodySchema = {
   },
 } as const;
 
-const contentTypeFieldSchema = {
+const contentTypeFieldSchema = namedSchema("ContentTypeField", {
   type: "object",
   properties: {
     id: { type: "string" },
@@ -297,9 +302,9 @@ const contentTypeFieldSchema = {
     minLength: { type: ["integer", "null"] },
     maxLength: { type: ["integer", "null"] },
   },
-} as const;
+} as const);
 
-const contentTypeSchema = {
+const contentTypeSchema = namedSchema("ContentType", {
   type: "object",
   properties: {
     id: { type: "string" },
@@ -317,7 +322,7 @@ const contentTypeSchema = {
     /** Moves with the type's own settings, its sale rules included (#95). */
     version: recordVersionSchema,
   },
-} as const;
+} as const);
 
 export const contentTypeResponseSchema = {
   type: "object",

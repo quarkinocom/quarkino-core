@@ -30,11 +30,19 @@ export const catalogEvents: NotificationEventDefinition[] = [
     feature: "catalog",
     transactional: true,
     channels: ["EMAIL_SMTP"],
-    variables: ["product", "oldPrice", "newPrice", "currency", "url"],
+    variables: [
+      "product",
+      "formattedOldPrice",
+      "formattedNewPrice",
+      "oldPrice",
+      "newPrice",
+      "currency",
+      "url",
+    ],
     inboxData: ["product", "oldPrice", "newPrice", "currency", "url"],
     defaults: {
-      subject: "{{product}} is now {{newPrice}}",
-      body: '<p><strong>{{product}}</strong> is on your list, and it has come down from {{oldPrice}} to <strong>{{newPrice}}</strong>.</p><p><a href="{{url}}">See it</a>.</p>',
+      subject: "{{product}} is now {{formattedNewPrice}}",
+      body: '<p><strong>{{product}}</strong> is on your list, and it has come down from {{formattedOldPrice}} to <strong>{{formattedNewPrice}}</strong>.</p><p><a href="{{url}}">See it</a>.</p>',
     },
   }),
   defineNotificationEvent({

@@ -3,6 +3,8 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import {
   findProductEntriesByIds,
   type CartWithLines,
+  findCartWalletHoldKey,
+  noteCartWalletHoldKey,
 } from "../../repositories/cart/cart.repository.js";
 import { findUnitsForLines } from "../../repositories/catalog/product-unit.repository.js";
 import {
@@ -61,9 +63,10 @@ import {
   ValidationError,
 } from "../../utils/app-error.js";
 import { cancelRemindersFor } from "../notifications/reminders/scheduler.js";
-import { supersedeUnpaidOrders, SUPERSEDED_REASON } from "./supersede.js";
+import { isBuyersOrder, supersedeUnpaidOrders, SUPERSEDED_REASON } from "./supersede.js";
 import { prisma } from "../../database/prisma.js";
 import { plansOnOrder } from "../membership/subscription.service.js";
+import { amountForReader } from "../currency/format-amount.js";
 
 /**
  * The address snapshot and the required-field check moved to the composition
@@ -116,9 +119,6 @@ export interface CheckoutBody {
   walletId?: string;
 }
 
-/** How many resolved holds a cart's key is chained past before giving up. */
-const CART_HOLD_ATTEMPTS = 8;
-
 /**
  * The key a cart's wallet hold is placed under.
  *
@@ -133,15 +133,25 @@ const CART_HOLD_ATTEMPTS = 8;
  * running, and is never released from here. Past a hold that was resolved, the
  * next key is derived from that hold, so two retries racing derive the same
  * one and still place one hold between them.
+ *
+ * A customer's cart is one row for every purchase, so the chain grows with each.
+ * The cart notes the last key found, and the next search starts there: past the
+ * one hold resolved since. The note is only where to start. The chain links
+ * forward alone, so a search from any key of it ends at the same place: a cart
+ * with no note yet, or one an earlier release moved on without noting it, is
+ * walked to the end once, and two requests noting at one moment do no harm.
  */
 async function cartHoldKey(cartId: string): Promise<string> {
-  let key = `wallet-hold:cart:${cartId}`;
-  for (let attempt = 0; attempt < CART_HOLD_ATTEMPTS; attempt += 1) {
+  const noted = await findCartWalletHoldKey(cartId);
+  let key = noted ?? `wallet-hold:cart:${cartId}`;
+  for (;;) {
     const prior = await walletApi.findHold(key);
-    if (!prior || prior.status === "ACTIVE") return key;
+    if (!prior || prior.status === "ACTIVE") break;
     key = `wallet-hold:cart:${cartId}:after:${prior.id}`;
   }
-  throw new ConflictError({ messageKey: "wallet.hold_not_active" });
+  // Before the hold is placed: a failure here leaves nothing set aside.
+  if (key !== noted) await noteCartWalletHoldKey(cartId, key);
+  return key;
 }
 
 /**
@@ -224,7 +234,10 @@ export async function createOrderFromCart(
   if (body.expectedTotalMinor !== undefined && body.expectedTotalMinor !== money.totalMinor) {
     throw new ConflictError({
       messageKey: "checkout.price_changed",
-      params: { expected: body.expectedTotalMinor, actual: money.totalMinor },
+      params: {
+        expected: await amountForReader(body.expectedTotalMinor, currency.code),
+        actual: await amountForReader(money.totalMinor, currency.code),
+      },
     });
   }
   return placePricedOrder(cart, body, userId, locale, acceptance, {
@@ -557,8 +570,15 @@ async function placePricedOrder(
       // A basket with nothing to hold has no such claim: two checkouts of it at
       // one moment placed two orders (#356). After the holds, so goods are still
       // refused by the piece.
-      if (await cartOrderedMeanwhile(tx, cart.id, [...known, order.id])) {
-        throw new ConflictError({ messageKey: "checkout.in_progress" });
+      const other = await cartOrderedMeanwhile(tx, cart.id, [...known, order.id]);
+      if (other) {
+        throw new ConflictError({
+          messageKey: "checkout.in_progress",
+          // The order the other request placed, so the page can go to it.
+          ...(isBuyersOrder(other, cart, userId)
+            ? { details: { orderId: other.id, orderNumber: other.orderNumber } }
+            : {}),
+        });
       }
 
       if (booking) {

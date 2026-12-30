@@ -78,6 +78,37 @@ export function addressSubjectOf(source: string): AddressSubject | null {
   return match ? { kind: match[1] as AddressSubject["kind"], key: match[2]! } : null;
 }
 
+/** A subject as a screen shows it: the record behind the key, null when it has been deleted. */
+export interface NamedAddressSubject extends AddressSubject {
+  id: string | null;
+  name: string | null;
+}
+
+/** Name the subjects of a page of rules, in one read for each kind. */
+export async function nameAddressSubjects(
+  subjects: readonly AddressSubject[],
+): Promise<(subject: AddressSubject) => NamedAddressSubject> {
+  const keysOf = (kind: AddressSubject["kind"]) => [
+    ...new Set(subjects.filter((one) => one.kind === kind).map((one) => one.key)),
+  ];
+  const [types, vocabularies] = [keysOf("type"), keysOf("vocabulary")];
+  const select = { id: true, key: true, name: true } as const;
+  const [typeRows, vocabularyRows] = await Promise.all([
+    types.length ? prisma.contentType.findMany({ where: { key: { in: types } }, select }) : [],
+    vocabularies.length
+      ? prisma.taxonomy.findMany({ where: { key: { in: vocabularies } }, select })
+      : [],
+  ]);
+  const found = {
+    type: new Map(typeRows.map((row) => [row.key, row])),
+    vocabulary: new Map(vocabularyRows.map((row) => [row.key, row])),
+  };
+  return ({ kind, key }) => {
+    const row = found[kind].get(key);
+    return { kind, key, id: row?.id ?? null, name: row?.name ?? null };
+  };
+}
+
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** The slug a path carries under a rule's text, or null when the path is not of that shape. */

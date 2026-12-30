@@ -8,8 +8,8 @@ export const faKernelFeatureLabels: Readonly<Record<string, string>> = {
   "kernel_feature.bulk_actions.description": "اجرای یک کنشِ وابسته به مجوز روی چندین رکورد با هم.",
   "kernel_feature.bulk_actions.label": "کنش‌های گروهی",
   "kernel_feature.chat_notifications.description":
-    "رساندن اعلان‌ها به‌صورت پیام در گفت‌وگو با یک ربات، به کسی که ارائه‌دهندهٔ پیام‌رسان او را می‌شناسد. به ماژولی نیاز دارد که یک ارائه‌دهندهٔ گفت‌وگو بیاورد.",
-  "kernel_feature.chat_notifications.label": "اعلان‌های گفت‌وگو",
+    "رساندن اعلان‌ها به‌صورت پیام در گفتگو با یک ربات، به کسی که ارائه‌دهندهٔ پیام‌رسان او را می‌شناسد. به ماژولی نیاز دارد که یک ارائه‌دهندهٔ گفتگو بیاورد.",
+  "kernel_feature.chat_notifications.label": "اعلان‌های گفتگو",
   "kernel_feature.content.description":
     "نوع‌های محتوا، نوشته‌ها، بلوک‌ها، طبقه‌بندی و خواندن عمومی محتوا.",
   "kernel_feature.content.label": "موتور محتوا",
@@ -45,7 +45,7 @@ export const faKernelFeatureLabels: Readonly<Record<string, string>> = {
   "kernel_feature.users.label": "مدیریت کاربران",
   "kernel_feature.web_push_notifications.description":
     "رساندن اعلان‌ها به مرورگرها و برنامه‌های گوشیِ ثبت‌شدهٔ هر نفر. یک راه ثبت دستگاه به API حساب می‌افزاید.",
-  "kernel_feature.web_push_notifications.label": "اعلان‌های فشاری (مرورگرها و برنامه‌های گوشی)",
+  "kernel_feature.web_push_notifications.label": "اعلان‌های فوری (مرورگرها و برنامه‌های گوشی)",
   "kernel_feature.webhooks.description":
     "آگاه‌کردن سامانه‌های بیرونی از رویدادهای سامانه: به نشانی‌ای که مشترک رویدادهای دامنه است هر رویداد امضاشده فرستاده می‌شود و تا حدود سه روز دوباره تلاش می‌شود.",
   "kernel_feature.webhooks.label": "وب‌هوک‌های بیرونی",

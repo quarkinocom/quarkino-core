@@ -16,10 +16,12 @@ await composeFirstParty();
  *   MR1. 🔴 an instant is written in the copy's language, in the zone given,
  *        with the zone named, and in the calendar given: never one derived from
  *        the language.
- *   MR2. only an ISO instant is touched: a date, a link, a code and a name are not.
+ *   MR2. a link, a code, a name and a figure in no listed currency are not touched.
  *   MR3. 🔴 the greeting names a person who has a name and is neutral for one
  *        who has none; a template written with `firstName` still gets a word.
  *   MR4. 🔴 the name the installer gave an account is nobody's name.
+ *   MR5. 🔴 a day, an amount and a fact with no value are written in the copy's
+ *        language too.
  */
 
 const at = "2026-12-24T12:14:48.169Z";
@@ -46,7 +48,6 @@ describe("MR2 — what is not an instant", () => {
   it("is left as it was given", () => {
     const context = {
       code: "482913",
-      day: "2026-12-24",
       url: `https://x.test/${at}`,
       total: "150,000 IRR",
       odd: "2026-13-45T99:99:99.999Z",
@@ -80,5 +81,45 @@ describe("MR4 — the account's name", () => {
     const account = { firstName: "Ada", lastName: null, locale: "en" };
     expect(addresseeOf({ ...account, panelLocale: "fa" }).locale).toBe("fa");
     expect(addresseeOf({ ...account, panelLocale: null }).locale).toBe("en");
+  });
+});
+
+describe("MR5 — a day, an amount, and what a fact is called", () => {
+  const TOMAN = { code: "IRT", minorUnit: 0, symbol: "تومان", symbolPosition: "AFTER" } as const;
+  const EURO = { code: "EUR", minorUnit: 2, symbol: "€", symbolPosition: "BEFORE" } as const;
+  const shop = { ...tehran, calendar: "persian", currencies: [TOMAN, EURO] } as const;
+
+  it("🔴 a day is the same day in every zone, in the calendar and the digits of the copy", () => {
+    const west = { timeZone: "America/New_York", calendar: "gregory" } as const;
+    expect(read({ due: "2026-12-24" }, "en", west).due).toBe("December 24, 2026");
+    expect(read({ due: "2026-12-24" }, "fa", shop).due).toBe("۳ دی ۱۴۰۵");
+    expect(read({ due: "2026-13-45" }).due).toBe("2026-13-45");
+  });
+
+  it("🔴 an amount has its currency's symbol on its own side, in the copy's digits", () => {
+    const amounts = { a: "IRT 840000", b: "EUR 12.50", c: "XAU 3", d: "BMW 320" };
+    expect(read(amounts, "fa", shop)).toMatchObject({
+      a: "۸۴۰٬۰۰۰ تومان",
+      c: "XAU 3",
+      d: "BMW 320",
+    });
+    expect(read(amounts, "en", shop)).toMatchObject({ a: "840,000 تومان", b: "€12.50" });
+    // A narrow space would turn the whole text into the costlier alphabet.
+    expect(read({ a: "IRT 840000" }, "fr", shop).a).toBe("840 000 تومان");
+  });
+
+  it("🔴 a fact with no value, and one the producer names, are words of the copy's language", () => {
+    const facts = { courier: "", trackingCode: "", estimatedDelivery: "", refundNote: "refunded" };
+    expect(read(facts, "fa")).toMatchObject({
+      courier: "پیک",
+      trackingCode: "ثبت نشده",
+      estimatedDelivery: "ثبت نشده",
+      refundNote: "مبلغ پرداختی شما کامل بازگردانده شد.",
+    });
+    expect(read(facts)).toMatchObject({ courier: "the courier", trackingCode: "not given" });
+    expect(read({ courier: "Tipax", refundNote: "" }, "fa")).toMatchObject({
+      courier: "Tipax",
+      refundNote: "",
+    });
   });
 });

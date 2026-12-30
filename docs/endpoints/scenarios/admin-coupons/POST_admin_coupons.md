@@ -89,33 +89,34 @@ A caller can be refused three ways, and the panel can only mark a field on the f
 | the rule registry — bad type or config    | 400    | `BAD_REQUEST`        | no                |
 | the code is taken                         | 409    | `CONFLICT`           | no                |
 
-The middle row names the offending index in its message (`rules[1]: unknown rule type "NOPE"`), which
+The middle row names the offending rule in its message, counted from one (`Rule 2: there is no rule of
+the type “NOPE”.`), which
 S4 and S17 both assert, but a message is a sentence rather than a field, so an operator with twelve
 rules is told which index in prose and cannot be shown it inline. #828 gave every refusal a key as
 well as an index (`rules[0]: unknown key "maxTotall"`), which is as far as prose goes; turning that
 into `details.fields` is a shape change to the rule registry's errors and is not in this change.
 
-| #   | Given / When                                                                                    | Then                                                                                               | Class                   |
-| --- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------- |
-| S1  | `code: "spring10"`, a description, one `PERCENTAGE` rule                                        | 201; the code is upper-cased; the coupon **and** its rulebook are persisted, `draftRules` matching | happy + round-trip      |
-| S2  | a differently-shaped code: `MIN_TOTAL` + `FIXED`, `isActive` and description omitted            | 201; the defaults land (`isActive: true`, `description: null`, `timesUsed: 0`) and persist         | happy + round-trip      |
-| S3  | no `code`; an empty `code`; an unknown property                                                 | 400 `REQUEST_VALIDATION` naming `code`, `code`, and the stray property                             | validation              |
-| S4  | a rule list whose second entry is an unknown type                                               | 400 `BAD_REQUEST` whose message names `rules[1]`; nothing is written                               | validation              |
-| S5  | the three configs a handler DOES validate (percent 200, empty allowlist, empty divisions)       | 400 each, and the table is still empty afterwards                                                  | validation + round-trip |
-| S6  | 🔴 `DUP`, then `DUP`, then `dup`, then `"  DuP  "`                                              | 201 then 409 three times — codes are stored upper-cased and trimmed, so all three collide          | conflict                |
-| S7  | 🔴 the same payload submitted twice concurrently                                                | one 201 and one 409; exactly one row — and this is the **positive control** for #842               | conflict                |
-| S8  | a Persian description with an em dash and Eastern Arabic digits                                 | 201; the string returns byte for byte and persists unchanged                                       | happy + round-trip      |
-| S9  | a 64-character code and a 500-character description; then 65 and 501                            | 201 and persisted; then 400 naming `code` and `description`                                        | validation              |
-| S10 | any successful create                                                                           | one `coupon.create` audit row naming the actor and the new id                                      | round-trip              |
-| S11 | no cookie; then an admin without `coupons:manage`                                               | 401, 403, and no row written by either                                                             | unauth + forbidden      |
-| S12 | any successful create                                                                           | no credential material anywhere in the body                                                        | pii                     |
-| S13 | 🔴 an admin acting as a non-root organisation creates a code                                    | it belongs to THAT organisation and they can read it back                                          | ownership + round-trip  |
-| S14 | `USAGE_LIMIT` with a string, a typoed key, a negative, a string per-customer                    | 400 each, and nothing is written                                                                   | validation              |
-| S15 | `SCOPE` with a string, `TIERED` at 500%, `CURRENCY`/`COUNTRY`/`CUSTOMER_GROUP` with a string    | 400 each, and nothing is written                                                                   | validation              |
-| S16 | a `WINDOW` whose end precedes its start                                                         | 400, the same refusal `POST /admin/campaigns` already answers                                      | validation              |
-| S17 | 💰 twenty-two configs: wrong type, undeclared key, missing key, inverted window, a 500% tier    | 400 each, every message naming `rules[0]` and the key; the table is empty afterwards               | validation              |
-| S18 | the well-formed neighbour of every row in S17                                                   | 201 each — the refusals discriminate, they do not refuse the shape wholesale                       | happy                   |
-| S19 | 💰 a `USAGE_LIMIT {"maxTotal": "5"}` written straight into the database, then applied to a cart | it still applies **uncapped**; the same payload through the API is a 400 (§6.5)                    | round-trip + validation |
+| #   | Given / When                                                                                    | Then                                                                                                 | Class                   |
+| --- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------- |
+| S1  | `code: "spring10"`, a description, one `PERCENTAGE` rule                                        | 201; the code is upper-cased; the coupon **and** its rulebook are persisted, `draftRules` matching   | happy + round-trip      |
+| S2  | a differently-shaped code: `MIN_TOTAL` + `FIXED`, `isActive` and description omitted            | 201; the defaults land (`isActive: true`, `description: null`, `timesUsed: 0`) and persist           | happy + round-trip      |
+| S3  | no `code`; an empty `code`; an unknown property                                                 | 400 `REQUEST_VALIDATION` naming `code`, `code`, and the stray property                               | validation              |
+| S4  | a rule list whose second entry is an unknown type                                               | 400 `BAD_REQUEST` whose message names `rules[1]`; nothing is written                                 | validation              |
+| S5  | the three configs a handler DOES validate (percent 200, empty allowlist, empty divisions)       | 400 each, and the table is still empty afterwards                                                    | validation + round-trip |
+| S6  | 🔴 `DUP`, then `DUP`, then `dup`, then `"  DuP  "`                                              | 201 then 409 three times — codes are stored upper-cased and trimmed, so all three collide            | conflict                |
+| S7  | 🔴 the same payload submitted twice concurrently                                                | one 201 and one 409; exactly one row — and this is the **positive control** for #842                 | conflict                |
+| S8  | a Persian description with an em dash and Eastern Arabic digits                                 | 201; the string returns byte for byte and persists unchanged                                         | happy + round-trip      |
+| S9  | a 64-character code and a 500-character description; then 65 and 501                            | 201 and persisted; then 400 naming `code` and `description`                                          | validation              |
+| S10 | any successful create                                                                           | one `coupon.create` audit row naming the actor and the new id                                        | round-trip              |
+| S11 | no cookie; then an admin without `coupons:manage`                                               | 401, 403, and no row written by either                                                               | unauth + forbidden      |
+| S12 | any successful create                                                                           | no credential material anywhere in the body                                                          | pii                     |
+| S13 | 🔴 an admin acting as a non-root organisation creates a code                                    | it belongs to THAT organisation and they can read it back                                            | ownership + round-trip  |
+| S14 | `USAGE_LIMIT` with a string, a typoed key, a negative, a string per-customer                    | 400 each, and nothing is written                                                                     | validation              |
+| S15 | `SCOPE` with a string, `TIERED` at 500%, `CURRENCY`/`COUNTRY`/`CUSTOMER_GROUP` with a string    | 400 each, and nothing is written                                                                     | validation              |
+| S16 | a `WINDOW` whose end precedes its start                                                         | 400, the same refusal `POST /admin/campaigns` already answers                                        | validation              |
+| S17 | 💰 twenty-two configs: wrong type, undeclared key, missing key, inverted window, a 500% tier    | 400 each, every refusal at `rules[0]` and the key in `details.fields`; the table is empty afterwards | validation              |
+| S18 | the well-formed neighbour of every row in S17                                                   | 201 each — the refusals discriminate, they do not refuse the shape wholesale                         | happy                   |
+| S19 | 💰 a `USAGE_LIMIT {"maxTotal": "5"}` written straight into the database, then applied to a cart | it still applies **uncapped**; the same payload through the API is a 400 (§6.5)                      | round-trip + validation |
 
 **Not applicable:** `notfound` (no id in the request), `list`, `feature-gate` (instance-wide,
 unflagged), `locale` (the description is authored, not translated), `ratelimit` (admin default tier).

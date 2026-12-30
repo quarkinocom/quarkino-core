@@ -217,8 +217,12 @@ export interface MethodData {
   sortOrder?: number;
 }
 
-export function createMethod(data: MethodData & { key: string; title: string }) {
-  return prisma.shippingMethod.create({
+/** Create a method. `tx`: the transaction that holds the tax class it names (#356). */
+export function createMethod(
+  tx: Prisma.TransactionClient,
+  data: MethodData & { key: string; title: string },
+) {
+  return tx.shippingMethod.create({
     data: {
       key: data.key.trim(),
       title: data.title,
@@ -240,8 +244,8 @@ export function createMethod(data: MethodData & { key: string; title: string }) 
     },
   });
 }
-export function updateMethod(id: string, data: MethodData) {
-  return prisma.shippingMethod.update({
+export function updateMethod(tx: Prisma.TransactionClient, id: string, data: MethodData) {
+  return tx.shippingMethod.update({
     where: { id },
     data: {
       ...(data.key !== undefined ? { key: data.key.trim() } : {}),

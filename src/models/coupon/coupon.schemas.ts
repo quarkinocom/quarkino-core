@@ -4,6 +4,7 @@ import { OPEN_REASON, openResponse, paginationMetaProperties } from "../common.s
 import { defineListContract } from "../../utils/list-query.js";
 import { paginationQueryProperties } from "../common.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { namedSchema } from "../named-schema.js";
 
 const ruleSchema = {
   type: "object",
@@ -138,7 +139,7 @@ export const couponRuleTypeListResponseSchema = {
   },
 } as const;
 
-const couponSchema = {
+const couponSchema = namedSchema("Coupon", {
   type: "object",
   required: ["id", "code", "isActive", "rules", "timesUsed", "createdAt"],
   properties: {
@@ -161,7 +162,7 @@ const couponSchema = {
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
   },
-} as const;
+} as const);
 
 export const createCouponBodySchema = {
   type: "object",

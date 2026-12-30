@@ -58,7 +58,7 @@ export const cellPaths = (cell: string) =>
   [...cell.matchAll(/`([^`]+)`/g)].map((match) => match[1]!);
 
 export const PAGE_ROOTS =
-  /^(src|test|scripts|docs|prisma|deploy|ci|tools|\.claude|\.gitlab|\.githooks)\//;
+  /^(src|test|scripts|docs|prisma|deploy|ci|tools|\.claude|\.github|\.githooks)\//;
 
 /** Whether a path the handbook names is one of the core team's working files (#1460). */
 export const isTeamPath = (path: string): boolean =>

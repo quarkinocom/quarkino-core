@@ -1,6 +1,7 @@
 import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { namedSchema } from "../named-schema.js";
 
 /**
  * Request and response shapes for returns (M40 T40.1c, T40.1d).
@@ -12,7 +13,7 @@ import { REPORT_CALENDARS } from "../../services/reports/period.js";
  * from being a way to store a megabyte.
  */
 
-const claimItemSchema = {
+const claimItemSchema = namedSchema("ClaimItem", {
   type: "object",
   required: ["id", "orderLineId", "title", "requestedQty", "acceptedQty", "outcome"],
   properties: {
@@ -35,9 +36,9 @@ const claimItemSchema = {
     decidedAt: { type: ["string", "null"], format: "date-time" },
   },
   additionalProperties: false,
-} as const;
+} as const);
 
-export const claimSchema = {
+export const claimSchema = namedSchema("Claim", {
   type: "object",
   required: ["id", "claimNumber", "orderId", "reasonKey", "stateKey", "raisedAt", "items"],
   properties: {
@@ -74,7 +75,7 @@ export const claimSchema = {
     items: { type: "array", items: claimItemSchema },
   },
   additionalProperties: false,
-} as const;
+} as const);
 
 /** What the evidence upload answers: the id to cite, and nothing locating it. */
 export const claimEvidenceResponseSchema = {
@@ -98,12 +99,12 @@ export const claimResponseSchema = {
  * A claim as an operator reads it (#349): the shared shape and who it is for.
  * The customer's own reads keep `claimSchema`.
  */
-const adminClaimSchema = {
+const adminClaimSchema = namedSchema("AdminClaim", {
   ...claimSchema,
   required: [...claimSchema.required, "customer"],
   properties: {
     ...claimSchema.properties,
-    customer: {
+    customer: namedSchema("ClaimCustomer", {
       type: "object",
       required: ["name", "email", "phone"],
       description:
@@ -117,9 +118,9 @@ const adminClaimSchema = {
         phone: { type: ["string", "null"] },
       },
       additionalProperties: false,
-    },
+    }),
   },
-} as const;
+} as const);
 
 export const adminClaimResponseSchema = {
   type: "object",

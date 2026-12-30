@@ -1213,7 +1213,7 @@ describe("PATCH /admin/content-fields/{id} — the edit that can move data out f
     expectError(res, 409, "CONFLICT");
     // The count is what lets an operator judge it — "some data would be lost" is
     // a warning nobody can act on.
-    expect(res.json().error.message).toMatch(/"a"/);
+    expect(res.json().error.message).toMatch(/“a”/);
     expect(res.json().error.message).toMatch(/1 item/);
 
     const row = await prisma.contentFieldDefinition.findUniqueOrThrow({ where: { id: field.id } });
@@ -1309,7 +1309,7 @@ describe("PATCH /admin/content-fields/{id} — the edit that can move data out f
     // changed nothing observable. The message is what separates the two: this
     // one has to name the ITEM field and its count, which is the guard that was
     // stepping aside.
-    expect(res.json().error.message).toMatch(/"a"/);
+    expect(res.json().error.message).toMatch(/“a”/);
     expect(res.json().error.message).toMatch(/1 item/);
 
     // And the control in the other direction: the same removal WITHOUT stored

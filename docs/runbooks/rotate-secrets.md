@@ -67,8 +67,5 @@ On a database that holds data, do not. Every sealed setting becomes unreadable, 
 
 ## CI/CD
 
-None of these keys lives in CI. Checked 2026-09-28 by variable **names** only (`glab api
-projects/689/variables`): the project holds `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` and
-`S3_SECRET_ACCESS_KEY`, and the groups `quarkino/themes` and `quarkino` hold none. The stage deploy
-(`.gitlab-ci.yml`) is built so that application secrets are generated on the box and never pass
-through the pipeline. Keep it that way: a rotation should never need a CI edit.
+None of these keys lives in CI: `.github/workflows/` names the secrets it reads, and no key above is
+among them. An instance's secrets are generated on its own box and never pass through a pipeline. Keep it that way: a rotation should never need a CI edit.

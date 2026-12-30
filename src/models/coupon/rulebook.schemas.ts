@@ -9,6 +9,7 @@ import {
 } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { namedSchema } from "../named-schema.js";
 
 /**
  * One rule in a rulebook.
@@ -69,7 +70,7 @@ const PREVIEW_AMOUNT_MAX = 10_000_000_000;
  */
 const PREVIEW_COUNT_MAX = 1_000_000;
 
-const versionSchema = {
+const versionSchema = namedSchema("CouponRulebookVersion", {
   type: "object",
   required: ["id", "version", "rules", "publishedAt", "publishedBy"],
   properties: {
@@ -100,9 +101,9 @@ const versionSchema = {
     publishedByUserId: { type: ["string", "null"] },
     publishedBy: actorSchema,
   },
-} as const;
+} as const);
 
-const rulebookSchema = {
+const rulebookSchema = namedSchema("CouponRulebook", {
   type: "object",
   required: ["id", "name", "draftRules", "publishedVersion", "hasUnpublishedChanges", "createdAt"],
   properties: {
@@ -121,7 +122,7 @@ const rulebookSchema = {
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
   },
-} as const;
+} as const);
 
 export const createRulebookBodySchema = {
   type: "object",

@@ -1,9 +1,14 @@
 /** Request/response schemas for wallet top-ups: products, the start, the receipt (M80 T80.5). */
 
-import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
+import {
+  paginationMetaProperties,
+  paginationQueryProperties,
+  RETURN_URL_DESCRIPTION,
+} from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 import { WALLET_AMOUNT_MAX } from "../../services/wallet/amount-ceiling.js";
+import { namedSchema } from "../named-schema.js";
 
 /** The largest amount one top-up moves, in minor units: the wallet's ceiling (M81 T81.10). */
 const AMOUNT_MAX = WALLET_AMOUNT_MAX;
@@ -64,12 +69,7 @@ export const walletTopUpBodySchema = {
       type: "string",
       minLength: 1,
       maxLength: 2048,
-      description:
-        "The page the payer returns to after a redirect gateway, on an origin the organisation " +
-        "allows (its storefront address, or one listed in `storefront_return_origins`); " +
-        "`payment` and `status` are set on it. Another origin: 422 " +
-        "`payments.return_url_not_allowed`, and no attempt is started. Absent: the storefront's " +
-        "result page.",
+      description: RETURN_URL_DESCRIPTION,
     },
   },
   additionalProperties: false,
@@ -371,11 +371,11 @@ const productProperties = {
   updatedAt: { type: "string", format: "date-time" },
 } as const;
 
-export const walletTopUpProductResponseSchema = {
+export const walletTopUpProductResponseSchema = namedSchema("WalletTopUpProduct", {
   type: "object",
   required: ["key", "creditMinor", "priceMinor", "currencyCode", "providerKey", "enabled"],
   properties: productProperties,
-} as const;
+} as const);
 
 export const walletTopUpProductListResponseSchema = {
   type: "object",

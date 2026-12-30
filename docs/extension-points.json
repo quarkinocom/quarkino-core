@@ -15,6 +15,20 @@
       "since": "1.0.0"
     },
     {
+      "id": "commerce.campaign.ended",
+      "kind": "event",
+      "owner": "commerce",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "commerce.campaign.started",
+      "kind": "event",
+      "owner": "commerce",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
       "id": "commerce.cartLine.validate",
       "kind": "filter",
       "owner": "commerce",
@@ -99,6 +113,13 @@
       "since": "1.0.0"
     },
     {
+      "id": "commerce.unit.availabilityChanged",
+      "kind": "event",
+      "owner": "commerce",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
       "id": "content.assistActions",
       "kind": "slot",
       "owner": "content",
@@ -143,6 +164,13 @@
     {
       "id": "content.entry.published",
       "kind": "event",
+      "owner": "content",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "content.entry.readOffers",
+      "kind": "decoratable",
       "owner": "content",
       "stability": "experimental",
       "since": "1.0.0"

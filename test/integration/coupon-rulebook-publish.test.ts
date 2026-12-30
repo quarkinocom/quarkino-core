@@ -275,9 +275,12 @@ describe("M55 T55.4c — a draft may be invalid, a version may not (AC5)", () =>
     );
 
     const error = await publishRulebookForAdmin(rulebook.id, ORG, null).catch((e: unknown) => e);
-    const reason = String((error as { messageParams?: { reason?: string } }).messageParams?.reason);
-    expect(reason).toContain("rules[1]");
-    expect(reason).toContain("NOT_A_RULE");
+    expect((error as { messageTerms?: unknown }).messageTerms).toEqual({
+      reason: {
+        key: "coupon.rule_type_unknown",
+        params: { index: 1, type: "NOT_A_RULE", place: 2 },
+      },
+    });
     // And by key, at its place in the draft (#222).
     expect((error as { details?: unknown }).details).toEqual({
       fields: { "draftRules[1].type": "coupon.rule_type_unknown" },

@@ -10,6 +10,7 @@ import {
 } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { namedSchema } from "../named-schema.js";
 
 /** What the saved views list can be sorted and bounded by (#544 T544.4). */
 export const savedViewListContract = defineListContract({
@@ -96,7 +97,7 @@ export const savedViewIdParamsSchema = {
   additionalProperties: false,
 } as const;
 
-export const savedViewResponseSchema = {
+export const savedViewResponseSchema = namedSchema("SavedView", {
   type: "object",
   required: [
     "id",
@@ -124,7 +125,7 @@ export const savedViewResponseSchema = {
     createdAt: { type: "string" },
     updatedAt: { type: "string" },
   },
-} as const;
+} as const);
 
 export const savedViewListResponseSchema = {
   type: "object",

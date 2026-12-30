@@ -132,11 +132,13 @@ describe("every schedule answers whether a switch stops it", () => {
         .toBe(true);
     }
     expect(gated.map((schedule) => schedule.key).sort()).toEqual([
+      "campaign-edges",
       "commerce-ops-alert",
       "order-auto-transition",
       "order-close-sweep",
       "price-sample",
       "product-rankings",
+      "unit-offers",
       "waitlist-sweep",
       "watchlist-alerts",
       // #1246: outbound webhooks' sweep of deliveries due and not tried.

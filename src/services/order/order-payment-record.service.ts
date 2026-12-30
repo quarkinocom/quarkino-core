@@ -9,12 +9,13 @@ import {
 import type { OrgReach } from "../authz/org-reach.js";
 import { assertMayDriveOrderToPaid, driveOrderToPaid } from "./order-payment-settlement.service.js";
 import type { TransitionActor } from "./workflow/types.js";
-import { payableCentsOf } from "../checkout/payment-link.service.js";
+import { owedMinorOf, receivedMinorOf } from "./money-by-hand.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { resolveOrderState } from "./workflow/workflow.service.js";
 import { DRAFT_STATE_KEY } from "./order-desk.service.js";
 import { getOrderBackdateMaxDays } from "../commerce/commerce-settings.js";
 import { PRODUCT_TYPE_KEY } from "../catalog/catalog-read.service.js";
+import { amountForReader } from "../currency/format-amount.js";
 
 /**
  * Money that arrived somewhere other than the gateway (M39 T39.5c, T39.5d).
@@ -127,7 +128,7 @@ async function finishRecordedPayment(
 ): Promise<{ paidCents: number; status: string }> {
   // What was stored under the lock counts too: an order square at an older total
   // may have more to its name than its ledger holds (#79).
-  const paidCents = Math.max(order.paidCents, await receivedCentsOf(order.id));
+  const paidCents = await receivedMinorOf(order);
   // A request that died between the money and this left the order without it (#255).
   if (paidCents !== order.paidCents) {
     await prisma.order.updateMany({
@@ -224,15 +225,14 @@ export async function recordOrderPayment(
       { messageKey: "order_desk.payment_amount_invalid" },
     );
   }
-  // Never more than is owed (AC3). What is "owed" is `payableCentsOf`, which
+  // Never more than is owed (AC3). What is "owed" is `owedMinorOf`, which
   // already subtracts store credit and everything received so far — so this
   // stays correct once deposits exist rather than needing a second rule.
   //
-  // What was received is read from the ledger as well as from the order's own
+  // It reads what was received from the ledger as well as from the order's own
   // figure: a first request that died between the two left money the order does
   // not count, and its retry was a second payment of the same money.
-  const paidCents = Math.max(order.paidCents, await receivedCentsOf(orderId));
-  const owed = payableCentsOf({ ...order, paidCents });
+  const owed = await owedMinorOf(order);
   // The same payment again, with no key to say so (F-109, #255): the money is
   // on the ledger, nothing is owed, and the order never moved. It is finished
   // from the row there is, and no second one is written. Only a request that
@@ -262,7 +262,10 @@ export async function recordOrderPayment(
   if (input.amountCents > owed) {
     throw new ValidationError(
       { amountCents: "order_desk.payment_exceeds_owed" },
-      { messageKey: "order_desk.payment_exceeds_owed", params: { owed } },
+      {
+        messageKey: "order_desk.payment_exceeds_owed",
+        params: { owed: await amountForReader(owed, order.currency) },
+      },
     );
   }
 
@@ -293,12 +296,17 @@ export async function recordOrderPayment(
     if (earlier) return { id: earlier.id, replayed: true };
     const now = await tx.order.findUniqueOrThrow({
       where: { id: orderId },
-      select: { totalCents: true, walletAppliedCents: true, paidCents: true, paymentStatus: true },
+      select: {
+        id: true,
+        totalCents: true,
+        walletAppliedCents: true,
+        paidCents: true,
+        refundedCents: true,
+        paymentStatus: true,
+        paymentIntentId: true,
+      },
     });
-    const owedNow = payableCentsOf({
-      ...now,
-      paidCents: Math.max(now.paidCents, await receivedCentsOf(orderId, tx)),
-    });
+    const owedNow = await owedMinorOf(now, tx);
     const payableNow = now.totalCents - now.walletAppliedCents;
     if (owedNow === 0 || now.paymentStatus === "PAID") {
       throw new ConflictError({ messageKey: "checkout.order_not_payable" });
@@ -306,7 +314,10 @@ export async function recordOrderPayment(
     if (input.amountCents > owedNow) {
       throw new ValidationError(
         { amountCents: "order_desk.payment_exceeds_owed" },
-        { messageKey: "order_desk.payment_exceeds_owed", params: { owed: owedNow } },
+        {
+          messageKey: "order_desk.payment_exceeds_owed",
+          params: { owed: await amountForReader(owedNow, order.currency) },
+        },
       );
     }
     // A part payment that a colleague's has just made the last one.

@@ -245,6 +245,7 @@ export default function adminExportRoutes(fastify: FastifyInstance) {
           401: errorRef,
           403: errorRef,
           404: errorRef,
+          503: errorRef,
         },
       },
     },
@@ -264,14 +265,21 @@ export default function adminExportRoutes(fastify: FastifyInstance) {
           "to. Only the operator who requested the export may collect it; another operator's " +
           "job answers 404, as an unknown id does. A job that is not finished is 403 " +
           "`transfer.download_refused`, and a file past its seven days is 404 " +
-          "`transfer.download_expired`. Each collection is audited.",
+          "`transfer.download_expired`. Each collection is audited; a file with personal " +
+          "columns is 503 `transfer.download_not_recorded` when that cannot be written.",
         security: [secured],
         params: {
           type: "object",
           required: ["id"],
           properties: { id: { type: "string" } },
         },
-        response: { 200: fileResponse, 401: errorRef, 403: errorRef, 404: errorRef },
+        response: {
+          200: fileResponse,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+          503: errorRef,
+        },
       },
     },
     downloadExportJob,

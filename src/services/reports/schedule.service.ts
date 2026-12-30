@@ -5,7 +5,16 @@ import { Prisma } from "../../generated/prisma/client.js";
 import type { ReportScheduleCadence, TransferFormat } from "../../generated/prisma/client.js";
 import { logger } from "../../lib/logger.js";
 import { adminAppBase } from "../../utils/admin-app-url.js";
-import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+} from "../../utils/app-error.js";
+import { FALLBACK_LOCALE } from "../../i18n/locales.js";
+import { currentReader, currentRequestLocale } from "../../lib/request-context.js";
+import { findOrganizationMemberships } from "../../repositories/department/department.repository.js";
+import { resolveAdminActors } from "../actor/actor.js";
 import { noticeTo, permissionsInOrganization } from "../organization/organization-grants.js";
 import { orgScopeFor, type OrgScope } from "../authz/scope.js";
 import { notify } from "../notifications/notify.js";
@@ -235,18 +244,47 @@ async function assertWritable(input: ScheduleInput, actor: ReportActor): Promise
   // recipient is an account, so there is no arbitrary address to add; and an
   // account that could not run the report itself may not be sent its figures,
   // which is the half a relation alone would not give.
+  const refused: string[] = [];
   for (const recipientId of input.recipientIds) {
     // In the organisation the schedule is written in (F-081), not wherever the
     // recipient's rights happen to be held.
     const grants = await permissionsInOrganization(recipientId, actor.organizationId);
-    if (!holdsReportPermission(grants, def.permission)) {
-      throw new BadRequestError({
-        messageKey: "report_schedule.recipient_not_permitted",
-        params: { recipient: recipientId },
-      });
-    }
+    if (!holdsReportPermission(grants, def.permission)) refused.push(recipientId);
   }
+  if (refused.length === 0) return;
+  // All of them at once, and by name: an id is nobody the operator knows, and
+  // one refusal at a time is one save for each person to take off (#79).
+  const recipients = await recipientsByName(refused, actor.organizationId);
+  throw new BadRequestError({
+    messageKey: "report_schedule.recipient_not_permitted",
+    params: { recipients: listOfNames(recipients.map(({ name }) => name)) },
+    details: { recipients },
+  });
 }
+
+/**
+ * What the operator calls these accounts. One that is no person of their
+ * organisation stays the id they sent: its name is not theirs to learn by
+ * trying ids, unless they open every account anyway.
+ */
+async function recipientsByName(
+  ids: readonly string[],
+  organizationId: string,
+): Promise<{ userId: string; name: string }[]> {
+  const known = currentReader()?.opensAccounts
+    ? new Set(ids)
+    : new Set((await findOrganizationMemberships(organizationId, ids)).map((row) => row.userId));
+  const actors = await resolveAdminActors([...known]);
+  return ids.map((userId) => {
+    const actor = actors.get(userId);
+    return { userId, name: actor && !actor.deleted ? actor.displayName : userId };
+  });
+}
+
+const listOfNames = (names: readonly string[]): string =>
+  new Intl.ListFormat(currentRequestLocale() ?? FALLBACK_LOCALE, { type: "conjunction" }).format(
+    names,
+  );
 
 /** The persisted shape of one schedule's cadence. */
 function cadenceOf(input: CadenceSpec): CadenceSpec {
@@ -400,8 +438,9 @@ function reachesEveryOrganization(actor: ReportActor, def: ReportDefinition): bo
 /**
  * One schedule this actor may see, or a 404.
  *
- * Not-found rather than forbidden for another organisation's schedule: an
- * operator must not learn that a schedule id exists by being refused it.
+ * Not-found rather than forbidden for another organisation's schedule they may
+ * not read: an operator must not learn that a schedule id exists by being
+ * refused it.
  */
 export async function requireOwnSchedule(
   id: string,
@@ -432,16 +471,23 @@ export async function requireOwnSchedule(
   /**
    * A report's reach over every organisation is for READING, as the list reads
    * it (#356): what the list shows opens, with its runs. Changing, switching and
-   * deleting stay inside the acting organisation, as an export schedule's do.
+   * deleting stay inside the acting organisation, and are 403 for a schedule the
+   * caller may read (404 for any other).
    */
   act: "read" | "write" = "write",
 ): Promise<ScheduleWithRecipients> {
   const schedule = await findScheduleById(id);
   if (!schedule) throw new NotFoundError({ messageKey: "report_schedule.not_found" });
   const def = getReport(schedule.reportKey);
-  const own = schedule.organizationId === actor.organizationId;
-  if (!own && (act === "write" || !def || !reachesEveryOrganization(actor, def))) {
-    throw new NotFoundError({ messageKey: "report_schedule.not_found" });
+  if (schedule.organizationId !== actor.organizationId) {
+    if (!def || !reachesEveryOrganization(actor, def)) {
+      throw new NotFoundError({ messageKey: "report_schedule.not_found" });
+    }
+    // They read it in the list, so "it does not exist" would be false: it is
+    // changed by acting in its organisation (#79).
+    if (act === "write") {
+      throw new ForbiddenError({ messageKey: "report_schedule.of_another_organization" });
+    }
   }
   if (!def) {
     if (whenUnregistered === "creator" && schedule.createdById === actor.id) return schedule;

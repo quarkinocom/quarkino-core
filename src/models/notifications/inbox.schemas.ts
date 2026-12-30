@@ -23,7 +23,14 @@ const inboxItemSchema = {
   required: ["id", "kind", "title", "body", "createdAt"],
   properties: {
     id: { type: "string" },
-    kind: { type: "string" },
+    kind: {
+      type: "string",
+      description:
+        "The event's key, such as `order.shipped` or `inventory.back_in_stock`. `data` holds the " +
+        "few values of that event a client may use, and nothing it does not have: for " +
+        "`inventory.back_in_stock`, `shopUrl` (the shop's address) alone. The product is named " +
+        "in `title` and `body`, in words.",
+    },
     title: { type: "string" },
     body: { type: "string" },
     data: openValue(OPEN_REASON.eventPayload),

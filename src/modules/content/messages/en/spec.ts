@@ -1,15 +1,16 @@
 /** English catalog — specs (M27 T27.9 batch D). */
 export const enSpec: Readonly<Record<string, string>> = {
   "spec.forms_are_the_instances":
-    "Spec forms, with their groups and keys, are shared by every organisation, so only the instance's own team (the root organisation), or a holder of the permission with `:all_orgs`, can create, change, reorder, translate or delete them.",
+    "Spec forms, with their groups and keys, are shared by every organisation, so only the instance's own team, or somebody whose permission covers every organisation, can create, change, reorder, translate or delete them.",
   "spec.no_spec_form_applies_to_this": "No spec form applies to this entry.",
   "spec.provide_at_least_one_slug_to": "Provide at least one slug to compare.",
   "spec.no_comparable_published_entries_found": "No comparable published entries found.",
   "spec.spec_form_not_found": "Spec form not found.",
   "spec.spec_group_not_found": "Spec group not found.",
   "spec.spec_key_not_found": "Spec key not found.",
-  "spec.config_min_must_be_config_max": "config.min must be ≤ config.max.",
-  "spec.config_maxlength_must_be_a_positive": "config.maxLength must be a positive integer.",
+  "spec.config_min_must_be_config_max": "The minimum must not be greater than the maximum.",
+  "spec.config_maxlength_must_be_a_positive":
+    "The longest length must be a whole number above zero.",
   "spec.a_spec_form_with_that_key": "A spec form with that key already exists.",
   "spec.all_ids_must_be_groups_of":
     "A new order must list every group of this form, each exactly once.",
@@ -28,8 +29,10 @@ export const enSpec: Readonly<Record<string, string>> = {
   "spec.values_invalid": "Some spec values need your attention.",
   // Dynamic (interpolated) spec messages (M27 T27.9b).
   "spec.value_key_not_in_form": "Value references a key not in the resolved form: {keyId}.",
-  "spec.disabled_group_unknown": "disabledGroupIds references an unknown group: {id}.",
-  "spec.disabled_key_unknown": "disabledKeyIds references an unknown key: {id}.",
+  "spec.disabled_group_unknown":
+    "A spec group you switched off here is no longer part of this product's form. Reload the page and try again.",
+  "spec.disabled_key_unknown":
+    "A spec you switched off here is no longer part of this product's form. Reload the page and try again.",
   "spec.value_for_disabled_key":
     "The request both answers and disables key {keyId}. Send one or the other — the stored state " +
     "can only hold one of them.",

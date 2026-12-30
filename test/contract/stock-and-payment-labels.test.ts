@@ -18,9 +18,14 @@ describe("the stock vocabulary and the payment providers, in the reader's langua
   it("every kind of movement says what it means in both languages", () =>
     inUnits(() => {
       for (const kind of MOVEMENT_KINDS) {
-        const { meaning, meaningKey } = movementKindMeaning(kind, "fa");
-        expect(meaning, kind.key).toMatch(PERSIAN);
-        expect(resolveMessage(meaningKey, "en", { fallback: "" }), kind.key).not.toBe("");
+        const { label, labelKey, meaning, meaningKey } = movementKindMeaning(kind, "fa");
+        for (const [text, key] of [
+          [label, labelKey],
+          [meaning, meaningKey],
+        ] as const) {
+          expect(text, kind.key).toMatch(PERSIAN);
+          expect(resolveMessage(key, "en", { fallback: "" }), kind.key).not.toBe("");
+        }
       }
     }));
 

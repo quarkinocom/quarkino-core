@@ -76,7 +76,7 @@ export async function getTaxonomies(
   request: FastifyRequest<{ Querystring: PageRequest & { label?: string } }>,
   reply: FastifyReply,
 ) {
-  const query = await withLabelFilter(request.query, "taxonomies", request.adminUser!.id);
+  const query = await withLabelFilter(request.query, "taxonomies");
   return reply.code(200).send(await listTaxonomiesForAdmin(query));
 }
 

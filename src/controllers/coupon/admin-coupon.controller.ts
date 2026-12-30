@@ -39,7 +39,7 @@ export async function getCoupons(
   request: FastifyRequest<{ Querystring: CouponListQuery }>,
   reply: FastifyReply,
 ) {
-  const query = await withLabelFilter(request.query, "coupons", request.adminUser!.id);
+  const query = await withLabelFilter(request.query, "coupons");
   return reply.code(200).send(await listCouponsForAdmin(query, request.adminUser!.organization.id));
 }
 

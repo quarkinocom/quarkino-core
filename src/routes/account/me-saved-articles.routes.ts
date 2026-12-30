@@ -18,14 +18,24 @@ import {
 const pageQuerySchema = {
   type: "object",
   additionalProperties: false,
-  properties: { ...paginationQueryProperties },
+  properties: {
+    type: {
+      type: "string",
+      minLength: 1,
+      maxLength: 64,
+      description:
+        "Only the saved entries of this content type, by its key (`product`). `total` counts them " +
+        "alone. A key no type has matches nothing: 200 with an empty list.",
+    },
+    ...paginationQueryProperties,
+  },
 } as const;
 
 export default function meSavedArticlesRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticate);
 
   // --- Saved articles -------------------------------------------------------
-  fastify.get<{ Querystring: { page?: number; pageSize?: number } }>(
+  fastify.get<{ Querystring: { page?: number; pageSize?: number; type?: string } }>(
     "/saved-articles",
     {
       schema: {

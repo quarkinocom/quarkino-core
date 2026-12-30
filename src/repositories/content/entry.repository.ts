@@ -97,6 +97,12 @@ function toScalarWrite(data: EntryScalarData) {
   };
 }
 
+/**
+ * What a service checks inside the write's own transaction, before the write: a
+ * check whose answer another request may change, held until this one commits.
+ */
+export type BeforeEntryWrite = (tx: Prisma.TransactionClient) => Promise<void>;
+
 export function createEntry(
   data: EntryScalarData & {
     contentTypeId: string;
@@ -119,9 +125,10 @@ export function createEntry(
      */
     organizationId: string;
   },
+  before?: BeforeEntryWrite,
 ): Promise<EntryWithComposition> {
-  return prisma.entry
-    .create({
+  const write = (client: Pick<Prisma.TransactionClient, "entry">) =>
+    client.entry.create({
       data: {
         // The acting organisation, threaded from the request (T33.4b) — this is
         // the model where content tenancy is the point, so it takes the real value
@@ -154,16 +161,22 @@ export function createEntry(
           : {}),
       },
       include: entryDetailInclude,
-    })
-    .then((entry) => {
-      // M47 T47.2a AC5 — a content type may opt into a short link per entry.
-      // Fire-and-forget and never awaited: a convenience must not be able to
-      // make CREATING AN ENTRY fail, and the minting itself swallows its own
-      // errors for the same reason.
-      void mintShortLinkForEntry(entry);
-      requestSitemapRegeneration();
-      return entry;
     });
+  const written = before
+    ? prisma.$transaction(async (tx) => {
+        await before(tx);
+        return write(tx);
+      })
+    : write(prisma);
+  return written.then((entry) => {
+    // M47 T47.2a AC5 — a content type may opt into a short link per entry.
+    // Fire-and-forget and never awaited: a convenience must not be able to
+    // make CREATING AN ENTRY fail, and the minting itself swallows its own
+    // errors for the same reason.
+    void mintShortLinkForEntry(entry);
+    requestSitemapRegeneration();
+    return entry;
+  });
 }
 
 // --- sisterhood + url-key (M28 T28.3) ---------------------------------------
@@ -392,10 +405,12 @@ export async function updateEntry(
      * is never on a live row, and a save that is refused leaves the page up.
      */
     offline?: boolean;
+    before?: BeforeEntryWrite;
   } = {},
 ): Promise<EntryWithComposition> {
   let pathMoved = false;
   const after = await prisma.$transaction(async (tx) => {
+    await opts.before?.(tx);
     if (expected) {
       await claimed(
         tx.entry.updateMany({
@@ -1327,6 +1342,54 @@ export async function findPublishedEntrySummaries(
   }
   return prisma.$queryRaw<PublicEntrySummary[]>(Prisma.sql`
     SELECT e.id, ct.key AS type, e.slug, e.title
+    FROM entries e JOIN content_types ct ON ct.id = e.content_type_id
+    WHERE e.id = ANY(${ids}::text[])
+      AND e.deleted_at IS NULL AND e.status = 'PUBLISHED' AND e.is_template = false
+      AND ${sqlFor(PUBLIC_VIEWER, Prisma.raw('e."visible_to_role_ids"'))}
+      AND ${readable}
+  `);
+}
+
+/**
+ * The parent of each of these entries, by its id, where a reader may open the
+ * parent: `readable` is their gate over it, named `e`. A draft parent is left out,
+ * as a reference to a draft is.
+ */
+export async function findReadableParents(
+  ids: readonly string[],
+  readable: Prisma.Sql,
+): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const rows = await prisma.$queryRaw<{ childId: string; parentId: string }[]>(Prisma.sql`
+    SELECT child.id AS "childId", e.id AS "parentId"
+    FROM entries child JOIN entries e ON e.id = child.parent_id
+    WHERE child.id = ANY(${[...ids]}::text[])
+      AND e.deleted_at IS NULL AND e.status = 'PUBLISHED' AND e.is_template = false
+      AND ${sqlFor(PUBLIC_VIEWER, Prisma.raw('e."visible_to_role_ids"'))}
+      AND ${readable}
+  `);
+  return new Map(rows.map((row) => [row.childId, row.parentId]));
+}
+
+/** A summary, and what its target's address on the site is made of. */
+export interface AddressedEntrySummary extends PublicEntrySummary {
+  path: string;
+  seo: Prisma.JsonValue | null;
+  contentTypeId: string;
+  config: Prisma.JsonValue | null;
+}
+
+/** {@link findPublishedEntrySummaries}, for an answer that states where the targets live. */
+export async function findAddressedEntrySummaries(
+  ids: string[],
+  readable: Prisma.Sql,
+): Promise<AddressedEntrySummary[]> {
+  if (ids.length === 0) {
+    return [];
+  }
+  return prisma.$queryRaw<AddressedEntrySummary[]>(Prisma.sql`
+    SELECT e.id, ct.key AS type, e.slug, e.title, e.path, e.seo,
+           e.content_type_id AS "contentTypeId", ct.config
     FROM entries e JOIN content_types ct ON ct.id = e.content_type_id
     WHERE e.id = ANY(${ids}::text[])
       AND e.deleted_at IS NULL AND e.status = 'PUBLISHED' AND e.is_template = false

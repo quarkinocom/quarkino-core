@@ -17,6 +17,8 @@ export const faMedia: Readonly<Record<string, string>> = {
   "storage.location_name_taken":
     "محل ذخیره‌سازی‌ای به نام «{name}» از قبل در پنل پیکربندی شده است.",
   "storage.location_not_found": "محل ذخیره‌سازی‌ای با این نام پیکربندی نشده است.",
+  "storage.location_keeps_copies":
+    "«{name}» پیش‌تر محل نسخهٔ آینه بوده و هنوز نسخه‌هایی از فایل‌ها دارد. تا این محل هست، هر فایلی که حذف شود از آنجا هم حذف می‌شود؛ پس از برداشتن آن، نسخهٔ فایل‌هایی که بعداً حذف شوند، از جمله فایل‌های کسی که اطلاعاتش پاک شده، همان‌جا می‌ماند. ابتدا آن را نزد ارائه‌دهندهٔ ذخیره‌سازی خالی کنید، سپس تأیید کنید.",
   "storage.location_holds_objects":
     "فایل‌هایی در «{name}» ذخیره شده‌اند؛ پس باکت و نشانی آن تغییر نمی‌کند و حذف نمی‌شود. ابتدا فایل‌ها را با مهاجرت ذخیره‌سازی منتقل کنید.",
   "storage.location_receives_private_files":
@@ -26,7 +28,7 @@ export const faMedia: Readonly<Record<string, string>> = {
   "storage.location_use.private": "محل ذخیرهٔ فایل‌های خصوصی",
   "storage.location_use.fallback": "محل جایگزین",
   "storage.location_use.mirror": "محل نسخهٔ آینه",
-  "storage.location_use.upload_policies": "مقصد یک قانون بارگذاری",
+  "storage.location_use.upload_policies": "مقصد یک سیاست بارگذاری",
   "storage.location_in_migration":
     "یک جابه‌جایی فایل‌ها هنوز با «{name}» کار دارد. صبر کنید تا تمام شود، یا آن را لغو کنید.",
   "storage.credentials_pair": "شناسهٔ کلید دسترسی و کلید مخفی را با هم بفرستید.",
@@ -41,7 +43,8 @@ export const faMedia: Readonly<Record<string, string>> = {
   "storage.migration_unknown_table":
     "فایل‌ها در جدول‌هایی ثبت شده‌اند که جابه‌جایی راه جابه‌جا کردنشان را نمی‌داند ({tables}). چیزی آغاز نشد.",
   "storage.migration_not_found": "جابه‌جایی ذخیره‌سازی با این شناسه وجود ندارد.",
-  "storage.migration_not_running": "این جابه‌جایی در صف یا در حال اجرا نیست (وضعیتش {status} است).",
+  "storage.migration_not_running":
+    "این جابه‌جایی دیگر در صف یا در حال اجرا نیست: وضعیتش «{status}» است.",
   "storage.migration_status.QUEUED": "در صف شروع",
   "storage.migration_status.RUNNING": "هنوز در حال اجرا",
   "storage.migration_status.COMPLETED": "کامل",
@@ -62,14 +65,16 @@ export const faMedia: Readonly<Record<string, string>> = {
   "storage.migration_activate_not_active":
     "تنها از محل فعال می‌توان به محل دیگری رفت: محل فعال «{active}» است، نه «{name}». فایل‌ها را بدون جابه‌جایی محل فعال منتقل کنید یا از محل فعال جابه‌جا کنید.",
   "storage.migration_activate_public":
-    "«{name}» برای همه خواندنی است: رفتن به آن فایل‌های خصوصی را به آنجا می‌فرستد. نخست برای فایل‌ها و قاعده‌های بارگذاری خصوصی محلی خصوصی برگزینید.",
+    "«{name}» برای همه خواندنی است: رفتن به آن فایل‌های خصوصی را به آنجا می‌فرستد. نخست برای فایل‌ها و سیاست‌های بارگذاری خصوصی محلی خصوصی برگزینید.",
   "media.asset_moving":
     "این فایل در حال جابه‌جایی به محل ذخیره‌سازی دیگری است. چند لحظه دیگر دوباره تلاش کنید.",
   "storage.private_location_public":
     "«{name}» به‌صورت عمومی خواندنی است؛ پس نمی‌تواند فایل‌های خصوصی و اسناد تولیدشده را نگه دارد.",
   "media.private_on_public_location":
-    "این فایل خصوصی است و محل ذخیره‌سازی «{location}» به‌صورت عمومی خواندنی است: هر کسی که نشانی فایل را داشته باشد، بدون ورود به حساب آن را می‌خواند. این قاعدهٔ بارگذاری را به محلی خصوصی بفرستید یا باکت را خصوصی اعلام کنید.",
+    "این فایل خصوصی است و محل ذخیره‌سازی «{location}» به‌صورت عمومی خواندنی است: هر کسی که نشانی فایل را داشته باشد، بدون ورود به حساب آن را می‌خواند. این سیاست بارگذاری را به محلی خصوصی بفرستید یا باکت را خصوصی اعلام کنید.",
   "media.media_variant_not_found": "نسخهٔ رسانه پیدا نشد.",
+  "media.refusal_page_title": "این فایل باز نشد",
+  "media.refusal_page_try_again": "تلاش دوباره",
   "media.private_link_invalid": "این پیوند معتبر نیست یا منقضی شده است. پیوند تازه‌ای بخواهید.",
   "media.private_link_case_document": "سند پرونده از خود پرونده و با پیوند یک‌بارمصرف باز می‌شود.",
   "media.private_link_opened_elsewhere": "این فایل از رکوردی که به آن تعلق دارد باز می‌شود.",
@@ -85,7 +90,7 @@ export const faMedia: Readonly<Record<string, string>> = {
     "این فایل در بررسی پذیرفته نشده یا بررسی آن ممکن نبوده است، برای همین در اختیار کسی گذاشته نمی‌شود.",
   "media.expected_multipart": "انتظار بارگذاری فایل (multipart/form-data) می‌رفت.",
   "media.file_too_large": "فایل بارگذاری‌شده بیش از حد بزرگ است.",
-  // پیام‌های پویا (درون‌ریزی‌شده) رسانه (M27 T27.9b).
+  // پیام‌های پویا (دارای جانشین) رسانه (M27 T27.9b).
   "media.unsupported_image_type": "نوع تصویر پشتیبانی‌نشده: {type}",
   "media.image_too_large": "تصویر از محدودیت {mb} مگابایت فراتر است.",
   "media.image_undecodable":

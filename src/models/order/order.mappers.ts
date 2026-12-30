@@ -144,6 +144,7 @@ export function toAdminOrderDTO(order: OrderWithDetail): AdminOrderDTO {
     // OWN provider key — refunds go back through the gateway that took the
     // money, not through whatever the shop's default is today.
     refundSupported: providerSupportsRefund(order.paymentProviderKey),
+    refundedCents: order.refundedCents,
   };
 }
 

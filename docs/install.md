@@ -273,25 +273,17 @@ This repository's own stage box runs the same bundle with one override,
 `deploy/compose/docker-compose.stage.yml`, whose install takes every first-party recipe and the
 demonstration accounts (`--profile dev --allow-demo`).
 
-> **The stage instance runs on Dokploy** ([`deploy/dokploy`](../deploy/dokploy/README.md)), redeployed
-> from the default branch's image. The SSH route below is the other way to run one: `deploy_stage`
-> does not run until `STAGE_HOST` is set, and it is not set today. Why there is a stage, and its
-> shape, is in [`milestones/stage-environment-decision.md`](milestones/stage-environment-decision.md). **The client's stage host is not ours**: it belongs to the client's repository,
+> **The stage instance runs on Dokploy** ([`deploy/dokploy`](../deploy/dokploy/README.md)). No
+> workflow deploys it. Why there is a stage, and its shape, is in
+> [`milestones/stage-environment-decision.md`](milestones/stage-environment-decision.md). **The client's stage host is not ours**: it belongs to the client's repository,
 > which is permanently separate, and nothing here may name it or deploy to it
 > (`test/unit/no-client-infrastructure.test.ts`).
 
-**Every merge to `main` deploys.** `build_and_push_job` pushes `edge`, and `deploy_stage`:
+A box of your own runs the two files together (`docker compose -f docker-compose.yml -f
+docker-compose.stage.yml`), and moves to a release as any instance does: pin the release's digest,
+back up, `upgrade --backup-file`, `up -d` ([`upgrade.md`](upgrade.md)).
 
-1. resolves the digest that build pushed, never the name `edge` (D-005 §3);
-2. copies `docker-compose.yml` and `docker-compose.stage.yml` into `STAGE_PATH` on the box;
-3. pulls the image, takes a backup, and runs `upgrade --backup-file` with it;
-4. runs `up -d`, and stays red unless `/health/ready` answers with the database and Redis.
-
-To go back to a release, run the manual `deploy_stage_tag` job with `TAG` set to its version
-(`1.2.3`). It deploys that tag's digest, and only when the GitLab release records the same digest.
-
-CI holds an SSH key and the registry credentials, and nothing else. Every secret of the instance is
-generated on the box and never leaves it. One backup per deploy stays in the `backups` volume;
+Every secret of the instance is generated on the box and never leaves it. One backup per deploy stays in the `backups` volume;
 prune old ones by hand.
 
 On a Dokploy server, [`deploy/dokploy`](../deploy/dokploy/README.md) is the same instance as a

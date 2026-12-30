@@ -8,7 +8,7 @@ import {
   ServiceUnavailableError,
 } from "../utils/app-error.js";
 import { ProviderError } from "../services/automation/providers/types.js";
-import type { FieldParams, MessageTerms } from "../utils/app-error.js";
+import type { FieldParams, FieldWords, MessageTerm, MessageTerms } from "../utils/app-error.js";
 import { StoredObjectMissingError } from "../lib/storage/media-storage.js";
 import { ERROR_CODES } from "../i18n/error-codes.js";
 import { resolveErrorMessage } from "../i18n/error-catalog.js";
@@ -69,25 +69,38 @@ function ajvFieldPath(err: AjvError): string {
   return field;
 }
 
+/** Whether a placeholder holds several words, to be joined as the reader's language joins them. */
+const isSeveral = (terms: MessageTerm | readonly MessageTerm[]): terms is readonly MessageTerm[] =>
+  Array.isArray(terms);
+
+/** A catalogue word or phrase in the reader's language; a key the catalogue lacks says its last part. */
+function wordOf(term: MessageTerm, locale: string): string {
+  const { key, params, terms } = typeof term === "string" ? { key: term } : term;
+  const said = withTerms(params, terms, locale);
+  return resolveMessage(key, locale, {
+    ...(said ? { params: said } : {}),
+    fallback: key.slice(key.lastIndexOf(".") + 1),
+  });
+}
+
 /**
  * A message's params with its terms resolved in the reader's language (#221):
- * each term names a catalogue key, and a key the catalogue lacks is inserted
- * as it is.
+ * each term names a catalogue key, or a phrase of the catalogue with values of
+ * its own (#362).
  */
 function withTerms(
-  params: Record<string, string | number> | undefined,
+  params: Readonly<Record<string, string | number>> | undefined,
   terms: MessageTerms | undefined,
   locale: string,
 ): Record<string, string | number> | undefined {
   if (!terms) return params;
   const named: Record<string, string> = {};
-  const word = (key: string) =>
-    resolveMessage(key, locale, { fallback: key.slice(key.lastIndexOf(".") + 1) });
-  for (const [name, keys] of Object.entries(terms)) {
-    named[name] =
-      typeof keys === "string"
-        ? word(keys)
-        : new Intl.ListFormat(locale, { type: "conjunction" }).format(keys.map(word));
+  for (const [name, term] of Object.entries(terms)) {
+    named[name] = isSeveral(term)
+      ? new Intl.ListFormat(locale, { type: "conjunction" }).format(
+          term.map((one) => wordOf(one, locale)),
+        )
+      : wordOf(term, locale);
   }
   return { ...params, ...named };
 }
@@ -156,6 +169,7 @@ function localizeDetails(
   details: Record<string, unknown>,
   locale: string,
   params?: Record<string, string | number>,
+  words?: FieldWords,
 ): Record<string, unknown> {
   const fields = details.fields;
   if (typeof fields !== "object" || fields === null || Array.isArray(fields)) return details;
@@ -165,7 +179,14 @@ function localizeDetails(
   for (const [field, value] of Object.entries(fields as Record<string, unknown>)) {
     localized[field] =
       typeof value === "string"
-        ? resolveMessage(value, locale, { params: { ...params, ...own[field] }, fallback: value })
+        ? resolveMessage(value, locale, {
+            params: {
+              ...params,
+              ...own[field],
+              ...withTerms(words?.[field]?.params, words?.[field]?.terms, locale),
+            },
+            fallback: value,
+          })
         : String(value);
     // A value that IS a registered key names its own rejection. One that is a
     // sentence somebody wrote at the throw site names none, and says so with
@@ -518,12 +539,15 @@ export default fp(function errorHandlerPlugin(fastify: FastifyInstance) {
       }
       // A granular messageKey localizes precisely; otherwise the coarse code is
       // used as the key with the throw's English string as fallback.
+      const said = withTerms(error.messageParams, error.messageTerms, locale);
       const message = error.messageKey
         ? resolveMessage(error.messageKey, locale, {
-            params: withTerms(error.messageParams, error.messageTerms, locale),
+            params: said,
             fallback: error.message,
           })
-        : resolveErrorMessage(error.code, locale, error.message);
+        : error.says
+          ? wordOf(error.says, locale)
+          : resolveErrorMessage(error.code, locale, error.message);
       // A limit that knows its window says so in the header (M81 T81.18); the
       // body's `retryAfterSeconds` is then read back from it, as for every 429.
       if (error instanceof LimitReachedError && reply.getHeader("retry-after") === undefined) {
@@ -533,7 +557,9 @@ export default fp(function errorHandlerPlugin(fastify: FastifyInstance) {
       const details =
         error.details || wait !== undefined
           ? {
-              ...(error.details ? localizeDetails(error.details, locale, error.messageParams) : {}),
+              ...(error.details
+                ? localizeDetails(error.details, locale, said, error.fieldWords)
+                : {}),
               ...(wait !== undefined ? { retryAfterSeconds: wait } : {}),
             }
           : undefined;

@@ -19,6 +19,7 @@ let warned: ReturnType<typeof vi.spyOn>;
 let erred: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_123");
+  vi.stubEnv("STRIPE_PUBLISHABLE_KEY", "pk_test_123");
   vi.stubGlobal("fetch", fetchMock);
   fetchMock.mockReset();
   warned = vi.spyOn(logger, "warn").mockImplementation(() => undefined);
@@ -83,4 +84,13 @@ it("a refund and a cancellation keep Stripe's own error, which their callers rea
   await expect(refund).rejects.toBeInstanceOf(StripeError);
   answers(400, { error: { message: "already refunded", code: "charge_already_refunded" } });
   await expect(refund).rejects.toMatchObject({ code: "charge_already_refunded", status: 400 });
+});
+
+it("no payment is begun without the key the browser finishes it with", async () => {
+  vi.stubEnv("STRIPE_PUBLISHABLE_KEY", "");
+  await expect(stripePaymentProvider.startPayment(START)).rejects.toMatchObject({
+    statusCode: 400,
+    messageKey: "payment_gateway.gateway_unavailable",
+  });
+  expect(fetchMock).not.toHaveBeenCalled();
 });

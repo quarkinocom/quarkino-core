@@ -347,8 +347,8 @@ export function faTemplates(siteName: string): FaTemplate[] {
       eventKey: "account.phone_change_confirm",
       channelKind: "sms",
       audience: "USER",
-      subject: "شمارهٔ تلفن جدید {{siteName}} خود را تأیید کنید",
-      body: "کد تأیید شمارهٔ جدید شما در {{siteName}}: {{code}}",
+      subject: "شمارهٔ تلفن خود را در {{siteName}} تأیید کنید",
+      body: "کد تأیید شمارهٔ تلفن شما در {{siteName}}: {{code}}",
     },
     {
       eventKey: "account.data_export_ready",
@@ -440,7 +440,7 @@ export function faTemplates(siteName: string): FaTemplate[] {
       eventKey: "helpdesk.ticket_received",
       audience: "USER",
       subject: `${siteName} درخواست شمارهٔ {{ticketNumber}} شما را دریافت کرد`,
-      body: '<p>درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> دریافت شد.</p><p>برای خواندن پاسخ‌های ما و پاسخ دادن، <a href="{{ticketUrl}}">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>',
+      body: '<p>درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> دریافت شد.</p><p>برای خواندن پاسخ‌های ما و پاسخ دادن، <a href="{{ticketUrl}}">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفتگو را بخواند.</p>',
     },
     {
       eventKey: "helpdesk.ticket_received",
@@ -460,7 +460,7 @@ export function faTemplates(siteName: string): FaTemplate[] {
       channelKind: "email",
       audience: "USER",
       subject: "پاسخ تازه به درخواست شمارهٔ {{ticketNumber}} شما",
-      body: '<p>به درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> پاسخ دادیم: {{subject}}.</p><blockquote>{{replyBody}}</blockquote><p>برای خواندن و پاسخ دادن، <a href="{{ticketUrl}}">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند و جای پیوندهای پیشین را می‌گیرد؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>',
+      body: '<p>به درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> پاسخ دادیم: {{subject}}.</p><blockquote>{{replyBody}}</blockquote><p>برای خواندن و پاسخ دادن، <a href="{{ticketUrl}}">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند و جای پیوندهای پیشین را می‌گیرد؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفتگو را بخواند.</p>',
     },
     {
       eventKey: "helpdesk.reply_waiting",
@@ -539,7 +539,7 @@ export function faTemplates(siteName: string): FaTemplate[] {
       channelKind: "email",
       audience: "USER",
       subject: "پاسخ تازه در گفتگوی پشتیبانی شما",
-      body: '<p>در گفتگوی پشتیبانی به شما پاسخ دادیم.</p><p>برای خواندن و پاسخ دادن، <a href="{{chatUrl}}">گفتگوی خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند و جای پیوندهای پیشین را می‌گیرد؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>',
+      body: '<p>در گفتگوی پشتیبانی به شما پاسخ دادیم.</p><p>برای خواندن و پاسخ دادن، <a href="{{chatUrl}}">گفتگوی خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند و جای پیوندهای پیشین را می‌گیرد؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفتگو را بخواند.</p>',
     },
     {
       eventKey: "helpdesk.unrouted_waiting",
@@ -568,14 +568,14 @@ export function faTemplates(siteName: string): FaTemplate[] {
       channelKind: "email",
       audience: "USER",
       subject: "درخواست شمارهٔ {{ticketNumber}} شما را حل‌شده علامت زدیم",
-      body: '<p>دربارهٔ درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong>: {{subject}} پاسخی از شما نگرفتیم، پس آن را حل‌شده علامت زدیم.</p><p>اگر هنوز کمک لازم دارید، <a href="{{ticketUrl}}">درخواست خود را باز کنید</a> و پاسخ دهید؛ این کار آن را دوباره باز می‌کند. این پیوند {{linkDays}} روز کار می‌کند و جای پیوندهای پیشین را می‌گیرد؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>',
+      body: '<p>دربارهٔ درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong>: {{subject}} پاسخی از شما نگرفتیم، پس آن را حل‌شده علامت زدیم.</p><p>اگر هنوز کمک لازم دارید، <a href="{{ticketUrl}}">درخواست خود را باز کنید</a> و پاسخ دهید؛ این کار آن را دوباره باز می‌کند. این پیوند {{linkDays}} روز کار می‌کند و جای پیوندهای پیشین را می‌گیرد؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفتگو را بخواند.</p>',
     },
     // #182 C12: the ops notice before the guest backstop purges (ops send-locale).
     {
       eventKey: "helpdesk.guest_purge_notice",
       audience: "ADMIN",
-      subject: `{{count}} گفت‌وگوی باز مهمان در ${siteName} در {{purgeOn}} پاک می‌شود`,
-      body: "<p><strong>{{count}}</strong> گفت‌وگوی باز پشتیبانی با مهمانان نزدیک به {{windowDays}} روز است که پیامی نداشته‌اند. این گفت‌وگوها با پیام‌ها و پرونده‌هایشان در <strong>{{purgeOn}}</strong> پاک می‌شوند.</p><p>برای نگه داشتن هر یک، پیش از آن به آن پاسخ دهید یا آن را ببندید: پاسخ، مهلت آن را از نو آغاز می‌کند و گفت‌وگوی بسته تا پایان مهلت نگه‌داری از زمان بستن می‌ماند.</p>",
+      subject: `{{count}} گفتگوی باز مهمان در ${siteName} در {{purgeOn}} پاک می‌شود`,
+      body: "<p><strong>{{count}}</strong> گفتگوی باز پشتیبانی با مهمانان نزدیک به {{windowDays}} روز است که پیامی نداشته‌اند. این گفتگوها با پیام‌ها و فایل‌هایشان در <strong>{{purgeOn}}</strong> پاک می‌شوند.</p><p>برای نگه داشتن هر یک، پیش از آن به آن پاسخ دهید یا آن را ببندید: پاسخ، مهلت آن را از نو آغاز می‌کند و گفتگوی بسته تا پایان مهلت نگه‌داری از زمان بستن می‌ماند.</p>",
     },
     // #183 D3: the chat transcript a widget visitor asks for.
     {
@@ -611,6 +611,27 @@ const FA_ORDER_AND_STOCK_NOTICES: ReadonlyArray<readonly [string, FaCopy, FaCopy
       body: "{{siteName}}: وجه سفارش {{orderNumber}} شما بازگردانده شد.",
     },
     { subject: "وجه سفارش {{orderNumber}} بازگشت", body: "وجه این سفارش بازگردانده شد." },
+  ],
+  [
+    "invoice.overdue",
+    {
+      subject: "سررسید فاکتور {{documentNumber}} گذشته است",
+      body: "{{siteName}}: سررسید فاکتور {{documentNumber}} به مبلغ {{formattedTotal}}، {{dueDate}} بود. اگر آن را پرداخته‌اید، سپاسگزاریم.",
+    },
+  ],
+  [
+    "account.welcome",
+    {
+      subject: "به {{siteName}} خوش آمدید",
+      body: "{{siteName}}: خوش آمدید. حساب شما آماده است.",
+    },
+  ],
+  [
+    "auth.new_device",
+    {
+      subject: "ورود از یک دستگاه جدید",
+      body: "{{siteName}}: یک دستگاه جدید وارد حساب شما شد. زمان: {{at}}. شما نبودید؟ نشست‌های دیگر را پایان دهید و با ما تماس بگیرید.",
+    },
   ],
   [
     "claim.raised",
@@ -952,7 +973,8 @@ export const defaultNotificationChannel = defineReferenceData({
   store: channelStore,
 });
 
-const INBOX_CHANNEL = "In-app inbox";
+/** The name of the channel the system makes for the inbox, until an operator renames it. */
+export const INBOX_CHANNEL = "In-app inbox";
 
 /**
  * The inbox needs no credentials, and without a channel of it every message

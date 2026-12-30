@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { readSchemaSource } from "../../helpers/schema-source.js";
 import { layerDirs } from "../../helpers/source-layers.js";
 
 /**
@@ -150,7 +151,7 @@ function declaredAsResponse(): Map<string, string[]> {
 function nestedInAnother(): Set<string> {
   const out = new Set<string>();
   for (const file of layerDirs(REPO_ROOT, "models").flatMap((dir) => walk(dir))) {
-    const text = readFileSync(file, "utf8");
+    const text = readSchemaSource(file);
     for (const match of text.matchAll(/items:\s*([A-Za-z_$][A-Za-z0-9_$]*)\b/g)) out.add(match[1]!);
     for (const match of text.matchAll(
       /^\s*[A-Za-z_$][A-Za-z0-9_$]*:\s*([A-Za-z_$][A-Za-z0-9_$]*),\s*$/gm,

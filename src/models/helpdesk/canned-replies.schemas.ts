@@ -10,6 +10,7 @@
 import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { HELPDESK_MESSAGE_BODY_MAX } from "../../services/helpdesk/core/message.service.js";
+import { namedSchema } from "../named-schema.js";
 
 const ID = { type: "string", minLength: 1, maxLength: 64 } as const;
 const dateTime = { type: "string", format: "date-time" } as const;
@@ -47,7 +48,7 @@ export const cannedReplyListContract = defineListContract({
   search: ["shortcut", "title"],
 });
 
-export const cannedReplySchema = {
+export const cannedReplySchema = namedSchema("HelpdeskCannedReply", {
   type: "object",
   additionalProperties: false,
   required: [
@@ -80,7 +81,7 @@ export const cannedReplySchema = {
     createdAt: dateTime,
     updatedAt: dateTime,
   },
-} as const;
+} as const);
 
 export const cannedReplyResponseSchema = {
   type: "object",

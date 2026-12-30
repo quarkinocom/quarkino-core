@@ -411,6 +411,13 @@ describe("GET /catalog/products — a card's price range", () => {
     // Without variants, "from" is the price itself.
     expect(card("lamp").priceFrom).toEqual(card("lamp").price);
     expect(card("lamp").pricesVary).toBe(false);
+
+    // The product's own page says both as its card does.
+    for (const slug of ["shirt", "jacket", "lamp"]) {
+      const page = (await get(`/catalog/products/${slug}`)).json() as ReturnType<typeof card>;
+      const { priceFrom, pricesVary } = card(slug);
+      expect(page).toMatchObject({ priceFrom, pricesVary });
+    }
   });
 
   it("V12 200 — a card lists the variants its product's page lists, and an empty list where there are none (#248)", async () => {

@@ -59,7 +59,8 @@ reviews, so the section can be drawn before its list arrives.
    plus `summary {average, count, breakdown}`. The summary is over the whole entry, not the page. A
    review with approved, public answers (the operator's official reply is one) carries them as
    `replies`, nested as a comment's are (F-220). Each review carries `verifiedPurchase`: where the shop
-   turns on `reviews_verified_purchase`, true when its author has a paid order holding this product
+   turns on `reviews_verified_purchase`, true when its author has an order that was paid and stands
+   (not cancelled or refunded; one edited since until it owes again counts) holding this product
    (in any of its languages), and the page draws "bought this item". It says nothing else about the
    order. Off, and for a guest's review, it is false.
 3. Each item shows name, company, country, website if given, the rendered body, rating, like and

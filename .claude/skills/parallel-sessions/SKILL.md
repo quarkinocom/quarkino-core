@@ -12,7 +12,7 @@ up as a test that "sometimes fails" and cost an afternoon.
 
 This skill was written for a session working an **M30 endpoint bundle** in a worktree, but the
 rules apply to any parallel work on this repo, a lane of the findings work (#22) included.
-> **GitHub, not GitLab.** The work is tracked on GitHub (`issue-tracking`) and lands as a pull request through the merge queue (`merge-request`). Where this skill says "merge request" or "MR" read **pull request**; `scripts/gitlab/*`, `glab` and `.gitlab-ci.yml` are the retired flow, still in the tree for now, and **are not used**. Numbers like `#1234` and `!123` in older documents belong to the previous tracker.
+> **GitHub, not GitLab.** The work is tracked on GitHub (`issue-tracking`) and lands as a pull request through the merge queue (`merge-request`). Where this skill says "merge request" or "MR" read **pull request**. Numbers like `#1234` and `!123` in older documents belong to the previous tracker.
 
 ## Start here
 

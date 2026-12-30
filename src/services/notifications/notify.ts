@@ -1156,8 +1156,8 @@ async function dispatchRouteGroup(
                 locales: [...new Set([locale, defaultLocale])],
                 channels,
                 to: recipient.destination,
-                context: shown,
-                template,
+                contextIn: (language) => contextForReader(recipientContext, language, format),
+                template: { ...template, locale: template.locale ?? locale },
               }),
             }
           : {}),

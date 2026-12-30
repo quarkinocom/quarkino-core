@@ -12,9 +12,11 @@ import { actorAdminId } from "./workflow/types.js";
 import type { TransitionActor } from "./workflow/types.js";
 import { prisma } from "../../database/prisma.js";
 import { ConflictError } from "../../utils/app-error.js";
-import { heldMinorOf, wasSettled } from "./money-by-hand.js";
+import { receivedMinorOf, wasSettled } from "./money-by-hand.js";
 import { logger } from "../../lib/logger.js";
 import { captureChange } from "../history/capture.js";
+import { reportsChanged } from "../reports/invalidation.js";
+import { isPastItsBalance } from "./order-balance.js";
 import { cancelRemindersFor } from "../notifications/reminders/scheduler.js";
 
 /**
@@ -66,7 +68,13 @@ export async function assertMayDriveOrderToPaid(
  * that is paid already, or that the workflow can no longer take to paid, is
  * money with nowhere to go, and its caller has to be able to say so.
  */
-export type DriveToPaid = "paid" | "already_paid" | "no_order" | "no_paid_state";
+export type DriveToPaid =
+  | "paid"
+  /** Settled before: what has arrived is counted, whether it now covers the order or not (#79). */
+  | "balance"
+  | "already_paid"
+  | "no_order"
+  | "no_paid_state";
 
 /**
  * Drive a related order to its paid state, once — idempotent on `paymentStatus`.
@@ -89,11 +97,10 @@ export async function driveOrderToPaid(
   if (!order) return "no_order";
   if (order.paymentStatus === "PAID") return "already_paid"; // settled before
   if (wasSettled(order)) {
-    // Paid, then edited until it owed, and now square again (#79). Its goods are
-    // sold, its codes spent and its state its own: only the money is said again.
-    await updateOrder(order.id, { paymentStatus: "PAID" });
-    await appendOrderEvent(order.id, { type: "payment_balance_settled", messageKey });
-    return "paid";
+    // Paid, then edited until it owed (#79). Its goods are sold, its codes spent
+    // and its state its own: only the money is said again.
+    if (await isPastItsBalance(order)) return "no_paid_state";
+    return squareUp(order.id, messageKey);
   }
 
   const toStateKey = await resolvePaidTargetState(order.stateKey);
@@ -116,7 +123,7 @@ export async function driveOrderToPaid(
     if (now?.paymentStatus === "PAID") return "already_paid";
     throw error;
   }
-  await restateIfItOwes(order.id);
+  await stateWhatWasReceived(order.id);
 
   // The reason for an unpaid-order reminder has just disappeared (M41 T41.5b).
   // Cancelling is an OPTIMISATION — the send re-checks the payment status
@@ -128,24 +135,64 @@ export async function driveOrderToPaid(
 }
 
 /**
- * The settling move says "paid" whatever arrived. An edit that raised the total
- * after the payment was made, or while it was being settled, leaves the order
- * owing the rest, and it says so (#79). Asked under the order's lock, after the
- * move: an edit that comes later finds the order settled and decides itself.
- * One with no money on the ledger has nothing to be compared with.
+ * Says a settled order is paid again where what was received covers what it costs
+ * now, asked under its lock: an edit may have raised it since the caller looked.
  */
-async function restateIfItOwes(orderId: string): Promise<void> {
+async function squareUp(orderId: string, eventKey: string): Promise<DriveToPaid> {
+  const result = await prisma.$transaction(async (tx): Promise<DriveToPaid> => {
+    await tx.$queryRaw`SELECT "id" FROM "orders" WHERE "id" = ${orderId} FOR UPDATE`;
+    const order = await tx.order.findUnique({ where: { id: orderId } });
+    if (!order) return "no_order";
+    if (order.paymentStatus !== "PARTIALLY_PAID") return "already_paid";
+    const received = await receivedMinorOf(order, tx);
+    if (received < order.totalCents - order.walletAppliedCents) return "balance";
+    const after = await tx.order.update({
+      where: { id: orderId },
+      data: { paymentStatus: "PAID", paidCents: received },
+    });
+    await captureChange(tx, "order", { before: order, after });
+    await appendOrderEvent(orderId, { type: "payment_balance_settled", messageKey: eventKey }, tx);
+    return "balance";
+  });
+  const order = await findOrderById(orderId);
+  if (order) await reportsChanged(order.organizationId, "orders");
+  return result;
+}
+
+/**
+ * The settling move says "paid" whatever arrived, and the order says what did
+ * where that is another amount than it costs (#79). An edit after the payment
+ * was started, or while it was being settled, may have raised the total: the
+ * order owes the rest. Or brought it down: the shop holds what is above, which
+ * its history says and `settlement` counts, to be given back. Asked under the
+ * order's lock, after the move: an edit that comes later finds the order settled
+ * and decides itself. One with no money on the ledger has nothing to be compared
+ * with.
+ */
+async function stateWhatWasReceived(orderId: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "orders" WHERE "id" = ${orderId} FOR UPDATE`;
     const order = await tx.order.findUnique({ where: { id: orderId } });
     if (order?.paymentStatus !== "PAID") return;
-    const held = Math.max(order.paidCents, await heldMinorOf(order, tx));
-    if (held === 0 || order.totalCents - order.walletAppliedCents <= held) return;
+    const held = await receivedMinorOf(order, tx);
+    const above = held - (order.totalCents - order.walletAppliedCents);
+    if (held === 0 || above === 0) return;
     const after = await tx.order.update({
       where: { id: orderId },
-      data: { paymentStatus: "PARTIALLY_PAID", paidCents: held },
+      data: { paidCents: held, ...(above < 0 ? { paymentStatus: "PARTIALLY_PAID" } : {}) },
     });
     await captureChange(tx, "order", { before: order, after });
+    if (above > 0) {
+      await appendOrderEvent(
+        orderId,
+        {
+          type: "paid_above_total",
+          messageKey: "order.event.paid_above_total",
+          metadata: { receivedMinor: held, aboveMinor: above },
+        },
+        tx,
+      );
+    }
   });
 }
 
@@ -196,7 +243,7 @@ export async function releaseRelatedOrder(
    * the reason a person or a gateway gave, which goes in the note operators
    * read and is never made the event's text.
    */
-  text: { messageKey?: string; note?: string | null } = {},
+  text: { messageKey?: string; note?: string | null; keepAttempt?: boolean } = {},
   /**
    * The operator who decided it, when one did (#987). A gateway decline has
    * none and passes nothing; an offline receipt an operator refused has a name,
@@ -212,7 +259,11 @@ export async function releaseRelatedOrder(
   // deliberately not released either: a deposit has arrived, and the balance is
   // owed on an order that is already payable — there is nothing to release.
   if (!order || order.paymentStatus !== "PENDING") return;
-  await updateOrder(order.id, { paymentIntentId: null, paymentProviderKey: null });
+  // Unless what ended was refused before it began: what the order names is then
+  // another attempt, which may be open at its gateway.
+  if (!text.keepAttempt) {
+    await updateOrder(order.id, { paymentIntentId: null, paymentProviderKey: null });
+  }
   const adminId = actor ? actorAdminId(actor) : null;
   await appendOrderEvent(order.id, {
     type: outcome === "CANCELLED" ? "payment_abandoned" : "payment_failed",
@@ -255,5 +306,5 @@ export async function settleOrderWithNothingToPay(
     messageKey ??
       (byStoreCredit ? "order.event.paid_from_store_credit" : "order.event.nothing_to_pay"),
   );
-  return reached === "paid";
+  return reached === "paid" || reached === "balance";
 }

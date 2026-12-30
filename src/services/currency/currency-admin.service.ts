@@ -7,7 +7,7 @@ import {
 } from "../../repositories/currency/currency.repository.js";
 import { toMoneyCurrency, type CurrencyAdminDTO } from "../../models/currency/currency.mappers.js";
 import { localizeCurrencies as localize } from "./currency-names.service.js";
-import { currencyUsesOf } from "./uses/registry.js";
+import { countedUses, currencyUsesOf } from "./uses/registry.js";
 import {
   bustCurrencyCache,
   editCurrency,
@@ -185,14 +185,21 @@ export async function updateCurrencyForAdmin(
   if (body.isActive === false && existing.isActive) {
     // What the instance itself needs, then what every known unit's data holds
     // in it (`currencyUses`, M76 T76.2), a disabled module's included.
-    const blockers = [
+    const uses = countedUses([
       ...(existing.isDefault ? ["default"] : []),
       ...(await currencyUsesOf(normalized, "deactivate")),
-    ];
-    if (blockers.length > 0) {
+    ]);
+    if (uses.length > 0) {
       throw new ConflictError({
         messageKey: "currency.in_use",
-        params: { code: normalized, blockers: blockers.join(", ") },
+        params: { code: normalized },
+        terms: {
+          blockers: uses.map(({ use, count }) => ({
+            key: `currency.use.${use}`,
+            params: { count },
+          })),
+        },
+        details: { uses },
       });
     }
   }

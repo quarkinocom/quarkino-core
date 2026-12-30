@@ -167,11 +167,9 @@ describe("the exemptions are pinned (M69, D69.2)", () => {
     expect(
       paths.filter((path) => !path.startsWith("tools/project-mcp/knowledge/")).slice(2),
     ).toEqual([
-      ".gitlab-ci.yml",
       "deploy/dokploy/.env.example",
       "deploy/dokploy/README.md",
       "docs/endpoints/openapi.json",
-      "scripts/gitlab/gl.mjs",
       "src/plugins/swagger.plugin.ts",
       "scripts/neutrality/policy.ts",
       "scripts/neutrality/private-terms.ts",

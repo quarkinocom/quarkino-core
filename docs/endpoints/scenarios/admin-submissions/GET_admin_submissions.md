@@ -12,7 +12,7 @@ notes: "Organisation-scoped in rows AND in total. An unknown formSlug, or anothe
 
 # GET /admin/submissions/ — the lead inbox
 
-**Labels (F-230).** `?label=<key>` keeps only the records carrying that label, inside what the operator could already see; a label that does not exist, or is kept for other operators, matches nothing.
+**Labels (F-230).** `?label=<key>` keeps only the records carrying that label, inside what the operator could already see; a label that does not exist matches nothing, and one kept for other operators narrows as any other does (#356).
 
 - **Auth:** admin (`submissions.list` ← `submissions:manage`) · **Feature:** `forms`
 - **Test:** `test/endpoint/admin/submissions.test.ts`

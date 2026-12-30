@@ -222,3 +222,13 @@ PaymentIntent, which finds the attempt, an order's or a top-up's. Held in
 | closed as won, or a warning closed                         | the mark comes off                                                                                |
 | the payment carries another mark                           | that mark stays; ops are told                                                                     |
 | a payment the ledger has no attempt for                    | 200; a line in the log                                                                            |
+
+## `charge.refunded` of an order with two charges (#79)
+
+A notice totals a charge, so it is counted against the charge it names, and the order is refunded once every
+charge is back. Tested in `test/integration/order-charges-refund.test.ts`.
+
+| #   | Given / When                                                 | Then                                                                                | Class      |
+| --- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------- | ---------- |
+| D1  | 🔴 the balance's charge, then the first one's                | each adds what its own charge had not counted; the last moves the order to refunded | round-trip |
+| D2  | 🔴 the first part of our own refund, before the next is sent | adds nothing, and the order is not refunded yet                                     | conflict   |

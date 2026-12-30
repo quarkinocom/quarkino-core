@@ -14,7 +14,7 @@ notes: 'The documents across the cases of the acting organisation: by default th
 
 # GET /admin/cases/documents — scenarios
 
-**Labels (F-230).** `?label=<key>` keeps only the records carrying that label, inside what the operator could already see; a label that does not exist, or is kept for other operators, matches nothing.
+**Labels (F-230).** `?label=<key>` keeps only the records carrying that label, inside what the operator could already see; a label that does not exist matches nothing, and one kept for other operators narrows as any other does (#356).
 
 - **Auth:** admin · **Permission:** `cases.list` (the menu item's and badge's own; deciding still needs `cases.edit`) · **Feature:** `cases`
 - **Test:** `test/endpoint/admin/case-documents-pending.test.ts`

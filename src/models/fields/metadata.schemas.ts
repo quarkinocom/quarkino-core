@@ -1,6 +1,7 @@
 import { errorRef, OPEN_REASON, openResponse } from "../common.schemas.js";
 import { fieldConditionSchema } from "./condition.schema.js";
 import { FIELD_KINDS, FIELD_SURFACES } from "../../services/fields/types.js";
+import { namedSchema } from "../named-schema.js";
 
 /**
  * The one metadata document, in the OpenAPI contract (M35 T35.3a).
@@ -10,7 +11,7 @@ import { FIELD_KINDS, FIELD_SURFACES } from "../../services/fields/types.js";
  * through would make that a promise instead of a rule — the first `icon`
  * somebody added would serialise, validate and ship.
  */
-const fieldMetadataSchema = {
+const fieldMetadataSchema = namedSchema("FieldMetadata", {
   type: "object",
   additionalProperties: false,
   required: ["key", "type", "kind", "label", "required", "config", "capabilities"],
@@ -56,9 +57,9 @@ const fieldMetadataSchema = {
       },
     },
   },
-} as const;
+} as const);
 
-export const resourceFieldMetadataSchema = {
+export const resourceFieldMetadataSchema = namedSchema("ResourceFieldMetadata", {
   type: "object",
   required: ["surface", "resource", "fields", "groups"],
   properties: {
@@ -85,7 +86,7 @@ export const resourceFieldMetadataSchema = {
       },
     },
   },
-} as const;
+} as const);
 
 export const metadataKeyParamsSchema = {
   type: "object",

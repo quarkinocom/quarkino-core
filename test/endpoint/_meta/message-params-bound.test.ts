@@ -299,6 +299,13 @@ describe("a message's parameters are bound where it is thrown (#974)", () => {
           at === -1 ? "" : objectAt(init, init.indexOf("{", at)),
         );
         if (spread) continue;
+        // A field's message takes the error's `terms` too (`errorHandler.plugin.ts`, #362).
+        const words = init.indexOf("terms:");
+        if (words !== -1) {
+          for (const name of propertyNames(objectAt(init, init.indexOf("{", words))).names) {
+            given.add(name);
+          }
+        }
         for (const value of map.matchAll(/:\s*"([a-z0-9_]+\.[a-z0-9_]+)"/g)) {
           const needs = NEEDS.get(value[1]!);
           if (!needs) continue;
@@ -367,7 +374,7 @@ describe("a message's parameters are bound where it is thrown (#974)", () => {
           const needs = NEEDS.get(named[1]!);
           if (!needs) continue;
           checked += 1;
-          const third = args[2] ?? "";
+          const third = args[2] === "undefined" ? "" : (args[2] ?? "");
           if (third !== "" && !third.startsWith("{")) {
             dynamic.push(`${rel} :: ${named[1]!}`);
             continue;
@@ -378,6 +385,10 @@ describe("a message's parameters are bound where it is thrown (#974)", () => {
           if (spread) {
             dynamic.push(`${rel} :: ${named[1]!}`);
             continue;
+          }
+          // A helper that takes `terms` takes them after `params` (#362).
+          if (args[3]?.startsWith("{")) {
+            for (const name of propertyNames(objectAt(args[3], 0)).names) given.add(name);
           }
           const missing = [...needs].filter((name) => !given.has(name));
           if (missing.length) {

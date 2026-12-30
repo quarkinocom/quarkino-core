@@ -77,7 +77,7 @@ export async function getUsers(
     .code(200)
     .send(
       await listUsersForAdmin(
-        await withLabelFilter(request.query, "users", request.adminUser!.id),
+        await withLabelFilter(request.query, "users"),
         summaryReader(request),
       ),
     );
@@ -91,9 +91,7 @@ export async function getUsersExport(
 ) {
   // The list's own filters, parsed the list's own way (F-285): a button must not
   // export a different set from the one on the screen.
-  const { csv, rowCount } = await exportUsersCsv(
-    await withLabelFilter(request.query, "users", request.adminUser!.id),
-  );
+  const { csv, rowCount } = await exportUsersCsv(await withLabelFilter(request.query, "users"));
   // 🔴 Recorded BEFORE the file is sent (#814).
   //
   // Every write on this controller left an audit row, and so did one read —
@@ -104,9 +102,8 @@ export async function getUsersExport(
   // personal data the panel can perform and the only one with no record that it
   // happened. Measured, not read — the audit table held zero rows afterwards.
   //
-  // `recordAudit` never throws, so ordering it before the send costs the caller
-  // nothing and removes the window where a connection dropped mid-transfer
-  // leaves the disclosure unrecorded.
+  // Before the send, so that no connection dropped mid-transfer leaves the
+  // disclosure unrecorded; and where it cannot be written, 503 and no file.
   // Every filter the file was cut by (F-285), not the page or the sort, which an
   // export ignores.
   const filters: Record<string, string | null> = {};

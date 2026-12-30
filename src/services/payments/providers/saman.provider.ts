@@ -3,6 +3,7 @@ import { credential } from "./iran/config.js";
 import {
   defineIranGateway,
   gatewayRefused,
+  undecided,
   pickReturnFields,
   queryValue,
   type VerifyAnswer,
@@ -38,6 +39,8 @@ const HOST = "https://sep.shaparak.ir";
 
 /** Verify's codes: 0 verified now, 2 verified by an earlier call. */
 const VERIFIED = new Set([0, 2]);
+/** Asked over 30 minutes after the payment: SEP has given it back. */
+const REVERSED = -6;
 /** Codes that are the instance's to fix, not the payer's. */
 const CONFIGURATION = new Set([8, 12, -104, -105, -106]);
 /** Callback `Status` values: 1 cancelled by the payer, 4 timed out. */
@@ -124,11 +127,8 @@ export const samanPaymentProvider = defineIranGateway({
     const detail = body.TransactionDetail ?? null;
     if (code === null || !VERIFIED.has(code) || !detail) {
       if (code === -2) return { kind: "unknown" };
-      return {
-        kind: "failed",
-        reason: code !== null && CONFIGURATION.has(code) ? "configuration" : "declined",
-        ...(code !== null ? { status: String(code) } : {}),
-      };
+      if (code === REVERSED) return { kind: "failed", reason: "declined", status: String(code) };
+      return undecided(code, code !== null && CONFIGURATION.has(code));
     }
     // 🔒 The receipt verified must be the one asked about, on our terminal.
     if (
@@ -139,9 +139,11 @@ export const samanPaymentProvider = defineIranGateway({
       return { kind: "unknown" };
     }
     const paid = detail.AffectiveAmount ?? detail.OrginalAmount;
+    // No amount to compare is not another amount: neither confirmed nor given back.
+    if (typeof paid !== "number") return undecided("no_amount");
     return {
       kind: "paid",
-      amount: typeof paid === "number" ? paid : -1,
+      amount: paid,
       status: code === 0 ? "verified" : "already_verified",
       chargeId: refNum,
       ...(detail.RRN !== undefined ? { bankRef: String(detail.RRN) } : {}),

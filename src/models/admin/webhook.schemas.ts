@@ -13,6 +13,7 @@ import {
 } from "../common.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 import { defineListContract } from "../../utils/list-query.js";
+import { namedSchema } from "../named-schema.js";
 
 /** What the list can be sorted and bounded by. */
 export const webhookSubscriptionListContract = defineListContract({
@@ -51,7 +52,7 @@ export const WEBHOOK_MAX_EVENTS = 50;
 /** The longest URL a subscription is sent to. */
 export const WEBHOOK_URL_MAX = 2048;
 
-const subscriptionSchema = {
+const subscriptionSchema = namedSchema("WebhookSubscription", {
   type: "object",
   additionalProperties: false,
   properties: {
@@ -111,7 +112,7 @@ const subscriptionSchema = {
     "createdAt",
     "updatedAt",
   ],
-} as const;
+} as const);
 
 export const webhookSubscriptionIdParamsSchema = {
   type: "object",
@@ -196,7 +197,7 @@ export const webhookDeliveryListQuerySchema = {
   },
 } as const;
 
-const deliverySchema = {
+const deliverySchema = namedSchema("WebhookDelivery", {
   type: "object",
   additionalProperties: false,
   properties: {
@@ -252,7 +253,7 @@ const deliverySchema = {
     "occurredAt",
     "createdAt",
   ],
-} as const;
+} as const);
 
 export const webhookDeliveryListResponseSchema = {
   type: "object",

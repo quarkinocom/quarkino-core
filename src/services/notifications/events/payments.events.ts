@@ -22,11 +22,11 @@ export const paymentsEvents: NotificationEventDefinition[] = [
     group: "money",
     transactional: true,
     channels: ["EMAIL_SMTP"],
-    variables: ["amount", "currency", "trackingCode", "kind", "description"],
+    variables: ["formattedAmount", "amount", "currency", "trackingCode", "kind", "description"],
     defaults: {
-      subject: "Your payment of {{amount}} {{currency}} was confirmed",
+      subject: "Your payment of {{formattedAmount}} was confirmed",
       body:
-        "<p>We confirmed your payment of <strong>{{amount}} {{currency}}</strong> for " +
+        "<p>We confirmed your payment of <strong>{{formattedAmount}}</strong> for " +
         "{{description}}.</p><p>Tracking code: {{trackingCode}}</p>",
     },
   }),
@@ -39,11 +39,19 @@ export const paymentsEvents: NotificationEventDefinition[] = [
     group: "money",
     transactional: true,
     channels: ["EMAIL_SMTP"],
-    variables: ["amount", "currency", "trackingCode", "kind", "description", "reason"],
+    variables: [
+      "formattedAmount",
+      "amount",
+      "currency",
+      "trackingCode",
+      "kind",
+      "description",
+      "reason",
+    ],
     defaults: {
-      subject: "Your payment of {{amount}} {{currency}} could not be confirmed",
+      subject: "Your payment of {{formattedAmount}} could not be confirmed",
       body:
-        "<p>We could not confirm your payment of <strong>{{amount}} {{currency}}</strong> for " +
+        "<p>We could not confirm your payment of <strong>{{formattedAmount}}</strong> for " +
         "{{description}}.</p><p>Reason: {{reason}}</p><p>Tracking code: {{trackingCode}}</p>",
     },
   }),
@@ -57,12 +65,20 @@ export const paymentsEvents: NotificationEventDefinition[] = [
     audience: { admin: true },
     group: "ops_platform",
     channels: ["EMAIL_SMTP"],
-    variables: ["transactionId", "trackingCode", "kind", "amount", "currency", "payer"],
+    variables: [
+      "transactionId",
+      "trackingCode",
+      "kind",
+      "formattedAmount",
+      "amount",
+      "currency",
+      "payer",
+    ],
     defaults: {
-      subject: "A payment receipt is waiting: {{amount}} {{currency}} ({{kind}})",
+      subject: "A payment receipt is waiting: {{formattedAmount}} ({{kind}})",
       body:
         "<p><strong>{{payer}}</strong> sent a receipt for a payment of " +
-        "<strong>{{amount}} {{currency}}</strong> ({{kind}}), tracking code {{trackingCode}}.</p>" +
+        "<strong>{{formattedAmount}}</strong> ({{kind}}), tracking code {{trackingCode}}.</p>" +
         "<p>Confirm or refuse it in the payments queue.</p>",
     },
   }),

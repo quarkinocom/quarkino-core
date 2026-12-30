@@ -69,13 +69,18 @@ export const faNotificationPreferences: Readonly<Record<string, string>> = {
   "notification.preference_unknown_cadence": "یکی از آنی، ساعتی یا روزانه را انتخاب کنید.",
   "notification.preference_not_digestible":
     "این گروه همیشه در همان لحظه ارسال می‌شود و در خلاصه جمع نمی‌گردد.",
-  "notification.preference_mandatory":
-    "این گروه را نمی‌توان خاموش کرد. دلیلش روی خود گروه، در `mandatoryReason`، آمده است.",
+  "notification.preference_mandatory": "این گروه را نمی‌توان خاموش کرد. {reason}",
+  "notification.group.account_security_reason":
+    "کدهای ورود و هشدارهای حساب شما را می‌رساند، و کسی که به حساب شما راه پیدا کند نخست همین‌ها را خاموش می‌کند.",
+  "notification.group.money_reason":
+    "جابه‌جایی پول یا ناموفق‌بودن پرداخت را به شما خبر می‌دهد، و برداشت بی‌خبر نخستین نشانهٔ مشکل است.",
+  "notification.group.essential_delivery_reason":
+    "چیزی را می‌رساند که خودتان خواسته‌اید، مانند دانلودی که خریده‌اید یا یک دعوت‌نامه؛ بدون آن هرگز به دستتان نمی‌رسد.",
   "notification.group.ops_collaboration": "اشاره‌های هم‌تیمی‌ها",
   "notification.group.ops_collaboration_hint":
     "کسی در تیم در یادداشت داخلی یک رکورد شما را با @ صدا زده است.",
   // #182 C10: the support desk's operator notices, by account.
   "notification.group.support_desk": "میز پشتیبانی",
   "notification.group.support_desk_hint":
-    "گفت‌وگوهایی که در میز پشتیبانی به شما سپرده می‌شود، و پاسخ درخواست‌کنندگان به آن‌ها.",
+    "گفتگوهایی که در میز پشتیبانی به شما سپرده می‌شود، و پاسخ درخواست‌کنندگان به آن‌ها.",
 };

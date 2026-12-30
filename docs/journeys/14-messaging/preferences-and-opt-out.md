@@ -42,7 +42,7 @@ flowchart TD
 
 **Where they are.** "My account > Notifications": a table, groups down, channels across.
 
-1. `GET /me/notification-preferences` → each group with label and hint in their language, `mandatory` with its reason, `marketing`, and only the channels its events can really take: `enabled`, `cadence` or null, `windowMinutes`, `isDefault`; a marketing group also carries `consent` (`granted`, `pending`, `none`). Beside them `tracking: {enabled}`.
+1. `GET /me/notification-preferences` → each group with label and hint in their language, `mandatory` with its reason (in their language too), `marketing`, and only the channels its events can really take: `enabled`, `cadence` or null, `windowMinutes`, `isDefault`; a marketing group also carries `consent` (`granted`, `pending`, `none`). Beside them `tracking: {enabled}`.
 2. They switch order SMS off and order mail to "once a day": `PATCH /me/notification-preferences` with **only what changed**: `preferences: [{groupKey, channelKind, enabled: false}, {groupKey, channelKind, enabled: true, cadence: "daily"}]`.
 3. The answer is the whole page again.
 

@@ -487,6 +487,9 @@ const DELIBERATELY_UNNARROWED: Record<string, string> = {
     "the download endpoint's inline-wait re-read. The id is produced by the same request after " +
     "`getMyDocumentPdf` resolves order → document ownership, and no client-supplied render id " +
     "reaches it — the 202 body exposes the id but nothing accepts one back.",
+  "src/services/invoice/invoice.service.ts → heldNumber":
+    "asks whether an invoice number is taken, before one is issued under it. The numbering series is " +
+    "the instance's, so another organisation's invoice may hold it. A count and never a row.",
   "src/services/invoice/credit-note.service.ts → remainingCreditable":
     "reads the invoice by the id its caller resolved, and refuses anything that is not an " +
     "INVOICE.",

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { readSchemaSource } from "../../helpers/schema-source.js";
 import { functionBlocks } from "./function-blocks.js";
 
 /**
@@ -105,14 +106,14 @@ function updateColumns(): string[] {
 /** The columns `createEntry`'s own `data` literal writes. */
 function createColumns(): string[] {
   const source = fnSource(REPO, "createEntry");
-  const at = source.indexOf("prisma.entry");
-  expect(at, "createEntry no longer creates through `prisma.entry`").toBeGreaterThan(-1);
+  const at = source.indexOf(".entry.create(");
+  expect(at, "createEntry no longer creates through `entry.create(`").toBeGreaterThan(-1);
   return literalKeys(source, source.indexOf("data: {", at));
 }
 
 /** The property names of one exported `*BodySchema` object. */
 function schemaProperties(name: string): string[] {
-  const source = read(SCHEMAS);
+  const source = readSchemaSource(SCHEMAS);
   const at = source.indexOf(`export const ${name} =`);
   expect(at, `${name} is gone from ${SCHEMAS}`).toBeGreaterThan(-1);
   return literalKeys(source, source.indexOf("properties: {", at));

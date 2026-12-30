@@ -29,6 +29,7 @@ import {
   ForbiddenError,
   NotFoundError,
 } from "../../utils/app-error.js";
+import { amountForReader } from "../currency/format-amount.js";
 
 /**
  * Bulk translation (M61 T61.6, #454): a listing selection into locales as ONE
@@ -237,7 +238,10 @@ export async function estimateBulkTranslation(
  * defensible value, and both figures are integer arithmetic over the same
  * inputs — there is no rounding to absorb.
  */
-function assertQuoteStillHolds(input: BulkTranslateInput, estimate: BulkEstimate): void {
+async function assertQuoteStillHolds(
+  input: BulkTranslateInput,
+  estimate: BulkEstimate,
+): Promise<void> {
   const disagreements: Record<string, string> = {};
   if (input.quotedUnits !== undefined && input.quotedUnits !== estimate.units) {
     disagreements.units = `${input.quotedUnits} → ${estimate.units}`;
@@ -253,9 +257,17 @@ function assertQuoteStillHolds(input: BulkTranslateInput, estimate: BulkEstimate
   // Both figures in the params, because "the price changed" is not actionable
   // and "€12 is now €54" is. Which KEY moved says why: units alone means the
   // selection shifted, cost alone means the provider's price did.
+  const { currencyCode, estimatedCostMinor } = estimate;
+  const cost = await amountForReader(estimatedCostMinor, currencyCode);
+  const quotedCost = await amountForReader(
+    input.quotedCostMinor ?? estimatedCostMinor,
+    currencyCode,
+  );
   throw new ConflictError({
     messageKey: "translation_bulk.quote_expired",
     params: {
+      quotedCost,
+      cost,
       quotedCostMinor: String(input.quotedCostMinor ?? estimate.estimatedCostMinor),
       costMinor: String(estimate.estimatedCostMinor),
       quotedUnits: String(input.quotedUnits ?? estimate.units),
@@ -314,7 +326,7 @@ export async function startBulkTranslation(
 
   const estimate = await estimateBulkTranslation(input, access);
   if (estimate.translatable === 0) throw nothingStarted(estimate.skipped);
-  assertQuoteStillHolds(input, estimate);
+  await assertQuoteStillHolds(input, estimate);
   // F-334: one call per entry per target language; a run the operator's own
   // allowance cannot finish is refused here rather than stopping half way.
   await assertCallsWithinAllowance(actorId, estimate.calls, "entryIds");

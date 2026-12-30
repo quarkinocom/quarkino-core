@@ -14,7 +14,7 @@ import {
 } from "../../invoice/credit-note.service.js";
 import { findInvoiceForOrder, type StoredDocument } from "../../invoice/invoice.service.js";
 import { walletApi } from "../../../modules/wallet/public/index.js";
-import { moneyByHand } from "../money-by-hand.js";
+import { heldByWhomNow } from "../money-by-hand.js";
 import { refundOrderPayment } from "../refund-claim.js";
 import { storeCreditLeft } from "../store-credit-refund.js";
 import { resolveSaleRules } from "../../commerce/sale-rules/resolve.js";
@@ -31,6 +31,7 @@ import {
 import { assertEffectDefinition } from "../../workflow/effect-registry.js";
 import type { ClaimEffectDefinition } from "./claim-effects.js";
 import type { ClaimEffectContext } from "./claim-types.js";
+import { claimWord } from "./claim-word.js";
 
 /**
  * Every effect this file defines, in the order it defines them: what commerce
@@ -356,13 +357,14 @@ define({
 });
 
 /**
- * What no gateway could give back because a person took it (#9: F-101): said
+ * What no gateway could give back, because a person took it (#9: F-101) or
+ * because the gateway that did has no refund (#79): said
  * on the order, once per claim, until an operator records the return.
  */
 async function sayWhatIsDueByHand(ctx: ClaimEffectContext, unpaidMinor: number): Promise<void> {
   if (unpaidMinor <= 0) return;
   const { orderId, id: claimId } = ctx.claim;
-  const { heldMinor } = await moneyByHand(orderId);
+  const { byPersonMinor: heldMinor } = await heldByWhomNow(orderId);
   const amountMinor = Math.min(unpaidMinor, heldMinor);
   if (amountMinor <= 0 || (await hasOrderEventForClaim(orderId, "refund_due", claimId))) return;
   await appendOrderEvent(orderId, {
@@ -630,9 +632,9 @@ define({
       {
         claimNumber: ctx.claim.claimNumber,
         orderNumber: ctx.claim.order.orderNumber,
-        stateName: ctx.toState.name,
+        stateName: await claimWord(ctx.toState, ctx.claim.locale),
         stateKey: ctx.toState.key,
-        reasonName: ctx.claim.reason.name,
+        reasonName: await claimWord(ctx.claim.reason, ctx.claim.locale),
         rejectionReason: rejected,
         // What the claim recorded as given back (#9: F-098), not what was
         // accepted: the customer is told what reached them.
@@ -665,7 +667,7 @@ define({
       {
         claimNumber: ctx.claim.claimNumber,
         orderNumber: ctx.claim.order.orderNumber,
-        reasonName: ctx.claim.reason.name,
+        reasonName: await claimWord(ctx.claim.reason),
       },
       { dedupeKey: `${arg}-${ctx.claim.id}-${ctx.toState.key}` },
     );

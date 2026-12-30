@@ -35,6 +35,11 @@ model Cart {
   giftPackagingChoice CartGiftPackaging[]
   note                String? // free-text gift/delivery note
 
+  /// The last key a checkout placed the cart's wallet hold under: where the
+  /// next one starts looking. A hint, never the truth: `cartHoldKey` walks on
+  /// from it, and from the first key when it is null.
+  walletHoldKey String? @map("wallet_hold_key")
+
   // Coupons are a join since M29 T29.12: how many a cart may carry is the
   // `coupons_max_per_cart` sale rule, not a column shape. The pre-M29
   // `coupon_id` column was migrated into this table and dropped, so there is

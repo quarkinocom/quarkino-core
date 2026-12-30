@@ -12,6 +12,7 @@
  * this way: their account is the instance's, and the desk names them by the
  * conversation's `requesterName` (#182 T1).
  */
+import { teamNameSchema } from "./admin-operators.schemas.js";
 import {
   openResponse,
   paginationMetaProperties,
@@ -20,6 +21,7 @@ import {
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 import { requesterAttachmentSchema } from "./requester.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
+import { namedSchema } from "../named-schema.js";
 
 /** What the conversation list can be sorted and searched by (`docs/list-contract.md`). */
 export const conversationListContract = defineListContract({
@@ -60,7 +62,7 @@ const SEQ = { type: "integer", minimum: 0, maximum: 2_147_483_647 } as const;
 const dateTime = { type: "string", format: "date-time" } as const;
 const nullableDateTime = { type: ["string", "null"], format: "date-time" } as const;
 
-const operatorSchema = {
+const operatorSchema = namedSchema("HelpdeskOperator", {
   type: ["object", "null"],
   additionalProperties: false,
   description: "An operator, by name only.",
@@ -70,7 +72,7 @@ const operatorSchema = {
     lastName: { type: ["string", "null"] },
   },
   required: ["id", "firstName", "lastName"],
-} as const;
+} as const);
 
 const ticketSummarySchema = {
   type: ["object", "null"],
@@ -85,7 +87,7 @@ const ticketSummarySchema = {
   required: ["number", "subject", "status", "priority"],
 } as const;
 
-const ticketSchema = {
+const ticketSchema = namedSchema("HelpdeskTicket", {
   ...ticketSummarySchema,
   properties: {
     ...ticketSummarySchema.properties,
@@ -109,7 +111,7 @@ const ticketSchema = {
     "createdAt",
     "updatedAt",
   ],
-} as const;
+} as const);
 
 const sessionSummarySchema = {
   type: ["object", "null"],
@@ -127,7 +129,7 @@ const sessionSummarySchema = {
   required: ["id", "state", "agentId", "queuedAt"],
 } as const;
 
-const sessionSchema = {
+const sessionSchema = namedSchema("HelpdeskChatSession", {
   ...sessionSummarySchema,
   properties: {
     ...sessionSummarySchema.properties,
@@ -150,7 +152,7 @@ const sessionSchema = {
     "acceptedAt",
     "pageUrl",
   ],
-} as const;
+} as const);
 
 const conversationProperties = {
   id: { type: "string" },
@@ -212,7 +214,7 @@ const conversationSummarySchema = {
 /** Who vouches for the requester's name and email at the desk (`requester-identity.ts`). */
 export const REQUESTER_IDENTITIES = ["account", "site", "typed"] as const;
 
-const requesterSchema = {
+const requesterSchema = namedSchema("HelpdeskRequester", {
   type: "object",
   additionalProperties: false,
   description:
@@ -259,16 +261,16 @@ const requesterSchema = {
     "identity",
     "previousCount",
   ],
-} as const;
+} as const);
 
-const conversationDetailSchema = {
+const conversationDetailSchema = namedSchema("HelpdeskConversation", {
   type: "object",
   additionalProperties: false,
   properties: { ...conversationProperties },
   required: CONVERSATION_REQUIRED,
-} as const;
+} as const);
 
-const messageSchema = {
+const messageSchema = namedSchema("HelpdeskMessage", {
   type: "object",
   additionalProperties: false,
   properties: {
@@ -324,7 +326,7 @@ const messageSchema = {
     "attachments",
     "createdAt",
   ],
-} as const;
+} as const);
 
 export const conversationIdParamsSchema = {
   type: "object",
@@ -430,7 +432,7 @@ const relatedSchema = {
   required: ["followUpOf", "followUps"],
 } as const;
 
-export const conversationDetailResponseSchema = {
+export const conversationDetailResponseSchema = namedSchema("HelpdeskConversationDetail", {
   type: "object",
   additionalProperties: false,
   properties: {
@@ -441,13 +443,13 @@ export const conversationDetailResponseSchema = {
     requester: requesterSchema,
   },
   required: ["conversation", "ticket", "related", "session", "requester"],
-} as const;
+} as const);
 
 /**
  * What an assignment and a release answer (#333): the conversation as `GET`
  * reads it, or, when the move took it out of the caller's sight, where it went.
  */
-export const conversationMovedResponseSchema = {
+export const conversationMovedResponseSchema = namedSchema("HelpdeskConversationMove", {
   type: "object",
   additionalProperties: false,
   properties: {
@@ -480,12 +482,17 @@ export const conversationMovedResponseSchema = {
         conversationId: { type: "string" },
         assigneeId: { type: ["string", "null"], description: "Who owns it; null: nobody." },
         departmentId: { type: ["string", "null"], description: "Its team; null: none." },
+        department: {
+          ...teamNameSchema,
+          type: ["object", "null"],
+          description: "That team by name, for whoever cannot read it; null: none.",
+        },
       },
-      required: ["conversationId", "assigneeId", "departmentId"],
+      required: ["conversationId", "assigneeId", "departmentId", "department"],
     },
   },
   required: ["conversation", "ticket", "related", "session", "requester", "moved"],
-} as const;
+} as const);
 
 export const messageListQuerySchema = {
   type: "object",

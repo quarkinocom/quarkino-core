@@ -5,6 +5,7 @@
  */
 
 import { cursorPageSchema, cursorQueryProperties } from "../../utils/cursor.js";
+import { namedSchema } from "../named-schema.js";
 
 const NAME = { type: "string", maxLength: 31, pattern: "^[a-z][a-z0-9_]{0,30}$" } as const;
 const URL_FIELD = { type: "string", minLength: 8, maxLength: 512 } as const;
@@ -16,7 +17,21 @@ export const storageLocationNameParamsSchema = {
   properties: { name: { type: "string", maxLength: 64 } },
 } as const;
 
-export const storageLocationSchema = {
+export const deleteStorageLocationQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    forgetCopies: {
+      type: "boolean",
+      description:
+        "Delete a location that was the mirror all the same. Its copies stay in that store for good: " +
+        "a file deleted later, an erased person's too, is no longer deleted there. It leaves " +
+        "`formerMirrors`.",
+    },
+  },
+} as const;
+
+export const storageLocationSchema = namedSchema("StorageLocation", {
   type: "object",
   additionalProperties: false,
   required: [
@@ -64,7 +79,7 @@ export const storageLocationSchema = {
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
   },
-} as const;
+} as const);
 
 export const storageLocationResponseSchema = {
   type: "object",
@@ -159,7 +174,7 @@ export const setPrivateLocationBodySchema = {
 const MIGRATION_STATUS = ["QUEUED", "RUNNING", "COMPLETED", "FAILED", "CANCELLED"] as const;
 
 /** One migration between two locations (#158 C), as the panel reads its progress. */
-export const storageMigrationSchema = {
+export const storageMigrationSchema = namedSchema("StorageMigration", {
   type: "object",
   additionalProperties: false,
   required: [
@@ -178,6 +193,7 @@ export const storageMigrationSchema = {
     "bytesCopied",
     "tables",
     "lastError",
+    "activated",
     "startedById",
     "createdAt",
     "startedAt",
@@ -228,6 +244,39 @@ export const storageMigrationSchema = {
         "Per kind (SQL table): rows at the source when it started, and how many were private.",
     },
     lastError: { type: ["string", "null"] },
+    activated: {
+      anyOf: [
+        { type: "null" },
+        {
+          type: "object",
+          additionalProperties: false,
+          required: ["activeFrom", "activeTo", "privateFrom", "privateTo", "policiesRepointed"],
+          properties: {
+            activeFrom: { type: ["string", "null"] },
+            activeTo: { type: "string" },
+            privateFrom: {
+              type: ["string", "null"],
+              description:
+                "The private location that was set; null where it followed the active one.",
+            },
+            privateTo: { type: ["string", "null"] },
+            policiesRepointed: {
+              type: "integer",
+              description: "Upload rules that named the source and name the target now.",
+            },
+            fallbackOff: {
+              type: "string",
+              description: "The fallback this switched off, because it is the active location now.",
+            },
+            mirrorOff: { type: "string", description: "The mirror, switched off the same way." },
+          },
+        },
+      ],
+      description:
+        "What this migration switched, from the moment it did, whatever its status then became: one " +
+        "that ended `FAILED` in its last sweep has it too. Null where it activated nothing, or " +
+        "ended before this was kept.",
+    },
     startedById: { type: ["string", "null"] },
     createdAt: { type: "string", format: "date-time" },
     startedAt: { type: ["string", "null"], format: "date-time" },
@@ -236,7 +285,7 @@ export const storageMigrationSchema = {
     sourceDeletedAt: { type: ["string", "null"], format: "date-time" },
     sourceObjectsDeleted: { type: "integer" },
   },
-} as const;
+} as const);
 
 const countsSchema = {
   type: "object",
@@ -244,7 +293,7 @@ const countsSchema = {
   description: "Stored objects per kind, by table: assets, upload_grants, transfer_jobs, ...",
 } as const;
 
-export const storageStatusResponseSchema = {
+export const storageStatusResponseSchema = namedSchema("StorageStatus", {
   type: "object",
   additionalProperties: false,
   required: [
@@ -284,13 +333,32 @@ export const storageStatusResponseSchema = {
     },
     locations: {
       type: "array",
-      items: {
+      items: namedSchema("StorageLocationStatus", {
         type: "object",
         additionalProperties: false,
-        required: ["name", "source", "kind", "isPublic", "reachable", "objects", "uploadPolicies"],
+        required: [
+          "name",
+          "source",
+          "configured",
+          "kind",
+          "isPublic",
+          "reachable",
+          "objects",
+          "uploadPolicies",
+        ],
         properties: {
           name: { type: "string" },
-          source: { type: "string", enum: ["panel", "environment"] },
+          source: {
+            type: "string",
+            enum: ["panel", "environment"],
+            description: "Who configures it. Says nothing where `configured` is false.",
+          },
+          configured: {
+            type: "boolean",
+            description:
+              "False: rows, a rule or a setting name it, and neither the panel nor the environment " +
+              "configures it, so nothing in it can be opened.",
+          },
           kind: { type: "string", enum: ["disk", "s3"] },
           isPublic: { type: "boolean" },
           reachable: {
@@ -315,7 +383,7 @@ export const storageStatusResponseSchema = {
             },
           },
         },
-      },
+      }),
     },
     unrecorded: {
       ...countsSchema,
@@ -326,7 +394,7 @@ export const storageStatusResponseSchema = {
       description: "The latest migration between locations; null when none was ever asked for.",
     },
   },
-} as const;
+} as const);
 
 export const storageMigrationResponseSchema = {
   type: "object",

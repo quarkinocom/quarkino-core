@@ -80,6 +80,15 @@ describe("POST /checkout/preview — the order's money before it is placed", () 
     }).toEqual(before);
     expect(res.headers["cache-control"]).toBe("private, no-store");
 
+    // A figure of another moment is refused, in money and not in minor units.
+    const moved = await post(
+      "/checkout",
+      cookie,
+      body({ consentAccepted: true, expectedTotalMinor: preview.expectedTotalMinor + 100 }),
+    );
+    expect([moved.statusCode, moved.json().error.key]).toEqual([409, "checkout.price_changed"]);
+    expect(moved.json().error.message).toMatch(/it is now €\d+\.\d\d instead of €\d+\.\d\d\./);
+
     // The order agrees with it, to the minor unit, and accepts its figure back.
     const placed = await post(
       "/checkout",

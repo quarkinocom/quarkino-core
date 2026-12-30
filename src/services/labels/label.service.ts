@@ -127,25 +127,6 @@ async function assertDepth(parentId: string | null | undefined): Promise<void> {
 }
 
 /**
- * Which labels this operator may use (M56 T56.7, #227).
- *
- * An EMPTY operator list means everyone, which is what keeps the feature off
- * until somebody uses it: an instance that has never restricted a label behaves
- * exactly as it did, and no migration made any label invisible.
- *
- * The same fragment narrows the LIST and guards the WRITE, which is the whole
- * of what the precedent this comes from is missing. Quark stores this list and
- * filters the dropdown; it does not check it when a label is applied, so an
- * operator who knows a label's key can still apply it. A filtered dropdown is
- * not a control.
- */
-export function usableByOperator(userId: string) {
-  return {
-    OR: [{ operators: { none: {} } }, { operators: { some: { userId } } }],
-  };
-}
-
-/**
  * Reading the vocabulary is for anyone who may APPLY a label on some desk
  * (F-298): applying one is gated by the owner's own capability, so the set of
  * capabilities that may list is exactly those of the desks labels go on. A
@@ -659,52 +640,64 @@ export async function ownerIdsWithLabel(labelKey: string, ownerType: string): Pr
 }
 
 /**
- * The labels on one record as THIS operator may see them (F-230): the same
- * visibility the label list applies, so a label kept for other operators does not
- * show up on a record the operator opens. One query for the record, whatever the
- * number of labels.
+ * The labels on one record, for the detail an operator has open (F-230): every
+ * one, with whether this operator may put it on or take it off.
+ *
+ * A label kept for other operators is among them, `canApply: false` (#356). The
+ * restriction is on USING a label, and the label is no secret: the list of
+ * labels (#133), a record's own (`labelsOnRecord`) and the refusal to apply it
+ * all name it. A chip missing here alone told nobody less, and told the person
+ * reading the record that nothing was marked. Who it is kept for is not said.
  */
 export async function labelsVisibleOn(
   operatorId: string,
   ownerType: string,
   ownerId: string,
-): Promise<{ key: string; name: string; colour: string | null; assignedAt: string }[]> {
+): Promise<
+  {
+    key: string;
+    name: string;
+    colour: string | null;
+    assignedAt: string;
+    canApply: boolean;
+  }[]
+> {
   const rows = await prisma.labelAssignment.findMany({
-    where: { ownerType, ownerId, label: usableByOperator(operatorId) },
+    where: { ownerType, ownerId },
     include: { label: true },
     orderBy: [{ label: { sortOrder: "asc" } }, { label: { key: "asc" } }],
   });
+  const usable = await applicableAmong(
+    operatorId,
+    rows.map((row) => row.labelId),
+  );
   return rows.map((row) => ({
     key: row.label.key,
     name: row.label.name,
     colour: row.label.colour,
     assignedAt: row.createdAt.toISOString(),
+    canApply: usable.has(row.labelId),
   }));
 }
 
 /**
  * A list query narrowed to the records carrying the label it names (F-230).
  *
- * The ids come from `ownerIdsWithLabel`, and only when the operator may see the
- * label: a label that does not exist or is kept for others yields the empty set,
- * so the filter narrows and never widens, and does not tell the operator the
- * label exists. The ids are handed to the list contract, which ANDs them with
- * the caller's own organisation and visibility rules, so those are unchanged.
- * Whatever `labelledIds` the request carried is dropped first: it is this
- * function's to set.
+ * The ids come from `ownerIdsWithLabel`; a label that does not exist yields the
+ * empty set, so the filter narrows and never widens. One kept for other
+ * operators narrows as any other does: its chip is on the records (#356). The
+ * ids are handed to the list contract, which ANDs them with the caller's own
+ * organisation and visibility rules, so those are unchanged. Whatever
+ * `labelledIds` the request carried is dropped first: it is this function's to
+ * set.
  */
 export async function withLabelFilter<Q extends object>(
   query: Q,
   ownerType: string,
-  operatorId: string,
 ): Promise<Omit<Q, "label"> & { labelledIds?: string[] }> {
   const { label, ...rest } = query as { label?: string; labelledIds?: unknown };
   delete rest.labelledIds;
   if (label === undefined || label === "") return rest as unknown as Omit<Q, "label">;
-  const visible = await prisma.label.findFirst({
-    where: { key: label, ...usableByOperator(operatorId) },
-    select: { key: true },
-  });
-  const ids = visible ? await ownerIdsWithLabel(visible.key, ownerType) : [];
+  const ids = await ownerIdsWithLabel(label, ownerType);
   return { ...(rest as unknown as Omit<Q, "label">), labelledIds: ids };
 }

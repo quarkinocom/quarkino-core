@@ -1,7 +1,7 @@
 /** English catalog — form builder (M27 T27.9 batch D). */
 export const enForm: Readonly<Record<string, string>> = {
   "form.questions_are_the_instances":
-    "Form questions are shared by every organisation, so only the instance's own team (the root organisation), or a holder of the permission with `:all_orgs`, can create, change or delete them.",
+    "Form questions are shared by every organisation, so only the instance's own team, or somebody whose permission covers every organisation, can create, change or delete them.",
   "newsletter.instance_only":
     "Newsletter subscribers are the whole instance's. Act in the instance's own organisation to read them.",
   "newsletter.subscriber_not_found": "Subscriber not found.",
@@ -18,6 +18,8 @@ export const enForm: Readonly<Record<string, string>> = {
   "form.contact_required": "An email address or a phone number is required to submit this form.",
   "form.reply_needs_an_email":
     "This submission gave a phone number and no email address, so a reply cannot be emailed. Call or message the sender instead.",
+  "form.submission_file_not_recorded":
+    "This file was sent by a person, and opening it could not be recorded, so it was not opened. Try again in a moment.",
   "form.submission_file_not_found": "Submission file not found.",
   "form.submission_not_found": "Submission not found.",
   "form.field_not_found": "Field not found.",

@@ -391,6 +391,27 @@ describe("PATCH /admin/storage/locations/{name} — S5, a public location never 
 });
 
 describe("DELETE /admin/storage/locations/{name} — S6, removal", () => {
+  it("🔴 one that was the mirror keeps copies: refused until they are given up, then audited", async () => {
+    const admin = await asAdmin(app);
+    await send(admin.cookie, "POST", `${BASE}/locations`, body);
+    await prisma.storageConfig.updateMany({ data: { formerMirrors: ["archive", "older"] } });
+    await prisma.storageWrite.create({ data: { location: "archive", key: "media/owed" } });
+
+    const refused = await send(admin.cookie, "DELETE", `${BASE}/locations/archive`);
+    expect(expectError(refused, 409).key).toBe("storage.location_keeps_copies");
+    expect(await prisma.storageLocation.count({ where: { name: "archive" } })).toBe(1);
+
+    const gone = await send(admin.cookie, "DELETE", `${BASE}/locations/archive?forgetCopies=true`);
+    expect(gone.statusCode, gone.body).toBe(204);
+    expect(await prisma.storageLocation.count({ where: { name: "archive" } })).toBe(0);
+    const status = (await send(admin.cookie, "GET", `${BASE}/status`)).json();
+    expect(status.formerMirrors).toEqual(["older"]);
+    const audit = await prisma.auditLog.findFirstOrThrow({
+      where: { action: "storage_location.deleted" },
+    });
+    expect(audit.metadata).toMatchObject({ forgotCopies: true, owedRemovals: 1 });
+  });
+
   it("is refused while a rule points at it or an object lives there, and works after", async () => {
     const admin = await asAdmin(app);
     await send(admin.cookie, "POST", `${BASE}/locations`, body);
@@ -404,7 +425,7 @@ describe("DELETE /admin/storage/locations/{name} — S6, removal", () => {
     expect(inUse.json().error.key).toBe("storage.location_in_use");
     // What it is used as, in words, and as keys in `details` (#358).
     expect(inUse.json().error.message).toBe(
-      '"archive" is still the target of an upload rule. Choose another location for that first.',
+      '"archive" is still the target of an upload policy. Choose another location for that first.',
     );
     expect(inUse.json().error.details).toEqual({ by: ["upload_policies"] });
     await prisma.storageConfig.updateMany({
@@ -412,7 +433,7 @@ describe("DELETE /admin/storage/locations/{name} — S6, removal", () => {
     });
     const several = await send(admin.cookie, "DELETE", `${BASE}/locations/archive`);
     expect(several.json().error.message).toContain(
-      "where private files are stored, the mirror, and the target of an upload rule",
+      "where private files are stored, the mirror, and the target of an upload policy",
     );
     await prisma.storageConfig.updateMany({
       data: { privateLocation: null, mirrorLocation: null },
@@ -563,6 +584,16 @@ describe("GET /admin/storage/status — S9, the status read", () => {
     const local = status.locations.find((l: { name: string }) => l.name === "local");
     expect(local).toMatchObject({ kind: "disk", isPublic: false, reachable: true });
     expect(local.objects.assets).toBe(2);
+  });
+
+  it("🔴 says of a name only rows mention that nothing configures it (#356)", async () => {
+    await anAsset("gone");
+    const admin = await asAdmin(app);
+    const { locations } = (await send(admin.cookie, "GET", `${BASE}/status`)).json();
+    const named = (name: string) =>
+      locations.find((location: { name: string }) => location.name === name);
+    expect(named("gone")).toMatchObject({ configured: false, reachable: false });
+    expect(named("local")).toMatchObject({ configured: true, source: "environment" });
   });
 
   it("🔴 names the upload rules that point at each location (#222)", async () => {

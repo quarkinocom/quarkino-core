@@ -356,7 +356,7 @@ describe("order rules snapshot (T29.14)", () => {
     it("refuses rather than charging a total the customer never saw", async () => {
       const { res } = await placeOrder({ expectedTotalMinor: 99999 });
       expect(res.statusCode).toBe(409);
-      expect(res.json().error?.message ?? res.json().message).toContain("122000");
+      expect(res.json().error?.message ?? res.json().message).toContain("1,220.00");
       // Nothing was created.
       expect(await prisma.order.count()).toBe(0);
     });

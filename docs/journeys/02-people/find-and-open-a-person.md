@@ -131,6 +131,7 @@ version on the record: the later save wins, field by field (see
 | -------------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------- | ---------------------------------------------- |
 | A date filter, a label or a sort is on | 200: every filter of the list applies; `page`, `pageSize` and `sort` are accepted and ignored | The whole filtered set                 | —                                              |
 | The thirty-first time in an hour       | 429                                                                                           | "Try again in …"                       | Wait                                           |
+| It cannot be recorded who took it      | 503 `transfer.download_not_recorded`                                                          | No file                                | Try again                                      |
 | Nothing matches                        | 200, the header row alone                                                                     | An empty table in the spreadsheet      | —                                              |
 | A name beginning with `=`              | 200, the cell is neutralised                                                                  | The name as text                       | —                                              |
 | A very large instance                  | One answer built in memory, no streaming                                                      | A long wait, perhaps a proxy's timeout | Use the generic exports, which run in a worker |
@@ -164,9 +165,10 @@ answer goes out [src/controllers/user/admin-user.controller.ts].
    neutralised and that the export is audited with its row count and filters.
 7. The export is the largest disclosure of the panel and the one admin act on people without a
    step-up: the wall is for changes, and this is a read. Decide whether an export is a change.
-8. The admin address row drops `userPhoneId` and `divisionId`
+8. The admin address row drops `userPhoneId`
    (the schema of the admin detail), so an operator reading an address to a courier lacks the contact
-   number that the person chose for it and the division that decides the delivery price.
+   number that the person chose for it. It has `divisionId`, the place that decides the delivery price,
+   with `cityName` and `provinceName` in the operator's language.
 
 ## Operations told here
 

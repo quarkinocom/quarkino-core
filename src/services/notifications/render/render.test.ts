@@ -3,6 +3,7 @@ import { collectPlaceholders, interpolate } from "./interpolate.js";
 import { sanitizeTemplateBody } from "./sanitize.js";
 import { assertTemplateVariables, findUndeclaredVariables } from "./validate.js";
 import { renderEmailMessage } from "./index.js";
+import { renderForContract } from "./for-contract.js";
 
 describe("interpolate (M10 T10.5)", () => {
   it("substitutes declared placeholders", () => {
@@ -107,5 +108,22 @@ describe("renderEmailMessage (M10 T10.5)", () => {
     const msg = renderEmailMessage({ subject: "s", body: "<p>{{v}}</p>" }, { v: "<b>x</b>" });
     expect(msg.html).toContain("&lt;b&gt;x&lt;/b&gt;");
     expect(msg.html).not.toContain("<b>x</b>");
+  });
+});
+
+describe("the text made from a body", () => {
+  const body =
+    "<p>Write &amp;lt;b&amp;gt; for &lt;b&gt;, &amp;amp; for &amp;.</p><p>Bye&nbsp;now</p>";
+  const template = { subject: "s", body };
+
+  it("🔴 reads an entity once: an escaped entity stays the text it is", () => {
+    const lines = "Write &lt;b&gt; for <b>, &amp; for &.\nBye now";
+    expect(renderEmailMessage(template, {}).text).toBe(lines);
+    expect(renderForContract(template, {}, { contract: "text", to: "+1" })).toMatchObject({
+      text: lines.replaceAll("\n", " "),
+    });
+    expect(renderForContract(template, {}, { contract: "chat", to: "1" })).toMatchObject({
+      text: lines,
+    });
   });
 });

@@ -213,9 +213,8 @@ const NO_FILTERS: Readonly<Record<string, string>> = {
     "one person's own bookmarks (M22 T22.5), newest saved first. The order is the only one that " +
     "means anything \u2014 a reading list sorted by title is a different product \u2014 and a " +
     "contract would publish sortable columns of a join table whose rows are `entryId` and " +
-    "`createdAt`. The articles themselves are filterable where they live, on the content list. " +
-    "It is paginated because it grows with use, which is the defect #922 exposed and this task " +
-    "fixed; publishing filters over it is a separate question with a different answer.",
+    "`createdAt`. It has the one filter a list of mixed things needs, `type`: a shop's saved " +
+    "products are one screen and its saved articles another.",
   "admin/ugc.routes.ts \u2192 /profiles":
     "the public-profile moderation queue (M24 T24.7), oldest-pending first. The one narrowing a " +
     "moderator wants IS declared \u2014 `status`, on `profileQuerySchema` \u2014 and it is the " +

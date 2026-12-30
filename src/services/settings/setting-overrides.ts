@@ -200,9 +200,6 @@ export const INSTANCE_ONLY_KEYS: Readonly<Record<string, string>> = {
   realtime_max_connection_minutes:
     "how long a connection outlives a look at its session: a security control on the " +
     "instance's own connections, as the recheck is.",
-  robots_disallow:
-    "robots.txt is one file served by one site. Per-tenant lines have nowhere to go.",
-  robots_allow: "as above — one site, one robots.txt.",
   address_division_depth:
     "one address form and one address check for the instance's one storefront; a tenant asking for a different depth would be asking the same customers for a different address.",
   address_division_required:

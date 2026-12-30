@@ -1,10 +1,11 @@
 import { actorSchema } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { namedSchema } from "../named-schema.js";
 
 /** JSON schemas for the admin short-link API (M47 T47.2a). */
 
-export const shortLinkResponseSchema = {
+export const shortLinkResponseSchema = namedSchema("ShortLink", {
   type: "object",
   required: ["id", "key", "targetType", "enabled", "clickCount", "isManual"],
   properties: {
@@ -24,7 +25,7 @@ export const shortLinkResponseSchema = {
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
   },
-} as const;
+} as const);
 
 /**
  * What the short-link list can be sorted and bounded by.

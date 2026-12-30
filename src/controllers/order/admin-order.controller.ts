@@ -51,6 +51,8 @@ import {
 } from "../../services/order/order-desk.service.js";
 import { operatorRefundsOf } from "../../services/order/order-refunds.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
+import { refundOrderExcess } from "../../services/order/order-excess-refund.service.js";
+import { settlementOfOrder } from "../../services/order/order-settlement.js";
 import { sendDraft } from "./draft-answer.js";
 import {
   recordPaymentReturned,
@@ -63,7 +65,6 @@ import {
   loadEditableOrder,
   removeLineFromOrder,
   setOrderAddress,
-  settlementOf,
   type EditOrderLineInput,
 } from "../../services/order/order-edit.service.js";
 import {
@@ -92,7 +93,7 @@ export async function getAdminOrders(
   }>,
   reply: FastifyReply,
 ) {
-  const query = await withLabelFilter(request.query, "orders", request.adminUser!.id);
+  const query = await withLabelFilter(request.query, "orders");
   const result = await listOrdersForAdmin(query, request.adminUser!.organization.id);
   return reply.code(200).send(result);
 }
@@ -1076,6 +1077,30 @@ export async function postAdminReturnPayment(
   return reply.code(201).send(result);
 }
 
+/** What is held past the total goes back through the gateway (#79); audited as a refund is. */
+export async function postAdminExcessRefund(
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+) {
+  const admin = request.adminUser!;
+  const result = await refundOrderExcess(request.params.id, reach(request, "orders.process"), {
+    kind: "admin",
+    adminUserId: admin.id,
+    capabilities: admin.capabilities,
+  });
+  await recordAudit(
+    {
+      actorId: admin.id,
+      action: AuditAction.OrderExcessRefunded,
+      targetType: AuditTargetType.Order,
+      targetId: request.params.id,
+      metadata: { amountCents: result.amountCents },
+    },
+    request.log,
+  );
+  return reply.code(201).send(result);
+}
+
 /* --- editing an order that already exists (M39 T39.1j) -------------------- */
 
 export async function getAdminOrderEditPolicy(
@@ -1086,7 +1111,7 @@ export async function getAdminOrderEditPolicy(
     request.params.id,
     reach(request, "orders.view"),
   );
-  return reply.code(200).send({ policy, settlement: settlementOf(order) });
+  return reply.code(200).send({ policy, settlement: await settlementOfOrder(order) });
 }
 
 export async function postAdminOrderLine(
@@ -1177,5 +1202,7 @@ export async function putAdminOrderAddress(
     },
     request.log,
   );
-  return reply.code(200).send({ order: toOrderDTO(order), settlement: settlementOf(order) });
+  return reply
+    .code(200)
+    .send({ order: toOrderDTO(order), settlement: await settlementOfOrder(order) });
 }

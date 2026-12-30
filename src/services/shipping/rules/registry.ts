@@ -1,5 +1,8 @@
 import { composedMap } from "../../../modules/composed.js";
+import type { FieldWords } from "../../../utils/app-error.js";
+import { settingTerm, unknownSettingTerm } from "../../commerce/rule-words.js";
 import { defineShippingRule } from "./define.js";
+import { ruleTypeLabelKey } from "./fields.js";
 import { shippingGates } from "./gates.js";
 import { shippingRates } from "./rates.js";
 import type {
@@ -115,6 +118,30 @@ export function validateShippingRules(rules: unknown): ShippingRuleProblem | nul
       : { key: problem.key, params: { ...problem.params, ...at } };
   }
   return null;
+}
+
+/** What a refusal calls the rule and its settings: the rule's place counted from one, and labels (#362). */
+export function shippingRuleWords(problem: ShippingRuleProblem): FieldWords[string] {
+  const { index, type, field, first, second } = problem.params ?? {};
+  // A type nobody declares has no name: the refusal says it as it was sent.
+  const known = typeof type === "string" && REGISTRY.get(type) !== undefined;
+  const setting = (path: string | number) => settingTerm(`shipping.rule_field.${type}`, `${path}`);
+  return {
+    params: typeof index === "number" ? { place: index + 1 } : {},
+    terms: {
+      ...(known ? { type: ruleTypeLabelKey(type) } : {}),
+      ...(field !== undefined
+        ? {
+            field:
+              problem.key === "shipping.rule_field_unknown"
+                ? unknownSettingTerm(`${field}`)
+                : setting(field),
+          }
+        : {}),
+      ...(first !== undefined ? { first: setting(first) } : {}),
+      ...(second !== undefined ? { second: setting(second) } : {}),
+    },
+  };
 }
 
 /**

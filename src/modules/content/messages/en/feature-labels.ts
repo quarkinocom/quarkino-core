@@ -13,8 +13,7 @@ export const enContentFeatureLabels: Readonly<Record<string, string>> = {
   "content_feature.menus.description":
     "Storefront menus (header/footer/mega) and public fetch-by-slug.",
   "content_feature.menus.label": "Navigation menus",
-  "content_feature.search.description":
-    "The unified public /search across entries and taxonomy terms.",
+  "content_feature.search.description": "One public search across entries and taxonomy terms.",
   "content_feature.search.label": "Full-text search",
   "content_feature.specs.description": "Structured spec forms + per-entry values and comparison.",
   "content_feature.specs.label": "Spec sheets",

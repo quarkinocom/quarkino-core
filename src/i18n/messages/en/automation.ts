@@ -42,7 +42,7 @@ export const enAutomation: Readonly<Record<string, string>> = {
     "There is no locale to translate into — every enabled language already has a version, or none is enabled.",
   "translation_job.not_found": "That translation job was not found.",
   "translation_job.nothing_translated_yet":
-    "Nothing has been translated yet, so nothing can be stale. Send the request without `staleOnly` to make the first version.",
+    "Nothing has been translated yet, so nothing can be out of date. Translate the whole page to make the first version.",
   "translation_job.published_needs_publish":
     "A page in one of these languages is on the site, and rewriting it takes it off until it is reviewed. Ask somebody who may publish.",
   "translation_job.nothing_stale":

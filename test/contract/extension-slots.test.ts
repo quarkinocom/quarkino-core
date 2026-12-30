@@ -801,7 +801,14 @@ const OBSERVE: Record<string, Observation> = {
       cookie: (await asDeveloper(side.app)).cookie,
       payload: { isActive: false },
     });
-    return res.statusCode === 409 && String(res.json().error.message).includes("sampleProbes:1");
+    // Counted under its own name, which the sentence shows while no catalogue has a word for it.
+    const { details, message } = res.json().error ?? {};
+    const named = !!details?.uses?.some(
+      (held: { use: string; count: number }) => held.use === "sampleProbes" && held.count === 1,
+    );
+    if (named) expect(message).toMatch(/\bsampleProbes\b/);
+    if (named) expect(message).not.toMatch(/currency\.use|\{/);
+    return res.statusCode === 409 && named;
   },
 
   // The sample's fact reaches the outbox in the emitter's transaction (M76

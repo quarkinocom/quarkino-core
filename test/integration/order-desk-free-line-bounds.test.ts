@@ -209,6 +209,7 @@ describe("a free line's TOTAL bound, with the quantity omitted (#1020)", () => {
     });
 
     expect(res.statusCode).toBe(422);
+    expect(res.json().error.message).toContain("€5,000.00 per unit or €100.00 per line");
     expect(await prisma.orderLine.count({ where: { orderId: draft.id, origin: "free" } })).toBe(0);
   });
 

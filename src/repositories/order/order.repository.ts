@@ -5,7 +5,7 @@ import { prisma, witnessRawRead } from "../../database/prisma.js";
 import type { OrgReach } from "../../services/authz/org-reach.js";
 import { captureChange } from "../../services/history/capture.js";
 import { whereForOrg } from "../../services/authz/scope.js";
-import { Prisma } from "../../generated/prisma/client.js";
+import { Prisma, type Order } from "../../generated/prisma/client.js";
 import type { DeliveryType, OrderStateCategory } from "../../generated/prisma/enums.js";
 import { getOrderNumberPrefix } from "../../services/settings/site-identity.js";
 import { reportsChanged } from "../../services/reports/invalidation.js";
@@ -773,40 +773,6 @@ export async function updateOrder(
   return after;
 }
 
-/** `INV-<year>-<6-digit seq>`, computed inside the assign transaction. */
-async function nextInvoiceNumber(tx: Prisma.TransactionClient): Promise<string> {
-  const prefix = `INV-${new Date().getFullYear()}-`;
-  const count = await tx.order.count({ where: { invoiceNumber: { startsWith: prefix } } });
-  return `${prefix}${String(count + 1).padStart(6, "0")}`;
-}
-
-/**
- * Lazily allocates a stable, unique invoice number the first time one is needed
- * (a paid order's invoice is requested). Idempotent — a second call returns the
- * already-assigned number — and collision-safe under concurrency.
- */
-export async function ensureInvoiceNumber(orderId: string): Promise<OrderWithDetail> {
-  for (let attempt = 0; attempt < 5; attempt++) {
-    try {
-      return await prisma.$transaction(async (tx) => {
-        const order = await tx.order.findUnique({ where: { id: orderId }, include: orderInclude });
-        if (!order) throw new Error("Order not found for invoice numbering.");
-        if (order.invoiceNumber) return order;
-        const invoiceNumber = await nextInvoiceNumber(tx);
-        return tx.order.update({
-          where: { id: orderId },
-          data: { invoiceNumber },
-          include: orderInclude,
-        });
-      });
-    } catch (error) {
-      if (isUniqueViolation(error) && attempt < 4) continue;
-      throw error;
-    }
-  }
-  throw new Error("Failed to allocate a unique invoice number.");
-}
-
 /**
  * The prefix a DRAFT order's provisional number carries (M39 T39.1b).
  *
@@ -893,18 +859,21 @@ export function listOrdersFromCart(cartId: string): Promise<OrderFromCart[]> {
  * `tx` ends. Of two checkouts at one moment the second waits here for the first
  * to commit, and then sees its order: goods refuse the second by their hold,
  * and a basket of files or services has nothing else to refuse it by.
+ *
+ * The newest such order, with whose it is, or null: the refusal names it to its
+ * own buyer (`isBuyersOrder` in `checkout/supersede.ts`).
  */
 export async function cartOrderedMeanwhile(
   tx: Prisma.TransactionClient,
   cartId: string,
   known: readonly string[],
-): Promise<boolean> {
+): Promise<Pick<Order, "id" | "orderNumber" | "userId" | "guestTokenHash"> | null> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`checkout:${cartId}`}, 0))`;
-  const other = await tx.order.findFirst({
+  return tx.order.findFirst({
     where: { cartId, id: { notIn: [...known] } },
-    select: { id: true },
+    select: { id: true, orderNumber: true, userId: true, guestTokenHash: true },
+    orderBy: { createdAt: "desc" },
   });
-  return other !== null;
 }
 
 /**
@@ -953,16 +922,28 @@ export async function hasOrderEventForClaim(
 
 // --- order-history helpers (wire the coupon context ports in T6.4) ---------
 
+/**
+ * An order that was paid for and still stands: `wasSettled` as a filter, and not
+ * cancelled. One that owes again after an edit is `PARTIALLY_PAID` with its
+ * `paidAt` (#79) and is as much a purchase as before; a deposit on an order never
+ * settled has none. A refunded order says so in its status, and a cancelled one
+ * whose cash is still to be returned stays `PAID`, so it is asked by its date.
+ */
+const SETTLED_AND_STANDING = {
+  cancelledAt: null,
+  OR: [{ paymentStatus: "PAID" }, { paymentStatus: "PARTIALLY_PAID", paidAt: { not: null } }],
+} satisfies Prisma.OrderWhereInput;
+
 export async function hasPaidOrderForUser(userId: string): Promise<boolean> {
-  return (await prisma.order.count({ where: { userId, paymentStatus: "PAID" } })) > 0;
+  return (await prisma.order.count({ where: { userId, ...SETTLED_AND_STANDING } })) > 0;
 }
 
 /**
- * Which of `userIds` placed a PAID order, with the product's own organisation,
- * holding a line for the product in any of its languages (an order line names
- * the entry in the language it was bought in, and a review is read in
- * another). PAID and nothing else: an unpaid, failed or refunded order is not a
- * purchase the shop vouches for.
+ * Which of `userIds` placed an order that was paid and stands, with the
+ * product's own organisation, holding a line for the product in any of its
+ * languages (an order line names the entry in the language it was bought in,
+ * and a review is read in another). An unpaid, cancelled or refunded order is
+ * not a purchase the shop vouches for.
  */
 export async function paidBuyersOfEntry(
   product: { translationGroupId: string; organizationId: string },
@@ -972,7 +953,7 @@ export async function paidBuyersOfEntry(
     where: {
       ...whereForOrg("own_org", product.organizationId),
       userId: { in: [...userIds] },
-      paymentStatus: "PAID",
+      ...SETTLED_AND_STANDING,
       lines: { some: { productEntry: { translationGroupId: product.translationGroupId } } },
     },
     select: { userId: true },

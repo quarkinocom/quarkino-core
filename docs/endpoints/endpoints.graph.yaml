@@ -2175,6 +2175,15 @@ endpoints:
     dependsOn:
       - PATCH /me/profile
     settings: []
+  - id: POST /me/profile/phone/code
+    method: POST
+    path: /me/profile/phone/code
+    tier: 2
+    area: profile
+    auth: user
+    featureFlag: —
+    dependsOn: []
+    settings: []
   - id: POST /me/profile/phone/confirm
     method: POST
     path: /me/profile/phone/confirm
@@ -6085,6 +6094,16 @@ endpoints:
       - GET /admin/helpdesk/conversations
     settings:
       - helpdesk_unrouted_visible_to
+  - id: GET /admin/helpdesk/departments
+    method: GET
+    path: /admin/helpdesk/departments
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/helpdesk/conversations/{id}/assign
+    settings: []
   - id: GET /admin/helpdesk/departments/{id}/settings
     method: GET
     path: /admin/helpdesk/departments/{id}/settings
@@ -8152,6 +8171,16 @@ endpoints:
     auth: admin
     featureFlag: —
     dependsOn: []
+    settings: []
+  - id: POST /admin/orders/{id}/payments/excess-refund
+    method: POST
+    path: /admin/orders/{id}/payments/excess-refund
+    tier: 4
+    area: admin-orders
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - DELETE /admin/orders/{id}/lines/{lineId}
     settings: []
   - id: POST /admin/orders/{id}/payments/returns
     method: POST

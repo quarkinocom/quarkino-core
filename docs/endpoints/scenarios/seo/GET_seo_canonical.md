@@ -12,7 +12,7 @@ notes: "The only SEO read whose answer depends on WHO is asking — and the only
 
 # GET /seo/canonical — scenarios
 
-- **Auth:** public, with optional recognition · **Test:** `test/endpoint/public/seo-and-sitemap.test.ts`
+- **Auth:** public, with optional recognition · **Test:** `test/endpoint/public/seo-and-sitemap.test.ts`, `test/endpoint/public/seo-two-shops.test.ts`
 
 ## The odd one out in this bundle
 
@@ -69,10 +69,11 @@ over a corpus.
 `ownership` (an entry has no owner in this sense; the equivalent assertion is S2's restricted case),
 `list`, `feature-gate`, `ratelimit` (the public tier's).
 
-| #   | Given / When                                                  | Then                                                                                   | Class      |
-| --- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ---------- |
-| S1  | the same page asked for by path and by type + slug            | 200 twice, with deeply equal `canonical` objects                                       | happy      |
-| S2  | 🔴 a restricted entry, a draft, and a path that names nothing | three identical 404s                                                                   | notfound   |
-| S3  | no arguments; an unknown query field; a one-character locale  | 422 naming what to ask; 400 naming the field; 400 naming `locale`                      | validation |
-| S4  | 🔴 the same path as a guest and as a signed-in reader         | `private, no-store` for BOTH — no stored entry for a cache to mismatch (contrast #928) | pii        |
-| S5  | both callers' payloads, scanned whole                         | no credential material                                                                 | pii        |
+| #   | Given / When                                                                  | Then                                                                                   | Class      |
+| --- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ---------- |
+| S1  | the same page asked for by path and by type + slug                            | 200 twice, with deeply equal `canonical` objects                                       | happy      |
+| S2  | 🔴 a restricted entry, a draft, and a path that names nothing                 | three identical 404s                                                                   | notfound   |
+| S3  | no arguments; an unknown query field; a one-character locale                  | 422 naming what to ask; 400 naming the field; 400 naming `locale`                      | validation |
+| S4  | 🔴 the same path as a guest and as a signed-in reader                         | `private, no-store` for BOTH — no stored entry for a cache to mismatch (contrast #928) | pii        |
+| S6  | 🔴 another shop's page asked with a storefront's key; the same page with none | the 404 of a page that does not exist; 200                                             | ownership  |
+| S5  | both callers' payloads, scanned whole                                         | no credential material                                                                 | pii        |

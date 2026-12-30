@@ -29,6 +29,7 @@ import {
   ValidationError,
 } from "../../utils/app-error.js";
 import { payableKind, payableKinds } from "./payable-registry.js";
+import { RECHECK_UNRESOLVED_FLAG } from "./payment-failure.js";
 import { awaitsReceipt } from "./payment-receipt.service.js";
 import {
   notifyOpsOfMismatch,
@@ -107,7 +108,7 @@ export const APPLY_REFUSED_FLAG = "payments.apply_refused";
  */
 export const FOLLOW_UP_FAILED_FLAG = "payments.follow_up_failed";
 /** An attempt the re-check closed with no answer from the gateway (`payment-recheck.service.ts`). */
-export const RECHECK_UNRESOLVED_FLAG = "payments.recheck_unresolved";
+export { RECHECK_UNRESOLVED_FLAG };
 /**
  * `PaymentTransaction.opsFlag` of a confirmation that named a gateway's charge
  * which had already paid ANOTHER attempt (review P3). Nothing was settled: the
@@ -216,6 +217,9 @@ export const isApplied = (transaction: PaymentTransaction): boolean =>
 
 const sameCurrency = (a: string, b: string | null) =>
   b !== null && a.trim().toUpperCase() === b.trim().toUpperCase();
+
+/** What a start the gateway refused is settled by, before the gateway's key: the attempt never began. */
+export const REFUSED_START_SOURCE = "payment-start:";
 
 /** Who is settling, as a kind's follow-on is told. */
 function actorOf(evidence: { source: string; operator?: OfflineDeskOperator }): PaymentActor {
@@ -431,6 +435,9 @@ export async function settle(
     await told.kind.afterClosed?.(told.id, closed, {
       transactionId: current.id,
       providerKey: current.providerKey,
+      // A transfer has no reference either, and the order names it: only a start
+      // the gateway refused was never begun.
+      begun: !evidence.source.startsWith(REFUSED_START_SOURCE),
       actor: actorOf(evidence),
     });
   }

@@ -186,6 +186,7 @@ const UNDER_PREFIX: readonly DeniedAction[] = [
     url: "/me/profile/phone/confirm",
     payload: { code: "000000" },
   },
+  { name: "ask for a code to the phone", method: "POST", url: "/me/profile/phone/code" },
   { name: "cancel a phone change", method: "DELETE", url: "/me/profile/phone" },
 ];
 

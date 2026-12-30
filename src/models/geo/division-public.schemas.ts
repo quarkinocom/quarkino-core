@@ -1,5 +1,6 @@
 import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
 import { DIVISION_LEVELS } from "../../services/geo/division-validation.js";
+import { namedSchema } from "../named-schema.js";
 
 /**
  * The public place tree's shapes (`GET /reference/divisions…`).
@@ -21,7 +22,7 @@ const ancestorSchema = {
   },
 } as const;
 
-const publicDivisionSchema = {
+const publicDivisionSchema = namedSchema("PublicDivision", {
   type: "object",
   required: ["id", "level", "name", "isoCode", "hasChildren", "ancestors"],
   properties: {
@@ -39,7 +40,7 @@ const publicDivisionSchema = {
       items: ancestorSchema,
     },
   },
-} as const;
+} as const);
 
 export const publicDivisionParamsSchema = {
   type: "object",

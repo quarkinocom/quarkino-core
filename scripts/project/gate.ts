@@ -72,8 +72,7 @@ export const SUITE_FOLDERS = [
 
 /**
  * The paths of the core team's own working files (#1460): its agent commands,
- * its tooling, its milestone breakdowns, its merge-request bodies and its
- * issue index. They are in the core's repository and the handbook calls them
+ * its tooling, its milestone breakdowns, and its merge-request bodies. They are in the core's repository and the handbook calls them
  * "core team" (`docs/handbook/where-things-live.md`); a project's checkout may
  * not have them, and the handbook says a project need not.
  *
@@ -86,7 +85,6 @@ export const TEAM_PATHS = [
   "tools/",
   "docs/milestones/",
   "docs/mr/",
-  "docs/ISSUES.md",
 ] as const;
 
 export interface LeftOutTest {
@@ -218,12 +216,6 @@ export const LEFT_OUT_TESTS: readonly LeftOutTest[] = [
     holds: "has a row for every entry at the top of the tree",
     why: "it holds every path the handbook names to exist, and the map of the tree to have a row for every top-level entry, and the team's `.claude/`, `tools/`, `docs/milestones/` and `docs/mr/` are among both",
   },
-  {
-    file: "test/unit/milestone-tracker-parity.test.ts",
-    kind: "team",
-    holds: "docs/ISSUES.md",
-    why: "it holds the milestone breakdowns in `docs/milestones/` and the index `docs/ISSUES.md` to the issue tracker's own mirror",
-  },
 ];
 
 /** The suite's command: the folders, less every file named above. */
@@ -349,6 +341,11 @@ export const CORE_STEPS: readonly CoreStepDecision[] = [
     as: "left-out",
     why: "the user journeys in `docs/journeys/` tell the core's own operations, read from the core's committed document. A project's operations are not in it",
   },
+  {
+    core: "release:hygiene",
+    as: "left-out",
+    why: "upgrade notes, breaking markers and extension points are the core's own releases'; `project:check` holds the project to the release it is built on",
+  },
   { core: "format:check", as: "same" },
   {
     core: "gen:inventory:check",
@@ -364,11 +361,6 @@ export const CORE_STEPS: readonly CoreStepDecision[] = [
     core: "gen:collection:check",
     as: "left-out",
     why: "the API collection, read from the committed document above. It passes in a fork and says nothing of the project's routes",
-  },
-  {
-    core: "gen:index:check",
-    as: "left-out",
-    why: "the index of the core's own issue tracker",
   },
   {
     core: "gen:modules:check",
@@ -395,6 +387,11 @@ export const CORE_STEPS: readonly CoreStepDecision[] = [
     core: "gen:client:check",
     as: "left-out",
     why: "it generates a client from the core's committed document, which says nothing of the project's routes. The project's own is `project:client`, from `docs/projects/openapi.json`",
+  },
+  {
+    core: "spec:release",
+    as: "left-out",
+    why: "it compares the core's document with the core's last release tag; a project's document is compared with its own merge base by `spec:diff`",
   },
   {
     core: "spec:diff",

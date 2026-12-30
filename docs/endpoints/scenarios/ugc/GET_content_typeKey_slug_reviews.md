@@ -84,10 +84,11 @@ keys it apart from a signed-in one. Proved in `test/endpoint/ugc/ugc-comments.te
 ## "Bought this item" (`reviews_verified_purchase`, off by default)
 
 Every review at the top of its thread carries `verifiedPurchase`, always present. It is true only
-when the setting is on and the review's author has a PAID order, placed with the product's own
-organisation, with a line for this product in any of its languages (an order line names the entry in
-the language it was bought in). A pending,
-failed or refunded order is not a purchase, and a guest's review is never marked. The badge says
+when the setting is on and the review's author has an order that was paid and stands, placed with the
+product's own organisation, with a line for this product in any of its languages (an order line names
+the entry in the language it was bought in). One edited after it was paid until it owes again still
+counts (#356). A pending, cancelled or refunded order, and a deposit on one never settled, is not a
+purchase, and a guest's review is never marked. The badge says
 that and nothing more: no order, date, amount or author id leaves. The question is asked through the
 kernel's order store (`kernel.references.orders`), for this page's authors only, so the reviews
 read no commerce table, and with commerce off every review is false.
@@ -97,6 +98,7 @@ Held in `test/endpoint/ugc/ugc-reviews-purchase.test.ts`.
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------- |
 | V1  | setting off; a review by a paying buyer                                                                                                        | `verifiedPurchase: false`                                                                    | `happy` |
 | V2  | 🔒 setting on; reviews by a paying buyer, a buyer of a translation, a pending, a refunded and another product's buyer, a non-buyer and a guest | true for the first two and false for the rest; no order field and no author id in the answer | `pii`   |
+| V2b | setting on; an order paid and then owing after an edit, a deposit on one never settled, a cancelled one whose cash is still held               | true for the first, false for the others                                                     | `happy` |
 
 **Not applicable:** `unauth`/`forbidden` — public by design. `round-trip`, `conflict`, `ownership` —
 no write. `ratelimit` — reads are not limited; the ETag and `max-age=30` are the load control.

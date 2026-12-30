@@ -1,6 +1,7 @@
 import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
 import { ascendingListQueryProperties } from "../list.schemas.js";
 import { fieldConditionSchema } from "../fields/condition.schema.js";
+import { namedSchema } from "../named-schema.js";
 const FIELD_TYPES = [
   "TEXT",
   "TEXTAREA",
@@ -101,7 +102,7 @@ export const updateFieldBodySchema = {
   },
 } as const;
 
-export const fieldDefinitionSchema = {
+export const fieldDefinitionSchema = namedSchema("FormFieldDefinition", {
   type: "object",
   properties: {
     id: { type: "string" },
@@ -117,7 +118,7 @@ export const fieldDefinitionSchema = {
     maxLength: { type: ["integer", "null"] },
     isActive: { type: "boolean" },
   },
-} as const;
+} as const);
 
 export const fieldResponseSchema = {
   type: "object",
@@ -235,7 +236,7 @@ export const updateFormBodySchema = {
   },
 } as const;
 
-const formFieldSchema = {
+const formFieldSchema = namedSchema("FormField", {
   type: "object",
   properties: {
     id: { type: "string" },
@@ -253,9 +254,9 @@ const formFieldSchema = {
     minLength: { type: ["integer", "null"] },
     maxLength: { type: ["integer", "null"] },
   },
-} as const;
+} as const);
 
-export const formSchema = {
+export const formSchema = namedSchema("Form", {
   type: "object",
   properties: {
     id: { type: "string" },
@@ -294,7 +295,7 @@ export const formSchema = {
       },
     },
   },
-} as const;
+} as const);
 
 export const formResponseSchema = {
   type: "object",

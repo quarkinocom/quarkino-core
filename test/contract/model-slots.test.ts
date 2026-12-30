@@ -35,7 +35,7 @@ import { FIRST_PARTY_ROW_FACTORIES } from "../helpers/leakage/index.js";
 import { factoryGaps, type ScopedModel } from "../helpers/leakage/kit.js";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { SCHEMA_DIR } from "../../src/data/models/schema-source.js";
+import { SCHEMA_DIR, withoutIgnored } from "../../src/data/models/schema-source.js";
 import { Prisma } from "../../src/generated/prisma/client.js";
 import { composeFirstParty } from "../helpers/composition.js";
 import { MODULE_DEPENDS_ON } from "../../scripts/deps/owners.js";
@@ -573,7 +573,9 @@ describe("the schema folder is what Prisma reads (M73 T73.2)", () => {
       return name.endsWith(".prisma") ? [path] : [];
     });
   const modelsIn = (path: string) =>
-    [...readFileSync(path, "utf8").matchAll(/^model\s+(\w+)\s*\{/gm)].map((m) => m[1]!);
+    [...withoutIgnored(readFileSync(path, "utf8")).matchAll(/^model\s+(\w+)\s*\{/gm)].map(
+      (m) => m[1]!,
+    );
   const declared = files(PRISMA_DIR).flatMap(modelsIn).sort();
   const generated = Object.keys(Prisma.ModelName).sort();
   const registered = [

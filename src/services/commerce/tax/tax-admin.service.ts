@@ -228,17 +228,9 @@ export async function deleteTaxClassForAdmin(
   if (!existing)
     throw new NotFoundError({ messageKey: "tax.class_not_found", params: { key: id } });
   if (existing.isDefault) throw new ConflictError({ messageKey: "tax.default_class_required" });
-  await assertTaxClassUnused(existing);
-  let deleted: boolean;
-  try {
-    deleted = await deleteTaxClassUnlessDefault(id);
-  } catch (error) {
-    // A rate that named the class after the check: the key refused, and the answer is the check's own.
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
-      await assertTaxClassUnused(existing);
-    }
-    throw error;
-  }
+  // Counted under the class's lock (#356): a rate, a product or a method saved
+  // with it at this moment is either counted or finds the class gone.
+  const deleted = await deleteTaxClassUnlessDefault(id, (tx) => assertTaxClassUnused(tx, existing));
   if (!deleted) {
     if (await findTaxClassById(id)) {
       throw new ConflictError({ messageKey: "tax.default_class_required" });
@@ -248,22 +240,25 @@ export async function deleteTaxClassForAdmin(
   return { key: existing.key };
 }
 
-async function assertTaxClassUnused(taxClass: { id: string; key: string }): Promise<void> {
-  const uses = await countTaxClassUses(taxClass);
-  const types = uses.typeConfigs.filter(
+async function assertTaxClassUnused(
+  tx: Prisma.TransactionClient,
+  taxClass: { id: string; key: string },
+): Promise<void> {
+  const { typeConfigs, rates, shippingMethods, products, trashedProducts } =
+    await countTaxClassUses(tx, taxClass);
+  const contentTypes = typeConfigs.filter(
     (config) => readContentTypeConfig(config).sale?.values.tax_class === taxClass.key,
   ).length;
-  const blockers = [
-    uses.rates > 0 ? `rates:${uses.rates}` : null,
-    uses.shippingMethods > 0 ? `shippingMethods:${uses.shippingMethods}` : null,
-    uses.products > 0 ? `products:${uses.products}` : null,
-    uses.trashedProducts > 0 ? `trashedProducts:${uses.trashedProducts}` : null,
-    types > 0 ? `contentTypes:${types}` : null,
-  ].filter((entry): entry is string => entry !== null);
-  if (blockers.length > 0) {
+  const uses = { rates, shippingMethods, products, trashedProducts, contentTypes };
+  const held = Object.entries(uses).filter(([, count]) => count > 0);
+  if (held.length > 0) {
     throw new ConflictError({
       messageKey: "tax.class_in_use",
-      params: { key: taxClass.key, blockers: blockers.join(", ") },
+      params: { key: taxClass.key },
+      terms: {
+        blockers: held.map(([use, count]) => ({ key: `tax.class_use.${use}`, params: { count } })),
+      },
+      details: { uses },
     });
   }
 }

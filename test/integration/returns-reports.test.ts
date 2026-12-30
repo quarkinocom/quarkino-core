@@ -44,6 +44,7 @@ vi.mock("../../src/services/notifications/notify.js", () => ({ notify: vi.fn() }
 /** Finalising refunds through the provider before the transaction opens. */
 vi.mock("../../src/services/payments/payment-provider.service.js", () => ({
   DEFAULT_PAYMENT_PROVIDER: "stripe",
+  providerSupportsRefund: () => true,
   requirePaymentProvider: () => ({
     refund: () => Promise.resolve({ kind: "gateway" as const, ref: "re_test" }),
   }),

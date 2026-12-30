@@ -12,7 +12,7 @@ notes: "Narrowed to the acting organisation on BOTH the rows and the total — w
 
 # GET /admin/coupons/ — the code list an operator works from
 
-**Labels (F-230).** `?label=<key>` keeps only the records carrying that label, inside what the operator could already see; a label that does not exist, or is kept for other operators, matches nothing.
+**Labels (F-230).** `?label=<key>` keeps only the records carrying that label, inside what the operator could already see; a label that does not exist matches nothing, and one kept for other operators narrows as any other does (#356).
 
 - **Tier:** 4 · **Auth:** admin (`coupons.list` ← `coupons:manage`)
 - **Test:** `test/endpoint/admin/coupons.test.ts`

@@ -125,7 +125,7 @@ export const enCommerceEventLabels: Readonly<Record<string, string>> = {
     "When an order is handed to the courier. Sent to the customer.",
   "commerce_event.order.invoice_not_issued.ops.label": "A paid order has no invoice (ops)",
   "commerce_event.order.invoice_not_issued.ops.description":
-    "When an order is paid and its invoice cannot be issued. Sent to the operations addresses.",
+    "When an order is paid and its invoice cannot be issued, or it is finished without one. Sent to the operations addresses.",
   "commerce_event.order.out_for_delivery.label": "Order out for delivery",
   "commerce_event.order.out_for_delivery.description":
     "When an order is on its way for the final delivery. Sent to the customer.",

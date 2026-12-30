@@ -103,6 +103,8 @@ describe("M55 T55.5 — a price that fell between periods (AC3, AC5)", () => {
       product: "Chair",
       oldPrice: "120.00",
       newPrice: "90.00",
+      formattedOldPrice: "EUR 120.00",
+      formattedNewPrice: "EUR 90.00",
       currency: "EUR",
     });
   });

@@ -394,7 +394,7 @@ export const entriesExport = defineExporter({
   label: "Content entries",
   labelKey: "content_transfer.export.content_entries.label",
   description:
-    "Entries of ONE content type, with that type's own fields as columns. `typeKey` is required — " +
+    "Entries of ONE content type, with that type's own fields as columns. The content type is required — " +
     "an entry's columns are its type's, so the union of every type would be a file whose header " +
     "changes when an unrelated type gains a field. Group, gallery, album, image and video fields " +
     "are deliberately absent: a spreadsheet cannot carry them and an asset id means nothing in " +

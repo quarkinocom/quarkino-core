@@ -172,14 +172,14 @@ export async function testSendTemplateForAdmin(
   // caller supplies it — so it is ambient here too, and spread the same way
   // round: a declared variable of that name still wins.
   const brand = await getEmailBrand();
-  const context = contextForReader(
-    {
-      siteName: brand.name,
-      ...Object.fromEntries(definition.variables.map((name) => [name, `[${name}]`])),
-    },
-    template.locale ?? locale,
-    await readerFormat(),
-  );
+  const sample = {
+    siteName: brand.name,
+    ...Object.fromEntries(definition.variables.map((name) => [name, `[${name}]`])),
+  };
+  const format = await readerFormat();
+  const contextIn = (language: string) => contextForReader(sample, language, format);
+  const copyLocale = template.locale ?? locale;
+  const context = contextIn(copyLocale);
 
   const rendered: Partial<Record<RenderContract, ChannelMessage>> = {};
   let renderFailure: string | null = null;
@@ -235,8 +235,8 @@ export async function testSendTemplateForAdmin(
             locales: [...new Set([locale, await getDefaultLocale()])],
             channels,
             to,
-            context,
-            template,
+            contextIn,
+            template: { ...template, locale: copyLocale },
           }),
         }
       : {}),

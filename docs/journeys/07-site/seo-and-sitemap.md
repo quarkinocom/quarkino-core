@@ -20,7 +20,7 @@ the robots do. Editors feel them: a page that should be found and is not.
 ```mermaid
 flowchart TD
   save["An entry is created, updated, published, unpublished, trashed or restored"] --> wait["30 s of quiet"]
-  addr["The storefront address, robots_disallow or term_path_pattern changes"] --> wait
+  addr["The storefront address, robots_disallow or term_path_pattern changes, an organisation's own too"] --> wait
   term["A term is written"] --> wait
   wait --> build["Shards built: 50 000 addresses each, by locale"]
   build --> store["Stored"]
@@ -51,16 +51,16 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                          | The answer                                | What the visitor or robot gets                                                                                                                                             | What to do                                                                 |
-| ------------------------------------------ | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| No address, or two                         | 422 `seo.canonical.one_address_required`  | A fault of the storefront                                                                                                                                                  |                                                                            |
-| A full address, or nonsense                | 422 `seo.canonical.not_a_path`            | The same                                                                                                                                                                   |                                                                            |
-| Draft, trashed, restricted, gated, absent  | 404 `content.not_found`, one and the same | "Not found"                                                                                                                                                                | Nothing leaks                                                              |
-| The path leads to another site             | 404 `content.not_found`                   | "Not found" instead of a step: nothing of ours is canonical there                                                                                                          | Ask the API's own path to get the redirect                                 |
-| Two languages share one path               | 200, `localeAmbiguous`, no alternates     | No language links                                                                                                                                                          | Separate addresses                                                         |
-| A page below another, by its full path     | 200                                       | In a type with composed addresses, found by its last segment and confirmed against the composed address; the canonical is that composed address, where a move redirects to |                                                                            |
-| A path with Persian letters                | 200                                       | Found by its decoded form                                                                                                                                                  | A stored slug with capitals is not found by path: use `typeKey` and `slug` |
-| A key of another organisation's storefront | 200, with **its** address                 | A page of one under the address of the other                                                                                                                               | See below (item 4)                                                         |
+| What is different                                          | The answer                                | What the visitor or robot gets                                                                                                                                             | What to do                                                                 |
+| ---------------------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| No address, or two                                         | 422 `seo.canonical.one_address_required`  | A fault of the storefront                                                                                                                                                  |                                                                            |
+| A full address, or nonsense                                | 422 `seo.canonical.not_a_path`            | The same                                                                                                                                                                   |                                                                            |
+| Draft, trashed, restricted, gated, absent                  | 404 `content.not_found`, one and the same | "Not found"                                                                                                                                                                | Nothing leaks                                                              |
+| The path leads to another site                             | 404 `content.not_found`                   | "Not found" instead of a step: nothing of ours is canonical there                                                                                                          | Ask the API's own path to get the redirect                                 |
+| Two languages share one path                               | 200, `localeAmbiguous`, no alternates     | No language links                                                                                                                                                          | Separate addresses                                                         |
+| A page below another, by its full path                     | 200                                       | In a type with composed addresses, found by its last segment and confirmed against the composed address; the canonical is that composed address, where a move redirects to |                                                                            |
+| A path with Persian letters                                | 200                                       | Found by its decoded form                                                                                                                                                  | A stored slug with capitals is not found by path: use `typeKey` and `slug` |
+| A page of another organisation, on a storefront with a key | 404 `content.not_found`                   | "Not found": it is not on that site                                                                                                                                        |                                                                            |
 
 **What else changes.** Nothing; never cached (`private, no-store`).
 
@@ -76,14 +76,14 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                  | The answer      | What happens                                                   |
-| ---------------------------------- | --------------- | -------------------------------------------------------------- |
-| Nothing was set                    | 200             | `/admin`, `/me`, `/checkout`, `/cart`, `/orders` are closed    |
-| The operator set one path to close | 200             | **Only** that one: an own list replaces the defaults. **Trap** |
-| The operator closes `/`            | 200             | The whole site vanishes from search, without a question        |
-| A name or logo is missing          | 200, without it | Nothing                                                        |
-| Two organisations with two sites   | 200             | One identity for both                                          |
-| Just changed                       | 200             | Up to an hour late, for the robot longer                       |
+| What is different                  | The answer      | What happens                                                         |
+| ---------------------------------- | --------------- | -------------------------------------------------------------------- |
+| Nothing was set                    | 200             | `/admin`, `/me`, `/checkout`, `/cart`, `/orders` are closed          |
+| The operator set one path to close | 200             | **Only** that one: an own list replaces the defaults. **Trap**       |
+| The operator closes `/`            | 200             | The whole site vanishes from search, without a question              |
+| A name or logo is missing          | 200, without it | Nothing                                                              |
+| Two organisations with two sites   | 200             | Each its own, by the storefront's key; without a key, the instance's |
+| Just changed                       | 200             | Up to an hour late, for the robot longer                             |
 
 **What else changes.** Nothing. Kept an hour by everybody on the way.
 
@@ -146,13 +146,12 @@ hour outside. Parts of a vanished locale are removed by the rebuild; unrefreshed
    a move redirects to; canonical finds a composed path by its last segment and confirms it
    (`src/services/seo/canonical.service.ts` `findEntryByPath`, `build`;
    `src/services/seo/sitemap/contributors.ts`).
-4. **Found (F-420):** neither canonical nor sitemap is narrowed to the organisation of the storefront, yet the
-   address is that organisation's, or the instance's (src/services/seo/canonical.service.ts:227
-   `findEntryByPath`, no organisation in the query). With two sites, every page appears under one address.
-   Checked.
-5. **Found (F-421):** `/seo/site` reads the settings of the instance while the address is the organisation's
-   (src/services/seo/site-jsonld.service.ts:34; the comment says a public request carries no
-   organisation). Checked.
+4. **Fixed (F-420, #356):** with a storefront's key the canonical is found among that organisation's pages, and its
+   translations too; another shop's page is the same 404 as no page (`src/services/seo/canonical.service.ts` `inStorefront`).
+   The sitemap and `robots` are that organisation's own as well (`src/services/seo/sitemap/site.ts`, `store.ts`). See "Two
+   sites, two sitemaps" below.
+5. **Fixed (F-421, #356):** with a storefront's key `/seo/site` says who that organisation is: its name, contact, logo
+   and social profiles, and the instance's for what it has not set (`src/services/seo/site-jsonld.service.ts`).
 6. **Fixed (F-422):** every `<loc>` and alternate is percent-encoded; an address already encoded is left as
    it is (`src/services/seo/sitemap/render.ts` `absolute`).
 7. **Fixed (F-622):** the plain page names `/seo/sitemap.html`, where it is served, as its canonical, and
@@ -170,6 +169,24 @@ hour outside. Parts of a vanished locale are removed by the rebuild; unrefreshed
     as `hreflang` alternates. Neither happens now (`src/services/seo/sitemap/contributors.ts`). Nothing is
     written when a window opens, so the content sweep asks for the list again, within a minute of the date
     (`src/services/content/content-schedule.service.ts`).
+
+### Two sites, two sitemaps
+
+The protocol wants "all URLs in a Sitemap" from "a single host" ([sitemaps.org](https://www.sitemaps.org/protocol.html)), and
+Shopify writes one for each address of a shop: "sitemap files are generated for all of your domains"
+([sitemaps](https://help.shopify.com/en/manual/promoting-marketing/seo/find-site-map)). So:
+
+- **With a storefront's key**, every `/seo/sitemap*` answer lists that organisation's pages, the pages of every term, and the
+  home page, at that organisation's address. `robots` names that sitemap, with the organisation's own `robots_allow` and
+  `robots_disallow`, or the instance's for the one it did not set. The site must pass `/seo/*` on with its key.
+- **Without a key** it is the instance's, as before, less the pages of an organisation whose `storefront_url` is an address of
+  its own. One with no address of its own stays in it. A marketplace that shows every shop's pages on its main site still
+  shows them; its sitemap no longer lists those that have a site of their own.
+- **An organisation with an address and no key in use** is in no sitemap: make its storefront key.
+- `GET /seo/canonical` without a key still answers such a page with the instance's address. **To decide:** whether the main
+  site should name the shop's.
+- An organisation's documents are built the first time its storefront asks, and rebuilt with the instance's from then on.
+  A module's source of addresses is asked for them only when it says it narrows to a site (`perSite`).
 
 ## Operations told here
 

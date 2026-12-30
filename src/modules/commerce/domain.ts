@@ -2,9 +2,12 @@ import { heldHere, orderedHere, waitsHere } from "../../services/order/person-re
 import { COMMERCE_MERGE_STEPS } from "./account-merge.js";
 import {
   CAMPAIGN_CHANGED,
+  CAMPAIGN_ENDED,
+  CAMPAIGN_STARTED,
   ORDER_PLACED,
   ORDER_STATE_CHANGED,
   PRICE_CHANGED,
+  UNIT_AVAILABILITY_CHANGED,
 } from "./public/events.js";
 import type { Contributions } from "../contributions.js";
 import { capabilitiesNamed } from "../../services/authz/capability-registry.js";
@@ -29,6 +32,7 @@ import { CART_LINE_VALIDATE, PRICE_ADJUST } from "./public/filter-points.js";
 import { LINE_KINDS } from "./public/line-kinds.js";
 import { COMMERCE_TRANSLATABLES } from "../../services/commerce/commerce.translatables.js";
 import { unitsFollowTheEntry } from "../../services/inventory/entry-availability.decorator.js";
+import { offersOnCuratedLists } from "../../services/catalog/entry-offers.decorator.js";
 import { variantsOnTheProductPage } from "../../services/catalog/variant-read.js";
 import { COMMERCE_WALLET_ENTRY_KINDS } from "../../services/commerce/wallet-entry-kinds.js";
 import { conversionFeeFromSaleRules } from "../../services/commerce/wallet-conversion-fee.decorator.js";
@@ -89,7 +93,15 @@ export const COMMERCE_DOMAIN = {
     "subscriptions:report",
   ]),
   filterPoints: [PRICE_ADJUST, CART_LINE_VALIDATE],
-  domainEvents: [ORDER_PLACED, ORDER_STATE_CHANGED, CAMPAIGN_CHANGED, PRICE_CHANGED],
+  domainEvents: [
+    ORDER_PLACED,
+    ORDER_STATE_CHANGED,
+    CAMPAIGN_CHANGED,
+    CAMPAIGN_STARTED,
+    CAMPAIGN_ENDED,
+    PRICE_CHANGED,
+    UNIT_AVAILABILITY_CHANGED,
+  ],
   strategySlots: [LINE_KINDS],
   // M80 T80.3: and the ledger entries an order writes, in the wallet's registry.
   // M81 T81.8: and an order as something that can be paid for, in the payments
@@ -127,6 +139,7 @@ export const COMMERCE_DOMAIN = {
   decorators: [
     unitsFollowTheEntry,
     variantsOnTheProductPage,
+    offersOnCuratedLists,
     conversionFeeFromSaleRules,
     ordersTakeUnrecordedGatewayEvents,
     guestOrdersFollowTheAddress,

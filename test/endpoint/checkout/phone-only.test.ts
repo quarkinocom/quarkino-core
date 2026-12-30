@@ -85,6 +85,8 @@ beforeEach(async () => {
   });
 });
 
+const { recordAttempt } = await import("../../../src/services/security/login-attempt.service.js");
+
 const textsOn = (eventKey: string) =>
   prisma.notificationEventChannel.updateMany({
     where: { eventKey, channelKind: "sms", audience: "USER" },
@@ -265,6 +267,65 @@ describe("POST /checkout/ — an account with a phone and no email (#68)", () =>
         ["sms", PHONE],
       ]),
     );
+  });
+});
+
+describe("an account with a phone alone hears of its own account by text (#356)", () => {
+  const ACCOUNT_TEXTS = ["account.welcome", "auth.new_device", "invoice.overdue"];
+  const attempt = (userId: string, userAgent: string) =>
+    recordAttempt({
+      email: PHONE,
+      userId,
+      success: true,
+      failureReason: null,
+      method: "password",
+      context: "customer",
+      ipAddress: "192.0.2.7",
+      userAgent,
+    });
+
+  it("🔴 is seeded off and in the pattern form, and nothing is texted until an operator routes it", async () => {
+    const routes = await prisma.notificationEventChannel.findMany({
+      where: { eventKey: { in: ACCOUNT_TEXTS }, channelKind: "sms" },
+    });
+    expect(routes.map((row) => [row.eventKey, row.isEnabled]).sort()).toEqual(
+      ACCOUNT_TEXTS.map((key) => [key, false]),
+    );
+    const forms = await prisma.notificationEvent.findMany({
+      where: { key: { in: ACCOUNT_TEXTS } },
+    });
+    expect(new Set(forms.map((event) => event.smsForm))).toEqual(new Set(["pattern"]));
+    await signInByPhone();
+    for (const key of ACCOUNT_TEXTS) {
+      expect((await deliveries(key)).filter(([kind]) => kind === "sms")).toEqual([]);
+    }
+  });
+
+  it("🔴 is welcomed, and told of a new device, once routed", async () => {
+    for (const key of ACCOUNT_TEXTS) await textsOn(key);
+    const { id } = await signInByPhone();
+    expect(await deliveries("account.welcome")).toContainEqual(["sms", "QUEUED", PHONE]);
+    await attempt(id, "Browser/1");
+    expect(await deliveries("auth.new_device")).toContainEqual(["sms", "QUEUED", PHONE]);
+  });
+
+  it("🔴 a new user agent on every sign-in is one text a day, not one each", async () => {
+    await textsOn("auth.new_device");
+    const user = await prisma.user.create({ data: { phone: PHONE } });
+    for (let i = 0; i < 6; i += 1) await attempt(user.id, `Browser/${i}`);
+    const texts = async () =>
+      (await deliveries("auth.new_device")).filter(
+        ([kind, status]) => kind === "sms" && status === "QUEUED",
+      );
+    expect(await texts()).toHaveLength(1);
+    const tomorrow = Date.now() + 86_400_000;
+    vi.spyOn(Date, "now").mockReturnValue(tomorrow);
+    try {
+      await attempt(user.id, "Browser/7");
+    } finally {
+      vi.mocked(Date.now).mockRestore();
+    }
+    expect(await texts()).toHaveLength(2);
   });
 });
 

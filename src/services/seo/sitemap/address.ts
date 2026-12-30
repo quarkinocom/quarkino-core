@@ -15,9 +15,10 @@ import { requestSitemapRegeneration } from "./shards.js";
  *
  * Asking for a regeneration rather than doing one: the debounce is what keeps
  * an operator saving a form three times from rebuilding the site's sitemap
- * three times, and a setting write must not wait for it either. Only the
- * instance's value: the stored documents are built from it, and an
- * organisation's override of the address changes none of them.
+ * three times, and a setting write must not wait for it either. An
+ * organisation's own value counts as the instance's does: it is in that
+ * organisation's documents, and an address of its own takes its pages out of
+ * the instance's.
  *
  * A decorator on the kernel's `kernel.settings.invalidate` rather than a call
  * in the settings service (M76 T76.2, #1319): the sitemap is content's, and a
@@ -32,10 +33,9 @@ export const sitemapFollowsTheAddress = defineDecorator(SETTING_INVALIDATE, {
     // …and its disallow list: a disallowed path is left out of every format
     // (F-417), so changing the list changes the documents.
     if (
-      change.level === "instance" &&
-      (change.key === STOREFRONT_URL_KEY ||
-        change.key === ROBOTS_DISALLOW_KEY ||
-        change.key === TERM_PATH_PATTERN_KEY)
+      change.key === STOREFRONT_URL_KEY ||
+      change.key === ROBOTS_DISALLOW_KEY ||
+      change.key === TERM_PATH_PATTERN_KEY
     ) {
       requestSitemapRegeneration();
     }

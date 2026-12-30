@@ -121,6 +121,8 @@ export interface OrderCompositionShipping {
 }
 
 export interface AddressSnapshot {
+  /** The buyer's own name for it ("Home"), as their checkout sent it. Shown to them alone. */
+  label?: string | null;
   firstName?: string | null;
   lastName?: string | null;
   company?: string | null;

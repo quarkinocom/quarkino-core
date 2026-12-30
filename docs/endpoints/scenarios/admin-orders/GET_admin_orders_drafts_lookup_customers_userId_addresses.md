@@ -30,11 +30,12 @@ The behaviour is correct and documented at the service: `listCustomerAddresses` 
 docblock. Making it 404 on an unknown id turns S2 red, which is the point of writing it down as a
 scenario rather than trusting the comment.
 
-| #   | Given / When                                      | Then                                          | Class              |
-| --- | ------------------------------------------------- | --------------------------------------------- | ------------------ |
-| S1  | two customers with one address each               | 200; only the asked-for customer's address    | happy + ownership  |
-| S2  | 🔴 a customer with none, and an id that is nobody | identical: both 200, both `{ addresses: [] }` | ownership          |
-| S3  | no cookie; a garbage token; `orders:manage`       | 401, 401, 403                                 | unauth + forbidden |
+| #   | Given / When                                      | Then                                                                            | Class              |
+| --- | ------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------ |
+| S1  | two customers with one address each               | 200; only the asked-for customer's address                                      | happy + ownership  |
+| S2  | 🔴 a customer with none, and an id that is nobody | identical: both 200, both `{ addresses: [] }`                                   | ownership          |
+| S3  | no cookie; a garbage token; `orders:manage`       | 401, 401, 403                                                                   | unauth + forbidden |
+| S4  | an address that names a place, read in Persian    | its `divisionId`, `cityName` and `provinceName` (`address-place-names.test.ts`) | locale             |
 
 ## A map pin and a second phone (#66)
 

@@ -4,6 +4,7 @@ import {
   resolveSettingValues,
   type OrganizationContext,
 } from "./setting-resolution.js";
+import { isEmailShaped } from "../../utils/email.js";
 
 /**
  * The locale ADMIN/ops-audience notifications render in (M27 T27.11) when the
@@ -33,16 +34,12 @@ export const LEAD_NOTIFICATION_EMAILS_KEY = "lead_notification_emails";
 // `ops_notification_emails` setting is populated (M11).
 export const OPS_NOTIFICATION_EMAILS_KEY = "ops_notification_emails";
 
-// A deliberately conservative address check — enough to skip obviously broken
-// config entries without pretending to be a full RFC 5322 validator.
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 /** Splits a raw "a@x.com, b@y.com" string into unique, valid, lower-cased addresses. */
 export function parseEmailList(raw: string): string[] {
   const seen = new Set<string>();
   for (const part of raw.split(/[,\s;]+/)) {
     const email = part.trim().toLowerCase();
-    if (email && EMAIL_RE.test(email)) seen.add(email);
+    if (email && isEmailShaped(email)) seen.add(email);
   }
   return [...seen];
 }

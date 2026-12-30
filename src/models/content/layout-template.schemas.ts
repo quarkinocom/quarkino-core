@@ -3,6 +3,7 @@ import { TYPE_KEY_PATTERN } from "./type-key.js";
 import { ROW_SHAPE_KEYS } from "../../services/content/layout/row-shapes.js";
 import { OPEN_REASON, openResponse } from "../common.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { namedSchema } from "../named-schema.js";
 
 /** JSON schemas for the layout-template API (M46 T46.2a, T46.2b). */
 
@@ -155,7 +156,7 @@ const templateColumnSchema = {
   },
 } as const;
 
-const templateRowSchema = {
+const templateRowSchema = namedSchema("LayoutTemplateRow", {
   type: "object",
   required: ["id", "shape", "sortOrder", "depth", "columns"],
   properties: {
@@ -166,9 +167,9 @@ const templateRowSchema = {
     parentBlockId: { type: ["string", "null"] },
     columns: { type: "array", items: templateColumnSchema },
   },
-} as const;
+} as const);
 
-export const layoutTemplateSchema = {
+export const layoutTemplateSchema = namedSchema("LayoutTemplate", {
   type: "object",
   required: ["id", "key", "name", "isSeeded", "rows"],
   properties: {
@@ -186,7 +187,7 @@ export const layoutTemplateSchema = {
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
   },
-} as const;
+} as const);
 
 export const layoutTemplateResponseSchema = {
   type: "object",

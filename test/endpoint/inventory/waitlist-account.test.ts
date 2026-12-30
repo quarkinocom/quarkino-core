@@ -21,6 +21,7 @@ vi.mock("../../../src/services/notifications/notify.js", () => notifyMock);
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { asUser } = await import("../../helpers/actors.js");
+const { anAssetIn } = await import("../../helpers/assets.js");
 const { expectError } = await import("../../helpers/contract.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../../src/services/organization/constants.js");
 const { notifyWaitlistForUnit } = await import("../../../src/services/inventory/waitlist.js");
@@ -152,15 +153,69 @@ describe("GET /me/waitlist and DELETE /me/waitlist/{productUnitId}", () => {
 
     const res = await mine(me.cookie);
     expect(res.statusCode).toBe(200);
+    const product = await prisma.entry.findFirstOrThrow({
+      where: { translationGroupId: scarf.translationGroupId },
+    });
     expect(res.json().items).toEqual([
       {
         productUnitId: scarf.id,
         title: "Scarf",
+        productId: product.id,
+        slug: product.slug,
+        path: `/${product.slug}`,
+        image: null,
         email: me.email,
         joinedAt: expect.any(String),
         notifiedAt: null,
       },
     ]);
+  });
+
+  it("draws the product: its card's picture and the address the sitemap states", async () => {
+    const me = await asUser(app);
+    const u = await unit();
+    await join({ productUnitId: u.id, consent: true }, me.cookie);
+    await prisma.contentType.updateMany({
+      where: { key: "product" },
+      data: { config: { pathPattern: "/product/{slug}" } },
+    });
+    const asset = await anAssetIn(ROOT_ORGANIZATION_ID);
+    const { slug } = await prisma.entry
+      .updateManyAndReturn({
+        where: { translationGroupId: u.translationGroupId },
+        data: { data: { featured_image: { assetId: asset } } },
+      })
+      .then(([row]) => row!);
+    const [row] = (await mine(me.cookie)).json().items;
+    expect(row.path).toBe(`/product/${slug}`);
+    expect(row.image.url).toContain(`/media/${asset}/`);
+    const cards = await app.inject({
+      method: "GET",
+      url: `/catalog/products?ids=${row.productId}`,
+    });
+    expect(cards.json().products[0]).toMatchObject({ slug, image: row.image });
+  });
+
+  it("🔴 names no product that is a draft, gone, or not this account's to read", async () => {
+    const me = await asUser(app);
+    const states = [
+      { status: "DRAFT" as const },
+      { deletedAt: new Date() },
+      { data: { requires_entitlement: "content.read" } },
+    ];
+    for (const data of states) {
+      const u = await unit();
+      await join({ productUnitId: u.id, consent: true }, me.cookie);
+      await prisma.entry.updateMany({
+        where: { translationGroupId: u.translationGroupId },
+        data,
+      });
+    }
+    const items = (await mine(me.cookie)).json().items;
+    expect(items).toHaveLength(states.length);
+    for (const item of items) {
+      expect(item).toMatchObject({ productId: null, slug: null, path: null, image: null });
+    }
   });
 
   it("🔴 leaving takes the account off that unit's list, and is the same 204 again", async () => {

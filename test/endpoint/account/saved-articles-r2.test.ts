@@ -11,6 +11,8 @@ vi.mock("../../../src/services/notifications/notify.js", () => ({ notify: vi.fn(
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { asUser } = await import("../../helpers/actors.js");
+const { anAssetIn } = await import("../../helpers/assets.js");
+const { countQueries } = await import("../../helpers/count-queries.js");
 const { setFeature } = await import("../../helpers/features.js");
 
 /** Round 2 of the saved articles (#15): F-444, F-447. */
@@ -49,8 +51,75 @@ const save = (cookie: string, entryId: string) =>
     headers: { cookie },
     payload: { entryId },
   });
-const list = (cookie: string) =>
-  app.inject({ method: "GET", url: "/me/saved-articles", headers: { cookie } });
+const list = (cookie: string, query = "") =>
+  app.inject({ method: "GET", url: `/me/saved-articles${query}`, headers: { cookie } });
+
+describe("GET /me/saved-articles?type= — one kind of saved thing, with its card", () => {
+  interface Saved {
+    entryId: string;
+    type: string;
+    typeKey: string;
+    path: string;
+    image: { id: string; url: string } | null;
+  }
+  const keyOf = async (contentTypeId: string) =>
+    (await prisma.contentType.findUniqueOrThrow({ where: { id: contentTypeId } })).key;
+  const answer = async (cookie: string, query = "") => {
+    const res = await list(cookie, query);
+    expect(res.statusCode, res.body).toBe(200);
+    return res.json() as { articles: Saved[]; total: number };
+  };
+
+  it("S8, S9 — 🔴 only that type, and `total` counts it alone and only what the reader may open", async () => {
+    const { cookie } = await asUser(app);
+    const lamp = await article();
+    const vase = await article({ contentTypeId: lamp.contentTypeId });
+    const hidden = await article({ contentTypeId: lamp.contentTypeId });
+    const story = await article();
+    for (const { id } of [lamp, vase, hidden, story]) await save(cookie, id);
+    await prisma.entry.update({ where: { id: hidden.id }, data: { status: "DRAFT" } });
+
+    const lamps = await answer(cookie, `?type=${await keyOf(lamp.contentTypeId)}&pageSize=1`);
+    expect(lamps.articles.map((one) => one.entryId)).toEqual([vase.id]);
+    expect(lamps.total).toBe(2);
+    expect((await answer(cookie)).total).toBe(3);
+    // A key no type has, as the search and the catalogue answer one: nothing.
+    expect(await answer(cookie, "?type=no-such-type")).toMatchObject({ articles: [], total: 0 });
+  });
+
+  it("S10 — each has its type, its address and its picture", async () => {
+    const { cookie } = await asUser(app);
+    const featured = await anAssetIn("org_root");
+    const lamp = await article({ data: { featured_image: { assetId: featured } } });
+    await prisma.contentType.update({
+      where: { id: lamp.contentTypeId },
+      data: { config: { pathPattern: "/shop/{slug}" } },
+    });
+    const story = await article();
+    for (const { id } of [lamp, story]) await save(cookie, id);
+    const { articles } = await answer(cookie);
+    expect(articles).toMatchObject([
+      { entryId: story.id, path: `/${story.slug}`, image: null },
+      { entryId: lamp.id, path: `/shop/${lamp.slug}`, image: { id: featured } },
+    ]);
+    expect(articles[1]!.image!.url).toMatch(/^https?:/);
+    expect(articles.map((one) => one.typeKey)).toEqual(articles.map((one) => one.type));
+  });
+
+  it("S11 — five saved cost the statements one does", async () => {
+    const one = await asUser(app);
+    const five = await asUser(app);
+    const withPicture = async () =>
+      article({ data: { featured_image: { assetId: await anAssetIn("org_root") } } });
+    await save(one.cookie, (await withPicture()).id);
+    for (let i = 0; i < 5; i += 1) await save(five.cookie, (await withPicture()).id);
+    await list(one.cookie);
+    await list(five.cookie);
+    const forOne = await countQueries(() => list(one.cookie));
+    expect(forOne).toBeGreaterThan(0);
+    expect(await countQueries(() => list(five.cookie))).toBe(forOne);
+  });
+});
 
 describe("GET /me/saved-articles — F-444: the total is the rows that can be shown", () => {
   it("a trashed saved article is neither listed nor counted, here or on the dashboard", async () => {

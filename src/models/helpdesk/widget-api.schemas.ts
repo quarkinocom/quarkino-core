@@ -16,6 +16,7 @@
 import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
 import { widgetConfigSchema } from "./widget-config.schemas.js";
 import { replyBodySchema, requesterMessageSchema } from "./requester.schemas.js";
+import { namedSchema } from "../named-schema.js";
 
 const BODY_MAX = 10_000;
 const nullableDateTime = { type: ["string", "null"], format: "date-time" } as const;
@@ -151,7 +152,7 @@ export const visitorStartedSchema = {
   },
 } as const;
 
-export const visitorConversationSchema = {
+export const visitorConversationSchema = namedSchema("HelpdeskVisitorConversation", {
   type: "object",
   additionalProperties: false,
   required: [
@@ -173,7 +174,7 @@ export const visitorConversationSchema = {
       description: "`ticket`: nobody was online and the message became a ticket.",
     },
     isOpen: { type: "boolean" },
-    chat: {
+    chat: namedSchema("HelpdeskVisitorChat", {
       type: ["object", "null"],
       additionalProperties: false,
       required: ["state", "queuePosition", "agent", "endedAt", "rating"],
@@ -194,7 +195,7 @@ export const visitorConversationSchema = {
           properties: { up: { type: "boolean" } },
         },
       },
-    },
+    }),
     ticket: {
       type: ["object", "null"],
       additionalProperties: false,
@@ -209,7 +210,7 @@ export const visitorConversationSchema = {
     lastSeq: { type: "integer" },
     unread: { type: "integer" },
   },
-} as const;
+} as const);
 
 export const visitorConversationListSchema = {
   type: "object",

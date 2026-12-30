@@ -104,6 +104,34 @@ describe("a content type's pattern", () => {
     expect(await leadsTo("/old/ring/more")).toBe(404);
   });
 
+  it("composing addresses from the tree leaves a rule, or none when asked; ending it leaves none", async () => {
+    const tree = (composedUrls: boolean, over: object = {}) => ({
+      config: { hierarchy: { enabled: true, maxDepth: 3, composedUrls } },
+      ...over,
+    });
+    const page = await type("page");
+    const parent = await entry(page.id, "about");
+    const team = await entry(page.id, "team", { parentId: parent.id });
+    await prisma.entry.update({
+      where: { id: team.id },
+      data: { path: `${parent.id}/${team.id}` },
+    });
+
+    await send("PATCH", `/admin/content-types/${page.id}`, tree(true));
+    expect(await leadsTo("/team")).toBe("/about/team");
+    await send("PATCH", `/admin/content-types/${page.id}`, tree(false));
+    expect(await leadsTo("/about/team")).toBe(404);
+    expect(await addressRules()).toEqual([]);
+
+    await prisma.redirect.deleteMany({});
+    await send(
+      "PATCH",
+      `/admin/content-types/${page.id}`,
+      tree(true, { redirectOldAddresses: false }),
+    );
+    expect(await addressRules()).toEqual([]);
+  });
+
   it("covers a type that leaves `/{slug}`, and catches no other address of the site", async () => {
     const product = await type("product");
     await entry(product.id, "ring");
@@ -244,12 +272,13 @@ describe("the rule is a redirect like any other", () => {
 
   it("is listed by its kind with whose addresses it covers, paused, and deleted", async () => {
     const id = await changed();
+    const product = await prisma.contentType.findUniqueOrThrow({ where: { key: "product" } });
     const list = await send("GET", "/admin/links/redirects?matchKind=address");
     expect(list.redirects).toEqual([
       expect.objectContaining({
         id,
         matchKind: "address",
-        appliesTo: { kind: "type", key: "product" },
+        appliesTo: { kind: "type", key: "product", id: product.id, name: product.name },
       }),
     ]);
     await send("PATCH", `/admin/links/redirects/${id}`, { enabled: false });
@@ -258,6 +287,22 @@ describe("the rule is a redirect like any other", () => {
     expect(await leadsTo("/old/ring")).toBe("/shop/ring");
     await send("DELETE", `/admin/links/redirects/${id}`);
     expect(await leadsTo("/old/ring")).toBe(404);
+  });
+
+  it("🔴 names a vocabulary too, and only the key of one that is gone", async () => {
+    const brand = await vocabulary("brand", ["acme"], "/old/{slug}");
+    await send("PATCH", `/admin/taxonomies/${brand.id}`, { pathPattern: "/brand/{slug}" });
+    const rule = (await addressRules())[0]!;
+    const read = async () => (await send("GET", `/admin/links/redirects/${rule.id}`)).appliesTo;
+    expect(await read()).toEqual({
+      kind: "vocabulary",
+      key: "brand",
+      id: brand.id,
+      name: brand.name,
+    });
+    await prisma.term.deleteMany({ where: { taxonomyId: brand.id } });
+    await prisma.taxonomy.delete({ where: { id: brand.id } });
+    expect(await read()).toEqual({ kind: "vocabulary", key: "brand", id: null, name: null });
   });
 
   it("its addresses are not typed over", async () => {

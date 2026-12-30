@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { PassThrough, type Readable } from "node:stream";
-import type { StorageMigration } from "../../generated/prisma/client.js";
+import type { Prisma, StorageMigration } from "../../generated/prisma/client.js";
 import type { MediaStorage } from "../../lib/storage/media-storage.js";
 import {
   activeLocation,
@@ -22,6 +22,7 @@ import {
   countPoliciesTargeting,
 } from "../../repositories/storage/storage-location.repository.js";
 import {
+  activateMigrationTarget,
   cancelRequested,
   claimSourceDeletion,
   countRowsAt,
@@ -37,15 +38,14 @@ import {
   markSourceDeleted,
   moveRow,
   recordMigrationItem,
-  repointPolicies,
   rowsAt,
-  setActiveAndPrivateLocation,
   setFallbackLocation,
   setMirrorLocation,
   STORED_OBJECT_TABLES,
   transitionStorageMigration,
   updateStorageMigration,
   type SourceRow,
+  type StorageActivation,
 } from "../../repositories/storage/storage-migration.repository.js";
 import {
   dropWrite,
@@ -254,7 +254,7 @@ export async function cancelMigration(id: string): Promise<StorageMigration> {
   if (!asked) {
     throw new ConflictError({
       messageKey: "storage.migration_not_running",
-      params: { status: migration.status },
+      terms: { status: `storage.migration_status.${migration.status}` },
     });
   }
   return (await findStorageMigration(id))!;
@@ -546,10 +546,7 @@ async function onePass(
 async function finish(
   migration: StorageMigration,
   status: "COMPLETED" | "FAILED" | "CANCELLED",
-  extra: {
-    lastError?: string | null;
-    activated?: Record<string, string | number | null> | null;
-  } = {},
+  extra: { lastError?: string | null } = {},
 ): Promise<void> {
   const done = await updateStorageMigration(migration.id, {
     status,
@@ -571,7 +568,7 @@ async function finish(
       rowsFailed: done.rowsFailed,
       objectsCopied: done.objectsCopied,
       bytesCopied: done.bytesCopied.toString(),
-      activated: extra.activated ?? null,
+      activated: done.activated as Prisma.InputJsonValue,
     },
   });
 }
@@ -635,43 +632,28 @@ export async function runMigration(id: string): Promise<void> {
   const firstFailure = drainFailure(migration, outcome);
   if (firstFailure) return finish(migration, "FAILED", { lastError: firstFailure });
 
-  let activated: Record<string, string | number | null> | null = null;
   if (migration.activate) {
-    try {
-      await assertActivatable(migration.source, migration.target);
-    } catch (error) {
-      return finish(migration, "FAILED", {
-        lastError: `moved everything, but did not activate: ${message(error)}`,
-      });
+    // Already switched by a run that died after it: only the sweep is left.
+    if (migration.activated === null) {
+      try {
+        await assertActivatable(migration.source, migration.target);
+      } catch (error) {
+        return finish(migration, "FAILED", {
+          lastError: `moved everything, but did not activate: ${message(error)}`,
+        });
+      }
+      await activateMigrationTarget(migration);
     }
-    const config = await findStorageConfig();
-    const keepPrivate = config?.privateLocation ?? null;
-    const nextPrivate = keepPrivate === migration.source ? migration.target : keepPrivate;
-    await setActiveAndPrivateLocation(migration.target, nextPrivate, {
-      fallbackLocation: config?.fallbackLocation ?? null,
-      mirrorLocation: config?.mirrorLocation ?? null,
-    });
-    const policies = await repointPolicies(migration.source, migration.target);
     await loadStorageRuntime();
-    activated = {
-      activeFrom: config?.activeLocation ?? null,
-      activeTo: migration.target,
-      privateFrom: keepPrivate,
-      privateTo: nextPrivate,
-      policiesRepointed: policies,
-      // Switched off with it: neither may be the active location (#356).
-      ...(config?.fallbackLocation === migration.target ? { fallbackOff: migration.target } : {}),
-      ...(config?.mirrorLocation === migration.target ? { mirrorOff: migration.target } : {}),
-    };
     // Every process reloads within one refresh; rows they wrote to the source until then are swept.
     await settle();
     outcome = await drain(migration, tables);
-    if (outcome.cancelled) return finish(migration, "CANCELLED", { activated });
+    if (outcome.cancelled) return finish(migration, "CANCELLED");
     const lastFailure = drainFailure(migration, outcome);
-    if (lastFailure) return finish(migration, "FAILED", { lastError: lastFailure, activated });
+    if (lastFailure) return finish(migration, "FAILED", { lastError: lastFailure });
   }
   logger.info({ migrationId: id }, "storage migration completed");
-  return finish(migration, "COMPLETED", { activated });
+  return finish(migration, "COMPLETED");
 }
 
 export { STORAGE_WRITE_GRACE_MS };
@@ -894,6 +876,7 @@ export function toMigrationDto(row: StorageMigration) {
     bytesCopied: row.bytesCopied.toString(),
     tables: row.tables as Record<string, { rows: number; private: number }>,
     lastError: row.lastError,
+    activated: row.activated as StorageActivation | null,
     startedById: row.startedById,
     createdAt: row.createdAt,
     startedAt: row.startedAt,

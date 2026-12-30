@@ -48,8 +48,9 @@ at a tag is fine: `git switch -C main <core tag>` makes your branch from it. Run
 as above before adding yours. `git tag --list 'v*'` shows which tags the clone carries.
 
 **`-o ci.skip` on the first pushes** because the project's CI configuration file is not set yet
-(the table below) and, until it is, GitLab runs the core's own `.gitlab-ci.yml` on your `main`.
-That pipeline is the core's, red or wasted in a fork. Set the file, then push normally.
+(the table below). A core release up to `v1.0.0-rc.5` still carries a `.gitlab-ci.yml` of its own,
+which GitLab would run on your `main`, red or wasted; a later one carries none, and Auto DevOps may
+run instead. Set the file, then push normally.
 
 **Pushing over HTTPS** needs a token with `write_repository` (a personal, project or group
 access token) in place of a password. Let a credential helper hold it: `git config

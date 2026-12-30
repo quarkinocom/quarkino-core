@@ -271,6 +271,7 @@ export interface CustomerAddress {
   secondPhone: string | null;
   latitude: number | null;
   longitude: number | null;
+  divisionId: string | null;
   isDefault: boolean;
 }
 
@@ -310,6 +311,7 @@ export async function listCustomerAddresses(
     secondPhone: row.secondPhone,
     latitude: row.latitude,
     longitude: row.longitude,
+    divisionId: row.divisionId,
     isDefault: row.isDefault,
   }));
 }
@@ -343,6 +345,7 @@ async function addressesOnOrders(
       secondPhone: to.secondPhone ?? null,
       latitude: to.latitude ?? null,
       longitude: to.longitude ?? null,
+      divisionId: to.divisionId ?? null,
     };
     const key = JSON.stringify(address);
     if (seen.has(key)) return [];

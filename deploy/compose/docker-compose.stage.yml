@@ -1,6 +1,5 @@
 # The stage box (#535): the bundle as it is, with the demonstration content a
-# stage exists to show. `deploy_stage` in .gitlab-ci.yml copies both files to
-# the box and runs them together:
+# stage exists to show. Both files go to the box and run together:
 #
 #   docker compose -f docker-compose.yml -f docker-compose.stage.yml …
 #

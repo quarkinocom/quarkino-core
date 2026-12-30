@@ -31,6 +31,7 @@ const queues = vi.hoisted(() => {
     scheduleExchangeRateRefresh: vi.fn(),
     scheduleOrderAutoTransitions: vi.fn(),
     scheduleCommerceOpsAlerts: vi.fn(),
+    scheduleInvoiceOverdueSweep: vi.fn(),
   };
 });
 vi.mock("../../../src/lib/queue/queues.js", () => queues);

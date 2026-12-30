@@ -113,11 +113,14 @@ describe("a binding makes a message of an event's variables", () => {
     expect(message).not.toHaveProperty("text");
   });
 
-  it("sends an empty value for a variable the producer did not supply", () => {
-    expect(
-      patternMessage("+1", "p", [{ param: "name", variable: "firstName" }], {}).values,
-    ).toEqual({
-      name: "",
+  it("🔴 never sends an empty value: a gateway may refuse the whole text for one", () => {
+    const params = [
+      { param: "name", variable: "firstName" },
+      { param: "note", variable: "refundNote" },
+    ];
+    expect(patternMessage("+1", "p", params, { refundNote: " " })).toMatchObject({
+      args: ["-", "-"],
+      values: { name: "-", note: "-" },
     });
   });
 

@@ -1,5 +1,5 @@
 import { openResponse } from "../common.schemas.js";
-import { productCardSchema } from "../catalog/catalog-public.schemas.js";
+import { productCardSchema, productImageSchema } from "../catalog/catalog-public.schemas.js";
 
 /** How many a basket's suggestions show when the client does not say. */
 export const CART_SUGGESTIONS_DEFAULT = 8;
@@ -90,9 +90,16 @@ const lineSchema = {
     "quantity",
     "lineTotalMinor",
     "availability",
+    "image",
+    "path",
+    "maxPerOrder",
   ],
   properties: {
     productId: { type: "string" },
+    /** The picture the product's card shows, by the card's own rule; null where it has none. */
+    image: productImageSchema,
+    /** Where the product lives on the site, as the sitemap states it. */
+    path: { type: "string" },
     /**
      * The line's own key (#246): the variant's unit id for a line of a product
      * sold by variant, the product id otherwise. What `PATCH /cart/lines/{lineKey}`
@@ -101,22 +108,42 @@ const lineSchema = {
     lineKey: { type: "string" },
     /** How many (#246). 1 for a single piece; more only for a counted unit. */
     quantity: { type: "integer", minimum: 1 },
+    maxPerOrder: {
+      type: ["integer", "null"],
+      description:
+        "The most one order may take of what this line is for, null where the shop set no cap. " +
+        "More of it is refused with `cart.max_per_order`.",
+    },
     /** `unitPriceMinor × quantity`, the number every basket total sums. */
     lineTotalMinor: { type: "integer" },
     /**
      * Which variant the line is for (M79 T79.5), on a line of a product sold by
      * variant and absent otherwise. `productUnitId` is what removes this line
      * and not another size's; `optionValues` is the variant's combination, by
-     * option field key.
+     * option field key, and `options` the same choices in the reader's words, in
+     * the product type's order, labelled as the product's page labels them.
      */
     variant: {
       type: "object",
-      required: ["productUnitId", "optionValues"],
+      required: ["productUnitId", "optionValues", "options"],
       properties: {
         productUnitId: { type: "string" },
         optionValues: openResponse(
           "a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
         ),
+        options: {
+          type: "array",
+          items: {
+            type: "object",
+            required: ["key", "label", "value", "valueLabel"],
+            properties: {
+              key: { type: "string" },
+              label: { type: "string" },
+              value: { type: "string" },
+              valueLabel: { type: "string" },
+            },
+          },
+        },
       },
     },
     title: { type: "string" },

@@ -14,6 +14,9 @@ const { raiseClaim, decideClaimItem } =
   await import("../../src/services/order/claim/claim.service.js");
 const { transitionClaim } =
   await import("../../src/services/order/claim/claim-transition.service.js");
+const { recordPaymentReturned } =
+  await import("../../src/services/order/order-payment-return.service.js");
+const { moneyByHandOf } = await import("../../src/services/order/admin-order-view.js");
 const { issueInvoiceForOrder } = await import("../../src/services/invoice/invoice.service.js");
 const { findOrderById } = await import("../../src/repositories/order/order.repository.js");
 const { resolveRefundAttempt } =
@@ -89,7 +92,7 @@ describe("a claim's refund leaves once (#9: F-096)", () => {
   });
 
   /** A €100 card order of €60 and €40, the €60 line claimed, inspected and accepted. */
-  async function inspectedClaim(number: string) {
+  async function inspectedClaim(number: string, providerKey = "fake") {
     const user = await prisma.user.create({ data: { email: `${number}@example.test` } });
     const made = await makeFiscalOrder({
       number,
@@ -102,7 +105,7 @@ describe("a claim's refund leaves once (#9: F-096)", () => {
     });
     await prisma.order.update({
       where: { id: made.id },
-      data: { stateKey: "delivered", paymentProviderKey: "fake" },
+      data: { stateKey: "delivered", paymentProviderKey: providerKey },
     });
     await prisma.orderEvent.create({ data: { orderId: made.id, type: "delivered" } });
     const order = (await findOrderById(made.id))!;
@@ -131,6 +134,34 @@ describe("a claim's refund leaves once (#9: F-096)", () => {
     transitionClaim(claimId, "finalised", { kind: "system", reason: "t" }, {});
   const orderRow = (id: string) => prisma.order.findUniqueOrThrow({ where: { id } });
   const claimRow = (id: string) => prisma.claim.findUniqueOrThrow({ where: { id } });
+
+  it("🔴 paid at a gateway that has no refund (#79): finalised, its part due by hand, and counted once returned", async () => {
+    const { user, order, claim } = await inspectedClaim("ORD-79-1", "zarinpal");
+    await finalise(claim.id);
+    expect((await claimRow(claim.id)).stateKey).toBe("finalised");
+    expect(refunds).toEqual([]);
+    expect(await orderRow(order.id)).toMatchObject({ refundedCents: 0, paymentStatus: "PAID" });
+    const due = await prisma.orderEvent.findMany({
+      where: { orderId: order.id, type: "refund_due" },
+    });
+    expect(due.map((event) => event.metadata)).toEqual([{ amountMinor: 60_00, claimId: claim.id }]);
+    expect(await moneyByHandOf((await findOrderById(order.id))!)).toEqual({
+      heldCents: 100_00,
+      dueCents: 60_00,
+    });
+
+    await recordPaymentReturned(
+      order.id,
+      inRootOrg,
+      { amountCents: 60_00, method: "bank_transfer", reason: "Return accepted", bankRef: "TR-5" },
+      { adminUserId: user.id, capabilities: new Set(["orders:manage"]) },
+    );
+    expect(await orderRow(order.id)).toMatchObject({ refundedCents: 60_00, paymentStatus: "PAID" });
+    expect(await moneyByHandOf((await findOrderById(order.id))!)).toEqual({
+      heldCents: 40_00,
+      dueCents: 0,
+    });
+  });
 
   it("🔴 a second finalisation while the first is at the gateway pays nothing", async () => {
     const { order, claim } = await inspectedClaim("ORD-F096-1");

@@ -89,6 +89,12 @@
       "codes": ["FORBIDDEN"]
     },
     {
+      "key": "account.phone_already_verified",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "account.phone_changed_too_often",
       "unit": "kernel",
       "statuses": [429],
@@ -112,6 +118,13 @@
       "unit": "kernel",
       "statuses": [400, 422],
       "codes": ["BAD_REQUEST", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "account.phone_not_set",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
       "in": ["key", "field"]
     },
     {
@@ -1271,6 +1284,12 @@
       "unit": "engagement",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "case.document_not_recorded",
+      "unit": "engagement",
+      "statuses": [503],
+      "codes": ["SERVICE_UNAVAILABLE"]
     },
     {
       "key": "case.download_link_expired",
@@ -3256,6 +3275,13 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "coupon.rule_at",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"],
+      "in": ["field"]
+    },
+    {
       "key": "coupon.rule_config_invalid",
       "unit": "commerce",
       "statuses": [400],
@@ -4762,6 +4788,12 @@
       "unit": "engagement",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "form.submission_file_not_recorded",
+      "unit": "engagement",
+      "statuses": [503],
+      "codes": ["SERVICE_UNAVAILABLE"]
     },
     {
       "key": "form.submission_not_found",
@@ -7761,6 +7793,12 @@
       "in": ["key", "field"]
     },
     {
+      "key": "order.cancel_refund_failed",
+      "unit": "commerce",
+      "statuses": [502],
+      "codes": ["BAD_GATEWAY"]
+    },
+    {
       "key": "order.deliveries_range_invalid",
       "unit": "commerce",
       "statuses": [422],
@@ -7781,6 +7819,12 @@
     },
     {
       "key": "order.invoice_after_paid",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "order.invoice_not_issued_yet",
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
@@ -7820,8 +7864,8 @@
     {
       "key": "order.refund_return_by_hand_first",
       "unit": "commerce",
-      "statuses": [422],
-      "codes": ["VALIDATION_FAILED"],
+      "statuses": [409, 422],
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
       "in": ["key", "field"]
     },
     {
@@ -8278,6 +8322,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "order_payment.no_excess_held",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "order_payment.order_closed",
       "unit": "commerce",
       "statuses": [409],
@@ -8294,6 +8344,24 @@
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "order_payment.refund_refused",
+      "unit": "commerce",
+      "statuses": [502],
+      "codes": ["BAD_GATEWAY"]
+    },
+    {
+      "key": "order_payment.refund_refused_in_part",
+      "unit": "commerce",
+      "statuses": [502],
+      "codes": ["BAD_GATEWAY"]
+    },
+    {
+      "key": "order_payment.refund_unanswered",
+      "unit": "commerce",
+      "statuses": [502],
+      "codes": ["BAD_GATEWAY"]
     },
     {
       "key": "order_payment.return_exceeds_held",
@@ -8707,6 +8775,13 @@
       "in": ["key", "field"]
     },
     {
+      "key": "payments.method_required",
+      "unit": "payments",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
       "key": "payments.method_unavailable",
       "unit": "payments",
       "statuses": [422],
@@ -8748,6 +8823,12 @@
       "unit": "payments",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "payments.receipt_not_recorded",
+      "unit": "payments",
+      "statuses": [503],
+      "codes": ["SERVICE_UNAVAILABLE"]
     },
     {
       "key": "payments.reject_reason_required",
@@ -9444,6 +9525,12 @@
       "unit": "kernel",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "report_schedule.of_another_organization",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
     },
     {
       "key": "report_schedule.recipient_not_permitted",
@@ -10704,6 +10791,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "storage.location_keeps_copies",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "storage.location_name_invalid",
       "unit": "kernel",
       "statuses": [400],
@@ -11298,6 +11391,12 @@
       "unit": "kernel",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "transfer.download_not_recorded",
+      "unit": "kernel",
+      "statuses": [503],
+      "codes": ["SERVICE_UNAVAILABLE"]
     },
     {
       "key": "transfer.download_refused",

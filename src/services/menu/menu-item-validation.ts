@@ -131,7 +131,11 @@ export function resolveLinkHref(
   if (!hasHref) {
     throw new ValidationError(
       { href: "menu.link_requires_href" },
-      { messageKey: "menu.link_requires_href", params: { linkType } },
+      {
+        messageKey: "menu.link_requires_href",
+        params: { linkType },
+        terms: { linkType: `menu.link_type.${linkType}` },
+      },
     );
   }
 

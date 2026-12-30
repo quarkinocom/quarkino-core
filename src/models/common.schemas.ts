@@ -1,3 +1,5 @@
+import { namedSchema } from "./named-schema.js";
+
 /**
  * Shared OpenAPI/JSON-Schema pieces referenced across routes so the generated
  * docs have clean, reusable components instead of duplicated inline shapes.
@@ -383,7 +385,7 @@ export const paginationMetaProperties = {
 } as const;
 
 /** A variant's own sale window (#266), on the product's page and on a card alike. */
-export const variantSaleWindowSchema = {
+export const variantSaleWindowSchema = namedSchema("SaleWindow", {
   type: "object",
   required: ["open"],
   description:
@@ -403,7 +405,7 @@ export const variantSaleWindowSchema = {
         "it was on sale for `ended`.",
     },
   },
-} as const;
+} as const);
 
 /**
  * The map pin and the second number an address body may carry (#66), on every
@@ -427,11 +429,42 @@ export const addressExtrasBodyProperties = {
       "The map pin, in degrees. Sent with `longitude`, never alone; both null clears it.",
   },
   longitude: { type: ["number", "null"], minimum: -180, maximum: 180 },
+  // Taken and not read, so an address an answer gave can be sent back as it came.
+  cityName: { type: ["string", "null"], maxLength: 200, readOnly: true, description: "Not read." },
+  provinceName: {
+    type: ["string", "null"],
+    maxLength: 200,
+    readOnly: true,
+    description: "Not read.",
+  },
 } as const;
 
-/** The same three as an address is read back. */
+/**
+ * The city and the province of an address in the reader's language, from its
+ * place (`plugins/place-names.ts`). Null where the address names no place, or
+ * its place lies in no city or province: `city` and `province` are the text.
+ */
+export const placeNameProperties = {
+  cityName: { type: ["string", "null"] },
+  provinceName: { type: ["string", "null"] },
+} as const;
+
+/** The three extras as an address is read back, and its places' names. */
 export const addressExtrasProperties = {
+  ...placeNameProperties,
   secondPhone: { type: ["string", "null"] },
   latitude: { type: ["number", "null"] },
   longitude: { type: ["number", "null"] },
 } as const;
+
+/** `returnUrl` of every start of a payment: one sentence, because one function sends the payer back. */
+export const RETURN_URL_DESCRIPTION =
+  "The page the payer returns to after a redirect gateway, on an origin the organisation " +
+  "allows (its storefront address, or one listed in `storefront_return_origins`). The browser " +
+  "arrives there with `payment`, the attempt's id, and `status` (`paid`, `failed`, `cancelled` " +
+  "or `pending`: the gateway has not answered yet), set over any of the same name; the page's " +
+  "other parameters stay. `status` can be typed by anybody: read `GET /me/payments/{id}` with " +
+  "`payment`, whose `payable` names the order or the deposit. A return that names no attempt of " +
+  "this shop goes to the storefront's result page with `status` alone. Another origin: 422 " +
+  "`payments.return_url_not_allowed`, and no attempt is started. Absent: the storefront's " +
+  "result page.";

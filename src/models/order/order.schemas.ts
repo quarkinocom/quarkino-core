@@ -14,6 +14,7 @@ import {
 import { defineListContract } from "../../utils/list-query.js";
 import { listQueryProperties } from "../list.schemas.js";
 import { ORDER_CANCELLATION_REASONS } from "../../services/order/cancellation-reasons.js";
+import { PAYMENT_FAILURE_REASONS } from "../../modules/payments/public/index.js";
 import { LINE_KIND_NAME_MAX_LENGTH } from "../../modules/commerce/public/line-kinds.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 import {
@@ -24,6 +25,7 @@ import {
   PHONE_PROOF_ORDER_LINE_FIELDS,
   pickFields,
 } from "./customer-order.fields.js";
+import { namedSchema } from "../named-schema.js";
 
 /**
  * What the customer's order reads add to a line (the storefront's order page):
@@ -190,6 +192,13 @@ export const orderAddressComponentSchema = {
 
 const shipToSchema = { $ref: "OrderAddress#" } as const;
 
+/** The delivery address as its buyer reads it: with their own name for it, which no operator is shown. */
+const customerShipToSchema = {
+  type: ["object", "null"],
+  additionalProperties: false,
+  properties: { label: { type: ["string", "null"] }, ...orderAddressComponentSchema.properties },
+} as const;
+
 /** The workflow's state categories, as `statusCategory` names them. */
 export const ORDER_STATUS_CATEGORIES = [
   "PENDING",
@@ -218,7 +227,15 @@ export const orderViewProperties = {
    */
   lastPayment: {
     type: ["object", "null"],
-    required: ["transactionId", "status", "trackingCode", "method", "failedAt", "cancelledAt"],
+    required: [
+      "transactionId",
+      "status",
+      "trackingCode",
+      "method",
+      "failedAt",
+      "cancelledAt",
+      "failure",
+    ],
     properties: {
       transactionId: { type: "string" },
       status: { type: "string", enum: ["PENDING", "CLAIMED", "CONFIRMED", "FAILED", "CANCELLED"] },
@@ -230,6 +247,22 @@ export const orderViewProperties = {
       },
       failedAt: { type: ["string", "null"], format: "date-time" },
       cancelledAt: { type: ["string", "null"], format: "date-time" },
+      /**
+       * Why it ended without paying; null while it is open and once it is
+       * paid. `reasonKey` is one of a closed list, `reason` its sentence in the
+       * reader's language, and `rejectionReason` what the operator who refused
+       * a receipt wrote to the payer (null for any other reason). Never a
+       * gateway's code or text.
+       */
+      failure: {
+        type: ["object", "null"],
+        required: ["reasonKey", "reason", "rejectionReason"],
+        properties: {
+          reasonKey: { type: "string", enum: PAYMENT_FAILURE_REASONS },
+          reason: { type: "string" },
+          rejectionReason: { type: ["string", "null"] },
+        },
+      },
     },
   },
   /**
@@ -288,6 +321,8 @@ export const orderComponentSchema = {
     vatCents: { type: "integer" },
     shippingVatInclusive: { type: "boolean" },
     walletAppliedCents: { type: "integer" },
+    /** Given back so far, by a gateway and by hand: the operator's list and page (#79). */
+    refundedCents: { type: "integer" },
     couponCode: { type: ["string", "null"] },
     /** Every code on it, in the order they were put on (#348): the operator's list, page and draft. */
     couponCodes: { type: "array", items: { type: "string" } },
@@ -478,6 +513,15 @@ export const customerOrderComponentSchema = {
       CUSTOMER_ORDER_FIELDS.filter((k) => k !== "lines"),
     ),
     ...orderViewProperties,
+    /** The address, with `label`, the buyer's own name for it when their checkout sent one. */
+    shipTo: customerShipToSchema,
+    invoiceNumber: {
+      type: ["string", "null"],
+      description:
+        "The number of the order's invoice, set exactly when `GET /me/orders/{id}/invoice` answers " +
+        "it (paid, and the invoice issued); null until then. Show the invoice's link by this and " +
+        "never by the order's status: when an invoice is issued is the shop's workflow's to say.",
+    },
     /**
      * Every refund of the order, oldest first; an empty array when there is
      * none, never absent. Not on the phone proof's answer.
@@ -658,6 +702,31 @@ const adminOrderRefundSchema = {
   },
 } as const;
 
+/** What the order's payments and its total come to now, in each direction (#79). */
+export const orderSettlementSchema = namedSchema("OrderSettlement", {
+  type: "object",
+  required: ["owedCents", "refundableCents", "gatewayRefundableCents", "handReturnableCents"],
+  properties: {
+    owedCents: { type: "integer" },
+    refundableCents: {
+      type: "integer",
+      description:
+        "Received above what the order costs now, by hand and at a gateway, and not given back.",
+    },
+    gatewayRefundableCents: {
+      type: "integer",
+      description: "What of it `POST /admin/orders/{id}/payments/excess-refund` gives back now.",
+    },
+    handReturnableCents: {
+      type: "integer",
+      description:
+        "The rest of it: a person gives it back, and `POST /admin/orders/{id}/payments/returns` " +
+        "records that. Taken by hand, or by a gateway that gives nothing back.",
+    },
+  },
+  additionalProperties: false,
+} as const);
+
 /**
  * The order as an operator may see it (M50 T50.7, #280).
  *
@@ -675,7 +744,8 @@ export const adminOrderComponentSchema = {
     /** Every refund, oldest first, the refused ones too; `[]` when there is none. */
     refunds: { type: "array", items: adminOrderRefundSchema },
     /**
-     * Money only a person can give back (cash, a transfer, a card machine): `heldCents` was taken
+     * Money only a person can give back (cash, a transfer, a card machine, or a payment at a
+     * gateway that has no refund, #79): `heldCents` was taken
      * and not returned; `dueCents` of it is owed now: all of it once the order was cancelled or
      * refunded, else what an accepted return said, less what was given back since.
      * On the order's own read.
@@ -685,6 +755,8 @@ export const adminOrderComponentSchema = {
       required: ["heldCents", "dueCents"],
       properties: { heldCents: { type: "integer" }, dueCents: { type: "integer" } },
     },
+    /** Owed, and above the total. On the order's own read. */
+    settlement: orderSettlementSchema,
     /** The history, each event with its note (#312). */
     events: { type: "array", items: { $ref: "AdminOrderEvent#" } },
     /** Who physically received the goods. Personal data; operator-only. */
@@ -961,7 +1033,7 @@ export const draftOrderPriceLockBodySchema = {
 } as const;
 
 /** A draft, with the codes the request took off it because they no longer apply (F-117). */
-export const draftOrderResponseSchema = {
+export const draftOrderResponseSchema = namedSchema("OrderDraft", {
   type: "object",
   required: ["order", "couponsDropped", "problems"],
   properties: {
@@ -991,7 +1063,7 @@ export const draftOrderResponseSchema = {
       },
     },
   },
-} as const;
+} as const);
 
 export const draftOrderAdjustmentBodySchema = {
   type: "object",
@@ -1220,6 +1292,17 @@ export const orderPaymentReturnBodySchema = {
   additionalProperties: false,
 } as const;
 
+export const orderExcessRefundResponseSchema = {
+  type: "object",
+  required: ["amountCents", "status", "settlement"],
+  properties: {
+    amountCents: { type: "integer", description: "What went back by this request." },
+    status: { type: "string", description: "The order's payment status: it stays as it was." },
+    settlement: orderSettlementSchema,
+  },
+  additionalProperties: false,
+} as const;
+
 export const orderPaymentRecordResponseSchema = {
   type: "object",
   required: ["transactionId", "paidCents", "status"],
@@ -1258,15 +1341,7 @@ export const orderEditPolicyResponseSchema = {
       },
       additionalProperties: false,
     },
-    settlement: {
-      type: "object",
-      required: ["owedCents", "refundableCents"],
-      properties: {
-        owedCents: { type: "integer" },
-        refundableCents: { type: "integer" },
-      },
-      additionalProperties: false,
-    },
+    settlement: orderSettlementSchema,
   },
   additionalProperties: false,
 } as const;
@@ -1304,15 +1379,7 @@ export const orderEditResponseSchema = {
   required: ["order", "settlement"],
   properties: {
     order: orderSchema,
-    settlement: {
-      type: "object",
-      required: ["owedCents", "refundableCents"],
-      properties: {
-        owedCents: { type: "integer" },
-        refundableCents: { type: "integer" },
-      },
-      additionalProperties: false,
-    },
+    settlement: orderSettlementSchema,
   },
 } as const;
 
@@ -1539,6 +1606,8 @@ export const deskAddressListResponseSchema = {
           countryCode: { type: "string" },
           phone: { type: ["string", "null"] },
           ...addressExtrasProperties,
+          /** Its place, for the draft's address to name. */
+          divisionId: { type: ["string", "null"] },
           isDefault: { type: "boolean" },
         },
         additionalProperties: false,
@@ -1686,6 +1755,9 @@ export const deliveryListResponseSchema = {
           "secondPhone",
           "latitude",
           "longitude",
+          "divisionId",
+          "cityName",
+          "provinceName",
           "order",
         ],
         properties: {
@@ -1696,6 +1768,8 @@ export const deliveryListResponseSchema = {
           address: { type: ["string", "null"] },
           /** What the courier uses beside them: a second number, and the map pin (#66). */
           ...addressExtrasProperties,
+          /** Its place, to group a round by. */
+          divisionId: { type: ["string", "null"] },
           date: { type: "string" },
           startTime: { type: "string" },
           endTime: { type: "string" },

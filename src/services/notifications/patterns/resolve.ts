@@ -44,6 +44,9 @@ export function readPatternParams(raw: unknown): PatternParam[] {
   });
 }
 
+/** What a parameter with no value says. */
+const NO_VALUE = "-";
+
 /** The message a binding makes of one event's variables. No text is produced at all. */
 export function patternMessage(
   to: string,
@@ -51,9 +54,10 @@ export function patternMessage(
   params: readonly PatternParam[],
   context: RenderContext,
 ): PatternChannelMessage {
-  // An event variable the producer did not supply is an empty value, as in a
-  // rendered text: the gateway is still told every parameter it expects.
-  const valueOf = (variable: string) => context[variable] ?? "";
+  // The gateway is told every parameter it expects, and none of them empty: a
+  // refused request is final here (`classifyIppanelFailure`), so one blank value
+  // could cost the customer the whole text.
+  const valueOf = (variable: string) => context[variable]?.trim() || NO_VALUE;
   return {
     shape: "pattern",
     to,
@@ -70,9 +74,14 @@ export interface RoutePatternsInput {
   locales: readonly string[];
   channels: readonly { id: string; type: string }[];
   to: string;
-  context: RenderContext;
+  /**
+   * The event's variables as they are read in a language. A pattern's is the one it
+   * is bound for: the instance may hold no text of its own in it, and then the
+   * text's language is another.
+   */
+  contextIn: (locale: string) => RenderContext;
   /** The template's own reference: the fallback for an instance with one gateway. */
-  template: { patternRef?: string | null; patternArgs?: string[] | null };
+  template: { locale: string; patternRef?: string | null; patternArgs?: string[] | null };
 }
 
 export async function patternsForRoute(input: RoutePatternsInput): Promise<RoutePatterns | null> {
@@ -107,14 +116,14 @@ export async function patternsForRoute(input: RoutePatternsInput): Promise<Route
         input.to,
         own.patternRef,
         readPatternParams(own.params),
-        input.context,
+        input.contextIn(own.locale),
       );
     } else if (fallbackRef) {
       byChannel[channel.id] = patternMessage(
         input.to,
         fallbackRef,
         (input.template.patternArgs ?? []).map((variable) => ({ param: variable, variable })),
-        input.context,
+        input.contextIn(input.template.locale),
       );
     }
   }

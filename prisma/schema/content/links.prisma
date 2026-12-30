@@ -472,3 +472,25 @@ model LinkCheckResult {
   @@index([runId, outcome])
   @@map("link_check_results")
 }
+
+/// One rendered shard of an ORGANISATION's own sitemap: what a storefront that
+/// sends its key is served, at that organisation's address. The same documents
+/// as `SitemapShard`, which stays the instance's and keeps the unique key the
+/// release before it upserts on; that release knows nothing of this table.
+model OrganizationSitemapShard {
+  id String @id @default(cuid())
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// `xml`, `html` or `json`, as `SitemapShard.format`.
+  format     String
+  locale     String   @default("*")
+  shardIndex Int      @map("shard_index")
+  body       String
+  urlCount   Int      @default(0) @map("url_count")
+  builtAt    DateTime @default(now()) @map("built_at")
+
+  @@unique([organizationId, format, locale, shardIndex])
+  @@map("organization_sitemap_shards")
+}

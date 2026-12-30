@@ -107,6 +107,16 @@ describe("POST /admin/media/{id}/rescan", () => {
     },
   );
 
+  it("🔴 S4 — the library says whether files are checked, to an operator who may not read the settings", async () => {
+    const { cookie } = await asAdminWithCapability(app, ["media:manage"]);
+    for (const on of [true, false]) {
+      await scanning(on);
+      const res = await app.inject({ method: "GET", url: "/admin/media/", headers: { cookie } });
+      expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+      expect(res.json().scanningEnabled).toBe(on);
+    }
+  });
+
   it("🔒 S4 409 — with scanning off a failed file stays withheld: it would come back served", async () => {
     await scanning(false);
     const { cookie } = await asAdmin(app);

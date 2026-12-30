@@ -89,10 +89,26 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "the sweep that asks the gateways about attempts with no answer. It acts as the system, over every organisation.",
   "src/services/order/money-by-hand.ts → moneyByHand":
     "what was taken and given back by hand on one order the caller has already read in the operator's organisation.",
+  "src/services/order/money-by-hand.ts → heldByWhomNow":
+    "the order a move or a return is being made on, read again by its id for what refunds have left of it since (#79). The caller found it in the operator's organisation, or is the customer's own cancel.",
   "src/services/order/money-by-hand.ts → ledgerOf":
     "one order's confirmed payments, summed by direction, of an order its caller holds already: an operator's read and an edit found it in the operator's organisation, a gateway's notice by the gateway's own reference. A payment carries its order's organisation, so narrowing again would add nothing.",
-  "src/services/order/order-payment-settlement.service.ts → restateIfItOwes":
+  "src/services/order/order-payment-settlement.service.ts → stateWhatWasReceived":
     "the order that was settled the line before, read again under its row lock to compare what it owes with what it holds (#79). A gateway's confirmation settles one too, and has no organisation to narrow by.",
+  "src/services/order/order-payment-settlement.service.ts → squareUp":
+    "the same order, read again under its row lock to say it is paid only where what was received covers what it costs now (#79). A gateway's confirmation reaches it too, and has no organisation to narrow by.",
+  "src/services/order/order-balance.ts → applyToBalance":
+    "the order a confirmed payment names, read under its row lock in the settlement's transaction (#79). The caller is a gateway's confirmation, or an operator whose reach the payable kind's review has asked.",
+  "src/services/order/order-balance.ts → namesACharge":
+    "the ledger's row for the reference this very order holds (#79): `providerRef` is unique, and only its status and provider are read.",
+  "src/services/order/money-by-hand.ts → ownChargeIsUnrecorded":
+    "whether the ledger has a row for the reference this very order holds (#79): `providerRef` is unique, and nothing of the row is answered.",
+  "src/services/order/money-by-hand.ts → gatewayChargesOf":
+    "one order's own confirmed payments at a gateway, by the order's id (#79). The caller holds the order already: a refund under its lock, a gateway's notice, or a read made in the operator's organisation.",
+  "src/services/order/workflow/effects.ts → orderAsClaimed":
+    "the order the invoice is issued for, read again in the transaction of the move that has just claimed it (#79). The move's handler resolved the order in the operator's organisation.",
+  "src/services/order/workflow/effects.ts → assertNothingArrivedSince":
+    "what was received for the order this transition is moving, read again in the move's own transaction (#79). Its handler resolved the order in the operator's organisation before the move ran.",
   "src/services/order/order-payment-record.service.ts → receivedCentsOf":
     "one order's confirmed payments, summed. The caller has read the order in the operator's organisation, or is the reconciliation, which acts as the system.",
   "src/services/order/order-payment-record.service.ts → recordOrderPayment":
@@ -283,6 +299,9 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "it looks for the products of ALL organisations that pin a tax class, to refuse deleting a class " +
     "the whole instance shares. Narrowed to the acting organisation it would let a delete through " +
     "while another organisation's product still names the class.",
+  "src/repositories/media/svg-asset.repository.ts → listStoredSvgs":
+    "the operator's command that cleans every stored SVG again (`quarkino media clean-svg`): it acts " +
+    "for the instance, from its shell, and a file left out because of whose it is would go on being served.",
   "src/repositories/media/asset.repository.ts → updateAssetAt":
     "a conditional write (#158 C) on an asset the caller has already read through the scoped " +
     "`getMedia`; the read after it is of the row just written, by id, to hand it back.",
@@ -680,13 +699,29 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "reads the account that owns the basket the reminder being sent names, by id, to write to " +
     "it (#1330); the reminder is the bound.",
   "contributors.ts → urls":
-    "the PUBLIC sitemap (M47 T47.4a). There is one sitemap, at one address, and a crawler asks " +
-    "the SITE rather than a tenant — so the document has to contain every organisation's " +
-    "published pages or those pages are unreachable by search. There is also no acting " +
-    "organisation to narrow BY: generation is a background job triggered by a content change, " +
-    "not a request. What keeps this safe is that the read is already narrowed by PUBLICATION " +
-    "— published, not deleted, routable type — and then passed through the single exclusion " +
-    "predicate, which is where restriction is decided for both formats at once.",
+    "the PUBLIC sitemap (M47 T47.4a). Narrowed by `rowsOf(site)`, which this rule does not read: " +
+    "an organisation's own document lists its rows alone, and the instance's, asked for without a " +
+    "storefront key, every row but those of an organisation with an address of its own (F-420). " +
+    "Beyond that the read is narrowed by PUBLICATION — published, not deleted, routable type — " +
+    "and passed through the single exclusion predicate, where restriction is decided.",
+  "store.ts → findShard":
+    "takes the organisation whose document it is and filters by it; null reads the instance's " +
+    "table, which holds no organisation's. The caller passes the storefront key's organisation.",
+  "store.ts → hasShardsOf":
+    "takes the organisation whose document it is and filters by it; null reads the instance's " +
+    "table, which holds no organisation's. The caller passes the storefront key's organisation.",
+  "store.ts → listXmlShards":
+    "takes the organisation whose document it is and filters by it; null reads the instance's " +
+    "table, which holds no organisation's. The caller passes the storefront key's organisation.",
+  "store.ts → dropOtherShards":
+    "takes the organisation whose document it is and filters by it; null reads the instance's " +
+    "table, which holds no organisation's. The caller passes the storefront key's organisation.",
+  "store.ts → organizationsWithShards":
+    "the ids of the organisations whose stored sitemap the regeneration rebuilds. A background " +
+    "job, so no organisation is acting, and it reads the id column alone.",
+  "store.ts → oldestShardBuiltAt":
+    "when the oldest sitemap document of any organisation was built, so that the schedule knows " +
+    "whether something opened since; a time, handed to no caller.",
 
   // --- M65 T65.2: the PUBLIC canonical answer --------------------------------
   //
@@ -1356,7 +1391,7 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "guest's cart token). None of it is answered to anybody but the buyer's own order number.",
   "order.repository.ts → cartOrderedMeanwhile":
     "whether the request's own basket has one more order than it had (#356): narrowed by that " +
-    "basket's id, and answers yes or no.",
+    "basket's id. The order's id and number are answered to its own buyer alone (`isBuyersOrder`).",
   "order-payment-record.service.ts → reconcilePaidCents":
     "the drift report between an order's stored `paidCents` and its transactions (M39 T39.5d). " +
     "It is an OPERATIONAL check run by the instance, not a read on anybody's behalf: narrowing " +
@@ -1384,6 +1419,14 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "the post through the scoped admin read before calling (`ugc-admin.service`), and the hold a " +
     "community report triggers (`holdReportedPost`) acts for no moderator's organisation: " +
     "narrowing would make a moderation silently state nothing, not add a check.",
+  "cart.repository.ts → findCartWalletHoldKey":
+    "one column of the cart the checkout already resolved for its caller, by that cart's id: where the " +
+    "search for its next wallet hold key starts. No id comes off a request.",
+  "unit-offer-change.repository.ts → findPublishedPagesOf":
+    "names, in its `commerce.unit.availabilityChanged` event, the pages of the products whose units " +
+    "moved: read by the translation groups the drain just took, in its own transaction. The worker " +
+    "acts for no organisation, and each event names its own; narrowing would make a shop's stock " +
+    "silently state nothing.",
   "entry-price.repository.ts → statePriceChanged":
     "names, in its `commerce.price.changed` event, the product whose price this transaction just " +
     "wrote: read by the entry id of that price row, inside the write's transaction. The panel " +
@@ -1423,9 +1466,6 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "an organisation, and `order-desk.service.ts` is one of those callers. Two exemptions each " +
     "resting on the other being safe. The write is still deliberately unnarrowed for the reason " +
     "above; what is withdrawn is the claim that something upstream had already narrowed it.",
-  "order.repository.ts → nextInvoiceNumber":
-    "invoice numbers are unique across the instance; a statutory sequence, not a tenant's.",
-  "order.repository.ts → ensureInvoiceNumber": "assigns from the instance-wide sequence above.",
   "backfill.service.ts → backfillInvoices":
     "a one-time MIGRATION over the whole instance (M40 T40.2d), not a read on behalf of an " +
     "actor. It gives every historical order its stored document, and there is no acting " +
@@ -1960,6 +2000,12 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
   ],
   // The panel's save, which reached the product through its scoped read, and the price import,
   // which matched the row inside its organisation's rows: each names a product it already holds.
+  // Only the checkout, for the cart it is placing an order from.
+  "cart.repository.ts → findCartWalletHoldKey": ["src/services/checkout/checkout.service.ts"],
+  // Only the worker's drain, over the groups it took.
+  "unit-offer-change.repository.ts → findPublishedPagesOf": [
+    "src/services/inventory/unit-offer-changes.service.ts",
+  ],
   "entry-price.repository.ts → statePriceChanged": [
     "src/services/catalog/entry-price-admin.service.ts",
     "src/services/import/definitions/prices.import.ts",
@@ -1992,6 +2038,7 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
   "composed-address.ts → withComposedPaths": [
     "src/services/seo/address-rules.ts",
     "src/services/seo/canonical.service.ts",
+    "src/services/seo/entry-paths.ts",
     "src/services/seo/short-link-resolver.ts",
     "src/services/seo/sitemap/contributors.ts",
   ],

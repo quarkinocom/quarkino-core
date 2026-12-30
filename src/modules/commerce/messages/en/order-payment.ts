@@ -9,8 +9,15 @@
 export const enOrderPayment = {
   "order_payment.key_reused":
     "This idempotency key was already used for a payment on another order. Send a new key.",
+  "order_payment.refund_refused":
+    "The payment gateway refused the refund, and nothing was given back. Try again, or give it back at the gateway's own site.",
+  "order_payment.refund_refused_in_part":
+    "The payment gateway gave back {amount} and refused the rest. Read the order again before you try the rest.",
+  "order_payment.refund_unanswered":
+    "The payment gateway did not answer, so nobody knows whether the money went back. Do not press again: look at the gateway, then decide it in the open refunds.",
+  "order_payment.no_excess_held": "There is nothing above the total for the gateway to give back.",
   "order_payment.return_exceeds_held":
-    "No more than {held} (in the smallest unit) was received by hand and is still held.",
+    "No more than {held} is held that is to be given back by hand.",
   "order_payment.order_draft":
     "This order is still a draft. Finalise it before recording money against it.",
   "order_payment.order_ended":

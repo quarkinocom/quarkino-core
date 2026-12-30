@@ -24,9 +24,9 @@ export const faKernelEventLabels: Readonly<Record<string, string>> = {
   "kernel_event.account.password_removed.label": "رمز عبور شما برداشته شد",
   "kernel_event.account.password_removed.description":
     "وقتی رمز عبور یک حساب از درون خود حساب برداشته می‌شود و ورود از آن پس تنها با کد یک‌بارمصرف است. به صاحب حساب فرستاده می‌شود.",
-  "kernel_event.account.phone_change_confirm.label": "تأیید شمارهٔ تلفن تازه",
+  "kernel_event.account.phone_change_confirm.label": "تأیید شمارهٔ تلفن",
   "kernel_event.account.phone_change_confirm.description":
-    "وقتی کسی می‌خواهد شمارهٔ موبایل حسابش را عوض کند. با پیامک به شمارهٔ تازه فرستاده می‌شود، با کدی که تغییر را کامل می‌کند.",
+    "وقتی کسی یک شمارهٔ موبایل را تأیید می‌کند: شمارهٔ تازهٔ حسابش، یا شمارهٔ کنونی که هنوز تأیید نشده است. با پیامک به همان شماره فرستاده می‌شود، با کدی که کار را تمام می‌کند.",
   "kernel_event.account.phone_change_requested.label": "درخواست تغییر تلفن ثبت شد",
   "kernel_event.account.phone_change_requested.description":
     "وقتی تغییر شمارهٔ موبایل یک حساب درخواست می‌شود. به ایمیل حساب فرستاده می‌شود تا صاحبش از تغییری که نخواسته باخبر شود.",

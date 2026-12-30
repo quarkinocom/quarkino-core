@@ -8,6 +8,7 @@ import { defineListContract } from "../../utils/list-query.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 import { SURFACE_TYPES } from "../../services/fields/surfaces.js";
 import { PROFILE_SURFACES } from "../../services/user/profile-fields/effective.js";
+import { namedSchema } from "../named-schema.js";
 
 /**
  * The list of definitions is in the author's order (F-291): `sortOrder`, then
@@ -123,7 +124,7 @@ export const listProfileFieldsQuerySchema = {
   },
 } as const;
 
-const profileFieldSchema = {
+const profileFieldSchema = namedSchema("ProfileField", {
   type: "object",
   properties: {
     id: { type: "string" },
@@ -151,7 +152,7 @@ const profileFieldSchema = {
         "and so does an answer to an operator of one organisation.",
     },
   },
-} as const;
+} as const);
 
 export const profileFieldResponseSchema = {
   type: "object",

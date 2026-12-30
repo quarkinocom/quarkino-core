@@ -269,7 +269,7 @@ model User {
   helpdeskCannedWritten  HelpdeskCannedReply[]  @relation("HelpdeskCannedReplyCreatedBy")
 
   otpTokens                 OtpToken[]
-  googleIdentity            GoogleIdentity?
+  googleIdentity            GoogleIdentity?       @ignore
   externalIdentities        ExternalIdentity[]
   sessionHandoffs           SessionHandoff[]
   refreshTokens             RefreshToken[]
@@ -585,7 +585,9 @@ model OtpToken {
 }
 
 // ---------------------------------------------------------------------
-// GoogleIdentity — 1:1 link between a User and their Google account.
+// GoogleIdentity — the table a Google link was in before `ExternalIdentity`.
+// Empty, and ignored: the client has no such model, so no code can ask for
+// the table, and the release after this one drops it (docs/identities.md).
 // ---------------------------------------------------------------------
 
 model GoogleIdentity {
@@ -602,6 +604,7 @@ model GoogleIdentity {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
+  @@ignore
   @@map("google_identities")
 }
 

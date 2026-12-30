@@ -422,6 +422,19 @@ describe("GET /admin/payments/transactions/{id}/receipt — the receipt, for the
       headers: cookie ? { cookie } : {},
     });
 
+  it("🔴 a receipt whose opening cannot be recorded is not sent, and the next one is", async () => {
+    const { payment } = await claimed();
+    const opener = await reviewer();
+    const lost = vi
+      .spyOn(prisma.auditLog, "create")
+      .mockRejectedValueOnce(new Error("the row is lost"));
+    const res = await read(opener.cookie, payment.transactionId);
+    lost.mockRestore();
+    expect(expectError(res, 503).key).toBe("payments.receipt_not_recorded");
+    expect(res.headers["content-disposition"]).toBeUndefined();
+    expect((await read(opener.cookie, payment.transactionId)).statusCode).toBe(200);
+  });
+
   it("AC6 — is read by a holder of payments:review, as a download, and by nobody else", async () => {
     const { owner, payment, assetId } = await claimed();
 

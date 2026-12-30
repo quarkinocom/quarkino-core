@@ -3,6 +3,7 @@ import {
   codeOf,
   defineIranGateway,
   gatewayRefused,
+  undecided,
   pickReturnFields,
   queryValue,
   type VerifyAnswer,
@@ -97,10 +98,9 @@ export const bitpayIrPaymentProvider = defineIranGateway({
         bankRef: transId,
       };
     }
-    return {
-      kind: "failed",
-      reason: status === -1 ? "configuration" : "declined",
-      ...(status !== null ? { status: String(status) } : {}),
-    };
+    // -4: no such transaction, or not a successful one. The rest are of the
+    // request (the key, a malformed id), and say nothing of the payment.
+    if (status === -4) return { kind: "failed", reason: "declined", status: "-4" };
+    return undecided(status, status === -1);
   },
 });

@@ -6,6 +6,7 @@ import {
   CATEGORY_SCHEMA,
 } from "../../services/content/filters/catalog.filters.js";
 import { ID_SET_MAX, ID_SET_MAX_CHARS } from "../../utils/list-query.js";
+import { namedSchema } from "../named-schema.js";
 
 const SORTS = ["newest", "price_asc", "price_desc", "featured", "best_selling", "popular"] as const;
 
@@ -133,14 +134,15 @@ export const slugParamsSchema = {
   additionalProperties: false,
 } as const;
 
-const imageSchema = {
+/** A product's picture as its card shows it; a cart line shows the same one. */
+export const productImageSchema = {
   type: ["object", "null"],
   required: ["url"],
   properties: { url: { type: "string" }, alt: { type: "string" } },
 } as const;
 
 /** One variant, key for key as a product's page lists it under `variants`. */
-const publicVariantSchema = {
+const publicVariantSchema = namedSchema("ProductCardVariant", {
   type: "object",
   required: ["id", "code", "options", "price", "availability", "maxPerOrder", "saleWindow"],
   properties: {
@@ -158,9 +160,9 @@ const publicVariantSchema = {
     },
     saleWindow: variantSaleWindowSchema,
   },
-} as const;
+} as const);
 
-export const productCardSchema = {
+export const productCardSchema = namedSchema("ProductCard", {
   type: "object",
   // Every key `toProductCard` always writes, null where it may be null. Only
   // `priceRange` is absent, for a product whose variants are not priced apart.
@@ -232,11 +234,11 @@ export const productCardSchema = {
     },
     onSale: { type: "boolean" },
     availability: { type: ["string", "null"] },
-    image: imageSchema,
+    image: productImageSchema,
     featured: { type: "boolean" },
     bestSeller: { type: "boolean" },
   },
-} as const;
+} as const);
 
 export const productListResponseSchema = {
   type: "object",
