@@ -82,12 +82,24 @@ export interface BroadcastAudience<P = Record<string, unknown>> {
  */
 export type DeclaredBroadcastAudience = BroadcastAudience<unknown>;
 
-/** What an audience says of parameters it does not accept. */
+/**
+ * What an audience says of parameters it does not accept: the end of "The
+ * audience … does not accept these parameters: …", with no full stop.
+ */
 export class BroadcastAudienceParamsError extends Error {
   constructor(
     /** The parameter at fault, as the operator named it. */
     readonly field: string,
+    /** The reason in English: what is shown where `reason` is not given. */
     message: string,
+    /**
+     * The same as a message of the declaring unit's catalogue, with its values,
+     * so that an operator reads it in their own language.
+     */
+    readonly reason?: {
+      readonly key: string;
+      readonly params?: Readonly<Record<string, string | number>>;
+    },
   ) {
     super(message);
     this.name = "BroadcastAudienceParamsError";

@@ -196,6 +196,10 @@ export const enCommon: Readonly<Record<string, string>> = {
   "broadcast.audience_unknown": 'No audience "{audience}" is declared here.',
   "broadcast.audience_params_invalid":
     'The audience "{audience}" does not accept these parameters: {reason}.',
+  "broadcast.audience_reason.takes_none": "it takes none",
+  "broadcast.audience_reason.parameter_unknown": '"{name}" is not one of them',
+  "broadcast.audience_reason.provider_required": "no identity provider is chosen",
+  "broadcast.audience_reason.provider_unknown": "this instance has no such identity provider",
   "broadcast.class_invalid": "A broadcast is either a service message or marketing.",
   "broadcast.schedule_invalid": "That is not a date and time.",
   "broadcast.default_locale_missing":

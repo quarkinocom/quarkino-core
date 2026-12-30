@@ -150,25 +150,31 @@ function resolvedAudience(input: { key: string; params?: unknown }): {
     throw refuse("audience.key", "broadcast.audience_unknown", { audience: input.key });
   }
   const given = (input.params ?? {}) as Record<string, unknown>;
+  const refuseParams = (error: BroadcastAudienceParamsError) =>
+    refuse(
+      `audience.params.${error.field}`,
+      "broadcast.audience_params_invalid",
+      { audience: audience.label, reason: error.message },
+      {
+        ...(audience.labelKey ? { audience: audience.labelKey } : {}),
+        ...(error.reason ? { reason: error.reason } : {}),
+      },
+    );
   if (!audience.params) {
     const extra = Object.keys(given)[0];
     if (extra !== undefined) {
-      throw refuse(`audience.params.${extra}`, "broadcast.audience_params_invalid", {
-        audience: input.key,
-        reason: "this audience takes no parameters",
-      });
+      throw refuseParams(
+        new BroadcastAudienceParamsError(extra, "it takes none", {
+          key: "broadcast.audience_reason.takes_none",
+        }),
+      );
     }
     return { audience, params: {} };
   }
   try {
     return { audience, params: (audience.params(given) ?? {}) as Record<string, unknown> };
   } catch (err) {
-    if (err instanceof BroadcastAudienceParamsError) {
-      throw refuse(`audience.params.${err.field}`, "broadcast.audience_params_invalid", {
-        audience: input.key,
-        reason: err.message,
-      });
-    }
+    if (err instanceof BroadcastAudienceParamsError) throw refuseParams(err);
     throw err;
   }
 }

@@ -209,7 +209,10 @@ export const boughtRecently = defineBroadcastAudience<{ days: number }>({
   params: (given) => {
     const days = Number((given as { days?: unknown } | null)?.days);
     if (!Number.isInteger(days) || days < 1 || days > 365) {
-      throw new BroadcastAudienceParamsError("days", "is a whole number of days from 1 to 365");
+      throw new BroadcastAudienceParamsError("days", "is a whole number of days from 1 to 365", {
+        key: "shop.audience.bought_recently.days", // the same in the module's catalogue; optional
+        params: { min: 1, max: 365 },
+      });
     }
     return { days };
   },

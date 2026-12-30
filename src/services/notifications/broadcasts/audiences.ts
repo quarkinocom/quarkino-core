@@ -79,17 +79,23 @@ export const WITH_IDENTITY_AUDIENCE = defineBroadcastAudience<{ provider: string
   params: (given) => {
     const provider = (given as { provider?: unknown } | null)?.provider;
     if (typeof provider !== "string" || provider === "") {
-      throw new BroadcastAudienceParamsError("provider", "names the identity provider");
+      throw new BroadcastAudienceParamsError("provider", "no identity provider is chosen", {
+        key: "broadcast.audience_reason.provider_required",
+      });
     }
     if (!declaredIdentityProvider(provider)) {
       throw new BroadcastAudienceParamsError(
         "provider",
-        "is not an identity provider this instance composes",
+        "this instance has no such identity provider",
+        { key: "broadcast.audience_reason.provider_unknown" },
       );
     }
     const extra = Object.keys(given as object).filter((name) => name !== "provider");
     if (extra.length > 0) {
-      throw new BroadcastAudienceParamsError(extra[0]!, "is not a parameter of this audience");
+      throw new BroadcastAudienceParamsError(extra[0]!, `"${extra[0]!}" is not one of them`, {
+        key: "broadcast.audience_reason.parameter_unknown",
+        params: { name: extra[0]! },
+      });
     }
     return { provider };
   },
