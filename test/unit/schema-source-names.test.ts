@@ -11,6 +11,8 @@ const TESTS = join(import.meta.dirname, "..");
 const READS_NO_SCHEMA_TEXT: Readonly<Record<string, string>> = {
   "endpoint/_meta/source-layers.test.ts": "it lists the files and opens none.",
   "unit/assist-registry.test.ts": "it looks for a word in the whole file, wrapper or not.",
+  "endpoint/_meta/provider-capability-flags.test.ts":
+    "it looks for a flag's name in the whole file, wrapper or not.",
   "unit/list-date-calendar.test.ts":
     "it imports each file and reads the text only for a call to `defineListContract`.",
   "helpers/schema-source.ts": "it is the reader.",

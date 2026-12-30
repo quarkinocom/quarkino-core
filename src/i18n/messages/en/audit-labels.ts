@@ -22,7 +22,7 @@ export const enKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.automation_provider.create": "Automation provider create",
   "kernel_audit.automation_provider.delete": "Automation provider delete",
   "kernel_audit.automation_provider.update": "Automation provider update",
-  "kernel_audit.automation_provider.verify": "Automation provider connection test",
+  "kernel_audit.automation_provider.verify": "Automation provider verify",
   "kernel_audit.broadcast.cancelled": "Broadcast cancelled",
   "kernel_audit.broadcast.created": "Broadcast created",
   "kernel_audit.broadcast.deleted": "Broadcast deleted",
