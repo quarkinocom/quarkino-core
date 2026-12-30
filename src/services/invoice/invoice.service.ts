@@ -497,6 +497,17 @@ export function findInvoiceForOrder(orderId: string): Promise<StoredDocument | n
   });
 }
 
+/** The number of the invoice issued for each of `orderIds`, by the order's id; one not invoiced is absent. */
+export async function issuedInvoiceNumbersFor(
+  orderIds: readonly string[],
+): Promise<Map<string, string>> {
+  const rows = await prisma.legalDocument.findMany({
+    where: { orderId: { in: [...orderIds] }, kind: "INVOICE" },
+    select: { orderId: true, documentNumber: true },
+  });
+  return new Map(rows.flatMap((row) => (row.orderId ? [[row.orderId, row.documentNumber]] : [])));
+}
+
 /**
  * Whether the order has been invoiced, so its amount is a figure somebody may
  * have filed. The issued document says so; it does not write its number on the

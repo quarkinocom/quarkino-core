@@ -506,6 +506,13 @@ export const customerOrderComponentSchema = {
       CUSTOMER_ORDER_FIELDS.filter((k) => k !== "lines"),
     ),
     ...orderViewProperties,
+    invoiceNumber: {
+      type: ["string", "null"],
+      description:
+        "The number of the order's invoice, set exactly when `GET /me/orders/{id}/invoice` answers " +
+        "it (paid, and the invoice issued); null until then. Show the invoice's link by this and " +
+        "never by the order's status: when an invoice is issued is the shop's workflow's to say.",
+    },
     /**
      * Every refund of the order, oldest first; an empty array when there is
      * none, never absent. Not on the phone proof's answer.

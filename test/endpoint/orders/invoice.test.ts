@@ -129,6 +129,51 @@ describe("GET /me/orders/{id}/invoice — the customer's own invoice data", () =
     ).toBeNull();
   });
 
+  it("S2c 🔴 — the order's `invoiceNumber` is set exactly when this answers 200, and is the invoice's", async () => {
+    const customer = await makeCustomer(app);
+    const make = (paid: boolean) =>
+      makeOrder({
+        userId: customer.id,
+        email: customer.email,
+        withSnapshot: true,
+        ...(paid ? { stateKey: "paid", paid } : {}),
+      });
+    const orders = {
+      unpaid: await make(false),
+      "paid, not issued": await make(true),
+      "paid, issued": await make(true),
+      "paid, a number from before the documents": await make(true),
+      "issued, not paid": await make(true),
+    };
+    await issue(orders["paid, issued"].id);
+    await hold(orders["paid, a number from before the documents"].id, "INV-2024-000007");
+    await issue(orders["issued, not paid"].id);
+    await prisma.order.update({
+      where: { id: orders["issued, not paid"].id },
+      data: { paidAt: null },
+    });
+
+    const list = await app.inject({
+      method: "GET",
+      url: "/me/orders/",
+      headers: { cookie: customer.cookie },
+    });
+    const listed = new Map(
+      (list.json() as { orders: { id: string; invoiceNumber: string | null }[] }).orders.map(
+        (order) => [order.id, order.invoiceNumber],
+      ),
+    );
+    const opens: string[] = [];
+    for (const [name, order] of Object.entries(orders)) {
+      const res = await invoice(customer, order.id);
+      if (res.statusCode === 200) opens.push(name);
+      expect(listed.get(order.id), name).toBe(
+        res.statusCode === 200 ? res.json().invoice.invoiceNumber : null,
+      );
+    }
+    expect(opens).toEqual(["paid, issued", "paid, a number from before the documents"]);
+  });
+
   it("S3 200 — 🔴 the tax components, the jurisdiction and the currency come from the order's own snapshot (bundle AC 4)", async () => {
     const customer = await makeCustomer(app);
     const order = await makeOrder({

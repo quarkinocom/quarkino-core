@@ -82,21 +82,22 @@ re-derive it.
 - **The customer lens** asked why an unpaid order is a 409 rather than an empty invoice. The 409 is
   right: an invoice for an unpaid order is a document asserting a payment that did not happen.
 
-| #   | Given / When                                                            | Then                                                                                  | Class      |
-| --- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ---------- |
-| S1  | a paid order with a stored `LegalDocument`                              | 200; the document's totals and a rate of 22 derived from the money                    | happy      |
-| S2  | a paid order holding a number, with **no** document (the fallback)      | 200 from the order's own frozen columns, under that number; still no document row     | happy      |
-| S2b | 🔴 a paid order whose invoice is not issued                             | 409 `order.invoice_not_issued_yet`; no number is taken                                | conflict   |
-| S3  | 🔴 the order's frozen snapshot                                          | tax components, jurisdiction, currency and note key all match the **snapshot** (AC 4) | happy      |
-| S4  | 🔴 the ORDER is amended after its document was issued                   | the invoice does not move — an issued document is immutable                           | round-trip |
-| S5  | an unpaid order                                                         | 409, and no invoice number was burned reaching the refusal                            | conflict   |
-| S6  | 🔴 another customer's invoice, and an unknown id                        | 404 both, byte-identical (AC 4)                                                       | ownership  |
-| S7  | this customer's own `draft`                                             | 404                                                                                   | notfound   |
-| S8  | no cookie, then a garbage token                                         | 401 both times                                                                        | unauth     |
-| S9  | 🔴 the fallback path, then the shop is renamed                          | the same invoice names a **different seller and VAT number** (#874)                   | contract   |
-| S10 | 🔴 an order no invoice can be issued for, beside an invoiced one (#872) | 409, not the other order's number                                                     | conflict   |
-| S11 | the same fallback invoice read twice                                    | the number it holds does not change                                                   | round-trip |
-| S12 | an order carrying a Stripe `paymentIntentId`                            | no credential material, no payment secret, no `rulesSnapshot` in the body             | pii        |
+| #   | Given / When                                                                                           | Then                                                                                                                      | Class      |
+| --- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| S1  | a paid order with a stored `LegalDocument`                                                             | 200; the document's totals and a rate of 22 derived from the money                                                        | happy      |
+| S2  | a paid order holding a number, with **no** document (the fallback)                                     | 200 from the order's own frozen columns, under that number; still no document row                                         | happy      |
+| S2b | 🔴 a paid order whose invoice is not issued                                                            | 409 `order.invoice_not_issued_yet`; no number is taken                                                                    | conflict   |
+| S2c | 🔴 five orders: unpaid; paid, not issued; issued; a number from before the documents; issued, not paid | the order's `invoiceNumber` in `GET /me/orders/` is the invoice's exactly for the two this answers 200, null for the rest | contract   |
+| S3  | 🔴 the order's frozen snapshot                                                                         | tax components, jurisdiction, currency and note key all match the **snapshot** (AC 4)                                     | happy      |
+| S4  | 🔴 the ORDER is amended after its document was issued                                                  | the invoice does not move — an issued document is immutable                                                               | round-trip |
+| S5  | an unpaid order                                                                                        | 409, and no invoice number was burned reaching the refusal                                                                | conflict   |
+| S6  | 🔴 another customer's invoice, and an unknown id                                                       | 404 both, byte-identical (AC 4)                                                                                           | ownership  |
+| S7  | this customer's own `draft`                                                                            | 404                                                                                                                       | notfound   |
+| S8  | no cookie, then a garbage token                                                                        | 401 both times                                                                                                            | unauth     |
+| S9  | 🔴 the fallback path, then the shop is renamed                                                         | the same invoice names a **different seller and VAT number** (#874)                                                       | contract   |
+| S10 | 🔴 an order no invoice can be issued for, beside an invoiced one (#872)                                | 409, not the other order's number                                                                                         | conflict   |
+| S11 | the same fallback invoice read twice                                                                   | the number it holds does not change                                                                                       | round-trip |
+| S12 | an order carrying a Stripe `paymentIntentId`                                                           | no credential material, no payment secret, no `rulesSnapshot` in the body                                                 | pii        |
 
 **Not applicable:** `forbidden` (no capability to lack), `validation` (the only input is a path id),
 `list`, `feature-gate` (not gated), `locale` (`taxNoteKey` is returned as a **key** precisely so the
