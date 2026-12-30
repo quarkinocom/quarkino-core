@@ -840,7 +840,7 @@ the library is searched with `q`, `folder`, `unfiled` and `mimeFamily`, its "mis
 `missingAltText=true`, and `GET /admin/media/folders`
 feeds a folder picker. Experimental. On a file whose `scan.status` is `FAILED` or `SKIPPED`, "Check again" (`media.edit`) →
 `POST /admin/media/{id}/rescan` → 202, `PENDING`: say first that the file is served to nobody until the
-verdict. 409 `media.scanning_off` while `media_scan_enabled` is off: offer no button then. Every asset carries `isPrivate`; a private one answers `url` null,
+verdict. 409 `media.scanning_off` while `media_scan_enabled` is off: offer no button while `scanningEnabled` of `GET /admin/media/` is false. Every asset carries `isPrivate`; a private one answers `url` null,
 and so do each size and the video's cover (#178). Branch on `isPrivate`, never build an `<img>` from a
 private asset, and draw an icon by kind in the library and the picker. A private file has no public address: to open one, `POST /admin/media/{id}/private-link`
 (`private_links.create`, from the capability `media:private_link`, plus the permission of the file's

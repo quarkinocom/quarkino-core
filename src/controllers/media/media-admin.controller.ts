@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { isScanningEnabled } from "../../services/media/scan/scan.service.js";
 import { labelsVisibleOn, withLabelFilter } from "../../services/labels/label.service.js";
 import { toAssetDto } from "../../models/media/media-view.js";
 import {
@@ -115,6 +116,7 @@ export async function getMediaList(
     page: result.page,
     pageSize: result.pageSize,
     ...(result.totalBytes === undefined ? {} : { totalBytes: result.totalBytes }),
+    scanningEnabled: await isScanningEnabled(),
   });
 }
 

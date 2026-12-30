@@ -264,6 +264,12 @@ export const assetListResponseSchema = {
     },
     page: { type: "integer" },
     pageSize: { type: "integer" },
+    scanningEnabled: {
+      type: "boolean",
+      description:
+        "Whether this instance checks files for malware (`media_scan_enabled`). While false, " +
+        '`POST /admin/media/{id}/rescan` is 409 `media.scanning_off`: offer no "Check again".',
+    },
   },
 } as const;
 

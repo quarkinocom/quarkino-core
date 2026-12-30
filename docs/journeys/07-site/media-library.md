@@ -178,13 +178,13 @@ PENDING`. The worker asks the scanner; the page reads the file again to see the 
 
 **If, and else.**
 
-| What is different                      | The answer                                             | What the person sees      | What they can do |
-| -------------------------------------- | ------------------------------------------------------ | ------------------------- | ---------------- |
-| It is waiting, clean or infected       | 409 `media.rescan_not_needed`, `details.status`        | Why there is no button    | —                |
-| Checking is off (`media_scan_enabled`) | 409 `media.scanning_off`; a failed file stays withheld | "Switch it on first"      | The setting      |
-| Pressed twice at once                  | 202 and 409; one check                                 | Being checked             | Wait             |
-| The queue is away                      | 202; the hourly pass queues it                         | Being checked, for longer | Wait             |
-| Another organisation's id, or none     | 404 `media.asset_not_found`                            | Not there                 | —                |
+| What is different                      | The answer                                                                                              | What the person sees      | What they can do |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------- | ---------------- |
+| It is waiting, clean or infected       | 409 `media.rescan_not_needed`, `details.status`                                                         | Why there is no button    | —                |
+| Checking is off (`media_scan_enabled`) | 409 `media.scanning_off`; the list says it beforehand (`scanningEnabled`); a failed file stays withheld | "Switch it on first"      | The setting      |
+| Pressed twice at once                  | 202 and 409; one check                                                                                  | Being checked             | Wait             |
+| The queue is away                      | 202; the hourly pass queues it                                                                          | Being checked, for longer | Wait             |
+| Another organisation's id, or none     | 404 `media.asset_not_found`                                                                             | Not there                 | —                |
 
 **What else changes.** Audit `media.rescan`, with the state it was in. **Order and time.** From the press
 until the verdict the file is served to nobody: a `SKIPPED` one that is on a page now is missing from it for

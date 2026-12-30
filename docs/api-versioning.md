@@ -11789,3 +11789,9 @@ Without the key, and on an instance with one organisation, both answer as before
 | Operation                    | Change         | Detail                                                                                                                                                                                                              |
 | ---------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /media/private/{token}` | representation | A refusal is `text/html` when `Accept` names `text/html`: the same status and sentence, in the reader's language. Any other `Accept`, `*/*` included, gets the envelope as before. Every refusal is now `no-store`. |
+
+### The media library says whether files are checked
+
+| Operation           | Change   | Detail                                                                                                                         |
+| ------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /admin/media/` | additive | `scanningEnabled`, beside `total`: the setting `media_scan_enabled`, which an operator without `settings.view` could not read. |
