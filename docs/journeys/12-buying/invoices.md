@@ -99,7 +99,7 @@ flowchart TD
 7. Money is `…Cents` on the buyer's invoice and `…Minor` on their documents.
 8. **Fixed (#356):** the buyer of an invoice on terms is told that it is overdue, once, within the hour after its due date
    (`invoice.overdue`, the hourly job `invoice-overdue`, `sweepOverdueInvoices` in src/services/invoice/outstanding.service.ts): by
-   email, or by text where the invoice has a phone alone and that route is on. Not where the order is paid, refunded or cancelled,
+   email, or by text where the invoice has a phone alone and that route is on. A message the queue refused is tried again an hour later. Not where the order is paid, refunded or cancelled,
    nor on immediate terms. What fell due before the upgrade counts as told (`invoice_overdue_notices`), and so does what falls due
    while every route is off. **Nothing else changes:** overdue is not a state that is stored, and no list, report, dashboard or
    page of the customer shows it. **Missing:** a list of overdue invoices for the desk.

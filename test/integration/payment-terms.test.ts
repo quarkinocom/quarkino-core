@@ -1,7 +1,16 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const notifyMock = vi.hoisted(() => ({ notify: vi.fn() }));
+const SENT = { accepted: 1, duplicates: 0, skipped: [], notEnqueued: 0, failed: 0 };
+const notifyMock = vi.hoisted(() => ({
+  notify: vi.fn(async (..._args: unknown[]) => ({
+    accepted: 1,
+    duplicates: 0,
+    skipped: [] as string[],
+    notEnqueued: 0,
+    failed: 0,
+  })),
+}));
 vi.mock("../../src/services/notifications/notify.js", () => notifyMock);
 
 const { prisma, resetDatabase } = await import("../helpers/db.js");
@@ -206,8 +215,11 @@ describe("payment terms on an invoice (M40 T40.2f)", () => {
     const { orderId } = await issued("ORD-T033", 30, new Date(Date.UTC(2026, 0, 10)));
     await prisma.order.update({ where: { id: orderId }, data: { paymentStatus: "PENDING" } });
     const asOf = new Date(Date.UTC(2026, 5, 1));
-    notifyMock.notify.mockRejectedValueOnce(new Error("the queue is away"));
-    await expect(sweepOverdueInvoices(asOf)).rejects.toThrow("the queue is away");
+    // `notify()` swallows its errors and counts them.
+    for (const lost of [{ failed: 1 }, { notEnqueued: 1 }]) {
+      notifyMock.notify.mockResolvedValueOnce({ ...SENT, ...lost });
+      expect((await sweepOverdueInvoices(asOf)).notified).toBe(0);
+    }
     expect((await sweepOverdueInvoices(asOf)).notified).toBe(1);
   });
 

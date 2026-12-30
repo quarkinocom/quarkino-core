@@ -120,7 +120,7 @@ export async function sweepOverdueInvoices(asOf: Date = new Date()): Promise<Ove
   for (const invoice of onTerms) {
     const contact = contactAddressOf({ email: invoice.buyerEmail, phone: invoice.buyerPhone });
     if (!contact) continue;
-    await notify(
+    const outcome = await notify(
       "invoice.overdue",
       {
         documentNumber: invoice.documentNumber,
@@ -138,6 +138,8 @@ export async function sweepOverdueInvoices(asOf: Date = new Date()): Promise<Ove
         dedupeKey: `invoice.overdue-${invoice.id}`,
       },
     );
+    // What failed is asked again by the next sweep; the key writes only what is missing.
+    if (outcome.failed > 0 || outcome.notEnqueued > 0) continue;
     // Also where every route is off and nothing went out: switching one on later
     // starts with what falls due from then on, and not with a backlog.
     await prisma.invoiceOverdueNotice.createMany({
