@@ -172,7 +172,8 @@ this read.
    stock and in season). A product without variants has neither key. `priceFrom` and `pricesVary` are the card's, for
    "from 80": absent, both, where nothing is priced. The search-engine data (`seo.jsonLd`) states the addresses the
    sitemap does, calls the first step of the trail "Home" in the reader's language, and tells a price in tomans in
-   rials (`IRR`, ten times the amount), since a toman has no ISO 4217 code; `price` stays in tomans. Where nobody wrote
+   rials (`IRR`, ten times the amount), since a toman has no ISO 4217 code; `price` stays in tomans. It states an offer only where a price was resolved: a
+   list of entries (`GET /content/{typeKey}`) states none. Where nobody wrote
    a description, `seo.metaDescription` is a text field of more than one word, never a stock code or a choice's value such as
    `in_stock`; with none, the site's default.
 2. The page draws one price and one button, or a chooser, from this single answer. `saleWindow` says whether the
