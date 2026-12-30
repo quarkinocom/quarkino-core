@@ -227,6 +227,129 @@ describe("/admin/automation/providers", () => {
   });
 });
 
+const chat = {
+  key: "chat",
+  name: "Chat",
+  providerKey: "openai_compatible",
+  purpose: "assist",
+  settings: {
+    baseUrl: "https://vendor.example/api/v1",
+    model: "some/model",
+    pricePerMillionMinor: 1_000_000,
+  },
+  credentials: { apiKey: "SECRET-VALUE-123" },
+};
+
+describe("the adapters a vendor may be made with", () => {
+  interface Adapter {
+    providerKey: string;
+    purpose: string;
+    metered: boolean;
+    credentialFields: { name: string }[];
+    settingFields: ({ name: string; required: boolean } & Record<string, unknown>)[] | null;
+  }
+  const list = async (query = "", locale = "en") => {
+    const admin = await asAdmin(app);
+    const res = await app.inject({
+      method: "GET",
+      url: `${BASE}${query}`,
+      headers: { cookie: admin.cookie, "accept-language": locale },
+    });
+    expect(res.statusCode).toBe(200);
+    return res.json() as { adapters: Adapter[]; usageCurrency: string };
+  };
+
+  it("are listed for each purpose, with the fields their form asks for", async () => {
+    const { adapters, usageCurrency } = await list();
+    expect(usageCurrency).toBe("EUR");
+    for (const purpose of ["translation", "assist", "vision"]) {
+      const keys = adapters.filter((a) => a.purpose === purpose).map((a) => a.providerKey);
+      expect(keys).toEqual(expect.arrayContaining(["echo", "http_json", "openai_compatible"]));
+    }
+    const openai = adapters.find((a) => a.providerKey === "openai_compatible")!;
+    expect(openai).toMatchObject({
+      labelKey: "automation.adapter.openai_compatible",
+      metered: true,
+      credentialFields: [
+        { name: "apiKey", labelKey: "automation.credential.apiKey", label: "API key" },
+      ],
+    });
+    expect(openai.settingFields!.map((f) => [f.name, f.type, f.required])).toEqual([
+      ["baseUrl", "string", true],
+      ["model", "string", true],
+      ["timeoutMs", "number", false],
+      ["pricePerMillionMinor", "number", false],
+    ]);
+    expect(openai.settingFields!.find((f) => f.name === "timeoutMs")).toMatchObject({
+      default: 60_000,
+      min: 1_000,
+      label: "Longest wait, in milliseconds",
+      labelKey: "automation.field.timeout",
+      hintKey: "automation.field_hint.timeout",
+    });
+    expect(adapters.find((a) => a.providerKey === "echo")).toMatchObject({
+      metered: false,
+      settingFields: [],
+    });
+    // A module's adapter that declares nothing says so, and is named by its own word.
+    expect(adapters.find((a) => a.providerKey === "fake")).toMatchObject({
+      label: "Fake",
+      labelKey: null,
+      metered: true,
+      settingFields: null,
+    });
+  });
+
+  it("are in the reader's language, and of the one purpose asked for", async () => {
+    const { adapters } = await list("?purpose=vision", "fa");
+    expect(new Set(adapters.map((a) => a.purpose))).toEqual(new Set(["vision"]));
+    expect(adapters.find((a) => a.providerKey === "openai_compatible")).toMatchObject({
+      label: "سرویس سازگار با OpenAI (مانند OpenAI و OpenRouter)",
+    });
+  });
+
+  it("🔴 hold a row to its settings: when it is enabled, and never on the first job", async () => {
+    const admin = await asAdmin(app);
+    const send = (method: "POST" | "PATCH", url: string, payload: object) =>
+      app.inject({ method, url, headers: { cookie: admin.cookie }, payload });
+
+    const without = await send("POST", BASE, { ...chat, enabled: true, settings: {} });
+    expect(without.statusCode).toBe(422);
+    expect(without.json().error).toMatchObject({ key: "automation.provider_settings_missing" });
+    expect(Object.keys(without.json().error.details.fields)).toEqual([
+      "settings.baseUrl",
+      "settings.model",
+    ]);
+    for (const bad of [
+      { baseUrl: "vendor.example/v1" },
+      { baseUrl: "https://vendor.example/v1?api=1" },
+      { timeoutMs: 5 },
+      { pricePerMillionMinor: "12" },
+    ]) {
+      const res = await send("POST", BASE, { ...chat, settings: { ...chat.settings, ...bad } });
+      expect(res.statusCode, JSON.stringify(bad)).toBe(422);
+    }
+    expect(await prisma.automationProvider.count()).toBe(0);
+
+    // Off, it may be saved half filled in, and is not switched on so.
+    const saved = await send("POST", BASE, { ...chat, settings: { model: "m" } });
+    expect(saved.statusCode).toBe(201);
+    const one = `${BASE}/${saved.json().provider.id}`;
+    expect((await send("PATCH", one, { enabled: true })).statusCode).toBe(422);
+    expect((await prisma.automationProvider.findFirstOrThrow()).enabled).toBe(false);
+    expect((await send("PATCH", one, { enabled: true, settings: chat.settings })).statusCode).toBe(
+      200,
+    );
+    // `settings` is replaced whole, so an enabled row cannot lose its model.
+    expect((await send("PATCH", one, { settings: { model: "m" } })).statusCode).toBe(422);
+    expect((await prisma.automationProvider.findFirstOrThrow()).settings).toEqual(chat.settings);
+
+    // A row from before the declaration is still renamed.
+    await prisma.automationProvider.updateMany({ data: { settings: {} } });
+    expect((await send("PATCH", one, { name: "Renamed" })).statusCode).toBe(200);
+  });
+});
+
 describe("GET /admin/automation/suggestion-quality", () => {
   const quality = async () => {
     const admin = await asAdmin(app);

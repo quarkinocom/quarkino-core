@@ -17,7 +17,11 @@ import type {
 export const echoVisionProvider: VisionProvider = {
   key: "echo",
   label: "Echo (development — describes the request instead of the image)",
+  labelKey: "automation.adapter.echo",
   credentialFields: [],
+  settingFields: [],
+  // It answers from this process: nothing is sent and nobody charges for it.
+  metered: false,
 
   describeImage(
     input: DescribeImageInput,

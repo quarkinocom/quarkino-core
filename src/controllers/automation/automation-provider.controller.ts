@@ -2,10 +2,13 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import {
   createProviderForAdmin,
   deleteProviderForAdmin,
+  describeAdapters,
   listProvidersForAdmin,
   updateProviderForAdmin,
   type AutomationProviderInput,
 } from "../../services/automation/provider-config.service.js";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
+import { getAutomationLimits } from "../../services/automation/settings.js";
 import { suggestionQualityByAction } from "../../services/automation/suggestion-quality.service.js";
 import {
   AuditAction,
@@ -45,7 +48,17 @@ export async function getAutomationProviders(
   reply: FastifyReply,
 ) {
   onlyForTheInstance(request, "settings.list");
-  return reply.send({ providers: await listProvidersForAdmin(request.query.purpose) });
+  const { purpose } = request.query;
+  const [providers, limits, locale] = await Promise.all([
+    listProvidersForAdmin(purpose),
+    getAutomationLimits(),
+    resolveRequestLocale(request),
+  ]);
+  return reply.send({
+    providers,
+    adapters: describeAdapters(locale, purpose),
+    usageCurrency: limits.usageCurrency,
+  });
 }
 
 export async function postAutomationProvider(

@@ -62,18 +62,96 @@ export const automationProviderListQuerySchema = {
   properties: { purpose: purposeSchema },
 } as const;
 
-export const automationProviderListResponseSchema = {
-  type: "object",
-  required: ["providers"],
-  additionalProperties: false,
-  properties: { providers: { type: "array", items: automationProviderSchema } },
+const labelled = {
+  labelKey: { type: ["string", "null"], description: "Null for a word only the adapter has." },
+  label: { type: "string", description: "In the request's language." },
 } as const;
 
-export const automationProviderResponseSchema = {
+/** One adapter a row may name, for one purpose, with the form it asks for. */
+export const automationAdapterSchema = namedSchema("AutomationAdapter", {
   type: "object",
-  required: ["provider"],
+  required: [
+    "providerKey",
+    "purpose",
+    "labelKey",
+    "label",
+    "metered",
+    "credentialFields",
+    "settingFields",
+  ],
   additionalProperties: false,
-  properties: { provider: automationProviderSchema },
+  properties: {
+    providerKey: { type: "string", description: "What a row's `providerKey` names." },
+    purpose: purposeSchema,
+    ...labelled,
+    metered: {
+      type: "boolean",
+      description: "Whether a call, a test included, reaches a vendor that charges for it.",
+    },
+    credentialFields: {
+      type: "array",
+      description: "The keys of `credentials`: all required, all write-only.",
+      items: {
+        type: "object",
+        required: ["name", "labelKey", "label"],
+        additionalProperties: false,
+        properties: { name: { type: "string" }, ...labelled },
+      },
+    },
+    settingFields: {
+      description:
+        "The keys of `settings` it reads. A value of the wrong type, range or shape is a 422, and " +
+        "a row is not enabled without the required ones. Null for an adapter that declares nothing.",
+      anyOf: [
+        {
+          type: "array",
+          items: {
+            type: "object",
+            required: ["name", "labelKey", "label", "hintKey", "hint", "type", "kind", "required"],
+            additionalProperties: false,
+            properties: {
+              name: { type: "string" },
+              ...labelled,
+              hintKey: { type: ["string", "null"] },
+              hint: { type: ["string", "null"], description: "In the request's language." },
+              type: { type: "string", enum: ["string", "number", "boolean"] },
+              kind: { type: "string", enum: ["text", "secret", "number", "boolean", "select"] },
+              required: { type: "boolean" },
+              min: { type: "number" },
+              max: { type: "number" },
+              default: {
+                type: ["string", "number", "boolean"],
+                description: "What the adapter itself uses when the setting is left out.",
+              },
+              pattern: { type: "string" },
+              patternMessageKey: { type: "string" },
+            },
+          },
+        },
+        { type: "null" },
+      ],
+    },
+  },
+} as const);
+
+export const automationProviderListResponseSchema = {
+  type: "object",
+  required: ["providers", "adapters", "usageCurrency"],
+  additionalProperties: false,
+  properties: {
+    providers: { type: "array", items: automationProviderSchema },
+    adapters: {
+      type: "array",
+      description: "Every adapter this instance has, of the asked purpose or of all three.",
+      items: automationAdapterSchema,
+    },
+    usageCurrency: {
+      type: "string",
+      description:
+        "The currency of `pricePerMillionMinor`, and of the cost of every call from now on " +
+        "(the setting `automation_usage_currency`).",
+    },
+  },
 } as const;
 
 const writableProperties = {

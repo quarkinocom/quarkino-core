@@ -178,6 +178,10 @@ export async function invokeProvider<T>(
         targetId: context.targetId ?? null,
         outcome: "FAILED",
         errorClass,
+        // An answer that was charged for and could not be used is still spend.
+        ...(error instanceof ProviderError && error.usage
+          ? { usage: error.usage, pricePerMillionMinor: provider.pricePerMillionMinor }
+          : {}),
         ...(context.organizationId ? { organizationId: context.organizationId } : {}),
       });
       await recordProviderFailure({ id: provider.id, key: provider.key }, errorClass);

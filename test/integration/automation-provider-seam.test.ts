@@ -257,6 +257,41 @@ describe("the external model provider seam", () => {
     }
   });
 
+  it("🔴 records what an unusable answer cost, on its FAILED row", async () => {
+    await config.createProviderForAdmin({
+      key: "chat",
+      name: "Chat",
+      providerKey: "openai_compatible",
+      purpose: "translation",
+      enabled: true,
+      settings: {
+        baseUrl: "https://vendor.example/v1",
+        model: "m",
+        pricePerMillionMinor: 1_000_000,
+      },
+      credentials: { apiKey: "sk-super-secret-value" },
+    });
+    outbound.safeFetch.mockResolvedValue(
+      answer({
+        choices: [{ message: { content: '{"items": [{"id": "1", "te' }, finish_reason: "length" }],
+        usage: { total_tokens: 321 },
+      }),
+    );
+    await expect(runTranslation()).rejects.toMatchObject({ errorClass: "invalid_request" });
+    const [row] = await prisma.modelUsage.findMany();
+    expect(row).toMatchObject({
+      outcome: "FAILED",
+      errorClass: "invalid_request",
+      units: 321,
+      unitKind: "tokens",
+      costMinor: 321,
+    });
+    // An answer cut short is not an outage: no failure is counted towards a cooldown.
+    expect(
+      await prisma.automationProviderHealth.findFirst({ select: { consecutiveOutages: true } }),
+    ).toEqual({ consecutiveOutages: 0 });
+  });
+
   /** AC6 — a second provider is selectable with no change to the calling code. */
   it("runs a different provider with no change to the calling code", async () => {
     const fetchSpy = outbound.safeFetch;
@@ -276,8 +311,12 @@ describe("the external model provider seam", () => {
     expect(result.provider.providerKey).toBe("echo");
   });
 
-  it("registers both shipped providers, so the port has been satisfied twice", () => {
-    expect(providers.listTranslationProviderKeys()).toEqual(["echo", "http_json"]);
+  it("registers every shipped provider, so the port has been satisfied three times", () => {
+    expect(providers.listTranslationProviderKeys()).toEqual([
+      "echo",
+      "http_json",
+      "openai_compatible",
+    ]);
   });
 
   /** The rate limits (T45.3d, D45.4) — not a ceiling under another name. */

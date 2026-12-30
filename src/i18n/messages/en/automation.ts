@@ -33,6 +33,32 @@ export const enAutomation: Readonly<Record<string, string>> = {
     "Content automation is switched off for this instance. Nothing is sent to a model provider while it is.",
   "automation.rate_limited":
     "Too many model requests in the last hour. Wait, or ask an administrator to raise the limit.",
+  // --- the adapters, what they ask for, and trying one (#367) ---------------
+  "automation.provider_settings_missing":
+    "This provider cannot be enabled until every setting it needs is given: {fields}.",
+  "automation.adapter.openai_compatible":
+    "OpenAI-compatible service (OpenAI, OpenRouter and others)",
+  "automation.adapter.http_json": "An endpoint that speaks Quarkino's own JSON",
+  "automation.adapter.echo": "Echo, for development: sends nothing and marks the text",
+  "automation.credential.apiKey": "API key",
+  "automation.field.base_url": "API address",
+  "automation.field_hint.base_url":
+    "The address the service's documentation gives for its API, such as https://openrouter.ai/api/v1 or https://api.openai.com/v1.",
+  "automation.field_shape.web_address":
+    "A web address that starts with http:// or https://, with nothing after its path.",
+  "automation.field.endpoint": "Endpoint address",
+  "automation.field_hint.endpoint": "The full address every request is sent to.",
+  "automation.field.model": "Model",
+  "automation.field_hint.model":
+    "The model's name as the service writes it. Describing images needs a model that can see them.",
+  "automation.field_hint.model_optional":
+    "Sent with every request, for an endpoint that serves more than one.",
+  "automation.field.timeout": "Longest wait, in milliseconds",
+  "automation.field_hint.timeout":
+    "How long to wait for an answer before the request counts as failed.",
+  "automation.field.price_per_million": "Price per million units, in minor units",
+  "automation.field_hint.price_per_million":
+    "What the service charges for a million of the units it reports, usually tokens, in the smallest unit of the currency usage is recorded in. One price covers what is sent and what comes back. Without it usage is recorded and its cost is zero.",
   // --- the translation job (T45.2c) -----------------------------------------
   "automation.providers_are_the_instances":
     "Model vendors serve the whole instance. Only an operator acting for the instance may read or change them.",

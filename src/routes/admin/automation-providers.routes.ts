@@ -47,6 +47,10 @@ export default function adminAutomationProviderRoutes(fastify: FastifyInstance) 
         tags: [tag],
         summary: "The configured model vendors (credentials as field names only)",
         operationId: "listAutomationProviders",
+        description:
+          "Beside the rows, `adapters` are what a new row may name: for each purpose, the " +
+          "credentials and the settings its form asks for. `usageCurrency` is the currency a " +
+          "price is given in.",
         security: sec,
         querystring: automationProviderListQuerySchema,
         response: {
@@ -70,8 +74,8 @@ export default function adminAutomationProviderRoutes(fastify: FastifyInstance) 
         operationId: "createAutomationProvider",
         description:
           "The adapter must be registered for the purpose, and a row may be enabled only once " +
-          "every credential its adapter declares is present. Credentials are encrypted on write " +
-          "and never returned.",
+          "every credential and every required setting its adapter declares is present (`adapters` " +
+          "of the list). Credentials are encrypted on write and never returned.",
         security: sec,
         body: automationProviderCreateBodySchema,
         response: {
@@ -96,8 +100,8 @@ export default function adminAutomationProviderRoutes(fastify: FastifyInstance) 
         summary: "Change a model vendor's configuration",
         operationId: "updateAutomationProvider",
         description:
-          "An omitted or empty credential keeps its stored value. Enabling re-checks that every " +
-          "required credential is present.",
+          "An omitted or empty credential keeps its stored value; `settings` is replaced whole. " +
+          "Enabling re-checks that every required credential and setting is present.",
         security: sec,
         params: automationProviderParamsSchema,
         body: automationProviderUpdateBodySchema,

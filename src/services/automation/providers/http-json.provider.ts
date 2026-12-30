@@ -1,12 +1,11 @@
-import { isPolicyRefusal, safeFetch, type SafeFetchResult } from "../../../lib/http/safe-fetch.js";
+import { httpJsonSettingFields, stringSetting } from "./setting-fields.js";
 import {
-  ProviderError,
   type ProviderContext,
-  type ProviderErrorClass,
   type TranslateBatchInput,
   type TranslateBatchResult,
   type TranslationProvider,
 } from "./types.js";
+import { postForJson } from "./vendor-http.js";
 
 /**
  * A translation vendor reached over HTTP with a documented JSON contract
@@ -40,118 +39,36 @@ import {
 
 const DEFAULT_TIMEOUT_MS = 20_000;
 
-/** The vendor's HTTP status, classified. Its MESSAGE is never read. */
-function classify(status: number): ProviderErrorClass {
-  if (status === 401 || status === 403) return "unauthorised";
-  if (status === 429) return "rate_limited";
-  if (status === 400 || status === 422) return "invalid_request";
-  if (status >= 500) return "transient";
-  return "provider_error";
-}
-
-function stringSetting(settings: Readonly<Record<string, unknown>>, key: string): string | null {
-  const value = settings[key];
-  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
-}
-
-function numberSetting(settings: Readonly<Record<string, unknown>>, key: string): number | null {
-  const value = settings[key];
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-
 export const httpJsonTranslationProvider: TranslationProvider = {
   key: "http_json",
   label: "HTTP JSON translation endpoint",
+  labelKey: "automation.adapter.http_json",
   credentialFields: ["apiKey"],
+  settingFields: httpJsonSettingFields(DEFAULT_TIMEOUT_MS),
 
   async translate(
     input: TranslateBatchInput,
     context: ProviderContext,
   ): Promise<TranslateBatchResult> {
-    const endpoint = stringSetting(context.settings, "endpoint");
-    if (!endpoint) {
-      // A misconfiguration, classified rather than thrown as a bare Error: it
-      // must reach the job's per-field failure record like any other refusal.
-      throw new ProviderError("invalid_request", "translation endpoint is not configured");
-    }
-    const apiKey = context.credentials.apiKey;
-    if (!apiKey) {
-      throw new ProviderError("unauthorised", "translation credential is not configured");
-    }
-
-    const timeoutMs = numberSetting(context.settings, "timeoutMs") ?? DEFAULT_TIMEOUT_MS;
-
-    /**
-     * 🔒 Through the outbound boundary (#757).
-     *
-     * `endpoint` is operator-supplied, so without this an automation could be
-     * pointed at the cloud metadata service and would fetch it from inside the
-     * network perimeter. There is **no opt-out here** — unlike the revalidation
-     * webhook, an automation endpoint on a private network is not a supported
-     * deployment, so the boundary is unconditional.
-     *
-     * `readBody` is opted into deliberately: this caller genuinely needs the
-     * vendor's answer, and the response is bounded by `MAX_RESPONSE_BYTES` and
-     * truncated rather than streamed.
-     */
-    let response: SafeFetchResult;
-    try {
-      response = await safeFetch(endpoint, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          sourceLocale: input.sourceLocale,
-          targetLocale: input.targetLocale,
-          ...(stringSetting(context.settings, "model")
-            ? { model: stringSetting(context.settings, "model") }
-            : {}),
-          ...(input.guidance ? { guidance: input.guidance } : {}),
-          items: input.items.map((item) => ({
-            key: item.key,
-            text: item.text,
-            format: item.format,
-          })),
-        }),
-        timeoutMs,
-        readBody: true,
-      });
-    } catch (cause) {
-      if (isPolicyRefusal(cause)) {
-        // 🔴 `isPolicyRefusal`, not `instanceof OutboundRefusedError`. The
-        // boundary raises the same type for "I will not go there" and "it did
-        // not answer", and only the first is permanent: retrying a policy
-        // refusal is waste, while a vendor that timed out is the ordinary
-        // transient failure the line below already handles. Conflating them
-        // would tell an operator their endpoint was refused when it was merely
-        // down — and stop the job retrying.
-        throw new ProviderError(
-          "invalid_request",
-          `translation endpoint refused by policy (${cause.reason})`,
-          cause,
-        );
-      }
-      // A refused connection, a DNS failure or a timeout. Transient by
-      // definition, and the cause is kept off the message.
-      throw new ProviderError("transient", "translation endpoint did not answer", cause);
-    }
-
-    if (response.status < 200 || response.status >= 300) {
-      throw new ProviderError(classify(response.status), `translation endpoint refused the batch`);
-    }
-
-    let body: unknown;
-    try {
-      body = JSON.parse(response.body ?? "");
-    } catch (cause) {
-      throw new ProviderError(
-        "provider_error",
-        "translation endpoint returned no usable JSON",
-        cause,
-      );
-    }
+    const body = await postForJson({
+      what: "translation",
+      url: stringSetting(context.settings, "endpoint"),
+      context,
+      defaultTimeoutMs: DEFAULT_TIMEOUT_MS,
+      payload: {
+        sourceLocale: input.sourceLocale,
+        targetLocale: input.targetLocale,
+        ...(stringSetting(context.settings, "model")
+          ? { model: stringSetting(context.settings, "model") }
+          : {}),
+        ...(input.guidance ? { guidance: input.guidance } : {}),
+        items: input.items.map((item) => ({
+          key: item.key,
+          text: item.text,
+          format: item.format,
+        })),
+      },
+    });
     return readBody(body, input);
   },
 };

@@ -5,6 +5,11 @@ import { echoTranslationProvider } from "../../services/automation/providers/ech
 import { httpJsonGenerationProvider } from "../../services/automation/providers/http-json-generation.provider.js";
 import { httpJsonVisionProvider } from "../../services/automation/providers/http-json-vision.provider.js";
 import { httpJsonTranslationProvider } from "../../services/automation/providers/http-json.provider.js";
+import {
+  openaiCompatibleGenerationProvider,
+  openaiCompatibleTranslationProvider,
+  openaiCompatibleVisionProvider,
+} from "../../services/automation/providers/openai-compatible.provider.js";
 import { KERNEL_CHANNEL_PROVIDERS } from "../../services/notifications/providers/kernel.js";
 import { KERNEL_BROADCAST_AUDIENCES } from "../../services/notifications/broadcasts/audiences.js";
 import { GOOGLE_IDENTITY_PROVIDER } from "../../services/identity/google.js";
@@ -16,9 +21,17 @@ import { GOOGLE_IDENTITY_PROVIDER } from "../../services/identity/google.js";
  * using a purpose reaches it through them.
  */
 export const KERNEL_PROVIDERS = {
-  translationProviders: [httpJsonTranslationProvider, echoTranslationProvider],
-  generationProviders: [httpJsonGenerationProvider, echoGenerationProvider],
-  visionProviders: [httpJsonVisionProvider, echoVisionProvider],
+  translationProviders: [
+    openaiCompatibleTranslationProvider,
+    httpJsonTranslationProvider,
+    echoTranslationProvider,
+  ],
+  generationProviders: [
+    openaiCompatibleGenerationProvider,
+    httpJsonGenerationProvider,
+    echoGenerationProvider,
+  ],
+  visionProviders: [openaiCompatibleVisionProvider, httpJsonVisionProvider, echoVisionProvider],
   // M81 T81.15: the six ways of reaching a person the kernel ships, listed
   // like a module's rather than registered by name. Notifications are core.
   notificationChannelProviders: KERNEL_CHANNEL_PROVIDERS,
