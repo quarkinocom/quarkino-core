@@ -336,6 +336,7 @@ export const enKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.ugc.reported": "Ugc reported",
   "kernel_audit.upload_policy.create": "Upload policy create",
   "kernel_audit.upload_policy.delete": "Upload policy delete",
+  "kernel_audit.upload_policy.regenerate": "Upload policy regenerate",
   "kernel_audit.upload_policy.update": "Upload policy update",
   "kernel_audit.user.absorbed": "User absorbed",
   "kernel_audit.user.activate": "User activate",

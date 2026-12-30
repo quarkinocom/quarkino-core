@@ -17,6 +17,7 @@ import type {
 import type { ListQueryInput } from "../../utils/list-query.js";
 import { regenerationStatus } from "../../services/media/regeneration-status.js";
 import { speaksForTheInstance } from "../../services/authz/org-reach.js";
+import { AuditAction, AuditTargetType, recordAudit } from "../../services/audit/audit.service.js";
 import { mediaRegenerationQueue } from "../../lib/queue/queues.js";
 
 /** Admin CRUD for upload policies (M36 T36.1d). */
@@ -127,6 +128,16 @@ export async function postUploadPolicyRegeneration(
     // `add` under a kept id adds nothing, so the second rebuild of a day was
     // answered 202 and never ran (#349).
     { deduplication: { id: `regenerate-${policy.id}`, keepLastIfActive: true } },
+  );
+  await recordAudit(
+    {
+      actorId: request.user.userId,
+      action: AuditAction.UploadPolicyRegenerate,
+      targetType: AuditTargetType.UploadPolicy,
+      targetId: policy.id,
+      metadata: { key: policy.key, assetCount: policy.assetCount ?? 0 },
+    },
+    request.log,
   );
   return reply.code(202).send({ policyId: policy.id, assetCount: policy.assetCount ?? 0 });
 }

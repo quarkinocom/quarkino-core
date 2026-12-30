@@ -388,7 +388,7 @@ takes `config.pattern` (at most 200 characters); one that does not compile is 42
 ### `upload-policies`
 
 **Nav** `system.upload_policies`. Types, sizes, privacy and renditions per use; each row says how many files it accepted (`assetCount`). `simulate` tries a description of a file;
-`regenerate` rebuilds renditions; the single read's `regeneration` says how the last rebuild stands (`queued`, `running`,
+`regenerate` rebuilds renditions, and is audited (`upload_policy.regenerate`); the single read's `regeneration` says how the last rebuild stands (`queued`, `running`,
 `done` with `counts`, `failed`; null when none is remembered): show it beside the button and read again while it runs. A rendition takes `fit` (`cover`, the default, or `contain`) and
 `format` (`webp`, the default, `avif`, `jpeg`, `png`; not with `fromVideoAtSec`). A private policy whose
 files would land on a public location, the default one included, is refused

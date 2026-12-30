@@ -882,6 +882,9 @@ export const AuditAction = {
   /** An operator asked for a file's malware check again; `metadata.from` is the state it was in. */
   MediaRescan: "media.rescan",
   OrderExcessRefunded: "order.excess_refunded",
+  /// Rebuilding every rendition a policy accepted was asked for: the request,
+  /// with how many assets it covers. How the pass went is the notice's.
+  UploadPolicyRegenerate: "upload_policy.regenerate",
 } as const;
 
 /**
