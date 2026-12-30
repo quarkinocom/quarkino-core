@@ -88,7 +88,7 @@ pins. `npm run project:gate -- --list` prints both lists.
 core's gate has no decision, when a decision names a step the gate no longer has, and when an entry
 names a file that is gone or that no longer says what the entry says it holds.
 
-**Steps** (twelve of the core's twenty-two):
+**Steps** (fourteen of the core's twenty-four):
 
 | Core step                                                               | Why a fork does not run it                                                                                                                        |
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -99,6 +99,7 @@ names a file that is gone or that no longer says what the entry says it holds.
 | `gen:modules:check`, `gen:extension-points:check`, `gen:realtime:check` | `docs/modules.md`, `docs/extension-points.md` and `docs/realtime-kinds.md` list every registered module, contribution and first-party stream kind |
 | `gen:data-contract:check`                                               | a page read from the kernel's schema, which `project:check` shows unchanged                                                                       |
 | `gen:admin-panel:check`                                                 | the admin panel's index of the core's own operations, read from the core's committed document                                                     |
+| `release:hygiene`, `spec:release`                                       | upgrade notes, breaking markers and the last release's document are about the core's own releases                                                 |
 | `journeys:check`                                                        | the user journeys tell the core's own operations, read from the core's committed document                                                         |
 
 **Run on a merge request, on the project's document** (one of the core's steps): `spec:diff`.

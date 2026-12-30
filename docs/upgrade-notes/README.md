@@ -6,7 +6,7 @@ release's notes carry the notes added since the previous release, so nobody coll
 
 ## When a merge request needs one
 
-`release:hygiene` (`scripts/release/hygiene.ts`, run by hand: GitHub's CI has no step for it yet)
+`release:hygiene` (`scripts/release/hygiene.ts`, one of the static checks of every pull request)
 fails when the range from the merge base to the head does one of these without adding a note of the matching kind:
 
 | The merge request                                                                                  | Kind        |
@@ -72,9 +72,10 @@ since.
 ## Checking before you push
 
 ```sh
-npx tsx scripts/release/hygiene.ts --base $(git merge-base HEAD origin/main)
-npx tsx scripts/release/hygiene.ts --base $(git merge-base HEAD origin/main) --labels breaking-change
+npm run release:hygiene -- --base $(git merge-base HEAD origin/main)
+npm run release:hygiene -- --base $(git merge-base HEAD origin/main) --labels breaking-change
 ```
 
 The same run checks the other half of `release:hygiene`: the `breaking-change` label and a breaking
-commit marker go together (docs/api-versioning.md).
+commit marker go together (docs/api-versioning.md). Without `--labels` that half is not checked, and
+the run says so.

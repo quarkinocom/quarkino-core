@@ -341,6 +341,11 @@ export const CORE_STEPS: readonly CoreStepDecision[] = [
     as: "left-out",
     why: "the user journeys in `docs/journeys/` tell the core's own operations, read from the core's committed document. A project's operations are not in it",
   },
+  {
+    core: "release:hygiene",
+    as: "left-out",
+    why: "upgrade notes, breaking markers and extension points are the core's own releases'; `project:check` holds the project to the release it is built on",
+  },
   { core: "format:check", as: "same" },
   {
     core: "gen:inventory:check",
@@ -382,6 +387,11 @@ export const CORE_STEPS: readonly CoreStepDecision[] = [
     core: "gen:client:check",
     as: "left-out",
     why: "it generates a client from the core's committed document, which says nothing of the project's routes. The project's own is `project:client`, from `docs/projects/openapi.json`",
+  },
+  {
+    core: "spec:release",
+    as: "left-out",
+    why: "it compares the core's document with the core's last release tag; a project's document is compared with its own merge base by `spec:diff`",
   },
   {
     core: "spec:diff",

@@ -14,7 +14,7 @@ was until now the only supply-chain step, and it reads the same tree.
 | The format        | CycloneDX 1.6, JSON (`application/vnd.cyclonedx+json`)                                 |
 | What it describes | the application, at the release's version, and every package `dependencies` reach      |
 | Made by           | `npm run sbom` (`scripts/sbom/`), in semantic-release's `prepare` step, before the tag |
-| Checked in review | by hand, `npm run sbom`; GitHub's CI does not run it yet                               |
+| Checked in review | by hand, `npm run sbom`; not in CI, since a failure stops the release before its tag   |
 
 ```bash
 npm run sbom                      # sbom.cdx.json at the package's version (0.0.0-development)

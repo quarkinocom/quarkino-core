@@ -36,7 +36,7 @@
  *   the clone is too shallow, and says so when it cannot.
  * - `db:check` is a group of its own, on node 1, on EVERY pipeline (M73 T73.3).
  *   In the `contract` group it would have run only on merge requests, never on
- *   `main`, and been handed `spec:diff`'s `-- $ALLOW`.
+ *   `main`, and been read as part of `spec:diff`'s question.
  *
  * ## The chain is load-bearing
  *
@@ -133,6 +133,14 @@ export const GATE: readonly GateStep[] = [
     why: "every operation of the committed API document is told in exactly one user journey (`docs/journeys/`), in the folder `manifest.json` gives it, and no journey links to a file that is not there. A new route without its journey fails here. It cannot see a change of meaning: a journey that still describes yesterday's behaviour passes, so the rule in `AGENTS.md` asks the change itself to correct its journey",
   },
   {
+    id: "release:hygiene",
+    local: "npm run release:hygiene -- --base $(git merge-base HEAD origin/main)",
+    ci: 'npm run release:hygiene -- --base "$CI_MERGE_REQUEST_DIFF_BASE_SHA"',
+    group: "static",
+    ciNodeOneOnly: true,
+    why: "a change that adds a migration, an environment variable or a module's dependency carries its upgrade note, a stable extension point does not vanish, and a breaking commit marker goes with the label. The labels are on a pull request only: in the queue, and in a local run without `--labels`, the label is not compared and the run says so",
+  },
+  {
     id: "format:check",
     local: "npm run format:check",
     ci: null,
@@ -214,6 +222,15 @@ export const GATE: readonly GateStep[] = [
     group: "generators",
     ciNodeOneOnly: true,
     why: "a typed client generates from the committed API document and compiles under `strict` (M82 T82.4, D82.4): `@hey-api/openapi-ts`, pinned, with its SDK functions and fetch client. Nothing re-checked #1131's claim that the document generates; a change that makes it unusable to a generator fails here. Reads the committed document, so it is independent of the chain's order but trusts `gen:inventory:check` for the file being current. About 4 s on a developer's machine, so well inside the 60 s the breakdown allowed it on the runner",
+  },
+  {
+    id: "spec:release",
+    local: "npm run spec:release -- --merge-base $(git merge-base HEAD origin/main)",
+    ci: "npm run spec:release -- --merge-base $CI_MERGE_REQUEST_DIFF_BASE_SHA",
+    group: "contract",
+    ciNodeOneOnly: true,
+    ciCondition: "CI_MERGE_REQUEST_DIFF_BASE_SHA is set, as for `spec:diff`",
+    why: "what has changed since the document the last release promised, read from its git tag in under a second. A break the merge base already has is listed apart and is not this branch's",
   },
   {
     id: "spec:diff",

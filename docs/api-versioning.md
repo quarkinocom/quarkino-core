@@ -167,18 +167,18 @@ npm run spec:diff -- --against-release latest
 npm run spec:diff -- --against-release v1.0.0-rc.2
 ```
 
-Every release carries its `openapi.json` as an asset (`.releaserc.json`), and this mode downloads
-it from the release (`CI_API_V4_URL`, `CI_PROJECT_ID`, and `CI_JOB_TOKEN` or `GITLAB_TOKEN`). The
-verdict and the two labels are the same. It
-reads a GitLab's release API, which is where the core's releases were before GitHub: nothing runs
-it in CI today, and it cannot read a GitHub release yet.
+The document is read from the release's git tag, where it is the same file the release attaches as an
+asset. `latest` is the highest final version this commit contains, and before the first final one the
+highest candidate: once `v1.0.0` exists, no later `-rc` is compared with. The clone must hold the tags
+(`git fetch --tags`). The verdict and the two labels are the same. CI runs it on every pull request,
+beside the merge-base comparison (`spec:release` in the gate).
 
 `main` may hold an accepted breaking change for a while before the release is cut. A merge request
 opened in that time is not failed for it: CI passes `--merge-base <sha>`, and a breaking change the
 merge base already has against the release is listed under "Already on the merge base" and not
 counted. What the branch itself breaks is counted as before, and needs its label as before.
-`latest` before the first release passes and says there is no released contract yet. A named tag
-that does not exist, or a release without the asset, is an error and not a pass.
+A clone that holds no release tag, a tag that does not exist and a tag without the document are
+errors and not a pass.
 
 **What the report prints, in either mode.** Breaking changes, unclassified changes and the breaks
 already on the merge base are printed one line each, always. The additive section is printed whole

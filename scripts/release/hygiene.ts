@@ -245,7 +245,8 @@ export interface HygieneInput {
   cwd: string;
   base: string;
   head: string;
-  labels: readonly string[];
+  /** `null` where there is none to read: the label half is not checked. */
+  labels: readonly string[] | null;
 }
 
 /** What is wrong with the range; empty when nothing is. */
@@ -255,16 +256,16 @@ export async function checkHygiene(input: HygieneInput): Promise<string[]> {
 
   // 1. The label and the marker.
   const commits = rangeCommits(cwd, base, head);
-  const labelled = input.labels.includes(BREAKING_LABEL);
+  const labelled = input.labels?.includes(BREAKING_LABEL) ?? false;
   const breaking = (await releaseType(commits, cwd)) === "major";
-  if (labelled && !breaking) {
+  if (input.labels && labelled && !breaking) {
     findings.push(
       `The merge request is labelled ${BREAKING_LABEL}, and none of its ${commits.length} commit(s) ` +
         "carries a breaking marker (`type!:` or a `BREAKING CHANGE:` footer), so the release would " +
         "not be a major. Add the marker to the commit that breaks, or remove the label.",
     );
   }
-  if (!labelled && breaking) {
+  if (input.labels && !labelled && breaking) {
     const marked: string[] = [];
     for (const commit of [...commits].reverse()) {
       if ((await releaseType([commit], cwd)) === "major") {
@@ -375,20 +376,28 @@ export function ensureHistory(cwd: string, base: string, head: string): void {
   }
 }
 
-/** `--base <rev>` and `--labels a,b`, or the merge request pipeline's variables. */
+/**
+ * `--base <rev>` and `--labels a,b`, or the pipeline's variables. No labels at
+ * all (the merge queue, a local run) is `null` and not an empty list: an empty
+ * list would fail a breaking change that its pull request did label.
+ */
 export function inputFrom(
   args: readonly string[],
   env: NodeJS.ProcessEnv,
-): { base?: string; labels: string[] } {
+): { base?: string; labels: string[] | null } {
   const option = (name: string) => {
     const at = args.indexOf(name);
     return at >= 0 ? args[at + 1] : undefined;
   };
   const base = option("--base") ?? env.CI_MERGE_REQUEST_DIFF_BASE_SHA;
-  const labels = (option("--labels") ?? env.CI_MERGE_REQUEST_LABELS ?? "")
-    .split(",")
-    .map((label) => label.trim())
-    .filter((label) => label !== "");
+  const given = option("--labels") ?? env.CI_MERGE_REQUEST_LABELS;
+  const labels =
+    given === undefined
+      ? null
+      : given
+          .split(",")
+          .map((label) => label.trim())
+          .filter((label) => label !== "");
   return { ...(base ? { base } : {}), labels };
 }
 
@@ -397,7 +406,7 @@ async function main(): Promise<void> {
   if (!base) {
     console.error(
       "release:hygiene: no range. On a merge request pipeline it is CI_MERGE_REQUEST_DIFF_BASE_SHA; " +
-        "locally: npx tsx scripts/release/hygiene.ts --base origin/main [--labels breaking-change]",
+        "locally: npm run release:hygiene -- --base origin/main [--labels breaking-change]",
     );
     process.exitCode = 1;
     return;
@@ -406,7 +415,9 @@ async function main(): Promise<void> {
   const findings = await checkHygiene({ cwd: process.cwd(), base, head: "HEAD", labels });
   const range = `${base.slice(0, 8)}..HEAD`;
   if (findings.length === 0) {
-    console.log(`release:hygiene: ${range} passes (labels: ${labels.join(", ") || "none"}).`);
+    console.log(
+      `release:hygiene: ${range} passes (labels: ${labels === null ? "not given, so not compared with the commit markers" : labels.join(", ") || "none"}).`,
+    );
     return;
   }
   console.error(`release:hygiene: ${range} fails.\n`);

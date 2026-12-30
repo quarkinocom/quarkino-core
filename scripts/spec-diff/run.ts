@@ -11,7 +11,7 @@ import {
   type AcceptedBy,
   type SpecChange,
 } from "./lib.js";
-import { releaseSpec, sourceFromEnv } from "./release.js";
+import { releaseSpec } from "./release.js";
 
 /**
  * `npm run spec:diff -- --base <ref>` (#21, M49 T49.7).
@@ -33,7 +33,7 @@ import { releaseSpec, sourceFromEnv } from "./release.js";
  *
  * `--against-release <tag|latest>` (M75 T75.1) asks the other question: what
  * changed since the contract a release promised. The spec comes from that
- * release's assets (`release.ts`), and the verdict is the same one.
+ * release's git tag (`release.ts`), and the verdict is the same one.
  *
  * With `--merge-base <ref>` beside it (#1417), a breaking change the merge
  * base already has against that release is listed apart and is not this
@@ -61,7 +61,7 @@ function readAtRef(ref: string, path: string): unknown {
   }
 }
 
-async function main(): Promise<void> {
+function main(): void {
   const { values } = parseArgs({
     options: {
       base: { type: "string" },
@@ -100,19 +100,10 @@ async function main(): Promise<void> {
   const path = values.file ?? SPEC;
   let before: unknown;
   if (release) {
-    const source = sourceFromEnv(process.env);
-    if (typeof source === "string") {
-      console.error(source);
-      process.exit(2);
-    }
     // Unlike a missing merge base, a release that cannot be read is not passed:
     // the comparison was asked for by name, and "nothing to compare" would read
-    // as "nothing broke". Only `latest` before the first release is an answer.
-    const found = await releaseSpec(release, { ...source, fetch });
-    if (found.kind === "no-release") {
-      console.log("No release yet, so no released contract to compare against — passing.");
-      process.exit(0);
-    }
+    // as "nothing broke".
+    const found = releaseSpec(release, path);
     console.log(`Compared with the spec release ${found.tag} published.`);
     before = found.spec;
   } else {
@@ -157,7 +148,10 @@ async function main(): Promise<void> {
   process.stdout.write(formatInherited(inherited));
 
   const requested =
-    values["accepted-by"] ?? (values["allow-breaking"] ? "breaking-change" : undefined);
+    values["accepted-by"] ??
+    (values["allow-breaking"] ? "breaking-change" : undefined) ??
+    // CI's form: one answer for both comparisons of the `contract` group.
+    (process.env.SPEC_DIFF_ACCEPTED_BY || undefined);
   if (
     requested !== undefined &&
     requested !== "breaking-change" &&
@@ -178,7 +172,9 @@ async function main(): Promise<void> {
   process.exit(result.exitCode);
 }
 
-main().catch((error: unknown) => {
+try {
+  main();
+} catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exit(2);
-});
+}

@@ -3,8 +3,8 @@ name: CI
 # The gate (`scripts/gate/definition.ts`) on GitHub's runners, in two weights:
 #
 # - `checks`, on every push to a pull request that is not a draft: the static
-#   group (typecheck, lint, build, licences, neutrality, dependencies, journeys)
-#   and the API contract. No database, about ten minutes.
+#   group (typecheck, lint, build, licences, neutrality, dependencies, journeys,
+#   upgrade notes) and the API contract, against the base and the last release. No database, about ten minutes.
 # - `gate`, in the merge queue, on exactly what will land on `main`: the
 #   migrations, the whole suite in six shards, and the generated files. A red
 #   gate takes the pull request out of the queue, so `main` is never red.
@@ -72,7 +72,13 @@ jobs:
       - name: Static checks
         env:
           NEUTRALITY_PRIVATE_TERMS: ${{ secrets.NEUTRALITY_PRIVATE_TERMS }}
+          PULL_REQUEST_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
         run: |
+          # Set, even when empty, only where labels exist: `release:hygiene`
+          # compares the breaking marker with the label there and not in the queue.
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            export CI_MERGE_REQUEST_LABELS="$PULL_REQUEST_LABELS"
+          fi
           if [ -z "$NEUTRALITY_PRIVATE_TERMS" ] && [ "$GITHUB_EVENT_NAME" = merge_group ] \
             && [ "$GITHUB_REPOSITORY" = quarkinocom/quarkino-core ]; then
             echo "::error::the secret NEUTRALITY_PRIVATE_TERMS is not set, so no client's name would be looked for"
@@ -85,17 +91,17 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           case ",${{ join(github.event.pull_request.labels.*.name, ',') }}," in
-            *,breaking-change,*) ALLOW="--accepted-by=breaking-change" ;;
-            *,gate-override::spec-diff,*) ALLOW="--accepted-by=false-positive" ;;
+            *,breaking-change,*) ALLOW=breaking-change ;;
+            *,gate-override::spec-diff,*) ALLOW=false-positive ;;
             *) ALLOW="" ;;
           esac
           # Before the first final release nothing is built on the core, so a
           # breaking change needs no label: the owner's decision, recorded in
           # docs/api-versioning.md ("Before 1.0.0"). The list is still printed.
           if [ -z "$ALLOW" ] && ! git tag -l 'v*' | grep -Eq '^v[1-9][0-9]*\.[0-9]+\.[0-9]+$'; then
-            ALLOW="--accepted-by=breaking-change"
+            ALLOW=breaking-change
           fi
-          npx tsx scripts/gate/run.ts --ci --group contract -- $ALLOW
+          SPEC_DIFF_ACCEPTED_BY="$ALLOW" npx tsx scripts/gate/run.ts --ci --group contract
 
   tests:
     name: tests ${{ matrix.shard }}/6

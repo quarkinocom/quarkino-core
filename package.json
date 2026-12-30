@@ -96,6 +96,8 @@
     "audit:bounds": "tsx scripts/contract-audit/bounds-baseline.ts",
     "audit:coupon-rules": "tsx scripts/audit/coupon-rule-configs.ts",
     "spec:diff": "tsx scripts/spec-diff/run.ts",
+    "spec:release": "tsx scripts/spec-diff/run.ts --against-release latest",
+    "release:hygiene": "tsx scripts/release/hygiene.ts",
     "changes": "tsx scripts/changes/report.ts",
     "licences:check": "tsx scripts/licences/check.ts",
     "sbom": "tsx scripts/sbom/generate.ts",
