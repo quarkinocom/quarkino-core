@@ -64,20 +64,20 @@ array passes **nothing** while looking more explicit than either.
 S12 asserts the metadata survives and is `skip`ped against #949. S11 asserts the act's key set, which
 is correct either way.
 
-| #   | Given / When                                                   | Then                                                                                                         | Class              |
-| --- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------ |
-| S1  | a visit with three acts and a stop row                         | 200; the acts oldest first; neither boundary row among them; `total` 3 and the summary beside them           | happy              |
-| S2  | a visit with no acts                                           | `actions: []`, `actionCount: 0`, and `recording.reads: false` with the note                                  | happy              |
-| S3  | two visits by one operator to one customer, five minutes apart | each shows only its own acts; neither body contains the other's marker                                       | happy              |
-| S4  | the same operator's ordinary admin work outside any visit      | absent — the row carries no visit id, so it is not in the range                                              | ownership          |
-| S5  | a visit with 25 acts, `?pageSize=10`                           | 10 then 5; `total` 25; `actionCount` 25                                                                      | list               |
-| S6  | `?page=0` · `?pageSize=101` · `?sort=-at`                      | 400 each — there is one order for one visit's acts, and no second vocabulary                                 | validation         |
-| S7  | a visit id nobody started                                      | 404 — an empty document would read as "this visit did nothing"                                               | notfound           |
-| S8  | rows carrying a visit id whose start row is absent             | 404 — a visit nobody started does not exist                                                                  | notfound           |
-| S9  | a 65-character visit id                                        | 400 naming `visitId`                                                                                         | validation         |
-| S10 | `supervision:read` only, then no cookie                        | 403, then 401                                                                                                | forbidden · unauth |
-| S11 | any act                                                        | exactly `id`, `action`, `targetType`, `targetId`, `at`, `metadata`; no `impersonatorId`, no `organizationId` | pii                |
-| S12 | an act whose metadata names a field change                     | the metadata arrives intact — **skipped, blocked by #949**                                                   | happy              |
+| #   | Given / When                                                   | Then                                                                                                                                          | Class              |
+| --- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| S1  | a visit with three acts and a stop row                         | 200; the acts oldest first; neither boundary row among them; `total` 3 and the summary beside them                                            | happy              |
+| S2  | a visit with no acts                                           | `actions: []`, `actionCount: 0`, and `recording.reads: false` with the note                                                                   | happy              |
+| S3  | two visits by one operator to one customer, five minutes apart | each shows only its own acts; neither body contains the other's marker                                                                        | happy              |
+| S4  | the same operator's ordinary admin work outside any visit      | absent — the row carries no visit id, so it is not in the range                                                                               | ownership          |
+| S5  | a visit with 25 acts, `?pageSize=10`                           | 10 then 5; `total` 25; `actionCount` 25                                                                                                       | list               |
+| S6  | `?page=0` · `?pageSize=101` · `?sort=-at`                      | 400 each — there is one order for one visit's acts, and no second vocabulary                                                                  | validation         |
+| S7  | a visit id nobody started                                      | 404 — an empty document would read as "this visit did nothing"                                                                                | notfound           |
+| S8  | rows carrying a visit id whose start row is absent             | 404 — a visit nobody started does not exist                                                                                                   | notfound           |
+| S9  | a 65-character visit id                                        | 400 naming `visitId`                                                                                                                          | validation         |
+| S10 | `supervision:read` only, then no cookie                        | 403, then 401                                                                                                                                 | forbidden · unauth |
+| S11 | any act                                                        | exactly `id`, `action`, `actionLabel`, `actionLabelKey`, `targetType`, `targetId`, `at`, `metadata`; no `impersonatorId`, no `organizationId` | pii                |
+| S12 | an act whose metadata names a field change                     | the metadata arrives intact — **skipped, blocked by #949**                                                                                    | happy              |
 
 **Not applicable.** `round-trip` (a read), `conflict`, `feature-gate`, `locale`, `ratelimit`,
 `happy` beyond S1–S3 (there is one way to read one visit).

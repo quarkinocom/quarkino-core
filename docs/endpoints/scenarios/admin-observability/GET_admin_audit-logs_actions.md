@@ -23,12 +23,13 @@ they ran. It reads no entry, so it says nothing about what happened, or where.
 
 ## Not applicable
 
-- **validation**, **notfound**, **conflict**, **round-trip**, **ownership**, **ratelimit**, **locale**,
+- **validation**, **notfound**, **conflict**, **round-trip**, **ownership**, **ratelimit**,
   **feature-gate** — a constant of the running instance, with no parameter.
 
 ## Scenarios
 
-| #   | Given / When                                               | Then                                                                     | Class                  |
-| --- | ---------------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------- |
-| S1  | An operator who may read the log                           | 200: the actions, sorted and once each, a module's among them; the kinds | `happy`                |
-| S2  | No cookie; a garbage token; an admin without the audit log | 401, 401, 403                                                            | `unauth` · `forbidden` |
+| #   | Given / When                                                      | Then                                                                     | Class                  |
+| --- | ----------------------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------- |
+| S1  | An operator who may read the log                                  | 200: the actions, sorted and once each, a module's among them; the kinds | `happy`                |
+| S2  | No cookie; a garbage token; an admin without the audit log        | 401, 401, 403                                                            | `unauth` · `forbidden` |
+| S3  | The same in Persian, then English (`audit-action-labels.test.ts`) | `actionLabels`: every code, in order, named as a row of that action is   | `locale`               |

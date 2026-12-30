@@ -36,8 +36,11 @@ export async function getAuditLogs(
     .send({ ...page, logs: page.logs.map((log) => withActionLabel(log, locale)) });
 }
 
-export async function getAuditActions(_request: FastifyRequest, reply: FastifyReply) {
-  return reply.code(200).send(auditVocabulary());
+export async function getAuditActions(request: FastifyRequest, reply: FastifyReply) {
+  const vocabulary = auditVocabulary();
+  const locale = await resolveRequestLocale(request);
+  const actionLabels = vocabulary.actions.map((action) => withActionLabel({ action }, locale));
+  return reply.code(200).send({ ...vocabulary, actionLabels });
 }
 
 export async function getAuditLogById(

@@ -35,7 +35,8 @@ flowchart LR
    (half-open; Jalali days with `dateCalendar=persian`), `page`, `pageSize` (100 at most) → rows with actor, action (the code, and `actionLabel`
    its name in their language, #20 D14), target type and id, metadata, time.
 2. They narrow: the actor is picked from the operators' list (02-people); the action and the kind of record
-   from `GET /admin/audit-logs/actions`, which lists what this instance records.
+   from `GET /admin/audit-logs/actions`, which lists what this instance records, each action with its
+   name in their language (`actionLabels`).
 3. They open a row → `GET /admin/audit-logs/{id}` → the same, plus `organizationId`. Experimental. An act done in a support visit
    names the operator behind it (`impersonator`), here and in the list.
 4. A row says _that_ a setting or a role changed. For _from what to what_ they go to [change history](change-history.md).
@@ -82,7 +83,7 @@ and those that failed ([bulk actions](bulk-actions.md)).
 1. **Fixed (#222):** `targetId` answers "what was done to this record", in the reader's reach.
 2. **Fixed (F-039):** the acts of [organisations](organizations.md) and [members](organization-members-and-invitations.md) are here,
    under `organization.*`; a member's and an invitation's are in the log of the company they concern.
-3. **Fixed (#222):** `GET /admin/audit-logs/actions` is the catalogue. It gives codes; a row of the log names its own in the reader's language (`actionLabel`).
+3. **Fixed (#222):** `GET /admin/audit-logs/actions` is the catalogue. It gives the codes, and `actionLabels` each with the name a row of the log has in the reader's language (#368).
 4. Retention of this log is not told on this surface: `_unverified_` how long rows live.
 5. The row's organisation is where the operator stood. A root operator's change to a company's data is invisible to that company's
    administrator (checked).

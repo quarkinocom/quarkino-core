@@ -154,7 +154,8 @@ be added, `PUT /admin/dashboard/layout` saves order, size (`S M L XL`), title, c
 - `configSchema` in the catalogue is enough to build each widget's settings form: its properties carry
   `label`, `description` and `options` in the request's language, as a report's filters do.
 - Titles, descriptions, the catalogue's `categories` (the picker's headings, in order) and a tile's
-  fixed row labels come in the request's language (#20 D14). A `titleKey`, `descriptionKey` or
+  fixed row labels come in the request's language (#20 D14), and so do a stat's `deltaLabel` and the
+  `label` of a status's checks. A `titleKey`, `descriptionKey` or
   `labelKey` of null marks a literal: a tile's own title, or a module's widget with no message.
 - Today there are sales, orders, wallet, tax, users, content, translation, leads, cases, UGC,
   security, audit and system widgets, and, where the helpdesk runs, its three under `helpdesk.desk`
@@ -1479,7 +1480,7 @@ made public by an operator (409 `ugc.author_kept_private`; the summary carries `
 ### `broadcasts`
 
 **Nav** `system.broadcasts`, for an operator who speaks for the instance (403 `broadcast.instance_only`): campaigns of one
-organisation are not supported yet. Draft, audience, schedule, send, deliveries, cancel. An audience's
+organisation are not supported yet. Draft, audience, schedule, send, deliveries, cancel. Show an audience's `label` and `description` as they come: they are in the request's language. Its
 parameter with a list of values has them in `availableAudiences[].paramOptions` (`with_identity`: the
 identity providers). **`preview` sends one real message** to the
 operator and may be billed; show its estimate before send. `GET …/message?locale=` answers the message as a
@@ -1587,5 +1588,5 @@ the translated one where the operator prepares a file.
 operator of a support visit). `targetId` answers what was done to one record: link it from every record's page.
 Show a row's `actionLabel`, its action named in the request's language (`actionLabelKey`, null for an action no
 unit declares any more); filter by `action`, the code (#20 D14), from `GET /admin/audit-logs/actions`, which lists
-the actions and kinds of record. The file is the export `system.audit_logs` (`POST /admin/exports/`): the actor,
+the actions, by name in `actionLabels`, and the kinds of record. An act of a support visit has the same `actionLabel`. The file is the export `system.audit_logs` (`POST /admin/exports/`): the actor,
 acting operator and metadata are its personal columns, and it reaches what the list does.
