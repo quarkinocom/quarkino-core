@@ -131,10 +131,11 @@ A locale nobody has enabled degrades to the default (`S13`) rather than emptying
 
 `test/endpoint/public/collections-r2.test.ts` holds what an entry member carries beside its title:
 
-| #   | Given / When                                                                   | Then                                                                 | Class |
-| --- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----- |
-| R1  | a product with a featured image, one with a social image too, one with neither | the featured image, as on its card; else the social image; else null | happy |
-| R2  | a type with a path pattern                                                     | `path` follows it, as the sitemap does; a declared path wins         | happy |
+| #   | Given / When                                                                   | Then                                                                                                                                              | Class |
+| --- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| R1  | a product with a featured image, one with a social image too, one with neither | the featured image, as on its card; else the social image; else null                                                                              | happy |
+| R2  | a type with a path pattern                                                     | `path` follows it, as the sitemap does; a declared path wins                                                                                      | happy |
+| R3  | 🔴 three products and an article on a rail, then one product                   | each product's `price`, `priceFrom`, `pricesVary` and `availability` equal its card's; the article has no such key; the same number of statements | happy |
 
 **Not applicable:** `round-trip` — read-only. `conflict` — no write. `feature-gate` — no flag; the
 entitlement gate plays that role and is `S14`. `ratelimit` — the route declares none and is covered by

@@ -15,6 +15,8 @@ import {
 } from "../../repositories/content/collection-read.repository.js";
 import type { AssetDto } from "../../models/media/media-view.js";
 import { LISTED_ENTRY_SELECT, listedEntriesOf } from "./entry-listing.js";
+import { ENTRY_OFFERS_READ, type EntryOffer } from "../../modules/content/public/entry-points.js";
+import { decorated } from "../decoration/registry.js";
 import type { CollectionMemberType } from "../../models/content/collection.schemas.js";
 
 /**
@@ -103,7 +105,7 @@ export interface PublicCollectionItem {
     path: string;
     /** The picture its card shows (`featured_image`), else its social image, else null. */
     image: AssetDto | null;
-  };
+  } & Partial<EntryOffer>;
   term?: { id: string; name: string; slug: string; taxonomyKey: string };
   user?: ActorRef;
 }
@@ -163,11 +165,15 @@ export function visitorVisibility(collection: { organizationId: string }): Membe
   };
 }
 
+/** Content's own part of {@link ENTRY_OFFERS_READ}. */
+const sellsNothing = (): Promise<ReadonlyMap<string, EntryOffer>> => Promise.resolve(new Map());
+
 /** Hydrate a page of member rows into their public shapes, one query per type. */
 async function hydrate(
   rows: readonly VisibleMemberRow[],
   organizationId: string,
   baseUrl: string,
+  reader: { userId: string | null; locale: string },
 ): Promise<PublicCollectionItem[]> {
   const entryIds = rows.map((r) => r.entryId).filter((id): id is string => id !== null);
   const termIds = rows.map((r) => r.termId).filter((id): id is string => id !== null);
@@ -195,11 +201,27 @@ async function hydrate(
     userIds.length === 0 ? new Map<string, ActorRef>() : resolvePublicActors(userIds),
   ]);
 
-  const listed = await listedEntriesOf(entries, baseUrl);
+  const [listed, offers] = await Promise.all([
+    listedEntriesOf(entries, baseUrl),
+    decorated(
+      ENTRY_OFFERS_READ,
+      sellsNothing,
+    )({
+      entries: entries.map((entry) => ({ id: entry.id, typeKey: entry.contentType.key })),
+      ...reader,
+    }),
+  ]);
   const entryById = new Map(
     entries.map((e) => [
       e.id,
-      { id: e.id, title: e.title, slug: e.slug, locale: e.locale, ...listed.get(e.id)! },
+      {
+        id: e.id,
+        title: e.title,
+        slug: e.slug,
+        locale: e.locale,
+        ...listed.get(e.id)!,
+        ...offers.get(e.id),
+      },
     ]),
   );
   const termById = new Map(terms.map((t) => [t.id, t]));
@@ -267,7 +289,10 @@ export async function readPublicCollection(
 
   return {
     collection: toPublicCollection(collection),
-    items: await hydrate(rows, collection.organizationId, baseUrl),
+    items: await hydrate(rows, collection.organizationId, baseUrl, {
+      userId,
+      locale: locale ?? "en",
+    }),
     total,
   };
 }
