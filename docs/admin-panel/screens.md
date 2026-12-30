@@ -636,7 +636,7 @@ status and delete only; its addresses are 409 `redirect.address_rule_follows_its
 ### `instance`
 
 **Nav** `system.instance`, `system.retention`, `system.realtime`. Version and modules, the queues with their failed jobs and a retry,
-extension points, retention rules with a dry run, live connections. The queue reads answer 503
+extension points, retention rules with a dry run (each links to the setting `settingKey` names; null is "fixed"), live connections. The queue reads answer 503
 `system.queues_unavailable` when the queue store does not answer: say so, not "no failed jobs".
 
 **Purge now** (`POST /admin/retention/purge`) runs every registered purge at once, as the schedule does.

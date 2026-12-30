@@ -12184,6 +12184,7 @@ written. The English changed too (`checkout` is now "Paid at checkout"): a clien
 
 ### What an answer left out for the panel, and what the entry search reads
 
-| Operation             | Change   | Detail                                                                                                                                    |
-| --------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /admin/exports/` | additive | `savedViewResource` on each exporter: the `resource` of the saved views whose filters it takes (`savedViewId`), null where it takes none. |
+| Operation               | Change   | Detail                                                                                                                                    |
+| ----------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/exports/`   | additive | `savedViewResource` on each exporter: the `resource` of the saved views whose filters it takes (`savedViewId`), null where it takes none. |
+| `GET /admin/retention/` | additive | `settingKey` on each row: the setting `windowDays` is read from, null where the period is fixed in code.                                  |
