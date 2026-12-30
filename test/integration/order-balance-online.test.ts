@@ -199,6 +199,42 @@ async function owing(extra = 250) {
   return { id, first };
 }
 
+const bankMethod = () =>
+  prisma.paymentMethod.create({
+    data: { key: "bank", title: "Bank", providerKey: "offline", isOffline: true, enabled: true },
+  });
+/** A transfer the customer says they made and an operator confirms: how much it was for. */
+async function transferred(id: string, meanwhile?: () => Promise<void>): Promise<number> {
+  const started = await app.inject({
+    ...elsewhere(),
+    method: "POST",
+    url: `/checkout/${id}/offline-payment`,
+    headers: { cookie: `cart_token=${GUEST}` },
+    payload: { paymentMethodKey: "bank" },
+  });
+  expect(started.statusCode, started.body).toBeLessThan(300);
+  const { transactionId, amountMinor } = (
+    started.json() as { payment: { transactionId: string; amountMinor: number } }
+  ).payment;
+  const receipt = await app.inject({
+    ...elsewhere(),
+    method: "POST",
+    url: `/checkout/${id}/offline-payment/receipt`,
+    headers: { cookie: `cart_token=${GUEST}` },
+    payload: { reference: "TR-1" },
+  });
+  expect(receipt.statusCode, receipt.body).toBeLessThan(300);
+  await meanwhile?.();
+  const confirmed = await app.inject({
+    method: "POST",
+    url: `/admin/payments/transactions/${transactionId}/confirm`,
+    headers: H,
+    payload: {},
+  });
+  expect(confirmed.statusCode, confirmed.body).toBe(200);
+  return amountMinor;
+}
+
 describe("paying the balance", () => {
   it("🔴 by a link: the difference is charged, the order is paid, and nothing is settled twice", async () => {
     const { id, first } = await owing();
@@ -346,39 +382,9 @@ describe("paying the balance", () => {
   });
 
   it("🔴 by a transfer with a receipt, the first one by the same way included", async () => {
-    await prisma.paymentMethod.create({
-      data: { key: "bank", title: "Bank", providerKey: "offline", isOffline: true, enabled: true },
-    });
+    await bankMethod();
     const { id } = await owing();
-    const transfer = async (expected: number) => {
-      const started = await app.inject({
-        ...elsewhere(),
-        method: "POST",
-        url: `/checkout/${id}/offline-payment`,
-        headers: { cookie: `cart_token=${GUEST}` },
-        payload: { paymentMethodKey: "bank" },
-      });
-      expect(started.statusCode, started.body).toBeLessThan(300);
-      const { transactionId, amountMinor } = (
-        started.json() as { payment: { transactionId: string; amountMinor: number } }
-      ).payment;
-      expect(amountMinor).toBe(expected);
-      const receipt = await app.inject({
-        ...elsewhere(),
-        method: "POST",
-        url: `/checkout/${id}/offline-payment/receipt`,
-        headers: { cookie: `cart_token=${GUEST}` },
-        payload: { reference: "TR-1" },
-      });
-      expect(receipt.statusCode, receipt.body).toBeLessThan(300);
-      const confirmed = await app.inject({
-        method: "POST",
-        url: `/admin/payments/transactions/${transactionId}/confirm`,
-        headers: H,
-        payload: {},
-      });
-      expect(confirmed.statusCode, confirmed.body).toBe(200);
-    };
+    const transfer = async (expected: number) => expect(await transferred(id)).toBe(expected);
     await transfer(250);
     expect(await figures(id)).toMatchObject({ paymentStatus: "PAID", paidCents: 1250 });
     await add(id, 40);
@@ -557,4 +563,50 @@ it("🔴 a notice of a refund made at the gateway, for each charge", async () =>
   expect(await row(id)).toMatchObject({ paymentStatus: "PAID", refundedCents: 250 });
   await refundedAtTheGateway(first, 1000);
   expect(await row(id)).toMatchObject({ paymentStatus: "REFUNDED", refundedCents: 1250 });
+});
+
+/** Unpaid, 1,000 in two lines. */
+async function opened() {
+  const { id } = await createOrder({
+    organizationId: ROOT_ORGANIZATION_ID,
+    userId: null,
+    guestTokenHash: hashOpaqueToken(GUEST),
+    email: "buyer@example.test",
+    subtotalCents: 1000,
+    discountCents: 0,
+    shippingCents: 0,
+    totalCents: 1000,
+    netCents: 1000,
+    vatCents: 0,
+    shippingVatInclusive: true,
+    giftPackaging: false,
+    deliveryType: "HOME_DELIVERY",
+    lines: [
+      { title: "Bag", reference: "R-1", unitPriceCents: 800, kind: "SERVICE" },
+      { title: "Strap", reference: "R-2", unitPriceCents: 200, kind: "SERVICE" },
+    ],
+  });
+  return id;
+}
+const lower = async (id: string) => {
+  const strap = await prisma.orderLine.findFirstOrThrow({ where: { orderId: id, title: "Strap" } });
+  const res = await app.inject({
+    method: "DELETE",
+    url: `/admin/orders/${id}/lines/${strap.id}`,
+    headers: H,
+  });
+  expect(res.statusCode, res.body).toBe(200);
+};
+const page = async (id: string) =>
+  (await app.inject({ method: "GET", url: `/admin/orders/${id}`, headers: H })).json().order;
+
+it("🔴 a transfer whose receipt is confirmed: a person gives the difference back", async () => {
+  const id = await opened();
+  await bankMethod();
+  await transferred(id, () => lower(id));
+  expect(await figures(id)).toMatchObject({ paymentStatus: "PAID", paidCents: 1000 });
+  expect(await page(id)).toMatchObject({
+    settlement: { owedCents: 0, refundableCents: 200, gatewayRefundableCents: 0 },
+    moneyByHand: { heldCents: 1000, dueCents: 200 },
+  });
 });

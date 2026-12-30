@@ -185,12 +185,16 @@ async function invoiceAtDispatch() {
   await workflow("transitions", { ...hand, effectKeys: [...hand.effectKeys, INVOICE] });
 }
 
-/** 1,220 with its VAT, paid by card through the checkout. */
-async function paid() {
-  const { id } = await makeFiscalOrder({
-    number: `ORD-${randomUUID()}`,
-    lines: [{ title: "Bag", unitPriceMinor: 1220, netMinor: 1000, taxMinor: 220, kind: "SERVICE" }],
-  });
+const BAG = {
+  title: "Bag",
+  unitPriceMinor: 1220,
+  netMinor: 1000,
+  taxMinor: 220,
+  kind: "SERVICE",
+} as const;
+/** With its VAT, waiting for its payment. */
+async function unpaid(lines: Parameters<typeof makeFiscalOrder>[0]["lines"] = [BAG]) {
+  const { id } = await makeFiscalOrder({ number: `ORD-${randomUUID()}`, lines });
   await prisma.order.update({
     where: { id },
     data: {
@@ -201,6 +205,11 @@ async function paid() {
       guestTokenHash: hashOpaqueToken(GUEST),
     },
   });
+  return id;
+}
+/** 1,220, paid by card through the checkout. */
+async function paid() {
+  const id = await unpaid();
   await charged(await pay(id));
   expect(await figures(id)).toMatchObject({ stateKey: "paid", paymentStatus: "PAID" });
   return id;
@@ -395,4 +404,52 @@ it("🔴 finished without a move that issues it: the order says so once, and ope
   expect(
     vi.mocked(notify).mock.calls.filter(([key]) => key === "order.invoice_not_issued.ops"),
   ).toHaveLength(1);
+});
+
+it("🔴 as shipped, paid for more than it costs by then: invoiced for what it costs, and the card gets the difference back", async () => {
+  const id = await unpaid([
+    BAG,
+    { title: "Strap", unitPriceMinor: 244, netMinor: 200, taxMinor: 44, kind: "SERVICE" },
+  ]);
+  const intent = await pay(id);
+  const strap = await prisma.orderLine.findFirstOrThrow({ where: { orderId: id, title: "Strap" } });
+  const lowered = await app.inject({
+    method: "DELETE",
+    url: `/admin/orders/${id}/lines/${strap.id}`,
+    headers: H,
+  });
+  expect(lowered.statusCode, lowered.body).toBe(200);
+  await charged(intent);
+  await charged(intent);
+
+  expect(await figures(id)).toMatchObject({ paymentStatus: "PAID", paidCents: 1464 });
+  const { totalCents, events } = await row(id);
+  const above = 1464 - totalCents;
+  expect(above).toBeGreaterThan(0);
+  expect(events.filter((event) => event.type === "paid_above_total")).toMatchObject([
+    { metadata: { receivedMinor: 1464, aboveMinor: above } },
+  ]);
+  const settlement = async () =>
+    (await app.inject({ method: "GET", url: `/admin/orders/${id}`, headers: H })).json().order
+      .settlement;
+  expect(await settlement()).toEqual({
+    owedCents: 0,
+    refundableCents: above,
+    gatewayRefundableCents: above,
+  });
+  const invoiced = [{ kind: "INVOICE", grossMinor: totalCents }];
+  expect(await documents(id)).toMatchObject(invoiced);
+
+  const back = await app.inject({
+    method: "POST",
+    url: `/admin/orders/${id}/payments/excess-refund`,
+    headers: H,
+  });
+  expect(back.statusCode, back.body).toBe(201);
+  expect(stripe.refundPaymentIntent.mock.calls.map(([ref, amount]) => [ref, amount])).toEqual([
+    [intent, above],
+  ]);
+  expect(await documents(id), "no credit note").toMatchObject(invoiced);
+  expect(await settlement()).toMatchObject({ refundableCents: 0, gatewayRefundableCents: 0 });
+  expect(await figures(id)).toMatchObject({ stateKey: "paid", paymentStatus: "PAID" });
 });

@@ -3,7 +3,7 @@ import type { CustomerOrderView } from "../../models/order/order.types.js";
 import { presentCustomerOrder, type CustomerOrderReader } from "./customer-order-view.js";
 import { transitionOrder, availableTransitions } from "./workflow/transition.service.js";
 import { resolveOrderState } from "./workflow/workflow.service.js";
-import { ConflictError } from "../../utils/app-error.js";
+import { BadGatewayError, ConflictError } from "../../utils/app-error.js";
 import { loadMyOrder } from "./order-read.service.js";
 import { raiseClaim } from "./claim/claim.service.js";
 import { resolveMessage } from "../../i18n/message-catalog.js";
@@ -118,7 +118,17 @@ export async function cancelMyOrder(
     cancellation.transition.toKey,
     { kind: "customer", userId },
     { confirm: input.confirm, reason: input.reason ?? null },
-  );
+  ).catch((error: unknown) => {
+    // The gateway did not give the money back. What an operator is told to do
+    // about it is not the customer's to do.
+    if (error instanceof BadGatewayError && error.messageKey?.startsWith("order_payment.refund_")) {
+      throw new BadGatewayError(undefined, {
+        message: error.message,
+        messageKey: "order.cancel_refund_failed",
+      });
+    }
+    throw error;
+  });
   // Read back, so its timeline holds the move just written: who cancelled is
   // read from that entry.
   return presentCustomerOrder((await findOrderById(orderId)) ?? updated, reader);

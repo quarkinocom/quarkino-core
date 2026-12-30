@@ -21,6 +21,8 @@ export const faOrderEvent = {
   "order.event.refunded": "مبلغ پرداخت بازپرداخت شد.",
   "order.event.partially_refunded": "بخشی از مبلغ پرداخت در درگاه بازپرداخت شد.",
   "order.event.payment_returned": "مبلغی که حضوری دریافت شده بود بازگردانده شد.",
+  "order.event.paid_above_total":
+    "بیش از جمع کنونی سفارش دریافت شده است. مازاد باید بازگردانده شود.",
   "order.event.excess_refunded":
     "مبلغی که بیش از جمع تازهٔ سفارش از کارت گرفته شده بود بازگردانده شد.",
   "order.event.refund_due": "مبلغی که حضوری دریافت شده باید بازگردانده شود.",

@@ -121,6 +121,7 @@ export function myOrderRoutes(fastify: FastifyInstance) {
           404: errorRef,
           409: errorRef,
           422: errorRef,
+          502: errorRef,
           503: errorRef,
         },
       },

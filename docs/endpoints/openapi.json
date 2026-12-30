@@ -19231,6 +19231,16 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "security": [
@@ -122106,7 +122116,7 @@
     },
     "/admin/orders/{id}/payments/excess-refund": {
       "post": {
-        "description": "For an order paid by card whose total an edit then brought down: gives back `settlement.gatewayRefundableCents` and nothing more, from the newest charge first. The order stays paid and in its state. The amount is worked out when it is sent, so a second press sends nothing and is 409 `order_payment.no_excess_held`. Money taken by hand is given back by hand (`POST …/payments/returns`). Asks what `POST …/refund` asks.",
+        "description": "For an order paid by card whose total an edit then brought down: gives back `settlement.gatewayRefundableCents` and nothing more, from the newest charge first. The order stays paid and in its state. The amount is worked out when it is sent, so a second press sends nothing and is 409 `order_payment.no_excess_held`. Money taken by hand is given back by hand (`POST …/payments/returns`). A gateway that refuses, or does not answer, is the 502 of `POST …/refund`. Asks what that asks.",
         "operationId": "refundOrderExcess",
         "parameters": [
           {
@@ -122460,6 +122470,7 @@
     },
     "/admin/orders/{id}/refund": {
       "post": {
+        "description": "Gives back what the gateways hold of the order and moves it to refunded. A gateway that refuses is 502 `order_payment.refund_refused` (nothing went back) or `order_payment.refund_refused_in_part` (an earlier payment's part did); one that never answered is 502 `order_payment.refund_unanswered`, and the next press is 409 `refund_resolution.attempt_unanswered` until somebody decides it. The order stays as it was.",
         "operationId": "refundOrder",
         "parameters": [
           {
@@ -122557,6 +122568,16 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           },
           "503": {
             "content": {
@@ -123136,6 +123157,16 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           },
           "503": {
             "content": {
@@ -209916,6 +209947,16 @@
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "503": {
             "content": {
               "application/json": {
@@ -232888,6 +232929,7 @@
     "order.cancel_not_available",
     "order.cancel_reason_required",
     "order.cancel_receipt_waiting",
+    "order.cancel_refund_failed",
     "order.deliveries_range_invalid",
     "order.invalid_eta",
     "order.invalid_status_transition",
@@ -232974,6 +233016,9 @@
     "order_payment.order_closed",
     "order_payment.order_draft",
     "order_payment.order_ended",
+    "order_payment.refund_refused",
+    "order_payment.refund_refused_in_part",
+    "order_payment.refund_unanswered",
     "order_payment.return_exceeds_held",
     "order_workflow.draft_move_required",
     "order_workflow.duplicate_edge",

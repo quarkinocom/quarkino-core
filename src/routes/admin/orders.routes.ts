@@ -297,6 +297,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
           404: errorRef,
           409: errorRef,
           422: errorRef,
+          502: errorRef,
           503: errorRef,
         },
       },
@@ -1158,7 +1159,8 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
           "`settlement.gatewayRefundableCents` and nothing more, from the newest charge first. The " +
           "order stays paid and in its state. The amount is worked out when it is sent, so a second " +
           "press sends nothing and is 409 `order_payment.no_excess_held`. Money taken by hand is " +
-          "given back by hand (`POST …/payments/returns`). Asks what `POST …/refund` asks.",
+          "given back by hand (`POST …/payments/returns`). A gateway that refuses, or does not " +
+          "answer, is the 502 of `POST …/refund`. Asks what that asks.",
         security: sec,
         params: orderIdParamsSchema,
         response: {
@@ -1306,6 +1308,12 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
         tags: [tag],
         summary: "Refund a paid order via Stripe",
         operationId: "refundOrder",
+        description:
+          "Gives back what the gateways hold of the order and moves it to refunded. A gateway that " +
+          "refuses is 502 `order_payment.refund_refused` (nothing went back) or " +
+          "`order_payment.refund_refused_in_part` (an earlier payment's part did); one that never " +
+          "answered is 502 `order_payment.refund_unanswered`, and the next press is 409 " +
+          "`refund_resolution.attempt_unanswered` until somebody decides it. The order stays as it was.",
         security: sec,
         params: orderIdParamsSchema,
         response: {
@@ -1315,6 +1323,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
           404: errorRef,
           409: errorRef,
           422: errorRef,
+          502: errorRef,
           503: errorRef,
         },
       },

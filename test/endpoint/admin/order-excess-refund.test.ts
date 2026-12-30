@@ -105,6 +105,10 @@ const giveBack = (id: string, headers: Record<string, string> = {}) =>
 const page = async (id: string) =>
   (await app.inject({ method: "GET", url: `/admin/orders/${id}`, headers: { cookie } })).json()
     .order;
+const refusal = (res: Awaited<ReturnType<typeof giveBack>>) => [
+  res.statusCode,
+  res.json().error?.key,
+];
 const sent = () =>
   gateway.refund.mock.calls.map(([call]) => (call as { amountMinor: number }).amountMinor);
 
@@ -214,12 +218,34 @@ describe("what an edit left above the total", () => {
     const id = await paid([card()]);
     await take(id, "Bag");
     gateway.refund.mockRejectedValueOnce(new Error("Your card issuer refused the refund."));
-    expect((await giveBack(id)).statusCode).toBeGreaterThanOrEqual(500);
+    const refused = await giveBack(id);
+    expect(refusal(refused)).toEqual([502, "order_payment.refund_refused"]);
+    expect(refused.body, "the gateway's words are not for the answer").not.toContain("issuer");
     expect(await page(id)).toMatchObject({
       refundedCents: 0,
       settlement: { gatewayRefundableCents: 400 },
     });
     expect((await giveBack(id)).statusCode).toBe(201);
+  });
+
+  it("🔴 S10 no answer from the gateway: nobody knows, and nothing more is sent until it is decided", async () => {
+    const id = await paid([card()]);
+    await take(id, "Bag");
+    gateway.refund.mockRejectedValueOnce(new TypeError("fetch failed"));
+    expect(refusal(await giveBack(id))).toEqual([502, "order_payment.refund_unanswered"]);
+    expect(refusal(await giveBack(id))).toEqual([409, "refund_resolution.attempt_unanswered"]);
+    expect(sent()).toEqual([400]);
+  });
+
+  it("🔴 the refund of the whole order says the same", async () => {
+    const id = await paid([card()]);
+    const refund = () =>
+      app.inject({ method: "POST", url: `/admin/orders/${id}/refund`, headers: { cookie } });
+    gateway.refund.mockRejectedValueOnce(new Error("Your card issuer refused the refund."));
+    expect(refusal(await refund())).toEqual([502, "order_payment.refund_refused"]);
+    gateway.refund.mockRejectedValueOnce(new TypeError("fetch failed"));
+    expect(refusal(await refund())).toEqual([502, "order_payment.refund_unanswered"]);
+    expect(await page(id)).toMatchObject({ status: "paid", paymentStatus: "PAID" });
   });
 
   it("S8 an order with nothing above its total, and an unknown one", async () => {

@@ -36,6 +36,8 @@ export const enOrder: Readonly<Record<string, string>> = {
     "Money has already arrived for this order, so it is not cancelled as unpaid. What was received has to be settled with the shop first.",
   "order.refund_return_by_hand_first":
     "Part of this payment ({amount}) was received by hand. Give it back and record that first.",
+  "order.cancel_refund_failed":
+    "The payment provider did not confirm the refund, so your order is not cancelled. Contact the shop.",
   "order.cancel_reason_required": "Say why the order is cancelled.",
   "order.cancel_receipt_waiting":
     "A payment receipt for this order is waiting to be checked. Confirm or reject it before the order is cancelled.",

@@ -3,7 +3,8 @@ import type { RefundRefSource } from "../../generated/prisma/enums.js";
 import { prisma } from "../../database/prisma.js";
 import { appendOrderEvent } from "../../repositories/order/order.repository.js";
 import { logger } from "../../lib/logger.js";
-import { AppError, ConflictError } from "../../utils/app-error.js";
+import { AppError, BadGatewayError, ConflictError } from "../../utils/app-error.js";
+import { amountForReader } from "../currency/format-amount.js";
 import { allocateRefund, type RefundAllocation } from "../checkout/order-money.js";
 import {
   requirePaymentProvider,
@@ -813,16 +814,57 @@ export async function refundOrderPayment(
         idempotencyKey: part.idempotencyKey,
       });
     } catch (error) {
-      await answerAttempt(claim, part, classifyRefundFailure(error), refusalReason(error));
+      const outcome = classifyRefundFailure(error);
+      await answerAttempt(claim, part, outcome, refusalReason(error));
       for (const unsent of claim.parts.slice(index + 1)) {
         await answerAttempt(claim, unsent, "FAILED", NOT_SENT);
       }
-      if (index > 0) await sayWhatWentBack(claim, claim.parts.slice(0, index));
-      throw error;
+      const sent = claim.parts.slice(0, index);
+      if (index > 0) await sayWhatWentBack(claim, sent);
+      throw await refusalForOperator(error, outcome, claim.currencyCode, sent);
     }
     await answerAttempt(claim, part, "SUCCEEDED", undefined, reference);
   }
   return claim;
+}
+
+/**
+ * What the person who pressed is told (#79): that the gateway said no and nothing
+ * went back, how much did before it said no, or that it never answered and nobody
+ * knows. It was a 500 with no words. A refusal of our own (a gateway that gives
+ * nothing back, or is not set up) says so itself. The gateway's words stay in the
+ * error, for the log and the attempt, and never reach the answer: they can carry
+ * a key or a customer's details.
+ */
+async function refusalForOperator(
+  error: unknown,
+  outcome: "FAILED" | "ERROR",
+  currencyCode: string,
+  sent: readonly RefundPart[],
+): Promise<unknown> {
+  if (error instanceof AppError) return error;
+  const message = refusalReason(error);
+  let refusal: BadGatewayError;
+  if (outcome === "ERROR") {
+    refusal = new BadGatewayError(undefined, {
+      message,
+      messageKey: "order_payment.refund_unanswered",
+    });
+  } else if (sent.length > 0) {
+    const sentMinor = sent.reduce((total, part) => total + part.amountMinor, 0);
+    refusal = new BadGatewayError(undefined, {
+      message,
+      messageKey: "order_payment.refund_refused_in_part",
+      params: { amount: await amountForReader(sentMinor, currencyCode) },
+    });
+  } else {
+    refusal = new BadGatewayError(undefined, {
+      message,
+      messageKey: "order_payment.refund_refused",
+    });
+  }
+  refusal.cause = error;
+  return refusal;
 }
 
 /** Why a part was closed that never reached its gateway. */

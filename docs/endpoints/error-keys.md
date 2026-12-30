@@ -11,7 +11,7 @@ A key marked `field` arrives in `error.details.fieldKeys`, under the path of the
 refuses; one marked `key, field` arrives in either. One with no mark is an `error.key` only.
 A field whose value was refused with a sentence and no key answers `validation.invalid`.
 
-2003 keys, 1720 of them in `error.key`.
+2007 keys, 1724 of them in `error.key`.
 
 ## kernel (855)
 
@@ -887,7 +887,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `chat_bots.webhook.refused`            | 502    | `BAD_GATEWAY` |     |
 | `chat_bots.webhook.unanswered`         | 502    | `BAD_GATEWAY` |     |
 
-## commerce (525)
+## commerce (529)
 
 | Key                                           | Status        | Code                                                     | In         |
 | --------------------------------------------- | ------------- | -------------------------------------------------------- | ---------- |
@@ -1198,6 +1198,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `order.cancel_not_available`                  | 409           | `CONFLICT`                                               |            |
 | `order.cancel_reason_required`                | 422           | `VALIDATION_FAILED`                                      | key, field |
 | `order.cancel_receipt_waiting`                | 422           | `VALIDATION_FAILED`                                      | key, field |
+| `order.cancel_refund_failed`                  | 502           | `BAD_GATEWAY`                                            |            |
 | `order.deliveries_range_invalid`              | 422           | `VALIDATION_FAILED`                                      | key, field |
 | `order.invalid_eta`                           | 409           | `CONFLICT`                                               |            |
 | `order.invalid_status_transition`             | 409           | `CONFLICT`                                               |            |
@@ -1284,6 +1285,9 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `order_payment.order_closed`                  | 409           | `CONFLICT`                                               |            |
 | `order_payment.order_draft`                   | 409           | `CONFLICT`                                               |            |
 | `order_payment.order_ended`                   | 409           | `CONFLICT`                                               |            |
+| `order_payment.refund_refused`                | 502           | `BAD_GATEWAY`                                            |            |
+| `order_payment.refund_refused_in_part`        | 502           | `BAD_GATEWAY`                                            |            |
+| `order_payment.refund_unanswered`             | 502           | `BAD_GATEWAY`                                            |            |
 | `order_payment.return_exceeds_held`           | 422           | `VALIDATION_FAILED`                                      | key, field |
 | `order_workflow.draft_move_required`          | 409           | `CONFLICT`                                               |            |
 | `order_workflow.duplicate_edge`               | 409           | `CONFLICT`                                               |            |

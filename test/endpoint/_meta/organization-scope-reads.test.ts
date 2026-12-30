@@ -91,7 +91,7 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "what was taken and given back by hand on one order the caller has already read in the operator's organisation.",
   "src/services/order/money-by-hand.ts → ledgerOf":
     "one order's confirmed payments, summed by direction, of an order its caller holds already: an operator's read and an edit found it in the operator's organisation, a gateway's notice by the gateway's own reference. A payment carries its order's organisation, so narrowing again would add nothing.",
-  "src/services/order/order-payment-settlement.service.ts → restateIfItOwes":
+  "src/services/order/order-payment-settlement.service.ts → stateWhatWasReceived":
     "the order that was settled the line before, read again under its row lock to compare what it owes with what it holds (#79). A gateway's confirmation settles one too, and has no organisation to narrow by.",
   "src/services/order/order-payment-settlement.service.ts → squareUp":
     "the same order, read again under its row lock to say it is paid only where what was received covers what it costs now (#79). A gateway's confirmation reaches it too, and has no organisation to narrow by.",

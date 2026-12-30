@@ -142,7 +142,7 @@ const DECLARED: Readonly<Record<string, Declaration>> = {
     kind: "row-lock",
     why: "The reference implementation of idiom C: the order is locked, the allocation is computed inside the lock, and the gateway is called outside the transaction — its docblock explains why.",
   },
-  "src/services/order/order-payment-settlement.service.ts::restateIfItOwes::order.update": {
+  "src/services/order/order-payment-settlement.service.ts::stateWhatWasReceived::order.update": {
     kind: "row-lock",
     why: "The order is locked, and what is paid and owed is read under that lock (#79): an edit takes the same lock, so whichever comes second sees the other's figures.",
   },

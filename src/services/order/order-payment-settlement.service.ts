@@ -123,7 +123,7 @@ export async function driveOrderToPaid(
     if (now?.paymentStatus === "PAID") return "already_paid";
     throw error;
   }
-  await restateIfItOwes(order.id);
+  await stateWhatWasReceived(order.id);
 
   // The reason for an unpaid-order reminder has just disappeared (M41 T41.5b).
   // Cancelling is an OPTIMISATION — the send re-checks the payment status
@@ -160,24 +160,39 @@ async function squareUp(orderId: string, eventKey: string): Promise<DriveToPaid>
 }
 
 /**
- * The settling move says "paid" whatever arrived. An edit that raised the total
- * after the payment was made, or while it was being settled, leaves the order
- * owing the rest, and it says so (#79). Asked under the order's lock, after the
- * move: an edit that comes later finds the order settled and decides itself.
- * One with no money on the ledger has nothing to be compared with.
+ * The settling move says "paid" whatever arrived, and the order says what did
+ * where that is another amount than it costs (#79). An edit after the payment
+ * was started, or while it was being settled, may have raised the total: the
+ * order owes the rest. Or brought it down: the shop holds what is above, which
+ * its history says and `settlement` counts, to be given back. Asked under the
+ * order's lock, after the move: an edit that comes later finds the order settled
+ * and decides itself. One with no money on the ledger has nothing to be compared
+ * with.
  */
-async function restateIfItOwes(orderId: string): Promise<void> {
+async function stateWhatWasReceived(orderId: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "orders" WHERE "id" = ${orderId} FOR UPDATE`;
     const order = await tx.order.findUnique({ where: { id: orderId } });
     if (order?.paymentStatus !== "PAID") return;
     const held = await receivedMinorOf(order, tx);
-    if (held === 0 || order.totalCents - order.walletAppliedCents <= held) return;
+    const above = held - (order.totalCents - order.walletAppliedCents);
+    if (held === 0 || above === 0) return;
     const after = await tx.order.update({
       where: { id: orderId },
-      data: { paymentStatus: "PARTIALLY_PAID", paidCents: held },
+      data: { paidCents: held, ...(above < 0 ? { paymentStatus: "PARTIALLY_PAID" } : {}) },
     });
     await captureChange(tx, "order", { before: order, after });
+    if (above > 0) {
+      await appendOrderEvent(
+        orderId,
+        {
+          type: "paid_above_total",
+          messageKey: "order.event.paid_above_total",
+          metadata: { receivedMinor: held, aboveMinor: above },
+        },
+        tx,
+      );
+    }
   });
 }
 

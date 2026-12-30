@@ -156,7 +156,12 @@ describe("a refund of an order with two charges", () => {
   it("🔴 the second refused after the first: it says what went back, and a retry sends only the rest", async () => {
     const id = await paidTwice();
     gateway.refund.mockResolvedValueOnce({ kind: "none" }).mockRejectedValueOnce(refused());
-    await expect(refundOrderPayment(id)).rejects.toThrow("refused the refund");
+    await expect(refundOrderPayment(id)).rejects.toMatchObject({
+      message: "Your card issuer refused the refund.",
+      statusCode: 502,
+      messageKey: "order_payment.refund_refused_in_part",
+      messageParams: { amount: expect.stringContaining("2.50") },
+    });
     const after = await row(id);
     expect(after.refundedCents).toBe(250);
     expect(after.paymentStatus).toBe("PAID");
