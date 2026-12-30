@@ -517,12 +517,13 @@ export const customersImport = defineImporter(
           ) && JSON.stringify(merged) === JSON.stringify(stored);
         const address = await addressOutcome(values, existing.id, context, storagePhone);
         const addressWritten = await writeAddress(address, existing.id, context);
+        const kept = address.kind === "kept" ? { reason: ADDRESS_KEPT } : {};
         if (same) {
           return {
             action: addressWritten ? "update" : "skip",
             recordId: existing.id,
             model: "User",
-            ...(address.kind === "kept" ? { reason: ADDRESS_KEPT } : {}),
+            ...kept,
           };
         }
 
@@ -539,7 +540,7 @@ export const customersImport = defineImporter(
             ...(hasProfile ? { metadata: merged as Prisma.InputJsonValue } : {}),
           },
         });
-        return { action: "update", recordId: existing.id, model: "User" };
+        return { action: "update", recordId: existing.id, model: "User", ...kept };
       }
 
       const email = text(values, "email").toLowerCase();

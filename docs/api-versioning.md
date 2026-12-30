@@ -11818,3 +11818,10 @@ Without the key, and on an instance with one organisation, both answer as before
 | `POST /admin/notifications/events/{key}/test`               | additive | `audience` takes `BOTH`. `USER` and `ADMIN` find a route for `BOTH` where that audience has none of its own; it was `no_route`.                              |
 | `GET /admin/notifications/channels`, `/{id}`, `PATCH /{id}` | meaning  | `name` of the inbox channel the system made comes in the reader's language until somebody renames it. A `PATCH` that sends that phrase back renames nothing. |
 | the tests of a chat channel                                 | text     | 400 `notification.test_no_chat_identity` says that a messenger's own bot or app links an account, and the panel does not.                                    |
+
+### An updated customer row says that its address was kept
+
+| Operation                                                             | Change   | Detail                                                                                                                                                           |
+| --------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the preview of `people.customers`                                     | additive | A row with `action: "update"` carries `reason` `transfer.import.customer.address_kept` when the customer's own address was left as it is. Only skipped rows did. |
+| `POST /admin/imports/jobs/{id}/apply`, `GET /admin/imports/jobs/{id}` | additive | `kept` and `keptCounts`: the written rows with a reason. `skips` and `skipCounts` are skipped rows alone, as before.                                             |

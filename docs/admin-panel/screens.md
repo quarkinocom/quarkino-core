@@ -1496,8 +1496,9 @@ headers stay English, and a column's `key` joins the two (#20 D14).
 
 **Nav** `data.imports`. Template, upload, preview with a result per row, then apply. Never skip the preview. A customer row
 that changes a phone leaves that number unverified (#253): say so on the preview of such a row. It may carry the
-default address (#66); one the customer made or changed is not overwritten, which the skipped rows say with
-`transfer.import.customer.address_kept`.
+default address (#66); one the customer made or changed is not overwritten, and the row says so with
+`transfer.import.customer.address_kept`: a skipped row, and one that changed something else too (`action: "update"` with a `reason` in
+the preview; `kept` and `keptCounts`, beside `skips` and `skipCounts`, in the result). Show it on both.
 A preview once the job started is 409 `transfer.import.preview.not_previewable`. Offer "download the
 refused rows": `GET /admin/imports/jobs/{id}/failures` answers the operator's own file, only the failed
 rows, with a column saying why (XLSX for a spreadsheet, CSV otherwise), to correct and upload again; 404

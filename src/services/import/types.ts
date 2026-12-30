@@ -91,6 +91,7 @@ export type RowAction = "create" | "update" | "skip";
  * Why a row was skipped, when the definition says (the operator asked "why did
  * row 812 not change?"). A message-catalogue key and the column it concerns.
  * Optional: an importer that does not give one reports a skip as it always has.
+ * Beside a write it says what the row left alone (an address its customer changed).
  */
 export interface SkipReason {
   key: string;

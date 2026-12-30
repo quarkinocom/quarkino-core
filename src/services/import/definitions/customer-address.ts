@@ -35,7 +35,7 @@ type Outcome =
   | { kind: "create"; data: AddressCreateData }
   | { kind: "update"; id: string; data: AddressUpdateData };
 
-/** Why a row whose address was not written changed nothing. */
+/** What a row whose address was not written says, whatever else it changed. */
 export const ADDRESS_KEPT = {
   key: "transfer.import.customer.address_kept",
   column: "addressLine1",

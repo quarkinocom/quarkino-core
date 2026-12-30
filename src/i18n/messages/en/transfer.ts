@@ -305,7 +305,7 @@ export const enTransfer: Readonly<Record<string, string>> = {
   "transfer.import.customer.phone_taken":
     "“{value}” is already another customer's phone number. A number identifies one account, so this row would have to take it from them.",
   "transfer.import.customer.address_kept":
-    "The address in this row differs from the customer's own, which an import does not overwrite. Nothing was changed.",
+    "The address in this row differs from the customer's own, which an import does not overwrite. The customer's address was kept.",
   "transfer.import.customer.phone_required":
     "This row would create an account, and an account here needs a phone number.",
   "transfer.import.customer.invalid_phone":

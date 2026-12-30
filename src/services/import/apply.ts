@@ -87,6 +87,12 @@ export interface RowSkip extends SkipReason {
   rowNumber: number;
 }
 
+/** One row that was written, but not whole: what it left alone, and why. */
+export interface RowKept extends SkipReason {
+  rowNumber: number;
+  action: "create" | "update";
+}
+
 /**
  * How many skipped rows a run lists PER REASON; `skipCounts` is always whole.
  * Per reason, so a re-import of 27,000 unchanged rows cannot crowd out the one
@@ -102,6 +108,9 @@ export interface ApplyResult {
   skips: RowSkip[];
   /** How many rows were skipped for each reason, whole. */
   skipCounts: Record<string, number>;
+  /** Rows that were written and left something of the record alone, as `skips`. */
+  kept: RowKept[];
+  keptCounts: Record<string, number>;
   touched: TouchedRecord[];
   /** The last row number durably applied, so an interrupted run can resume. */
   appliedThroughRow: number;
@@ -232,6 +241,8 @@ function blank(mode: ApplyMode, resumeAfter: number): ApplyResult {
     failures: [],
     skips: [],
     skipCounts: {},
+    kept: [],
+    keptCounts: {},
     touched: [],
     appliedThroughRow: resumeAfter,
     abortedWithoutWriting: false,
@@ -280,7 +291,13 @@ async function applyAllOrNothing(
     // Nothing was written. The counts describe what WOULD have happened up to
     // the failure, and `abortedWithoutWriting` is what stops a caller reading
     // them as a report of changes.
-    return { ...error.result, counts: { created: 0, updated: 0, skipped: 0, failed: 1 } };
+    return {
+      ...error.result,
+      counts: { created: 0, updated: 0, skipped: 0, failed: 1 },
+      // No row was written, so none was written in part.
+      kept: [],
+      keptCounts: {},
+    };
   }
 
   result.appliedThroughRow = rows.at(-1)?.rowNumber ?? result.appliedThroughRow;
@@ -403,7 +420,7 @@ async function applyOneRow(
     action: written.action,
     model: written.model,
     recordId: written.recordId,
-    ...(written.action === "skip" && written.reason ? { reason: written.reason } : {}),
+    ...(written.reason ? { reason: written.reason } : {}),
   };
 }
 
@@ -419,15 +436,18 @@ function record(
     result.failures.push({ rowNumber: row.rowNumber, errors: outcome.errors });
     return;
   }
-  if (outcome.action === "skip") {
-    result.counts.skipped += 1;
-    if (outcome.reason) {
-      const seen = (result.skipCounts[outcome.reason.key] ?? 0) + 1;
-      result.skipCounts[outcome.reason.key] = seen;
-      if (seen <= maxSkipsPerReason) {
-        result.skips.push({ rowNumber: row.rowNumber, ...outcome.reason });
-      }
+  const { action, reason } = outcome;
+  if (reason) {
+    const counts = action === "skip" ? result.skipCounts : result.keptCounts;
+    const seen = (counts[reason.key] ?? 0) + 1;
+    counts[reason.key] = seen;
+    if (seen <= maxSkipsPerReason) {
+      if (action === "skip") result.skips.push({ rowNumber: row.rowNumber, ...reason });
+      else result.kept.push({ rowNumber: row.rowNumber, action, ...reason });
     }
+  }
+  if (action === "skip") {
+    result.counts.skipped += 1;
     return;
   }
   result.counts[outcome.action === "create" ? "created" : "updated"] += 1;

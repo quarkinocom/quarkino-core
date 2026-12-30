@@ -253,7 +253,7 @@ export const faTransfer: Readonly<Record<string, string>> = {
   "transfer.import.customer.phone_taken":
     "“{value}” هم‌اکنون شماره تلفن مشتری دیگری است. هر شماره فقط یک حساب را مشخص می‌کند.",
   "transfer.import.customer.address_kept":
-    "نشانی این ردیف با نشانی خود مشتری فرق دارد و ورود فایل آن را بازنویسی نمی‌کند. چیزی تغییر نکرد.",
+    "نشانی این ردیف با نشانی خود مشتری فرق دارد و ورود فایل آن را بازنویسی نمی‌کند. نشانی خود مشتری نگه داشته شد.",
   "transfer.import.customer.phone_required":
     "این ردیف یک حساب تازه می‌سازد و حساب در این سامانه به شمارهٔ تلفن نیاز دارد.",
   "transfer.import.customer.invalid_phone":
