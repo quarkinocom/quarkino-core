@@ -15,6 +15,8 @@ import { ConflictError } from "../../utils/app-error.js";
 import { heldMinorOf, wasSettled } from "./money-by-hand.js";
 import { logger } from "../../lib/logger.js";
 import { captureChange } from "../history/capture.js";
+import { reportsChanged } from "../reports/invalidation.js";
+import { isPastItsBalance } from "./order-balance.js";
 import { cancelRemindersFor } from "../notifications/reminders/scheduler.js";
 
 /**
@@ -66,7 +68,13 @@ export async function assertMayDriveOrderToPaid(
  * that is paid already, or that the workflow can no longer take to paid, is
  * money with nowhere to go, and its caller has to be able to say so.
  */
-export type DriveToPaid = "paid" | "already_paid" | "no_order" | "no_paid_state";
+export type DriveToPaid =
+  | "paid"
+  /** Settled before: what has arrived is counted, whether it now covers the order or not (#79). */
+  | "balance"
+  | "already_paid"
+  | "no_order"
+  | "no_paid_state";
 
 /**
  * Drive a related order to its paid state, once — idempotent on `paymentStatus`.
@@ -89,11 +97,10 @@ export async function driveOrderToPaid(
   if (!order) return "no_order";
   if (order.paymentStatus === "PAID") return "already_paid"; // settled before
   if (wasSettled(order)) {
-    // Paid, then edited until it owed, and now square again (#79). Its goods are
-    // sold, its codes spent and its state its own: only the money is said again.
-    await updateOrder(order.id, { paymentStatus: "PAID" });
-    await appendOrderEvent(order.id, { type: "payment_balance_settled", messageKey });
-    return "paid";
+    // Paid, then edited until it owed (#79). Its goods are sold, its codes spent
+    // and its state its own: only the money is said again.
+    if (await isPastItsBalance(order)) return "no_paid_state";
+    return squareUp(order.id, messageKey);
   }
 
   const toStateKey = await resolvePaidTargetState(order.stateKey);
@@ -125,6 +132,31 @@ export async function driveOrderToPaid(
   // there with their name on it either.
   await cancelRemindersFor("order", order.id, "the order was paid");
   return "paid";
+}
+
+/**
+ * Says a settled order is paid again where what was received covers what it costs
+ * now, asked under its lock: an edit may have raised it since the caller looked.
+ */
+async function squareUp(orderId: string, messageKey: string): Promise<DriveToPaid> {
+  const result = await prisma.$transaction(async (tx): Promise<DriveToPaid> => {
+    await tx.$queryRaw`SELECT "id" FROM "orders" WHERE "id" = ${orderId} FOR UPDATE`;
+    const order = await tx.order.findUnique({ where: { id: orderId } });
+    if (!order) return "no_order";
+    if (order.paymentStatus !== "PARTIALLY_PAID") return "already_paid";
+    const received = Math.max(order.paidCents, await heldMinorOf(order, tx));
+    if (received < order.totalCents - order.walletAppliedCents) return "balance";
+    const after = await tx.order.update({
+      where: { id: orderId },
+      data: { paymentStatus: "PAID", paidCents: received },
+    });
+    await captureChange(tx, "order", { before: order, after });
+    await appendOrderEvent(orderId, { type: "payment_balance_settled", messageKey }, tx);
+    return "balance";
+  });
+  const order = await findOrderById(orderId);
+  if (order) await reportsChanged(order.organizationId, "orders");
+  return result;
 }
 
 /**
@@ -255,5 +287,5 @@ export async function settleOrderWithNothingToPay(
     messageKey ??
       (byStoreCredit ? "order.event.paid_from_store_credit" : "order.event.nothing_to_pay"),
   );
-  return reached === "paid";
+  return reached === "paid" || reached === "balance";
 }

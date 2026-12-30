@@ -12,6 +12,9 @@ import {
   type OrderWithDetail,
 } from "../../repositories/order/order.repository.js";
 import { mayActOnOrder } from "../checkout/order-access.js";
+import { reportsChanged } from "../reports/invalidation.js";
+import { wasSettled } from "./money-by-hand.js";
+import { applyToBalance, takesPayment, wasAppliedToBalance } from "./order-balance.js";
 import { readOrderRulesSnapshot, readTaxBreakdown } from "./order-rules-snapshot.js";
 import {
   assertMayDriveOrderToPaid,
@@ -19,7 +22,6 @@ import {
   releaseRelatedOrder,
   type DriveToPaid,
 } from "./order-payment-settlement.service.js";
-import { resolveOrderState } from "./workflow/workflow.service.js";
 
 /**
  * An order as something that can be paid for (M81 T81.8, D81.5): the shop's
@@ -52,6 +54,10 @@ import { resolveOrderState } from "./workflow/workflow.service.js";
  * nothing. A process that DIES between the two leaves no mark, as it could
  * before: an operator records the payment at the desk.
  *
+ * The balance of an order that was settled before is the exception (#79): it
+ * makes no move, so `onConfirmed` counts it in that same transaction
+ * (`order-balance.ts`) and `afterConfirmed` finds it done.
+ *
  * What it cannot do is see two payments of one order confirmed in the same
  * instant: both find it unpaid and both drive, and which of them the
  * workflow lets through is `transitionOrder`'s to decide. One after the other
@@ -67,6 +73,7 @@ const CANCELLED_AT_THE_GATEWAY = "order.event.payment_cancelled_at_gateway";
 /** Why a payment that arrived did not pay its order, as an operator reads it (review P2). */
 const NOT_APPLIED: Record<DriveToPaid, string | null> = {
   paid: null,
+  balance: null,
   already_paid: "The order was already paid by another payment.",
   no_order: "The order it was for does not exist.",
   no_paid_state: "The order can no longer be taken to paid from the state it is in.",
@@ -101,16 +108,7 @@ export const orderPayableKind = definePayableKind({
   async describe(orderId) {
     const order = await findOrderById(orderId);
     if (!order) return null;
-    // Payable = the order has not settled and is still in a PENDING state: a
-    // question for the workflow, not a comparison against a literal key.
-    // `PARTIALLY_PAID` is payable (M39 T39.5d): the balance is owed.
-    const state = await resolveOrderState(order.stateKey);
-    if (
-      state?.category !== "PENDING" ||
-      (order.paymentStatus !== "PENDING" && order.paymentStatus !== "PARTIALLY_PAID")
-    ) {
-      return null;
-    }
+    if (!(await takesPayment(order))) return null;
     const { amountMinor } = orderAmountDue(order);
     if (amountMinor <= 0) return null;
 
@@ -155,17 +153,31 @@ export const orderPayableKind = definePayableKind({
   },
 
   // The order mirrors the provider and its reference, so the webhook and any
-  // refund reach the same gateway that was charged.
+  // refund reach the same gateway that was charged. One that was settled names
+  // the charge that paid it: an attempt at its balance may come to nothing, and
+  // is found on the ledger (#79).
   async onStarted(orderId, attempt) {
-    await updateOrder(orderId, {
-      paymentProviderKey: attempt.providerKey,
-      paymentIntentId: attempt.providerRef,
-    });
+    const order = await findOrderById(orderId);
+    if (order && !wasSettled(order)) {
+      await updateOrder(orderId, {
+        paymentProviderKey: attempt.providerKey,
+        paymentIntentId: attempt.providerRef,
+      });
+    }
     if (attempt.payerUserId) await markActedOnByOwner(orderId, attempt.payerUserId);
   },
 
-  // Nothing in the transaction: see the header.
-  onConfirmed: () => Promise.resolve(),
+  // Only a balance in the transaction: see the header.
+  async onConfirmed(tx, orderId, payment) {
+    await applyToBalance(
+      tx,
+      orderId,
+      payment,
+      payment.confirmedBy.kind === "operator"
+        ? CONFIRMED_AT_THE_DESK
+        : "order.event.payment_received",
+    );
+  },
   onClosed: () => Promise.resolve(),
 
   // 🔒 The drive ANSWERS, and an answer that moved nothing is passed on
@@ -176,6 +188,11 @@ export const orderPayableKind = definePayableKind({
   // or that its workflow can no longer take to paid (cancelled while the
   // payer was at the gateway).
   async afterConfirmed(orderId, payment, context) {
+    if (await wasAppliedToBalance(orderId, payment.transactionId)) {
+      const order = await findOrderById(orderId);
+      if (order) await reportsChanged(order.organizationId, "orders");
+      return;
+    }
     const messageKey =
       context.actor.kind === "operator"
         ? CONFIRMED_AT_THE_DESK

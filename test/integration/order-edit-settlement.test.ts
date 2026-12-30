@@ -231,7 +231,7 @@ describe("an order that was paid", () => {
       headers: H,
       payload: {},
     });
-    expect(link.statusCode, "a link could not be paid from this state").toBe(409);
+    expect(link.statusCode, "its balance can be paid by a link").toBe(201);
 
     const balance = await pay(order, 250);
     expect(balance.statusCode, balance.body).toBe(201);

@@ -897,7 +897,7 @@ day and hours, null without a seat; a draft's is the one chosen, not yet booked,
 also has what was chosen, to redraw the form: `shippingMethodId`, `shippingMethodKey`, `deliverySlotId`,
 `deliveryDate`; a storefront order has its method as a title and courier only. `deliveryFormAnswers` is on
 the page and the draft, not the list. `GET /admin/orders/deliveries?from=&to=` (at most 92 days,
-`methodId`) is the day's round, each with `recipient`, `phone`, `city`, `address`, and for the courier `secondPhone`, `latitude` and `longitude` (#66) (null on an order with no address). **An edit moves what is paid (#79):** read `paymentStatus` and `settlement` again after adding or removing a line or releasing a code. A paid order can become `PARTIALLY_PAID` in the state it is in: offer "Record a payment" for the balance, not a link (409). An unpaid one can become `PAID` and move on. **Money to give back by hand:** the page's `moneyByHand.dueCents`; show it
+`methodId`) is the day's round, each with `recipient`, `phone`, `city`, `address`, and for the courier `secondPhone`, `latitude` and `longitude` (#66) (null on an order with no address). **An edit moves what is paid (#79):** read `paymentStatus` and `settlement` again after adding or removing a line or releasing a code. A paid order can become `PARTIALLY_PAID` in the state it is in: show the balance (`totalCents` less `walletAppliedCents` and `paidCents`), and offer both "Record a payment" and "Send a payment link" for it, in every state that has not ended, unless it is closed or a draft. The customer can also pay it from their own order. An unpaid one can become `PAID` and move on. **Money to give back by hand:** the page's `moneyByHand.dueCents`; show it
 until it is 0, and prefill the return with it.
 
 - **Whom an order is for.** `email` may be null: then `phone` (E.164) is there, and at least one of the
@@ -912,12 +912,16 @@ until it is 0, and prefill the return with it.
   ([documents](#documents)). `refundedCents` can pass `totalCents`: a refund gives back the whole charge, an overpayment left by an edit
   included (#79). `refundSupported: false` means the gateway cannot give the money back:
   offer no gateway refund.
+  An order paid again after an edit has two payments at the gateway, and a refund makes one entry in `refunds` for each. Where
+  the second is refused, the request fails and the first stays: read the order again, show what went back
+  (`refundedCents`, and the event `partially_refunded`), and let the operator press again for the rest.
 - **The history.** Each of `events` is `{ type, message, note, createdAt }`. `message` is in the
   reader's language, made when it is read (#312); an event stored before keeps its English sentence.
   `note` is what an operator typed on the move, for colleagues: show it apart from the message, as
   the team's. The customer never sees it. The same text and note are in the timeline's payload.
 - **Moves.** Send `expectedState` with `PATCH …/status`: an order no longer in it is 409
-  `common.changed_since_read` and nothing is written. Cancelling a placed order needs a `reason` (422
+  `common.changed_since_read` and nothing is written. A cancel or a refund answers the same when a balance is
+  paid at that moment (#79): the money sent back before it stays counted; read again and press again. Cancelling a placed order needs a `reason` (422
   `order.cancel_reason_required`): the operators' note, which the customer never sees. Offer
   `cancellationReasonKey` beside it, one of `customer_request`, `out_of_stock`,
   `payment_not_received`, `superseded`, `shop_decision`: that ready reason, translated, is what the

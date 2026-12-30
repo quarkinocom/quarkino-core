@@ -12,6 +12,10 @@ import { DEFAULT_PAYMENT_PROVIDER, NOT_APPLIED_FLAG } from "../../modules/paymen
 /** The provider of a transfer with a receipt. Its `refund` moves nothing. */
 const RECEIPT_PROVIDER_KEY = "offline";
 
+/** Whether a payment that carries a reference was taken by a gateway, and not on a receipt. */
+export const isGatewayPayment = (payment: { providerKey: string }): boolean =>
+  payment.providerKey !== RECEIPT_PROVIDER_KEY;
+
 /** How the refund attempt of a return by hand is told from a gateway's. */
 export const RETURN_BY_HAND_REF = "by-hand:";
 

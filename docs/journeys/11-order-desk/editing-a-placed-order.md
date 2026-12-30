@@ -68,7 +68,7 @@ flowchart TD
 3. The page shows "owed", which is what is not paid yet. Any live payment link now reads `amount_changed`; mint another ([taking the money](taking-the-money.md)).
 4. The seeded `pending_payment` counts as stock-committed, so the piece is **held for this order** with the line, in one transaction: the payment sells it, a cancellation lets it go. On a paid order it is sold at once. A piece the order cannot have refuses the edit and nothing is written.
 
-5. **What is paid and owed is written with the total** (#79). An order that was paid now reads `PARTIALLY_PAID` and owes the difference; it stays in its state, and its stock and its settling are not undone. The balance is recorded at the desk ([taking the money](taking-the-money.md)), which makes it `PAID` again. No link can be minted for it: 409 `checkout.order_not_payable`.
+5. **What is paid and owed is written with the total** (#79). An order that was paid now reads `PARTIALLY_PAID` and owes the difference; it stays in its state, and its stock and its settling are not undone. The balance is recorded at the desk or sent as a link ([taking the money](taking-the-money.md)), or the customer pays it from their own order ([paying an order](../12-buying/paying-an-order.md), J1 and J3); any of them makes it `PAID` again. A link sent before the edit is dead, and money for an amount that was moved while the payer was at the gateway is counted: the order owes the rest.
 
 **Result.** A line, a larger total, a piece off the shelf.
 

@@ -1,3 +1,4 @@
+import { DRAFT_STATE_KEY } from "./draft-state.js";
 import { checkedAddressExtras } from "../account/address-extras.js";
 import { randomUUID } from "node:crypto";
 import { assertSpeaksForTheInstance, speaksForTheInstance } from "../authz/org-reach.js";
@@ -126,8 +127,7 @@ import {
  * rather than after it.
  */
 
-/** The state key a draft lives in. Seeded as data; an owner may relabel it. */
-export const DRAFT_STATE_KEY = "draft";
+export { DRAFT_STATE_KEY };
 
 /**
  * Where a line came from (M39 T39.2a): `catalogue` for a piece the shop sells,

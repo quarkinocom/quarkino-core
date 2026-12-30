@@ -20,6 +20,7 @@ import {
 } from "../../modules/payments/public/index.js";
 import { orderAmountDue } from "../order/order-payable-kind.js";
 import { recordGatewayRefundNotice } from "../order/refund-claim.js";
+import { wasSettled } from "../order/money-by-hand.js";
 import { defineDecorator } from "../decoration/define.js";
 import { logger } from "../../lib/logger.js";
 
@@ -73,7 +74,13 @@ async function onPaymentSucceeded(event: UnrecordedGatewayEvent): Promise<boolea
   if (order.paymentStatus === "PAID") return true; // already settled (idempotent)
 
   const owed = orderAmountDue(order);
+  // The charge that settled it, told again after an edit left it owing (#79).
+  const settled = wasSettled(order);
+  if (settled && event.providerRef === order.paymentIntentId) return true;
   if (
+    // Every payment of a balance is on the ledger before its gateway is asked, so
+    // one that is not is put to an operator, and never to the settling move.
+    settled ||
     event.amountMinor !== owed.amountMinor ||
     event.currencyCode?.trim().toUpperCase() !== owed.currencyCode.trim().toUpperCase()
   ) {

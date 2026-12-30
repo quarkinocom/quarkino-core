@@ -81,3 +81,12 @@ Both are in `test/integration/order-payments.test.ts`, which mints the link the 
 action on the admin order desk (M39 T39.5a) and therefore lane L6's surface, not L2's. The redemption
 mechanics are held by that milestone's own tests; what this document owns is the public door's
 refusals, which are the security-relevant half.
+
+## A link for a balance (#79)
+
+Tested in `test/integration/order-balance-online.test.ts`.
+
+| #   | Given / When                                        | Then                                                                                                                                             | Class      |
+| --- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| B1  | 🔴 an order paid before, owing 250 after an edit    | 200; the gateway is asked for 250. Its confirmation, delivered twice, makes the order `PAID` once, with no effect of the settling move run again | round-trip |
+| B2  | 🔴 the total edited again after the link was minted | 404, as any other refusal                                                                                                                        | conflict   |

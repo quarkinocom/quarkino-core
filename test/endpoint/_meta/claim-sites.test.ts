@@ -150,6 +150,14 @@ const DECLARED: Readonly<Record<string, Declaration>> = {
     kind: "row-lock",
     why: "The order is locked, and what is paid and owed is read under that lock (#79): an edit takes the same lock, so whichever comes second sees the other's figures.",
   },
+  "src/services/order/order-payment-settlement.service.ts::squareUp::order.update": {
+    kind: "row-lock",
+    why: "The order is locked, and the status and what it owes are read under that lock (#79): a payment, an edit and a second drive take the same lock, so the one that comes second finds it paid, or finds the new total.",
+  },
+  "src/services/order/order-balance.ts::applyToBalance::order.update": {
+    kind: "row-lock",
+    why: "The order is locked in the transaction that confirms the payment, and what was received is raised above the locked figure (#79). The confirmation itself is a conditional write, so one payment is counted once.",
+  },
   "src/services/order/refund-claim.ts::recordGatewayRefundNotice::order.update": {
     kind: "row-lock",
     why: "The order is locked before `refundedCents` is read, and the write raises it only by what the gateway's figure adds above the locked value, with an attempt for that amount written in the same transaction — the same lock `claimOrderRefund` takes, so a panel refund and a gateway notice are serialised (#9: F-103).",

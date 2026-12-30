@@ -1,5 +1,6 @@
 import type { Prisma } from "../../../generated/prisma/client.js";
 import { formatAmountForMessage } from "../../currency/format-amount.js";
+import { ConflictError } from "../../../utils/app-error.js";
 import { logger } from "../../../lib/logger.js";
 import { appendOrderEvent } from "../../../repositories/order/order.repository.js";
 import {
@@ -21,6 +22,7 @@ import { documentInsufficiency, issueInvoiceForOrder } from "../../invoice/invoi
 import { notify } from "../../notifications/notify.js";
 import { contactLabel } from "../../notifications/record-contact.js";
 import { orderRecipients } from "../order-contact.js";
+import { withdrawOpenAttempts } from "../open-attempts.js";
 import { refundOrderPayment } from "../refund-claim.js";
 import { requireLineKind } from "../../catalog/product-kind.js";
 import { grantDownloadsForOrder, revokeDownloadsForOrder } from "../order-downloads.service.js";
@@ -216,7 +218,11 @@ define({
   // computed here — and `ctx.patch.refundedCents` is deliberately NOT set,
   // because the claim has already committed it and setting it again from the
   // stale read would put the lost write straight back.
+  //
+  // An open attempt at its balance is withdrawn first (#79): paid afterwards, it
+  // would be money for an order that is over.
   run: async (ctx) => {
+    if (wasSettled(ctx.order)) await withdrawOpenAttempts(ctx.order.id);
     await refundOrderPayment(ctx.order.id, ctx.input.refundAmountMinor);
   },
 });
@@ -234,13 +240,28 @@ define({
   },
 });
 
+/**
+ * A balance paid between this move's refund and its own write (#79) is on the
+ * order and was not given back. The move is refused, and asked again it returns
+ * that too; written over, the order would say refunded and hold the money.
+ */
+async function assertNothingArrivedSince(ctx: OrderEffectContext): Promise<void> {
+  const now = await ctx.tx?.order.findUnique({
+    where: { id: ctx.order.id },
+    select: { paidCents: true },
+  });
+  if (now && now.paidCents > ctx.order.paidCents) {
+    throw new ConflictError({ messageKey: "common.changed_since_read" });
+  }
+}
+
 define({
   key: "effect.mark_refunded",
   kind: "effect",
   description: "Records that the money went back.",
-  run: (ctx) => {
+  run: async (ctx) => {
+    await assertNothingArrivedSince(ctx);
     ctx.patch.paymentStatus = "REFUNDED";
-    return Promise.resolve();
   },
 });
 
@@ -251,6 +272,7 @@ define({
     "Records the reversal only when there was a settled payment to reverse and its money is back.",
   run: async (ctx) => {
     if (!wasSettled(ctx.order)) return;
+    await assertNothingArrivedSince(ctx);
     // The gateway's part went back before this. Money taken by hand has not
     // (F-101): the order stays paid, and says what is owed to the customer,
     // until an operator records the return.

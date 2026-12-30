@@ -93,6 +93,18 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "one order's confirmed payments, summed by direction, of an order its caller holds already: an operator's read and an edit found it in the operator's organisation, a gateway's notice by the gateway's own reference. A payment carries its order's organisation, so narrowing again would add nothing.",
   "src/services/order/order-payment-settlement.service.ts → restateIfItOwes":
     "the order that was settled the line before, read again under its row lock to compare what it owes with what it holds (#79). A gateway's confirmation settles one too, and has no organisation to narrow by.",
+  "src/services/order/order-payment-settlement.service.ts → squareUp":
+    "the same order, read again under its row lock to say it is paid only where what was received covers what it costs now (#79). A gateway's confirmation reaches it too, and has no organisation to narrow by.",
+  "src/services/order/order-balance.ts → applyToBalance":
+    "the order a confirmed payment names, read under its row lock in the settlement's transaction (#79). The caller is a gateway's confirmation, or an operator whose reach the payable kind's review has asked.",
+  "src/services/order/order-balance.ts → namesACharge":
+    "the ledger's row for the reference this very order holds (#79): `providerRef` is unique, and only its status and provider are read.",
+  "src/services/order/money-by-hand.ts → ownChargeIsUnrecorded":
+    "whether the ledger has a row for the reference this very order holds (#79): `providerRef` is unique, and nothing of the row is answered.",
+  "src/services/order/money-by-hand.ts → gatewayChargesOf":
+    "one order's own confirmed payments at a gateway, by the order's id (#79). The caller holds the order already: a refund under its lock, a gateway's notice, or a read made in the operator's organisation.",
+  "src/services/order/workflow/effects.ts → assertNothingArrivedSince":
+    "what was received for the order this transition is moving, read again in the move's own transaction (#79). Its handler resolved the order in the operator's organisation before the move ran.",
   "src/services/order/order-payment-record.service.ts → receivedCentsOf":
     "one order's confirmed payments, summed. The caller has read the order in the operator's organisation, or is the reconciliation, which acts as the system.",
   "src/services/order/order-payment-record.service.ts → recordOrderPayment":

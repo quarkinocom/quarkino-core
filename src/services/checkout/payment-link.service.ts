@@ -7,6 +7,7 @@ import {
 import type { OrgReach } from "../authz/org-reach.js";
 import { ConflictError, NotFoundError } from "../../utils/app-error.js";
 import { resolveOrderState } from "../order/workflow/workflow.service.js";
+import { takesPayment } from "../order/order-balance.js";
 import { paymentLinkUrl } from "../settings/payment-link-path.js";
 import { organizationById } from "../settings/setting-resolution.js";
 import { DRAFT_STATE_KEY } from "../order/order-desk.service.js";
@@ -125,9 +126,8 @@ export async function mintPaymentLink(
       details: { status: order.stateKey },
     });
   }
-  // One settled before that owes again (#79) is past the state a link pays from:
-  // its balance is taken at the desk.
-  if (payableCentsOf(order) === 0 || order.paidAt !== null) {
+  // One settled before is payable while it owes (#79).
+  if (payableCentsOf(order) === 0 || (order.paidAt !== null && !(await takesPayment(order)))) {
     throw new ConflictError({ messageKey: "checkout.order_not_payable" });
   }
   if (opts.replaceExisting) await revokeLivePaymentLinks(orderId);
@@ -266,6 +266,10 @@ export async function resolvePaymentLink(
   // later inside the payment start (F-519). Same test as recording money on the order.
   const state = await resolveOrderState(order.stateKey);
   if (!state || state.isTerminal) return { ok: false, reason: "order_ended" };
+  // Nor for a settled order that was closed since, or whose money went back (#79).
+  if (order.paidAt !== null && !(await takesPayment(order))) {
+    return { ok: false, reason: "order_not_payable" };
+  }
 
   return { ok: true, linkId: link.id, orderId: link.orderId };
 }

@@ -11,8 +11,11 @@ import {
   findPaymentMethodByKey,
   getPaymentProvider,
   paymentsApi,
+  settlePaymentByProviderRef,
 } from "../../modules/payments/public/index.js";
-import { resolveOrderState } from "../order/workflow/workflow.service.js";
+import { takesPayment } from "../order/order-balance.js";
+import { wasSettled } from "../order/money-by-hand.js";
+import { paymentAttemptsOf } from "../order/open-attempts.js";
 import type { PaymentTransaction } from "../../generated/prisma/client.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 
@@ -70,15 +73,7 @@ export async function loadPayableOrder(
   const order = await findOrderById(orderId);
   if (!order) throw new NotFoundError({ messageKey: "order.not_found" });
   await assertMayActOnOrder(order, { requesterUserId, guestToken });
-  const state = await resolveOrderState(order.stateKey);
-  // `PARTIALLY_PAID` is payable (M39 T39.5d): a deposit must not lock the
-  // customer out of settling the balance the same way they paid the deposit.
-  // One of the enumerated read sites — it handles the new value rather than
-  // treating it as PAID.
-  if (
-    state?.category !== "PENDING" ||
-    (order.paymentStatus !== "PENDING" && order.paymentStatus !== "PARTIALLY_PAID")
-  ) {
+  if (!(await takesPayment(order))) {
     throw new ConflictError({ messageKey: "checkout.order_not_payable" });
   }
   return order;
@@ -128,7 +123,7 @@ export async function startOfflinePaymentForOrder(
   }
 
   // Offline covers whatever store credit did not (parity with the card path).
-  const payableCents = order.totalCents - order.walletAppliedCents;
+  const payableCents = order.totalCents - order.walletAppliedCents - order.paidCents;
   if (payableCents <= 0) throw new ConflictError({ messageKey: "checkout.order_not_payable" });
 
   // One attempt for what the order owes, recorded through the offline provider
@@ -141,7 +136,11 @@ export async function startOfflinePaymentForOrder(
     methodKey: method.key,
     actor: { userId: requesterUserId, guestToken },
     authorised: true,
-    idempotencyKey: `order-offline:${order.id}:${method.key}:${await countClosedOrderAttemptsByMethod(order.id, method.key)}`,
+    idempotencyKey: `order-offline:${order.id}:${method.key}:${
+      wasSettled(order)
+        ? await nextBalanceTransfer(order.id, method.key, payableCents)
+        : await countClosedOrderAttemptsByMethod(order.id, method.key)
+    }`,
   });
 
   return {
@@ -153,6 +152,36 @@ export async function startOfflinePaymentForOrder(
     currencyCode: session.currencyCode,
     instructions: method.description ?? null,
   };
+}
+
+/**
+ * The number of a transfer towards the balance of a settled order (#79). The
+ * transfer that paid the order counts as well, or its row would be found under
+ * this one's key. One still open is found again; one with no receipt yet, for
+ * another amount than is owed now, is closed first and makes room for the right
+ * one. A receipt already sent is the operator's to decide: it is found again.
+ */
+async function nextBalanceTransfer(
+  orderId: string,
+  methodKey: string,
+  owedMinor: number,
+): Promise<string> {
+  const attempts = (await paymentAttemptsOf(orderId)).filter((one) => one.methodKey === methodKey);
+  const open = attempts.find((one) => one.status === "PENDING" || one.status === "CLAIMED");
+  if (!open) return `${attempts.length}`;
+  if (open.status === "PENDING" && open.amountMinor !== owedMinor && open.providerRef) {
+    await settlePaymentByProviderRef(
+      open.providerRef,
+      "CANCELLED",
+      {
+        source: "order-offline:amount-changed",
+        reason: "The amount due changed; a new transfer was started for the balance.",
+      },
+      open.providerKey,
+    );
+    return `${attempts.length}`;
+  }
+  return `${attempts.length - 1}`;
 }
 
 /**

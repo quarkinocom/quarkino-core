@@ -108,6 +108,10 @@ const CORE_CAPTURING: Readonly<Record<string, string>> = {
   "src/services/order/order-payment-settlement.service.ts":
     "an order settled for less than an edit had made it cost reads PARTIALLY_PAID again (#79): " +
     "`paymentStatus` is captured with what it said before, on the transaction client.",
+  "src/services/order/order-balance.ts":
+    "counts a payment towards the balance of an order edited after it was paid (#79): " +
+    "`paymentStatus` and `paidCents` are captured with what they said before, in the " +
+    "transaction that confirms the payment.",
   "src/services/order/order-recompose.ts":
     "computes a placed order's money again after a line is added or removed or a code released " +
     "(F-113, F-114): `subtotalCents`, `discountCents`, `totalCents`, `vatCents` and `couponCode` " +
