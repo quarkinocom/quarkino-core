@@ -63,7 +63,7 @@ import {
   ValidationError,
 } from "../../utils/app-error.js";
 import { cancelRemindersFor } from "../notifications/reminders/scheduler.js";
-import { supersedeUnpaidOrders, SUPERSEDED_REASON } from "./supersede.js";
+import { isBuyersOrder, supersedeUnpaidOrders, SUPERSEDED_REASON } from "./supersede.js";
 import { prisma } from "../../database/prisma.js";
 import { plansOnOrder } from "../membership/subscription.service.js";
 import { amountForReader } from "../currency/format-amount.js";
@@ -570,8 +570,15 @@ async function placePricedOrder(
       // A basket with nothing to hold has no such claim: two checkouts of it at
       // one moment placed two orders (#356). After the holds, so goods are still
       // refused by the piece.
-      if (await cartOrderedMeanwhile(tx, cart.id, [...known, order.id])) {
-        throw new ConflictError({ messageKey: "checkout.in_progress" });
+      const other = await cartOrderedMeanwhile(tx, cart.id, [...known, order.id]);
+      if (other) {
+        throw new ConflictError({
+          messageKey: "checkout.in_progress",
+          // The order the other request placed, so the page can go to it.
+          ...(isBuyersOrder(other, cart, userId)
+            ? { details: { orderId: other.id, orderNumber: other.orderNumber } }
+            : {}),
+        });
       }
 
       if (booking) {

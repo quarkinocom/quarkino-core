@@ -1391,7 +1391,7 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "guest's cart token). None of it is answered to anybody but the buyer's own order number.",
   "order.repository.ts → cartOrderedMeanwhile":
     "whether the request's own basket has one more order than it had (#356): narrowed by that " +
-    "basket's id, and answers yes or no.",
+    "basket's id. The order's id and number are answered to its own buyer alone (`isBuyersOrder`).",
   "order-payment-record.service.ts → reconcilePaidCents":
     "the drift report between an order's stored `paidCents` and its transactions (M39 T39.5d). " +
     "It is an OPERATIONAL check run by the instance, not a read on anybody's behalf: narrowing " +

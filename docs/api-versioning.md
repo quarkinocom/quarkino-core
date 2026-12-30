@@ -12095,3 +12095,9 @@ Every redirect gateway (`refundSupported: false`), and one that is not installed
 | A return (claim) that is accepted                    | behaviour | Goes through (was the same 400), and its part is due by hand.                                                                                                                                                                                                                                     |
 | `moneyByHand` of `GET /admin/orders/{id}`            | behaviour | Counts it, in `heldCents` and `dueCents`.                                                                                                                                                                                                                                                         |
 | `settlement`                                         | additive  | `handReturnableCents`: what of `refundableCents` a person gives back. `owedCents` is 0 on an order that says `PAID` or `REFUNDED`, whatever has gone back since.                                                                                                                                  |
+
+### An order's page says more of what a shop's front had to work out
+
+| Operation | Kind | What changed |
+| --- | --- | --- |
+| `POST /checkout/` | additive | 409 `checkout.in_progress` carries `details.orderId` and `details.orderNumber` of the order the other request placed, when it is placed and is this buyer's own. Absent when the other request has only cancelled the basket's earlier order and not placed its own yet. |

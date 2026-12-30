@@ -114,8 +114,13 @@ total changed, a delivery method that no longer fits) comes after the earlier or
 the basket is untouched and the buyer checks out again.
 
 **Two at once.** Two second checkouts both find the earlier order. The workflow's move is a
-conditional write, so one cancels it and the other is answered 409 `checkout.in_progress`. Left as
-they were:
+conditional write, so one cancels it and the other is answered 409 `checkout.in_progress`. That
+answer names no order: the other request has cancelled the earlier one and has not placed its own
+yet. Of two first checkouts the second is refused inside its own transaction, once the first has
+committed, so there `details.orderId` and `details.orderNumber` name the order the other request
+placed, when it is this buyer's (the account, or the hash of the guest's cart token). Without them, a
+client reads the order from the other request's own 201, or from `GET /me/orders/` a moment later.
+Left as they were:
 
 - **A basket's first two checkouts at once**, which find no earlier order. A piece is claimed once
   (S4b); a basket holding nothing can still get two orders, which the `Idempotency-Key` covers.
@@ -225,8 +230,9 @@ disagree the day the rule changes.
 | U4  | a receipt CLAIMED for the first order                                                                          | 409 `checkout.payment_in_flight`; nothing cancelled                                                                                  | conflict           |
 | U5  | the second checkout without consent                                                                            | 400 `checkout.terms_required`; the first order and its hold as they were                                                             | validation         |
 | U6  | another basket's unpaid order                                                                                  | left as it was                                                                                                                       | ownership          |
-| U7  | 🔴 two second checkouts at once, met at a rendezvous                                                           | 201 and 409 `checkout.in_progress`; the first cancelled once, one live order, one hold                                               | conflict           |
-| U8  | 🔴 two first checkouts at once of a basket of services, which holds no stock, both let into the write together | 201 and 409 `checkout.in_progress`; one order                                                                                        | conflict           |
+| U7  | 🔴 two second checkouts at once, met at a rendezvous                                                           | 201 and 409 `checkout.in_progress` with no `orderId`; the first cancelled once, one live order, one hold                                               | conflict           |
+| U8  | 🔴 two first checkouts at once of a basket of services, which holds no stock, both let into the write together | 201 and 409 `checkout.in_progress`, whose `details.orderId` and `orderNumber` are the order placed; one order | conflict           |
+| U9  | 🔒 another person's order on the basket, written while this checkout runs | 409 `checkout.in_progress` naming neither its id nor its number | isolation |
 | E1  | a phone-only account sends `email`                                                                             | 201; the order has it, lower-cased; the account still has no email                                                                   | happy              |
 | E2  | a phone-only account sends none                                                                                | 422 `checkout.account_email_required`, `fieldKeys.email`; no order                                                                   | validation         |
 | E3  | an account with an email sends another                                                                         | 201; the order has the account's                                                                                                     | happy              |

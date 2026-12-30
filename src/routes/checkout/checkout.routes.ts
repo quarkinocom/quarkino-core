@@ -76,7 +76,10 @@ export default function checkoutRoutes(fastify: FastifyInstance) {
         description:
           "Requires a valid shipping option and (for home delivery) an address, plus accepted " +
           "consent. A guest without `checkout_guest_enabled` → 403; an empty cart or missing " +
-          "address/consent → 400; a piece no longer available → 409.",
+          "address/consent → 400; a piece no longer available → 409. Two checkouts of one basket at " +
+          "once: 409 `checkout.in_progress` to one, with `details.orderId` and `orderNumber` of the " +
+          "order the other placed; absent while it is not placed yet, and then in that request's " +
+          "own 201 or in the buyer's orders.",
         body: checkoutBodySchema,
         response: {
           201: orderResponseSchema,
