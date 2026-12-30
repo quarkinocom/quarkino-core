@@ -99,7 +99,12 @@ describe("POST /admin/helpdesk/conversations/{id}/release — give it back to th
       related: null,
       session: null,
       requester: null,
-      moved: { conversationId: c.id, assigneeId: null, departmentId: t.id },
+      moved: {
+        conversationId: c.id,
+        assigneeId: null,
+        departmentId: t.id,
+        department: { id: t.id, name: { en: "Team" } },
+      },
     });
     expect(await auditOf("helpdesk.conversation.released")).toHaveLength(1);
     // It was theirs to see only while it was theirs.

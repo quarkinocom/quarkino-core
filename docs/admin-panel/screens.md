@@ -1249,8 +1249,10 @@ The writes (#182 C5b):
   first"), `…/release`, and `…/assign { assigneeId?, departmentId?, note }`; a move to another team
   needs a note. A release and an assignment answer the conversation, and `moved: null`; when the move
   took it out of the operator's sight (a team they are not on, without `helpdesk:oversee`) every part
-  is null and `moved: { conversationId, assigneeId, departmentId }` says where it went (#333): say
-  "Moved to <team>", drop the row and close the conversation, never an error. Fill the assignee picker from `GET /admin/helpdesk/operators?conversationId={id}`
+  is null and `moved: { conversationId, assigneeId, departmentId, department: { id, name } }` says where it went (#333): say
+  "Moved to <team>" by `moved.department.name`, drop the row and close the conversation, never an error. Fill the team picker from
+  `GET /admin/helpdesk/departments` (the active teams, for whoever works a conversation) and the assignee picker from
+  `GET /admin/helpdesk/operators?conversationId={id}`
   (with `departmentId` when the team changes, #183): for a lead (`helpdesk:assign`) whoever it lists,
   the assignment accepts, and anyone else is the 422 `helpdesk.assignee_not_eligible`, so offer
   exactly those rows. An agent without `helpdesk:assign` may only hand over the live chat they serve,
@@ -1334,8 +1336,8 @@ only here: a lead sets it.
 Teams tab listing the organisation's teams, each opening these settings, and the same as a Helpdesk
 tab of a team's page (`helpdesk:configure`). The item asks `helpdesk_settings.list`, so a configurer
 who works no queue (no `engagement.helpdesk`) still reaches it. The team list is
-`GET /admin/departments`, which asks `departments.list`: hide the Teams tab without it (no helpdesk
-route lists teams yet). **Rights:** `helpdesk_settings.list` for the item and the widgets; listing
+`GET /admin/departments`, which asks `departments.list`: hide the Teams tab without it (the
+desk's own `GET /admin/helpdesk/departments` lists only active teams, for `helpdesk:work`). **Rights:** `helpdesk_settings.list` for the item and the widgets; listing
 the teams needs `departments.list`; choosing an operator to set a limit uses the picker
 (`GET /admin/helpdesk/operators`), which needs `helpdesk:work`. The organisation's admin holds all
 three. The routing strategy, a picker of

@@ -66033,6 +66033,30 @@
                         "conversationId": {
                           "type": "string"
                         },
+                        "department": {
+                          "additionalProperties": false,
+                          "description": "That team by name, for whoever cannot read it; null: none.",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "additionalProperties": {
+                                "type": "string"
+                              },
+                              "description": "Locale → label, as the department names itself.",
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
                         "departmentId": {
                           "description": "Its team; null: none.",
                           "type": [
@@ -66044,7 +66068,8 @@
                       "required": [
                         "conversationId",
                         "assigneeId",
-                        "departmentId"
+                        "departmentId",
+                        "department"
                       ],
                       "type": [
                         "object",
@@ -71037,6 +71062,30 @@
                         "conversationId": {
                           "type": "string"
                         },
+                        "department": {
+                          "additionalProperties": false,
+                          "description": "That team by name, for whoever cannot read it; null: none.",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "additionalProperties": {
+                                "type": "string"
+                              },
+                              "description": "Locale → label, as the department names itself.",
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
                         "departmentId": {
                           "description": "Its team; null: none.",
                           "type": [
@@ -71048,7 +71097,8 @@
                       "required": [
                         "conversationId",
                         "assigneeId",
-                        "departmentId"
+                        "departmentId",
+                        "department"
                       ],
                       "type": [
                         "object",
@@ -72402,6 +72452,100 @@
         ],
         "x-authorization": "target",
         "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/helpdesk/departments": {
+      "get": {
+        "description": "Every active team of the organisation `X-Organization` names, in its own order: what `departmentId` of an assignment and `toDepartmentId` of a transfer accept. `name` is by locale, as on `GET /admin/helpdesk/me`. Asks `helpdesk_conversations.list` and `helpdesk:work`, not `departments.list`: an agent who hands over the chat they serve names a team too. Not paged: an organisation's teams are a handful. Writes nothing.",
+        "operationId": "listHelpdeskTeams",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "departments": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "description": "Locale → label, as the department names itself.",
+                            "type": "object"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "departments"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The teams a conversation may be moved to",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_conversations.list",
+        "x-rate-limit-tier": "authenticated-read",
         "x-stability": "experimental"
       }
     },

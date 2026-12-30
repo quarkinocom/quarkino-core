@@ -11800,3 +11800,10 @@ A shop that edits paid orders moves `effect.issue_invoice` to `hand_to_courier`
 | `GET /admin/inventory/units/{id}/movements` | additive  | `location {id, key, name}` on each movement.                                                                                                              |
 | `GET /admin/inventory/kinds`                | additive  | `label`, the kind's name in the reader's language, and `labelKey`.                                                                                        |
 | `POST /admin/inventory/stocktakes`          | behaviour | 409 `inventory.stocktake_unit_already_counted` carries `details.stocktake {id, note, openedBy {id, name}, location}`; the message no longer holds the id. |
+
+### The desk lists the teams a conversation may go to, and names the one it went to (#79)
+
+| Operation                                                     | Change   | Detail                                                                                                                                                    |
+| ------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/helpdesk/departments`                             | additive | New: `{ departments: [{ id, name }] }`, the acting organisation's active teams, `name` by locale. Asks `helpdesk_conversations.list` and `helpdesk:work`. |
+| `POST /admin/helpdesk/conversations/{id}/assign`, `…/release` | additive | `moved.department { id, name }` beside `departmentId`, null where it has no team.                                                                         |

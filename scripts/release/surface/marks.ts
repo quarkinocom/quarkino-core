@@ -278,6 +278,7 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "GET /admin/helpdesk/bans": HELPDESK_BANS,
   "POST /admin/helpdesk/bans": HELPDESK_BANS,
   "DELETE /admin/helpdesk/bans/{id}": HELPDESK_BANS,
+  "GET /admin/helpdesk/departments": HELPDESK_OPERATORS,
   "GET /admin/helpdesk/operators": HELPDESK_OPERATORS,
   "PUT /admin/helpdesk/operators/{userId}/chat-limit": HELPDESK_OPERATORS,
 

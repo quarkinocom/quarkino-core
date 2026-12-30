@@ -7,7 +7,7 @@
  * assignment decide with, so the dialog offers what the action accepts.
  */
 import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
-import { AGENT_STATUSES, chatLimitSourceSchema } from "./admin-agent.schemas.js";
+import { AGENT_STATUSES, chatLimitSourceSchema, localeMap } from "./admin-agent.schemas.js";
 
 const ID_PATTERN = "^[A-Za-z0-9_-]{1,64}$";
 
@@ -153,4 +153,19 @@ export const chatLimitResponseSchema = {
     },
   },
   required: ["chatLimit"],
+} as const;
+
+/** A team to move a conversation to, or the one it was moved to. */
+export const teamNameSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: { id: { type: "string" }, name: localeMap },
+  required: ["id", "name"],
+} as const;
+
+export const helpdeskTeamListResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: { departments: { type: "array", items: teamNameSchema } },
+  required: ["departments"],
 } as const;

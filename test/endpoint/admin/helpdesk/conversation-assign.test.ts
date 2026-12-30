@@ -293,7 +293,12 @@ describe("POST /admin/helpdesk/conversations/{id}/assign — give it to somebody
       related: null,
       session: null,
       requester: null,
-      moved: { conversationId: c.id, assigneeId: null, departmentId: t2.id },
+      moved: {
+        conversationId: c.id,
+        assigneeId: null,
+        departmentId: t2.id,
+        department: { id: t2.id, name: { en: "Team" } },
+      },
     });
     // The read is as it was: they do not see it, so neither may they try again.
     expectError(

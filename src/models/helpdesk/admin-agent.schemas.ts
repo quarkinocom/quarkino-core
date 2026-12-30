@@ -39,7 +39,8 @@ const chatLimitSchema = {
   required: ["limit", "limitSource"],
 } as const;
 
-const localeMap = {
+/** A team as its people know it. */
+export const localeMap = {
   type: "object",
   additionalProperties: { type: "string" },
   description: "Locale → label, as the department names itself.",
