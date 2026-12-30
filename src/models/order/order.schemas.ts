@@ -789,10 +789,20 @@ export const adminOrderDetailResponseSchema = {
         "`PATCH /admin/orders/{id}/status` is asked with.",
       items: {
         type: "object",
-        required: ["status", "label", "key"],
+        required: ["status", "label", "localizedLabel", "labelKey", "key"],
         properties: {
           status: { type: "string" },
           label: { type: "string" },
+          localizedLabel: {
+            type: "string",
+            description:
+              "`label` in the request's language while it is the one the move came with; a label " +
+              "an operator wrote, as it is.",
+          },
+          labelKey: {
+            type: ["string", "null"],
+            description: "The message of `localizedLabel`; null for a label an operator wrote.",
+          },
           key: { type: "string" },
         },
       },

@@ -36,7 +36,7 @@ stateDiagram-v2
 
 **Where they are.** "Settings, order workflow". Empty until the read returns.
 
-1. `GET /admin/order-workflow/` → `version`, every state with its flags and in how many places it is the start or the end, every move with its guards and its three lists of effects, the **registry** of effects with their descriptions, and `problems`, a list of what is wrong with the graph as stored: each a `code`, its `detail` (the state or move it is about), and the problem told in the viewer's language (`message`, its key `messageKey`), which the screen shows as it is (#221). Every write answers the same `problems`.
+1. `GET /admin/order-workflow/` → `version`, every state with its name in the viewer's language (`label`; `name` is what an edit changes) and its flags and in how many places it is the start or the end, every move with its name in the viewer's language (`localizedLabel`; one an operator wrote stays as written, with a null `labelKey`), its guards and its three lists of effects, the **registry** of effects with their descriptions, and `problems`, a list of what is wrong with the graph as stored: each a `code`, its `detail` (the state or move it is about), and the problem told in the viewer's language (`message`, its key `messageKey`), which the screen shows as it is (#221). Every write answers the same `problems`.
 2. The screen draws the graph, names seeded states in the viewer's language through `nameKey`, and custom ones with the typed `name`.
 3. The registry fills the pickers of the move editor: four kinds, guard, pre, effect, post. A guard reads and may refuse. A pre effect talks to the outside (the gateway) before anything is written. An effect runs in the same transaction as the move. A post effect runs afterwards.
 
@@ -58,7 +58,7 @@ stateDiagram-v2
 
 **Where they are.** The workflow page, "New state".
 
-1. They type a key, a name, choose a category, a colour and flags. `PUT /admin/order-workflow/states` with the whole state → 200 with the new graph. **It replaces, it does not merge**: a flag left out of the body goes back to its default (`customerVisible` and, on a move, `allowAdmin` default to true). The form must send every field it was given.
+1. They type a key, a name, choose a category, a colour and flags. `PUT /admin/order-workflow/states` with the whole state → 200 with the new graph. **It replaces, it does not merge**: a flag left out of the body goes back to its default (`customerVisible` and, on a move, `allowAdmin` default to true). The form must send every field it was given; the names the read adds (`label`, `localizedLabel`, `labelKey`) are taken and ignored. A built-in state keeps its translated names while `nameKey` is sent: to rename it, send `nameKey: null`.
 2. The new state hangs in the air. That is allowed, so that the next step is possible.
 3. `PUT /admin/order-workflow/transitions`, key `to_workshop`, from `paid` to `at_workshop`, with a label and the notification wanted: `post.notify:order.handed_to_courier` style references name an event after the colon. → 200.
 4. A second move from `at_workshop` to `handed_to_courier`.

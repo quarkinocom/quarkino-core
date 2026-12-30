@@ -603,6 +603,8 @@ a zone no rate names is deleted (`DELETE /admin/tax/zones/{id}`).
 ### `order-workflow`
 
 **Nav** `commerce.order_workflow`. States and transitions of an order. Behaviour follows a state's flags, not its key: show the flags.
+Show a state by `label` and edit `name`; show a transition by `localizedLabel` and edit `label`. Renaming a built-in state sends
+`nameKey: null`, or its shipped name stays in front of the operator's.
 Offer a transition only the `effects` the read returns: one the instance does not know is 422
 `order_workflow.unknown_event` on that column. Each of `problems` carries `message`, the problem in the
 viewer's language: show it as it is, and use `code` and `detail` only to point at the state or move (#221).
@@ -946,7 +948,7 @@ until it is 0, and prefill the return with it.
   recent orders of the dashboard; offer "email the customer" only where `email` is set. The list's search
   finds an order by that phone. Send a phone as the operator typed it, here and in every other search (people,
   users, the desk's customers, the search box, the helpdesk): the core reads `0912…` and Persian digits. `checkout_guest_contact` (settings, commerce) says what a guest is asked for.
-- **The order page.** `availableMoves` (`status`, `label`, `key`) are the moves the reader may make
+- **The order page.** `availableMoves` (`status`, `localizedLabel` for the button, `label`, `labelKey`, `key`) are the moves the reader may make
   from the order's state: render the move buttons from it, none on a closed order. `payment` is the
   paid attempt, else the latest. `customerUserId` (null for a guest) links the customer, and
   `agreedTerms` (`key`, `version`, `versionId`, or null) opens the terms it was placed under
