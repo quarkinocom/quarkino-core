@@ -265,7 +265,9 @@ export const updateContentTypeBodySchema = {
     redirectOldAddresses: {
       type: "boolean",
       description:
-        "Read only when `config.pathPattern` changes. Left out or true: one redirect rule " +
+        "Read when the save moves the type's addresses: `config.pathPattern` changes, or " +
+        "`config.hierarchy.composedUrls` is switched on. Switching that off writes no rule, whatever " +
+        "this says, so the addresses made from the tree stop working. Left out or true: one redirect rule " +
         "(`GET /admin/links/redirects?matchKind=address`) sends every old address of the type to " +
         "its page's present one. False: the old addresses stop working.",
     },

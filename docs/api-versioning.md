@@ -11795,3 +11795,10 @@ Without the key, and on an instance with one organisation, both answer as before
 | Operation           | Change   | Detail                                                                                                                         |
 | ------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `GET /admin/media/` | additive | `scanningEnabled`, beside `total`: the setting `media_scan_enabled`, which an operator without `settings.view` could not read. |
+
+### Whose old addresses a rule covers, by name; and when the box is read
+
+| Operation                                                               | Change        | Detail                                                                                                                              |
+| ----------------------------------------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/links/redirects`, `/{id}` and the writes that answer a rule | additive      | `appliesTo` of a rule of kind `address` carries `id` and `name`, null once the type or vocabulary is deleted.                       |
+| `PATCH /admin/content-types/{id}`                                       | documentation | `redirectOldAddresses` is read when `hierarchy.composedUrls` is switched on too, as it always was. Switching it off writes no rule. |

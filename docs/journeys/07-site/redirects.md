@@ -170,11 +170,11 @@ the [page tree](../06-editorial/page-tree.md).
 ### J5b. A whole type or vocabulary changes its address
 
 **Where they are.** The operator changes the path pattern of a [content type](../05-content-model/content-types.md)
-or a [vocabulary](../05-content-model/taxonomies.md), or the setting `term_path_pattern`.
+or a [vocabulary](../05-content-model/taxonomies.md), or the setting `term_path_pattern`. Switching a type's `hierarchy.composedUrls` on moves its addresses the same way.
 
 1. The save carries `redirectOldAddresses`, on unless they untick it. In the same transaction the system writes
    **one** rule for the pattern that is left (#304): `/old/{type:product}` → `/shop/{type:product}`, kind
-   `address`, marked automatic, with `appliesTo: {kind, key}`.
+   `address`, marked automatic, with `appliesTo: {kind, key, id, name}` (`id` and `name` null once the type or vocabulary is deleted).
 2. A visitor on `/old/ring` → the entry with that slug in that type is found, and the answer is a 301 to where it
    lives **today** [src/services/seo/address-rules.ts].
 
@@ -183,18 +183,19 @@ of the type are pointed at the new pattern by the same save.
 
 **If, and else.**
 
-| What is different                                                  | The answer                                           | What is true afterwards                                                           |
-| ------------------------------------------------------------------ | ---------------------------------------------------- | --------------------------------------------------------------------------------- |
-| They untick it                                                     | saved, no rule for the pattern left                  | Those addresses are 404; the ones before them still follow                        |
-| The type was at `/{slug}`                                          | one rule, `/{type:product}`                          | Only slugs of that type are sent on; every other address of the site is as it was |
-| Another page lives at the same address today                       | not redirected                                       | The page that is there wins                                                       |
-| The page was renamed too, before or after                          | 301 through the rename's own rule                    | The link still leads to it                                                        |
-| Nobody published in the type, or the vocabulary has no active term | no rule                                              | Nobody knew an address                                                            |
-| The pattern is changed back                                        | the rule of the pattern now in force is deleted      | The other pattern's rule leads to it                                              |
-| The type's URLs composed from its hierarchy until now              | no rule                                              | One pattern cannot say `/hub/section/piece`: those addresses are broken           |
-| The setting `term_path_pattern` changes                            | one rule per vocabulary without a pattern of its own | There is no box beside a setting: delete the rules that are not wanted            |
-| A rule typed by hand, exact or `*`, covers the address             | that rule                                            | The person's rule wins                                                            |
-| They edit the rule's addresses or its kind                         | 409 `redirect.address_rule_follows_its_pattern`      | Pause it, note it, choose 301 or 302, or delete it (J4)                           |
+| What is different                                                  | The answer                                                     | What is true afterwards                                                           |
+| ------------------------------------------------------------------ | -------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| They untick it                                                     | saved, no rule for the pattern left                            | Those addresses are 404; the ones before them still follow                        |
+| The type was at `/{slug}`                                          | one rule, `/{type:product}`                                    | Only slugs of that type are sent on; every other address of the site is as it was |
+| They switch `hierarchy.composedUrls` off                           | saved, no rule, on purpose: `/parent/child` is not one pattern | The addresses made from the tree are 404                                          |
+| Another page lives at the same address today                       | not redirected                                                 | The page that is there wins                                                       |
+| The page was renamed too, before or after                          | 301 through the rename's own rule                              | The link still leads to it                                                        |
+| Nobody published in the type, or the vocabulary has no active term | no rule                                                        | Nobody knew an address                                                            |
+| The pattern is changed back                                        | the rule of the pattern now in force is deleted                | The other pattern's rule leads to it                                              |
+| The type's URLs composed from its hierarchy until now              | no rule                                                        | One pattern cannot say `/hub/section/piece`: those addresses are broken           |
+| The setting `term_path_pattern` changes                            | one rule per vocabulary without a pattern of its own           | There is no box beside a setting: delete the rules that are not wanted            |
+| A rule typed by hand, exact or `*`, covers the address             | that rule                                                      | The person's rule wins                                                            |
+| They edit the rule's addresses or its kind                         | 409 `redirect.address_rule_follows_its_pattern`                | Pause it, note it, choose 301 or 302, or delete it (J4)                           |
 
 **Can it be taken back.** Change the pattern back, or delete the rule. A deleted rule comes back only with another
 change of the pattern. **A page for members** is redirected like any other: its new address decides who reads it.

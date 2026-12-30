@@ -31,10 +31,15 @@ export const redirectResponseSchema = {
     /** Set on an `address` rule only (#304). */
     appliesTo: {
       type: ["object", "null"],
-      required: ["kind", "key"],
+      required: ["kind", "key", "id", "name"],
       properties: {
         kind: { type: "string", enum: ["type", "vocabulary"] },
         key: { type: "string" },
+        id: {
+          type: ["string", "null"],
+          description: "Null once the type or vocabulary is deleted.",
+        },
+        name: { type: ["string", "null"] },
       },
     },
     /**

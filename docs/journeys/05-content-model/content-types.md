@@ -182,7 +182,7 @@ sections of `config`.
    read → 200 with the type and its new `version`. `pathPattern` (e.g. `/collections/{slug}`) is where the
    type's entries live on the storefront: the canonical, the sitemap and the path lookup follow it from
    the next read. Changing it leaves one redirect rule for the whole pattern, so every old address
-   keeps answering; `redirectOldAddresses: false` beside `config` leaves none (#304, [redirects J5b](../07-site/redirects.md)). A routable collection type with a
+   keeps answering; `redirectOldAddresses: false` beside `config` leaves none; switching `hierarchy.composedUrls` on does the same, and switching it off leaves none whatever is sent (#304, [redirects J5b](../07-site/redirects.md)). A routable collection type with a
    pattern is how collections reach the sitemap, through the one entries contributor. The `sale` section is not written here: it may be
    left out or sent back unchanged, and the row keeps the one it holds ([sale-rules.md](sale-rules.md)).
 2. They change only the name → PATCH with `name` alone; `config` is left as it was.

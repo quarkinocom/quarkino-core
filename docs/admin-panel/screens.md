@@ -611,7 +611,7 @@ of [that table](../webhooks.md#the-events-a-storefront-rebuilds-on)), each with 
 clicks and a QR code. A short link's `expiresAt` in the past is 422 `short_link.expiry_in_past`, and its
 QR needs a live target.
 A redirect of kind `address` covers every old address of the type or the vocabulary in `appliesTo` (#304): show
-"Old addresses of Product" and not its `sourcePath`, link to the type or the vocabulary, and offer pause, note,
+"Old addresses of Product" (`appliesTo.name`, or its `key` when `name` is null because it was deleted) and not its `sourcePath`, link to the type or the vocabulary by `appliesTo.id`, and offer pause, note,
 status and delete only; its addresses are 409 `redirect.address_rule_follows_its_pattern`. Filter by
 `matchKind`.
 
@@ -695,7 +695,11 @@ options from a list with `config.optionsFrom`: offer the sources of
   pattern is written otherwise (#304), listed under `links`. A bad pattern is 422 on `config.pathPattern` (`config.path_pattern_not_a_pattern`,
   `config.path_pattern_unknown_placeholder`, `config.path_pattern_slug_last`), and so is a pattern on
   a type whose URLs compose from its hierarchy (`config.path_pattern_with_composed_urls`): disable the
-  box while `hierarchy.composedUrls` is ticked.
+  box while `hierarchy.composedUrls` is ticked. Switching `hierarchy.composedUrls` **on** moves every address of the
+  type too and reads the same `redirectOldAddresses`, so show the same ticked box beside that switch when it is turned on.
+  Switching it **off** writes no rule, on purpose: an address made from the tree (`/parent/child`) is not one pattern
+  that a rule could cover. Show no box then, and warn before the save: "The addresses made from the tree stop
+  working, and nothing sends visitors on from them."
 
 The sale rules tab is read-only for an operator whose view has no panels: their save is 403 (#181), so hide the tab or
 its Save button when `panels` is empty.
