@@ -159,6 +159,7 @@ model Organization {
   keyClaims                   OrganizationKeyClaim[] // #971
   shortLinks                  ShortLink[] // #1006
   shortLinkKeyClaims          ShortLinkKeyClaim[] // #1124
+  sitemapShards               OrganizationSitemapShard[]
   storefrontKeys              StorefrontKey[] // #1106
   departments                 Department[] // #181
   helpdeskConversations       HelpdeskConversation[] // #182, the helpdesk module's

@@ -1,12 +1,16 @@
 import { logger } from "../../../lib/logger.js";
-import { resolveSettingValue } from "../../settings/setting-resolution.js";
+import {
+  resolveSettingValue,
+  type OrganizationContext,
+} from "../../settings/setting-resolution.js";
 import { normalisePath } from "../url-path.js";
 import { ROBOTS_DISALLOW_KEY } from "./robots-keys.js";
 import { validateSitemapUrl } from "./define.js";
 import { sitemapExclusion, type DisallowedPaths } from "./exclusion.js";
 import { enabledSitemapContributors } from "./registry.js";
 import { NO_LOCALE } from "./locale.js";
-import type { SitemapUrl } from "./types.js";
+import { settingsOf, siteOf } from "./site.js";
+import type { SitemapSite, SitemapUrl } from "./types.js";
 
 /**
  * Turning contributors into the URL set both formats are built from
@@ -54,9 +58,11 @@ export interface AssemblyResult {
   excludedByReason: Record<string, number>;
 }
 
-/** The instance's `robots_disallow` list, read ONCE per generation. */
-export async function disallowedPaths(): Promise<DisallowedPaths> {
-  const row = await resolveSettingValue(ROBOTS_DISALLOW_KEY);
+/** The site's `robots_disallow` list, read ONCE per generation. */
+export async function disallowedPaths(
+  organization: OrganizationContext | null = null,
+): Promise<DisallowedPaths> {
+  const row = await resolveSettingValue(ROBOTS_DISALLOW_KEY, organization);
   if (typeof row !== "string") return [];
   return row
     .split(/[\n,]+/)
@@ -71,10 +77,16 @@ export async function disallowedPaths(): Promise<DisallowedPaths> {
  * yielding nonsense must not take the whole sitemap down, because the sitemap
  * being absent is worse for the site than the sitemap being incomplete.
  */
-export async function assembleSitemapUrls(disallowed?: DisallowedPaths): Promise<AssemblyResult> {
+export async function assembleSitemapUrls(
+  disallowed?: DisallowedPaths,
+  asked?: SitemapSite,
+): Promise<AssemblyResult> {
   assemblies += 1;
-  const rules = disallowed ?? (await disallowedPaths());
-  const contributors = await enabledSitemapContributors();
+  const site = asked ?? (await siteOf(null));
+  const rules = disallowed ?? (await disallowedPaths(settingsOf(site)));
+  const contributors = (await enabledSitemapContributors()).filter(
+    (contributor) => site.organizationId === null || contributor.perSite === true,
+  );
 
   const urls: AssembledUrl[] = [];
   const perContributor: AssemblyResult["perContributor"] = [];
@@ -86,7 +98,7 @@ export async function assembleSitemapUrls(disallowed?: DisallowedPaths): Promise
   for (const contributor of contributors) {
     let produced: SitemapUrl[];
     try {
-      produced = await contributor.urls();
+      produced = await contributor.urls(site);
     } catch (error) {
       logger.error(
         { err: error, contributor: contributor.key },

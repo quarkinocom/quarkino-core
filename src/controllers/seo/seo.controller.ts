@@ -26,12 +26,17 @@ export async function getSitemap(
   request: FastifyRequest<{ Querystring: { page?: number } }>,
   reply: FastifyReply,
 ) {
-  const sitemap = await buildSitemap(await getStorefrontUrl(), request.query.page ?? 1);
+  const sitemap = await buildSitemap(
+    await getStorefrontUrl(storefrontSettingsContext(request)),
+    request.query.page ?? 1,
+    storefrontReadScope(request),
+  );
   return cacheable(reply).code(200).send(sitemap);
 }
 
 export async function getRobots(request: FastifyRequest, reply: FastifyReply) {
-  const robots = await buildRobots(await getStorefrontUrl());
+  const organization = storefrontSettingsContext(request);
+  const robots = await buildRobots(await getStorefrontUrl(organization), organization);
   return cacheable(reply).code(200).send(robots);
 }
 

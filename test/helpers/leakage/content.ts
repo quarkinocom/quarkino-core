@@ -42,6 +42,11 @@ export const CONTENT_ROW_FACTORIES: RowFactoryKit = {
   // #1006 — a URL-target link, because that is the half that had no
   // organisation anywhere on it: an entry-target link was already narrowed
   // through its entry. The key is instance-unique, so each side's is its own.
+  // The same (format, locale, index) on both sides: each organisation has its own document of it.
+  OrganizationSitemapShard: (organizationId, side) =>
+    prisma.organizationSitemapShard.create({
+      data: { organizationId, format: "xml", locale: "en", shardIndex: 0, body: `<${side}/>` },
+    }),
   ShortLink: (organizationId, side) =>
     prisma.shortLink.create({
       data: {

@@ -11,6 +11,7 @@ const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { expectError } = await import("../../helpers/contract.js");
 const { generateStorefrontKey } =
   await import("../../../src/services/organization/storefront-key.service.js");
+const shards = await import("../../../src/services/seo/sitemap/shards.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../../src/services/organization/constants.js");
 
 /**
@@ -153,5 +154,99 @@ describe("GET /seo/site — on a shop's storefront", () => {
     const plain = await nodes();
     expect(plain[0]).toMatchObject({ name: "Main", url: "https://main.example" });
     expect(await nodes(await keyOf(ROOT_ORGANIZATION_ID))).toEqual(plain);
+  });
+});
+
+describe("GET /seo/sitemap — each storefront its own (F-420)", () => {
+  const paths = async (key?: string) =>
+    ((await get("/seo/sitemap", key)).json().urls as { loc: string }[])
+      .map((url) => url.loc)
+      .sort();
+
+  it("🔴 lists a shop's pages at its own address, and in no other shop's sitemap", async () => {
+    const north = await shop("north");
+    const south = await shop("south");
+    await override(north.id, "storefront_url", "https://north.example");
+    const northern = await page(north.id, "north-lamps");
+    await page(south.id, "south-lamps", "it", northern.translationGroupId);
+    await page(ROOT_ORGANIZATION_ID, "about");
+
+    expect(await paths(north.key)).toEqual([
+      "https://north.example/",
+      "https://north.example/north-lamps",
+    ]);
+    // South has no address of its own: it is read at the instance's, and stays in its sitemap.
+    expect(await paths(south.key)).toEqual([
+      "https://main.example/",
+      "https://main.example/south-lamps",
+    ]);
+    expect(await paths()).toEqual([
+      "https://main.example/",
+      "https://main.example/about",
+      "https://main.example/south-lamps",
+    ]);
+    const xml = (await get("/seo/sitemap-en-0.xml", north.key)).body;
+    expect(xml).toContain("<loc>https://north.example/north-lamps</loc>");
+    expect(xml, "a translation another shop owns is not an alternate").not.toContain("south-lamps");
+    expect((await get("/seo/sitemap.xml", north.key)).body).toContain(
+      "https://north.example/seo/sitemap-en-0.xml",
+    );
+    expect((await get("/seo/sitemap.html", north.key)).body).not.toContain("about");
+  });
+
+  it("🔴 an address set later moves the pages out of the instance's, and a new page reaches both kinds", async () => {
+    const north = await shop("north");
+    await page(north.id, "north-lamps");
+    await page(ROOT_ORGANIZATION_ID, "about");
+    expect(await paths()).toContain("https://main.example/north-lamps");
+    await paths(north.key);
+
+    await override(north.id, "storefront_url", "https://north.example");
+    await page(north.id, "north-chairs");
+    await shards.flushSitemapRegeneration();
+    expect(await paths()).toEqual(["https://main.example/", "https://main.example/about"]);
+    expect(await paths(north.key)).toEqual([
+      "https://north.example/",
+      "https://north.example/north-chairs",
+      "https://north.example/north-lamps",
+    ]);
+  });
+
+  it("with one organisation, its key and no key answer alike", async () => {
+    await page(ROOT_ORGANIZATION_ID, "about");
+    expect(await paths(await keyOf(ROOT_ORGANIZATION_ID))).toEqual(await paths());
+  });
+
+  it("a stored document is served without walking the content again", async () => {
+    const north = await shop("north");
+    await paths(north.key);
+    const { sitemapAssemblyCount } = await import("../../../src/services/seo/sitemap/assemble.js");
+    const before = sitemapAssemblyCount();
+    await paths(north.key);
+    expect((await get("/seo/sitemap-en-7.xml", north.key)).statusCode).toBe(404);
+    expect(sitemapAssemblyCount()).toBe(before);
+  });
+});
+
+describe("GET /seo/robots — each storefront its own (F-420)", () => {
+  it("🔴 names the shop's sitemap and its own rules, the instance's where it set none", async () => {
+    await setting("robots_disallow", "/admin");
+    const north = await shop("north");
+    await override(north.id, "storefront_url", "https://north.example");
+    const robots = async (key?: string) => (await get("/seo/robots", key)).json();
+
+    expect(await robots(north.key)).toMatchObject({
+      sitemapUrl: "https://north.example/seo/sitemap.xml",
+      rules: [{ disallow: ["/admin"] }],
+    });
+    await override(north.id, "robots_disallow", "/north-draft");
+    await page(north.id, "north-draft");
+    expect((await robots(north.key)).rules[0].disallow).toEqual(["/north-draft"]);
+    const urls = (await get("/seo/sitemap", north.key)).json().urls as { loc: string }[];
+    expect(urls.map((url) => url.loc)).not.toContain("https://north.example/north-draft");
+    expect(await robots()).toMatchObject({
+      sitemapUrl: "https://main.example/seo/sitemap.xml",
+      rules: [{ disallow: ["/admin"] }],
+    });
   });
 });

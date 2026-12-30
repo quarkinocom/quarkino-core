@@ -20,7 +20,7 @@ the robots do. Editors feel them: a page that should be found and is not.
 ```mermaid
 flowchart TD
   save["An entry is created, updated, published, unpublished, trashed or restored"] --> wait["30 s of quiet"]
-  addr["The storefront address, robots_disallow or term_path_pattern changes"] --> wait
+  addr["The storefront address, robots_disallow or term_path_pattern changes, an organisation's own too"] --> wait
   term["A term is written"] --> wait
   wait --> build["Shards built: 50 000 addresses each, by locale"]
   build --> store["Stored"]
@@ -146,11 +146,10 @@ hour outside. Parts of a vanished locale are removed by the rebuild; unrefreshed
    a move redirects to; canonical finds a composed path by its last segment and confirms it
    (`src/services/seo/canonical.service.ts` `findEntryByPath`, `build`;
    `src/services/seo/sitemap/contributors.ts`).
-4. **Fixed in part (F-420, #356):** with a storefront's key the canonical is found among that organisation's pages, and
-   its translations too; another shop's page is the same 404 as no page (`src/services/seo/canonical.service.ts`
-   `inStorefront`). Without a key it reads the whole instance, as every public read. **To decide:** the sitemap and `robots`
-   still describe one site at the instance's address, by a recorded choice (`src/services/settings/storefront-url.ts`, the
-   scope of `SitemapShard`, `robots_*` being the instance's alone). See "The sitemap of two sites" below.
+4. **Fixed (F-420, #356):** with a storefront's key the canonical is found among that organisation's pages, and its
+   translations too; another shop's page is the same 404 as no page (`src/services/seo/canonical.service.ts` `inStorefront`).
+   The sitemap and `robots` are that organisation's own as well (`src/services/seo/sitemap/site.ts`, `store.ts`). See "Two
+   sites, two sitemaps" below.
 5. **Fixed (F-421, #356):** with a storefront's key `/seo/site` says who that organisation is: its name, contact, logo
    and social profiles, and the instance's for what it has not set (`src/services/seo/site-jsonld.service.ts`).
 6. **Fixed (F-422):** every `<loc>` and alternate is percent-encoded; an address already encoded is left as
@@ -171,21 +170,23 @@ hour outside. Parts of a vanished locale are removed by the rebuild; unrefreshed
     written when a window opens, so the content sweep asks for the list again, within a minute of the date
     (`src/services/content/content-schedule.service.ts`).
 
-### The sitemap of two sites
+### Two sites, two sitemaps
 
-With two organisations on two addresses, one sitemap lists every page under the instance's address. The protocol wants "all URLs
-in a Sitemap" from "a single host" ([sitemaps.org](https://www.sitemaps.org/protocol.html)), and Shopify writes one for each
-address of a shop: "sitemap files are generated for all of your domains"
-([sitemaps](https://help.shopify.com/en/manual/promoting-marketing/seo/find-site-map)). What there is to choose:
+The protocol wants "all URLs in a Sitemap" from "a single host" ([sitemaps.org](https://www.sitemaps.org/protocol.html)), and
+Shopify writes one for each address of a shop: "sitemap files are generated for all of your domains"
+([sitemaps](https://help.shopify.com/en/manual/promoting-marketing/seo/find-site-map)). So:
 
-- **A. One for each storefront (recommended).** A request with a storefront's key reads that organisation's own documents, at its
-  own address, and its `robots` names them; its site passes `/seo/*` on with its key. A request without a key is as today. It
-  needs a table of its own: the release before upserts by (format, locale, index), and lists every stored part in its index.
-- **B. A, and the instance's own sitemap leaves out the pages of an organisation that has set its own address.** Right for
-  separate shops, wrong for a marketplace whose main site shows everybody's pages. That is the product's question.
-- **C. As it is.** Right while the instance is one site whose organisations own content.
-
-An own `robots_disallow` for each organisation is a further step, and today a deliberate no.
+- **With a storefront's key**, every `/seo/sitemap*` answer lists that organisation's pages, the pages of every term, and the
+  home page, at that organisation's address. `robots` names that sitemap, with the organisation's own `robots_allow` and
+  `robots_disallow`, or the instance's for the one it did not set. The site must pass `/seo/*` on with its key.
+- **Without a key** it is the instance's, as before, less the pages of an organisation whose `storefront_url` is an address of
+  its own. One with no address of its own stays in it. A marketplace that shows every shop's pages on its main site still
+  shows them; its sitemap no longer lists those that have a site of their own.
+- **An organisation with an address and no key in use** is in no sitemap: make its storefront key.
+- `GET /seo/canonical` without a key still answers such a page with the instance's address. **To decide:** whether the main
+  site should name the shop's.
+- An organisation's documents are built the first time its storefront asks, and rebuilt with the instance's from then on.
+  A module's source of addresses is asked for them only when it says it narrows to a site (`perSite`).
 
 ## Operations told here
 

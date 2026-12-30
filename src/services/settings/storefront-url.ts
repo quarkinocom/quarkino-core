@@ -51,10 +51,10 @@ import { resolveSettingValue, type OrganizationContext } from "./setting-resolut
  * organisation that sets nothing inherits the instance's address — the answer
  * every caller got before.
  *
- * What still reads the INSTANCE's address, on purpose: the sitemap and
- * robots.txt, which describe the one crawlable site (`robots_*` stays
- * instance-only; the choice for two sites is written in
- * `docs/journeys/07-site/seo-and-sitemap.md`); and a newsletter confirmation, which belongs to an address
+ * Its sitemap and robots.txt are its own too (F-420), and the instance's leave
+ * out the pages of an organisation with an address of its own.
+ *
+ * What still reads the INSTANCE's address, on purpose: a newsletter confirmation, which belongs to an address
  * rather than to a shop. An address link of an account lands on the storefront
  * of the one organisation the account belongs to (`email-link-landing.ts`).
  *
