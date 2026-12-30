@@ -12101,3 +12101,4 @@ Every redirect gateway (`refundSupported: false`), and one that is not installed
 | Operation | Kind | What changed |
 | --- | --- | --- |
 | `POST /checkout/` | additive | 409 `checkout.in_progress` carries `details.orderId` and `details.orderNumber` of the order the other request placed, when it is placed and is this buyer's own. Absent when the other request has only cancelled the basket's earlier order and not placed its own yet. |
+| `GET /me/orders/`, `GET /me/orders/{id}`, `POST /orders/lookup` | additive | `lastPayment.failure`: null, or why the latest attempt ended without paying: `reasonKey` (`declined`, `abandoned`, `expired`, `no_answer`, `under_review`, `refused_by_shop`, `not_started`, `withdrawn`), `reason` (its sentence in the reader's language) and `rejectionReason` (what the operator who refused a receipt wrote to the payer). Never a gateway's code or text. |

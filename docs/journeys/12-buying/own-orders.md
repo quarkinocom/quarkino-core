@@ -38,7 +38,13 @@ stateDiagram-v2
    workflow's group of the state: `PENDING`, `PROCESSING`, `COMPLETED`, `CANCELLED`, `REFUNDED`,
    for the tab and the colour) and `statusLabel` (the state's name in the reader's language, an
    operator's translation first); `lastPayment` (the latest attempt: id, status, tracking code,
-   method, when it failed or was cancelled; null before any); `deliverySlot` (the booked date and
+   method, when it failed or was cancelled; null before any; and `failure`, why it ended without
+   paying, null while it is open or once it is paid: `reasonKey` is `declined`, `abandoned` (the
+   payer), `expired`, `no_answer` (the bank could not be reached, a person checks), `under_review`
+   (money may have moved and paid nothing: the page must not offer to pay again), `refused_by_shop`
+   (a receipt, with the operator's words to the payer in `rejectionReason`), `not_started` or
+   `withdrawn` (the shop closed it), and `reason` its sentence in the reader's language, never the
+   gateway's own code or text); `deliverySlot` (the booked date and
    band, null without one); `refunds` (the money that went back, oldest first, `[]` when none: the
    amount, currency, date, `pending` or `succeeded`, and where it went: the wallet, the way the
    money came in (`original_method`), or another way a person gave it back by hand

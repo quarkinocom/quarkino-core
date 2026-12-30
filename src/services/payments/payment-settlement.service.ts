@@ -29,6 +29,7 @@ import {
   ValidationError,
 } from "../../utils/app-error.js";
 import { payableKind, payableKinds } from "./payable-registry.js";
+import { RECHECK_UNRESOLVED_FLAG } from "./payment-failure.js";
 import { awaitsReceipt } from "./payment-receipt.service.js";
 import {
   notifyOpsOfMismatch,
@@ -107,7 +108,7 @@ export const APPLY_REFUSED_FLAG = "payments.apply_refused";
  */
 export const FOLLOW_UP_FAILED_FLAG = "payments.follow_up_failed";
 /** An attempt the re-check closed with no answer from the gateway (`payment-recheck.service.ts`). */
-export const RECHECK_UNRESOLVED_FLAG = "payments.recheck_unresolved";
+export { RECHECK_UNRESOLVED_FLAG };
 /**
  * `PaymentTransaction.opsFlag` of a confirmation that named a gateway's charge
  * which had already paid ANOTHER attempt (review P3). Nothing was settled: the

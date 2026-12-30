@@ -225,6 +225,7 @@ export interface CustomerOrderView extends Omit<CustomerOrderDTO, "lines"> {
     method: { key: string; label: string };
     failedAt: string | null;
     cancelledAt: string | null;
+    failure: { reasonKey: string; reason: string; rejectionReason: string | null } | null;
   } | null;
   deliverySlot: { date: string; startTime: string; endTime: string } | null;
   cancellation: {

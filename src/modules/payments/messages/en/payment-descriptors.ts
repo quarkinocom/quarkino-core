@@ -39,4 +39,20 @@ export const enPaymentDescriptors: Readonly<Record<string, string>> = {
     "The bank did not confirm this payment in time, so it was closed. If money left your account, the bank returns it.",
   "payment.recheck.unresolved":
     "The bank could not be reached to confirm this payment, so it was closed and an operator is checking it.",
+  "payment.failure.declined":
+    "The bank did not accept this payment. You can try again or choose another way to pay.",
+  "payment.failure.abandoned":
+    "The payment was cancelled before it was completed.",
+  "payment.failure.expired":
+    "The payment was not completed in time. If money left your account, the bank returns it.",
+  "payment.failure.no_answer":
+    "The bank could not be reached to confirm this payment, and the shop is checking it.",
+  "payment.failure.under_review":
+    "This payment needs a check by the shop. Please do not pay again before you hear from them.",
+  "payment.failure.refused_by_shop":
+    "The shop did not accept the payment receipt.",
+  "payment.failure.not_started":
+    "The payment page could not be opened, and nothing was charged. Please try again.",
+  "payment.failure.withdrawn":
+    "This payment was closed because the order or the amount to pay changed.",
 };

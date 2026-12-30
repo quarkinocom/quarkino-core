@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
 import type { Customer } from "./_fixtures.js";
+import type { Prisma } from "../../../src/generated/prisma/client.js";
 
 /**
  * Endpoint QA — GET /me/orders/ and GET /me/orders/{id}  (tier 2, user).
@@ -31,6 +32,9 @@ const { expectError, expectValidationError, expectNoPii } =
   await import("../../helpers/contract.js");
 const { makeCustomer, makeOrder } = await import("./_fixtures.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../../src/services/organization/constants.js");
+const { PAYMENT_FAILURE_REASONS, paymentFailureMessageKey } =
+  await import("../../../src/services/payments/payment-failure.js");
+const { resolveMessage } = await import("../../../src/i18n/message-catalog.js");
 const { shippingFixture } = await import("../../fixtures/shipping.js");
 
 let app: FastifyInstance;
@@ -470,6 +474,12 @@ describe("GET /me/orders/ and /{id} — what an order page reads without another
       method: { key: "offline", label: expect.any(String) },
       failedAt: failed.failedAt!.toISOString(),
       cancelledAt: null,
+      // Offline and closed as failed: an operator refused it, and wrote nothing.
+      failure: {
+        reasonKey: "refused_by_shop",
+        reason: "The shop did not accept the payment receipt.",
+        rejectionReason: null,
+      },
     });
     const retried = await attempt("PENDING", new Date(), "PAY-NEW");
     const res = await read(customer, order.id);
@@ -479,6 +489,80 @@ describe("GET /me/orders/ and /{id} — what an order page reads without another
     // The list carries the same, for every order on the page.
     const listed = (await list(customer)).json() as { orders: View[] };
     expect(listed.orders[0]!.lastPayment).toMatchObject({ transactionId: retried.id });
+  });
+
+  it("S12b 200 — 🔒 why the latest payment did not go through, from a closed list, in the reader's language", async () => {
+    const customer = await makeCustomer(app);
+    const failureOf = async (
+      row: Partial<Prisma.PaymentTransactionUncheckedCreateInput>,
+      language = "en",
+    ) => {
+      const order = await makeOrder({ userId: customer.id, email: customer.email });
+      await prisma.paymentTransaction.create({
+        data: {
+          providerKey: "zarinpal",
+          amountMinor: 12_000,
+          currencyCode: "EUR",
+          status: "FAILED",
+          relatedType: "order",
+          relatedId: order.id,
+          userId: customer.id,
+          providerRef: `ref-${order.id}`,
+          ...row,
+        },
+      });
+      const res = await app.inject({
+        method: "GET",
+        url: `/me/orders/${order.id}`,
+        headers: { cookie: customer.cookie, "accept-language": language },
+      });
+      expect(res.statusCode, res.body).toBe(200);
+      return { failure: viewOf(res).lastPayment!.failure as Failure | null, body: res.body };
+    };
+    type Failure = { reasonKey: string; reason: string; rejectionReason: string | null };
+    const keyOf = async (row: Parameters<typeof failureOf>[0]) =>
+      (await failureOf(row)).failure?.reasonKey ?? null;
+
+    expect(await keyOf({})).toBe("declined");
+    expect(await keyOf({ providerRef: null })).toBe("not_started");
+    expect(await keyOf({ reason: "payment.recheck.window_ended" })).toBe("expired");
+    expect(
+      await keyOf({
+        reason: "payment.recheck.unresolved",
+        opsFlag: "payments.recheck_unresolved",
+      }),
+    ).toBe("no_answer");
+    // The money may have moved: never "declined, pay again".
+    expect(await keyOf({ opsFlag: "payments.amount_mismatch" })).toBe("under_review");
+    expect(await keyOf({ status: "CANCELLED" })).toBe("abandoned");
+    for (const status of ["PENDING", "CLAIMED", "CONFIRMED"] as const) {
+      expect(await keyOf({ status }), status).toBeNull();
+    }
+
+    // The system's own note on a cancelled attempt is not the payer's to read.
+    const withdrawn = await failureOf({ status: "CANCELLED", reason: "internal: amount changed" });
+    expect(withdrawn.failure).toMatchObject({ reasonKey: "withdrawn", rejectionReason: null });
+    expect(withdrawn.body).not.toContain("internal: amount changed");
+
+    // The operator's words to the payer, as they were written; the sentence in the reader's language.
+    const refused = await failureOf(
+      { providerKey: "offline", reason: "The receipt is unreadable" },
+      "fa",
+    );
+    expect(refused.failure).toEqual({
+      reasonKey: "refused_by_shop",
+      reason: "فروشگاه رسید پرداخت را نپذیرفت.",
+      rejectionReason: "The receipt is unreadable",
+    });
+  });
+
+  it("every reason a payment fails for has its sentence, in English and in Persian", () => {
+    for (const key of PAYMENT_FAILURE_REASONS) {
+      const messageKey = paymentFailureMessageKey(key);
+      const [en, fa] = ["en", "fa"].map((locale) => resolveMessage(messageKey, locale));
+      expect(en, key).not.toBe(messageKey);
+      expect(fa, key).not.toBe(en);
+    }
   });
 
   it("S13 200 — the delivery seat the order holds; a released one is no delivery", async () => {
