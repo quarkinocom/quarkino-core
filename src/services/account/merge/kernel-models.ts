@@ -50,10 +50,6 @@ export const KERNEL_MERGE: Readonly<Record<string, ModelMerge>> = Object.freeze(
     "kernel.identities",
     "an identity moves so that signing in through it reaches the survivor; where both have one of a provider the survivor keeps its own and the other is dropped.",
   ),
-  GoogleIdentity: step(
-    "kernel.identities",
-    "the copy of a Google link that the release before M81 T81.22 reads (the link itself is an `ExternalIdentity` now). One per account: it moves where the survivor has none and is dropped where it has, as the link does, so an instance rolled back signs the person in to the survivor.",
-  ),
   UserPhone: step(
     "kernel.contact_details",
     "a contact number moves unless the survivor already lists the same number, and never becomes the survivor's primary where it has one.",

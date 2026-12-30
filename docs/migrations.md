@@ -205,7 +205,9 @@ UPDATE "widgets" SET "display_name" = "label" WHERE "display_name" IS NULL;
 ANALYZE "widgets";
 ```
 
-**Release 1.5.0.** The code stops reading and writing `label`. No migration.
+**Release 1.5.0.** The code stops reading and writing `label`. No migration. A column or a table on
+its way out can be marked `@ignore` or `@@ignore` in the schema here: the database keeps it and
+`db:check` still compares it, while the client no longer has it, so no code can ask for it.
 
 **Release 1.6.0, contract.** The old column goes, and the new one becomes required.
 

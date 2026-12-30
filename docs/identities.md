@@ -397,20 +397,24 @@ source).
 `google_identities` held the link until this release, and the release before reads nothing else.
 The move is the two halves of [`migrations.md`](migrations.md), "Expand and contract":
 
-| Release       | Code                                                                    | Migration                                              |
-| ------------- | ----------------------------------------------------------------------- | ------------------------------------------------------ |
-| 1.0.0-rc.1    | reads `external_identities` only; writes both tables                    | copies every row of `google_identities` (expand)       |
-| 1.0.0-rc.2    | stops writing `google_identities`; the registries keep erasing its rows | none                                                   |
-| the one after | the model and its registry rows go                                      | drops `google_identities` (`-- contract-of:` that one) |
+| Release                      | Code                                                                                                                  | Migration                                                       |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| 1.0.0-rc.1                   | reads `external_identities` only; writes both tables                                                                  | copies every row of `google_identities` (expand)                |
+| 1.0.0-rc.2                   | stops writing `google_identities`; the registries keep erasing its rows                                               | none                                                            |
+| the release after 1.0.0-rc.5 | stops asking for the table at all: the merge and erasure steps and the registry rows go, and the model is `@@ignore`d | empties `google_identities`                                     |
+| the one after that           | the model goes                                                                                                        | drops `google_identities` (`-- contract-of:` the release above) |
 
 - **The copy** keeps each row's own id, so running it again changes nothing, and it ends by counting
   the rows that have no copy: any at all fails the migration with the number, and what was copied
   stays. A link is as old as its old row; the person was last seen through it when the old door
   last refreshed that row.
-- **Until the table is dropped**, nothing writes it: a link the door makes, refreshes or removes
-  touches `external_identities` alone. Rows the release before left stay, and a merge still moves
-  them and an erasure still deletes them. The old table is never read: the same sign-in without the copy does not find an old row
-  (`test/endpoint/auth/google-identity.test.ts`, T4).
+- **Until the table is dropped** it is empty, and no code can ask for it: the client has no such
+  model. It is not dropped in the release that empties it, because 1.0.0-rc.5 still asks it for a
+  person's rows in a merge and an erasure, and an instance may be rolled back to that release. The
+  release that empties it runs with the table gone
+  (`test/endpoint/auth/google-identity.test.ts`, T13), so the drop may follow it.
+- **The rows were not copied once more before they went.** A link a person removed since 1.0.0-rc.2
+  still had its row there, and a second copy would have brought it back (T14).
 - **A rollback to the release before** signs in everybody who has a link, the links made since the
   upgrade included. A link that release makes while an instance is rolled back to it is not in
   `external_identities` when the instance moves forward again: the person is found by their
@@ -455,8 +459,8 @@ person. Both tables are instance-wide: an identity belongs to a person, not to a
 
 ## Known and not built
 
-- `google_identities` is still written, for the release before to read, and is dropped two
-  releases on ([Google](#google)).
+- `google_identities` is empty and unused, and the release after the one that emptied it drops it
+  ([Google](#google)).
 - Linking a Google account from inside a session (a person who signs in by a code and wants the
   Google button to reach the same account when the two addresses differ) has no route.
 - An operator cannot unlink or link on a person's behalf from the panel.

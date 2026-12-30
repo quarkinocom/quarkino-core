@@ -3,7 +3,12 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { readSchemaSources } from "../../src/data/models/schema-source.js";
+import {
+  readSchemaSources,
+  readWholeSchema,
+  SCHEMA_DIR,
+} from "../../src/data/models/schema-source.js";
+import { modelOwners } from "../deps/tables.js";
 import {
   REFERENCE_EXCEPTIONS,
   classifyReference,
@@ -18,7 +23,7 @@ import {
   REGISTERED_UNITS,
   registeredComposition,
 } from "../../src/modules/first-party-units.js";
-import { modelOwner } from "../../src/services/authz/scoped-tables.js";
+import { modelOwner as registeredOwner } from "../../src/services/authz/scoped-tables.js";
 import { contractByTable, readContract } from "../data-contract/contract.js";
 import { readProjectFile } from "../project/project-file.js";
 import {
@@ -97,8 +102,22 @@ export const DEPENDS_ON = new Map(
   ]),
 );
 
+/**
+ * A model's owner: the unit that classifies it, or, for a model marked
+ * `@@ignore`, which no registry holds, the unit whose folder declares it. Its
+ * table is in the database until the drop, and is somebody's until then.
+ */
+const ignoredOwners = (() => {
+  const declared = modelOwners(SCHEMA_DIR);
+  const read = readSchemaSources();
+  return new Map(
+    [...declared].filter(([model]) => !new RegExp(`^model ${model} `, "m").test(read)),
+  );
+})();
+const modelOwner = (model: string) => registeredOwner(model) ?? ignoredOwners.get(model);
+
 /** Each model's table, and each relation field's columns, from the schema. */
-export function schemaTables(source: string = readSchemaSources()) {
+export function schemaTables(source: string = readWholeSchema()) {
   const tableOf = new Map<string, string>();
   const columnsOf = new Map<string, string[]>();
   for (const [, model, body] of source.matchAll(/^model\s+(\w+)\s*\{([\s\S]*?)^\}/gm)) {

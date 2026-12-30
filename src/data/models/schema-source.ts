@@ -35,10 +35,30 @@ export function schemaFiles(dir: string = SCHEMA_DIR): string[] {
 }
 
 /**
- * The schema's text: the folder's files joined, or one file's text when `path`
- * names a file (a fixture schema in a test).
+ * A schema's text as the client has it: without a model marked `@@ignore`, and
+ * without a field marked `@ignore`. Such a table waits for its drop
+ * (docs/migrations.md): the database holds it, no code can ask for it, and a
+ * registry that classifies what the code holds has nothing to say of it.
+ */
+export function withoutIgnored(source: string): string {
+  return source
+    .replace(/^model\s+\w+\s*\{[\s\S]*?^\}/gm, (model) =>
+      /^\s*@@ignore\b/m.test(model) ? "" : model,
+    )
+    .replace(/^[^/\n]*[^@]@ignore\b.*\n/gm, "");
+}
+
+/**
+ * The schema's text, as the client has it ({@link withoutIgnored}): the
+ * folder's files joined, or one file's text when `path` names a file (a
+ * fixture schema in a test).
  */
 export function readSchemaSources(path: string = SCHEMA_DIR): string {
+  return withoutIgnored(readWholeSchema(path));
+}
+
+/** The schema's text with what the client ignores: every table the database holds. */
+export function readWholeSchema(path: string = SCHEMA_DIR): string {
   if (!statSync(path).isDirectory()) return readFileSync(path, "utf8");
   return schemaFiles(path)
     .map((file) => readFileSync(file, "utf8"))

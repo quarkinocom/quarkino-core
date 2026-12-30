@@ -249,7 +249,7 @@ describe("the decisions this map was written to record", () => {
       "TrustedDevice",
       "RefreshToken",
       "OtpToken",
-      "GoogleIdentity",
+      "ExternalIdentity",
     ]) {
       expect((personalData()[model] as HoldsPersonalData).erase, model).toBe("delete");
     }

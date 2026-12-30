@@ -528,15 +528,6 @@ export const KERNEL_PERSONAL_DATA: Readonly<Record<string, PersonalDataEntry>> =
     erase: "delete",
     note: "exported as 'this browser is remembered', without the token that makes it so.",
   },
-  GoogleIdentity: {
-    holds: "personal",
-    link: { by: "column", via: "userId" },
-    export: "none",
-    reason:
-      "a copy, kept for the release before M81 T81.22 to read. The link it copies is an `ExternalIdentity` under the provider `google`, exported whole there and as the `google` line of `signIn`; exporting the copy as well would show one link twice.",
-    erase: "delete",
-    note: "the fact of a linked Google account and its address — a federation link is data about the person, and its copy is erased with it.",
-  },
   ExternalIdentity: {
     holds: "personal",
     link: { by: "column", via: "userId" },

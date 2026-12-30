@@ -29,7 +29,7 @@ export const KERNEL_SECTION_OF: Readonly<Record<string, string>> = {
   //
   // M81 T81.22 — a Google link is one of these rows. It is ALSO the `google`
   // line of `signIn`, which `export-bundle.ts` composes from the same row, as
-  // it did from `GoogleIdentity` (now a copy the map withholds).
+  // it did from the table before `ExternalIdentity`.
   ExternalIdentity: "identities",
   WebAuthnCredential: "signIn",
   TrustedDevice: "signIn",
