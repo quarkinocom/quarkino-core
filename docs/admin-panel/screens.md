@@ -1260,7 +1260,9 @@ only that: a customer's account is the instance's, so a portal ticket shows the 
 under and no email or phone, and the panel should not offer "email the customer" where `email` is
 null. An operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`) also
 sees the account fill an empty field, as a shop of one organisation always has. In the thread a
-requester's message has `author: null`: show `requesterName` beside it, never an account's name.
+requester's message has `author: null`: show `requesterName` beside it. It is the panel's own `requester.name`, in the
+list too; null means nobody the reader may know a name for ("Visitor"), and a null in a realtime
+summary leaves the name the list gave.
 Beside the name and email, show who vouches for them (`requester.identity`): "from their account",
 "from the site" or "typed, not verified". `typed` beside a `userId` means a sign-in linked the chat
 but the words are still what somebody typed: the panel must not present them as the account's, and

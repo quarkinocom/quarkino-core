@@ -1,4 +1,5 @@
 import { resolveMessage } from "../../../i18n/message-catalog.js";
+import { requesterNameForAll } from "../core/requester-identity.js";
 import {
   searchVisibleConversations,
   type DeskSearchRow,
@@ -39,7 +40,8 @@ const STATUS_KEY: Readonly<Record<string, string>> = {
 };
 
 function hitOf(row: DeskSearchRow, locale: string): AdminSearchHit {
-  const name = row.requesterName?.trim() || resolveMessage("helpdesk.search.no_name", locale);
+  const name =
+    requesterNameForAll(row)?.trim() || resolveMessage("helpdesk.search.no_name", locale);
   if (row.ticket) {
     const status = STATUS_KEY[row.ticket.status];
     return {

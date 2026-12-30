@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   PORTAL_CHANNEL,
+  requesterNameForAll,
   shownRequester,
   type RequesterFacts,
 } from "../../src/services/helpdesk/core/requester-identity.js";
@@ -93,5 +94,20 @@ describe("shownRequester — who vouches for the name and email the desk shows",
     expect(shownRequester(facts({ requesterUserId: "u1" })).identity).toBe("account");
     expect(shownRequester(facts({ siteVisitor: true })).identity).toBe("site");
     expect(shownRequester(facts({})).identity).toBe("typed");
+  });
+});
+
+describe("requesterNameForAll — a name where the reader is not known", () => {
+  const named = (requesterName: string | null, externalId: string | null, name: string | null) =>
+    requesterNameForAll({ requesterName, requesterVisitor: { externalId, name } });
+
+  it("what the conversation holds, else the site's word for its own user", () => {
+    expect(named("Sara", "u7", "Sara Site")).toBe("Sara");
+    expect(named(null, "u7", "Sara Site")).toBe("Sara Site");
+  });
+
+  it("🔒 never a visitor's name that no site vouched for, nor anybody else's", () => {
+    expect(named(null, null, "Typed Elsewhere")).toBeNull();
+    expect(requesterNameForAll({ requesterName: null, requesterVisitor: null })).toBeNull();
   });
 });

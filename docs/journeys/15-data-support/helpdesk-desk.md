@@ -93,7 +93,9 @@ realtime reset.
    `requester.identity` says who vouches for the name and email shown: `account`, `site` (a `jwt`
    widget's site user, named by its token) or `typed`, the weaker of the two, so a chat typed
    at a pre-chat form and linked by a later sign-in still reads `typed` beside its `userId`.
-   The list, the realtime summary and search show the bare `requesterName` with no `identity`:
+   The list and the conversation call the requester what the panel does (`requesterName`): the name
+   they gave, else their site's, else, for an operator of the instance, their account's. The realtime
+   summary, search, a push and a canned reply stop at the site's, for they have no one reader to ask. None carries an `identity`:
    the operator judges who wrote in the conversation itself, so the panel draws no mark on a list row.
 2. The thread → `GET /admin/helpdesk/conversations/{id}/messages` → the newest 50 by `seq`, oldest
    first, notes marked `INTERNAL`, with `lastSeq` and `hasMore`. An operator's message names them

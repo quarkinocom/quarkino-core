@@ -465,6 +465,58 @@ describe("GET /admin/helpdesk/conversations/{id} — a conversation, its ticket,
     expect(await related(next.id)).toEqual({ followUpOf: null, followUps: [] });
   });
 
+  /** What the list, the conversation and its panel each call the requester. */
+  async function namesOf(id: string, headers: Record<string, string>) {
+    const listed = (await app.inject({ method: "GET", url: DESK, headers })).json()
+      .conversations as { id: string; requesterName: string | null }[];
+    const detail = (await get(id, headers)).json();
+    return {
+      list: listed.find((row) => row.id === id)!.requesterName,
+      conversation: detail.conversation.requesterName,
+      panel: detail.requester.name,
+    };
+  }
+  const all = (name: string | null) => ({ list: name, conversation: name, panel: name });
+
+  it("🔴 S18 200 · a site's user has one name: in the list, the conversation, the panel and a canned reply", async () => {
+    const { a, conversationId } = await siteUserChat({ name: "Sara Site" });
+    const seller = await operator(app, a, ["helpdesk:oversee"]);
+    expect(await namesOf(conversationId, seller.headers)).toEqual(all("Sara Site"));
+    const { findFillContext } =
+      await import("../../../../src/repositories/helpdesk/canned-reply.repository.js");
+    expect(await findFillContext(a.id, conversationId, seller.id)).toMatchObject({
+      requesterName: "Sara Site",
+    });
+    // What the conversation holds is untouched: nobody typed it.
+    const row = await prisma.helpdeskConversation.findUniqueOrThrow({
+      where: { id: conversationId },
+    });
+    expect(row.requesterName).toBeNull();
+  });
+
+  it("🔴 S19 200 · a name typed at the pre-chat form comes before the site's", async () => {
+    const { a, conversationId } = await siteUserChat({ name: "Sara Site" }, { name: "Mallory" });
+    const seller = await operator(app, a, ["helpdesk:oversee"]);
+    expect(await namesOf(conversationId, seller.headers)).toEqual(all("Mallory"));
+  });
+
+  it("🔒 S20 200 · pii — a signed-in requester with nothing typed: their account's name for the instance's operator, none for an organisation's", async () => {
+    const person = await prisma.user.create({
+      data: { email: "acct@x.test", firstName: "Global", lastName: "Name" },
+    });
+    const none = { requesterUserId: person.id, requesterName: null, requesterEmail: null };
+    const root = await rootOperator(app, ["helpdesk:oversee"]);
+    const shop = await conversation(ROOT_ORGANIZATION_ID, none);
+    expect(await namesOf(shop.id, root.headers)).toEqual(all("Global Name"));
+
+    const a = await organization();
+    const seller = await operator(app, a, ["helpdesk:oversee"]);
+    const theirs = await conversation(a.id, none);
+    expect(await namesOf(theirs.id, seller.headers)).toEqual(all(null));
+    const listed = await app.inject({ method: "GET", url: DESK, headers: seller.headers });
+    expect(listed.body).not.toMatch(/Global|acct@x\.test/);
+  });
+
   it("S6 400 · validation — an id over its length", async () => {
     const op = await operator(app, await organization(), ["helpdesk:work"]);
     expectValidationError(await get("x".repeat(65), op.headers), "id");

@@ -1,4 +1,5 @@
 import { logger } from "../../../lib/logger.js";
+import { requesterNameForAll } from "../core/requester-identity.js";
 import {
   kindSwitchedOn,
   realtimeApi,
@@ -236,7 +237,7 @@ function agentConversation(s: ConversationSnapshot, assigneeId: string): Said {
       lastSeq: s.lastSeq,
       lastPreview: clip(s.lastPreview),
       lastMessageAt: iso(s.lastMessageAt),
-      requesterName: clip(s.requesterName),
+      requesterName: clip(requesterNameForAll(s)),
       isOpen: s.isOpen,
       ticketStatus: s.ticket?.status ?? null,
     },

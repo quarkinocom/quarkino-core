@@ -169,7 +169,10 @@ const conversationProperties = {
   tags: { type: "array", items: { type: "string" } },
   requesterName: {
     type: ["string", "null"],
-    description: "What the requester was called when they wrote.",
+    description:
+      "What to call the requester, the panel's `requester.name`: the name they gave when they " +
+      "wrote, else the one their site gave for them, else, for an operator of the instance, their " +
+      "account's. Null: none of these, or an account's that the caller may not read.",
   },
   lastSeq: { type: "integer", description: "The last `seq`, notes included." },
   lastPublicSeq: { type: "integer" },

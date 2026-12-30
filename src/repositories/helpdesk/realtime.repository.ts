@@ -1,4 +1,5 @@
 import { prisma } from "../../database/prisma.js";
+import { SITE_NAME } from "../../services/helpdesk/core/requester-identity.js";
 
 /**
  * What the helpdesk's stream kinds read (#182 C9, D-011 §5.3–§5.4): who may
@@ -58,6 +59,7 @@ export function findConversationSnapshot(id: string) {
       lastPreview: true,
       lastMessageAt: true,
       requesterName: true,
+      requesterVisitor: SITE_NAME,
       ticket: { select: { number: true, status: true, priority: true } },
     },
   });
