@@ -241,7 +241,13 @@ export const submissionsExport = defineExporter({
     type: "object",
     additionalProperties: false,
     required: ["formId"],
-    properties: { formId: { type: "string" } },
+    properties: {
+      formId: {
+        type: "string",
+        label: "Form",
+        labelKey: "engagement_transfer.filter.form.label",
+      },
+    },
   },
   scope: {
     model: "FormSubmission",

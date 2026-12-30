@@ -5,6 +5,7 @@ import { firstPartyComposition } from "../../src/modules/first-party-units.js";
 import { allWidgets } from "../../src/services/dashboard/widgets/registry.js";
 import { widgetCategories } from "../../src/services/dashboard/widgets/categories.js";
 import { localiseWidgetData } from "../../src/services/dashboard/widgets/labels.js";
+import { filterProblems } from "../helpers/filter-words.js";
 
 /**
  * Every word the dashboard's registries show has a message (#20 D14, D-012 G).
@@ -53,6 +54,21 @@ describe("the dashboard's widgets, each in the catalogue", () => {
         .map((def) => [def.key, problem(def.descriptionKey, def.description!)] as const)
         .filter(([, why]) => why !== null);
       expect(wrong).toEqual([]);
+    }),
+  );
+
+  it(
+    "every setting of a widget names its messages, and every value it allows has a word",
+    inFirstParty(() => {
+      const settings = allWidgets().flatMap((def) =>
+        Object.entries(def.configSchema?.properties ?? {}).map(
+          ([key, setting]) => [`${def.key} setting ${key}`, setting] as const,
+        ),
+      );
+      expect(settings.length, "no widget has a setting: the test proves nothing").toBeGreaterThan(
+        0,
+      );
+      expect(settings.flatMap(([where, one]) => filterProblems(where, one, problem))).toEqual([]);
     }),
   );
 

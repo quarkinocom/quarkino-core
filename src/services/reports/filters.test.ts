@@ -68,20 +68,24 @@ describe("validateFilters", () => {
     const err = refusal(() => validateFilters(report, { brand: "brand-x" }));
     expect(err.statusCode).toBe(400);
     expect(err.messageKey).toBe("report.unknown_filter");
-    expect(err.messageParams).toMatchObject({ filter: "brand", report: report.key });
+    expect(err.messageParams).toMatchObject({ filter: "brand", report: report.label });
+    expect(err.details).toEqual({ filter: "brand", report: report.key });
   });
 
   it("refuses a declared filter with the wrong type or an out-of-range value", () => {
-    expect(refusal(() => validateFilters(report, { limit: "ten" })).messageParams).toMatchObject({
-      filter: "limit",
-      reason: "must be a number",
+    const notANumber = refusal(() => validateFilters(report, { limit: "ten" }));
+    expect(notANumber.messageParams).toMatchObject({ filter: "limit" });
+    expect(notANumber.details).toEqual({ report: report.key, filter: "limit" });
+    expect(notANumber.messageTerms).toMatchObject({ reason: "validation.value_rule.number" });
+    expect(refusal(() => validateFilters(report, { limit: 1000 })).messageTerms).toMatchObject({
+      reason: { key: "validation.value_rule.maximum", params: { limit: 100 } },
     });
-    expect(refusal(() => validateFilters(report, { limit: 1000 })).messageParams).toMatchObject({
-      reason: "must be ≤ 100",
-    });
+    // Values that declare no word are named as they are spelled.
     expect(
-      refusal(() => validateFilters(report, { measure: "profit" })).messageParams,
-    ).toMatchObject({ reason: "must be one of revenue, units" });
+      refusal(() => validateFilters(report, { measure: "profit" })).messageTerms,
+    ).toMatchObject({
+      reason: { key: "validation.value_rule.one_of", params: { allowed: "revenue, units" } },
+    });
   });
 
   it("refuses a missing required filter", () => {

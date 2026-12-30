@@ -48,6 +48,8 @@ tell a working filter from a list that happens to be short.
 | 5   | 401    | no cookie                                                                                                 | 401                                                                                                                                         |
 | 6   | 200    | the response carries no customer PII                                                                      | no email, name or address anywhere in the catalogue body                                                                                    |
 | L1  | 200 🔴 | the catalogue read with `Accept-Language: fa`, then `en` (in `test/endpoint/admin/report-labels.test.ts`) | labels, descriptions, columns, series and the new `categories` headings Persian, then English, each with its `labelKey` or `descriptionKey` |
+| L2  | 200 🔴 | the same two reads, in the same file                                                                      | every filter's `label`, `description` and `options` Persian, then English, each with its key; type, `enum` and default as declared          |
+| L5  | 200 🔴 | the figures a schedule may watch, read in `fa` and `en`, in the same file                                 | `alertMetrics` the same list of keys; `alertMetricLabels` each with its word and `labelKey`                                                 |
 
 ## 🔴 Why 4 is the one that matters
 

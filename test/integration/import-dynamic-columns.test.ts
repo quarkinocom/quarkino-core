@@ -413,7 +413,9 @@ describe("🔒 AC3 — the parameter channel accepts only what the importer decl
     // as a column parameter. The catalogue publishes the importer's narrowing,
     // not the exporter's filter list — the panel must ask for what decides the
     // columns and nothing else.
-    expect(probe.columnParams).toEqual([{ key: "shape", required: true }]);
+    expect(probe.columnParams).toEqual([
+      { key: "shape", label: "shape", labelKey: null, required: true },
+    ]);
   });
 
   it("refuses a parameter the importer does not declare", async () => {

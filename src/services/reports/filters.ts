@@ -1,3 +1,4 @@
+import { namedInRefusal, ruleBroken } from "../../i18n/filter-labels.js";
 import { BadRequestError } from "../../utils/app-error.js";
 import { coerceSchemaValue, schemaDefaults } from "../../utils/tiny-schema.js";
 import type { ReportDefinition } from "./types.js";
@@ -27,14 +28,19 @@ export function validateFilters(
     if (!prop) {
       throw new BadRequestError({
         messageKey: "report.unknown_filter",
-        params: { report: def.key, filter: key },
+        ...namedInRefusal({ report: def, filter: { key } }),
+        details: { report: def.key, filter: key },
       });
     }
     const result = coerceSchemaValue(prop, value);
     if (!result.ok) {
       throw new BadRequestError({
         messageKey: "report.filter_invalid",
-        params: { report: def.key, filter: key, reason: result.reason },
+        ...namedInRefusal(
+          { report: def, filter: { ...prop, key } },
+          { reason: ruleBroken(prop, result.rule) },
+        ),
+        details: { report: def.key, filter: key },
       });
     }
     merged[key] = result.value;
@@ -44,7 +50,11 @@ export function validateFilters(
     if (merged[key] === undefined) {
       throw new BadRequestError({
         messageKey: "report.filter_required",
-        params: { report: def.key, filter: key },
+        ...namedInRefusal({
+          report: def,
+          filter: { ...def.filterSchema.properties[key], key },
+        }),
+        details: { report: def.key, filter: key },
       });
     }
   }

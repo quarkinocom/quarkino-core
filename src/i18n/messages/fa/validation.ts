@@ -38,4 +38,13 @@ export const faValidation: Readonly<Record<string, string>> = {
   // A config field the instance writes for itself (M81 review A2): a bot's
   // webhook secret, made by `chat:webhook:set`.
   "validation.system_owned": "این مقدار را سامانه می‌نویسد و از اینجا قابل تغییر نیست.",
+
+  // What a filter or a widget option had to be: the end of a sentence that names it.
+  "validation.value_rule.boolean": "باید بله یا خیر باشد",
+  "validation.value_rule.string": "باید متن باشد",
+  "validation.value_rule.number": "باید عدد باشد",
+  "validation.value_rule.integer": "باید عدد صحیح باشد",
+  "validation.value_rule.one_of": "باید یکی از این‌ها باشد: {allowed}",
+  "validation.value_rule.minimum": "باید {limit} یا بیشتر باشد",
+  "validation.value_rule.maximum": "باید {limit} یا کمتر باشد",
 };

@@ -103,13 +103,14 @@ again; the run has not happened.
 `notfound` (the target is the caller's own layout), `list`, `locale`, `feature-gate` as a _working_
 gate — see above, `ratelimit`.
 
-| #   | Given / When                                              | Then                                                                              | Class              |
-| --- | --------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------ |
-| S9  | one widget with a title                                   | 200; the next dashboard read returns it, title included                           | happy + round-trip |
-| S10 | 🔴 an unknown key, then one the caller may not have       | 422 naming `widgets` (#932), then 403 — and the previous arrangement is untouched | validation         |
-| S11 | a size the widget does not declare, then a duplicated key | 400 both times                                                                    | validation         |
-| S12 | 🔴 a widget whose feature is switched off                 | **200** — it saves, and will load (**#807**)                                      | feature-gate       |
-| S13 | no cookie, then a garbage token                           | 401 both times                                                                    | unauth             |
+| #   | Given / When                                                                      | Then                                                                                                                  | Class              |
+| --- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| S9  | one widget with a title                                                           | 200; the next dashboard read returns it, title included                                                               | happy + round-trip |
+| S10 | 🔴 an unknown key, then one the caller may not have                               | 422 naming `widgets` (#932), then 403 — and the previous arrangement is untouched                                     | validation         |
+| S11 | a size the widget does not declare, then a duplicated key                         | 400 both times                                                                                                        | validation         |
+| S12 | 🔴 a widget whose feature is switched off                                         | **200** — it saves, and will load (**#807**)                                                                          | feature-gate       |
+| S13 | no cookie, then a garbage token                                                   | 401 both times                                                                                                        | unauth             |
+| L1  | 🔴 a setting outside its list (in `test/endpoint/admin/dashboard-labels.test.ts`) | 400 `dashboard.widget_config_invalid`, the widget, the setting and the choices by their labels; the keys in `details` | locale             |
 
 ## An empty save, and the tiles a feature hides (F-315, F-316)
 

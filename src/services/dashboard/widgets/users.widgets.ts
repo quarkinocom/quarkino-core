@@ -76,7 +76,27 @@ export const usersWidgets: DashboardWidgetDefinition[] = [
           type: "string",
           enum: ["ADMIN", "CUSTOMER", "all"],
           default: "all",
+          label: "Accounts",
+          labelKey: "dashboard_widget.users_count.option.role.label",
           description: "Which accounts to count.",
+          descriptionKey: "dashboard_widget.users_count.option.role.description",
+          options: [
+            {
+              value: "ADMIN",
+              label: "Administrators",
+              labelKey: "dashboard_widget.users_count.option.role.value.admin",
+            },
+            {
+              value: "CUSTOMER",
+              label: "Customers",
+              labelKey: "dashboard_widget.users_count.option.role.value.customer",
+            },
+            {
+              value: "all",
+              label: "Everyone",
+              labelKey: "dashboard_widget.users_count.option.role.value.all",
+            },
+          ],
         },
       },
       additionalProperties: false,

@@ -35,4 +35,18 @@ export const faKernelReportLabels: Readonly<Record<string, string>> = {
   "kernel_report.notifications_provider_cost.description":
     "آنچه این سامانه در بازه برای ارائه‌دهندگان اعلان هزینه کرده، به تفکیک نوع کانال و ارائه‌دهنده، به ارز خود ارائه‌دهنده و تبدیل‌شده به ارز سامانه، با نرخ تبدیل و تاریخی که از آن معتبر شده است. پیام‌هایی که هزینهٔ ثبت‌شده ندارند جداگانه و به‌عنوان بی‌هزینه‌گذاری شمرده می‌شوند، هرگز صفر، چون صفر ارائه‌دهنده‌ای را پنهان می‌کند که کسی برایش قیمت نگذاشته است. ارسال‌های ردشده کنار گذاشته می‌شوند: کلید توقف و سقف‌های نرخ هزینه‌ای ندارند.",
   "kernel_report.notifications_provider_cost.label": "هزینهٔ ارائه‌دهندگان اعلان",
+
+  // --- the filters (backlog 1474) ---
+  "kernel_report.filter.channel.description": "فقط پیام‌هایی که از این کانال فرستاده شده‌اند.",
+  "kernel_report.filter.channel.label": "کانال",
+  "kernel_report.filter.channel.option.chat": "گفتگو",
+  "kernel_report.filter.channel.option.email": "ایمیل",
+  "kernel_report.filter.channel.option.inbox": "صندوق پیام",
+  "kernel_report.filter.channel.option.push": "اعلان فوری",
+  "kernel_report.filter.channel.option.sms": "پیامک",
+  "kernel_report.filter.event.description": "فقط پیام‌های مربوط به این رویداد.",
+  "kernel_report.filter.event.label": "رویداد",
+  "kernel_report.filter.provider.description":
+    "فقط پیام‌هایی که با این ارائه‌دهنده فرستاده شده‌اند.",
+  "kernel_report.filter.provider.label": "ارائه‌دهنده",
 };

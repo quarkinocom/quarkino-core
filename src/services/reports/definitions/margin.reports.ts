@@ -75,7 +75,13 @@ const commerceMargin: ReportDefinition = defineReport({
     type: "object",
     additionalProperties: false,
     properties: {
-      productUnitId: { type: "string", description: "Narrow the cost side to one stock unit." },
+      productUnitId: {
+        type: "string",
+        label: "Product unit",
+        labelKey: "commerce_report.filter.product_unit.label",
+        description: "Counts the cost of this unit alone. The revenue is still the whole shop's.",
+        descriptionKey: "commerce_report.filter.product_unit.description",
+      },
     },
   },
   defaultRangeDays: 30,

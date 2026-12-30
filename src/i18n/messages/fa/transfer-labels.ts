@@ -35,4 +35,15 @@ export const faKernelTransferLabels: Readonly<Record<string, string>> = {
   "kernel_transfer.import.geo_divisions.description":
     "مکان‌های خودتان را از صفحه‌گسترده بارگذاری کنید: استان‌ها، شهرها، شهرک‌ها و محله‌ها، هر کدام با کلیدی از خودتان، کلید والدش (یا کد یک کشور، کد ISO یک استان یا کلید یک بسته)، سطحش، نامش به انگلیسی و به هر زبان فعال دیگر، و هر جا دانسته است، کد ISO استان و مختصات. وارد کردن دوبارهٔ فایل بر پایهٔ کلید به‌روز می‌کند، و مکانی را که از آن پس در پنل ویرایش شده همان‌گونه رها می‌کند. استانی که کد ISO آن از پیش در درخت هست به همان استان بسته می‌شود: تا وقتی نامی به زبان‌های دیگر ندارد نام‌های فایل را می‌گیرد، و نام انگلیسی و مختصات خودش را نگه می‌دارد.",
   "kernel_transfer.import.geo_divisions.label": "مکان‌ها",
+
+  // --- the filters (backlog 1474) ---
+  "kernel_transfer.filter.action.label": "کنش",
+  "kernel_transfer.filter.actor.description": "فقط کارهایی که این حساب انجام داده است.",
+  "kernel_transfer.filter.actor.label": "انجام‌دهنده",
+  "kernel_transfer.filter.recorded_from.label": "ثبت‌شده از تاریخ",
+  "kernel_transfer.filter.recorded_to.label": "ثبت‌شده پیش از تاریخ",
+  "kernel_transfer.filter.search.description": "فقط کسانی که جستجوی خود فهرست پیدا می‌کند.",
+  "kernel_transfer.filter.search.label": "جستجو",
+  "kernel_transfer.filter.target_type.description": "کنش روی چه نوع رکوردی انجام شده است.",
+  "kernel_transfer.filter.target_type.label": "نوع هدف",
 };

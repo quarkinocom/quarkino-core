@@ -1,3 +1,4 @@
+import type { AnsweredFilterSchema } from "../../i18n/filter-labels.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { OrgScope, Scope } from "../authz/scope.js";
 import type { TinySchema } from "../../utils/tiny-schema.js";
@@ -334,6 +335,7 @@ export interface ExporterCatalogItem {
   }[];
   /** Whether THIS caller may include the personal columns. */
   mayIncludePersonal: boolean;
-  filterSchema: TinySchema;
+  /** Each filter with its words in the request's language. */
+  filterSchema: AnsweredFilterSchema;
   formats: readonly ExportFormat[];
 }

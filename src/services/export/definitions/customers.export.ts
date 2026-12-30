@@ -242,14 +242,46 @@ export const customersExport = defineExporter({
     type: "object",
     additionalProperties: false,
     properties: {
-      status: { type: "string" },
-      createdFrom: { type: "string" },
-      createdTo: { type: "string" },
+      status: {
+        type: "string",
+        label: "Status",
+        labelKey: "commerce_transfer.filter.status.label",
+        options: [
+          {
+            value: "ACTIVE",
+            label: "Active",
+            labelKey: "commerce_transfer.filter.status.option.active",
+          },
+          {
+            value: "DISABLED",
+            label: "Disabled",
+            labelKey: "commerce_transfer.filter.status.option.disabled",
+          },
+        ],
+      },
+      createdFrom: {
+        type: "string",
+        label: "Created from",
+        labelKey: "commerce_transfer.filter.created_from.label",
+      },
+      createdTo: {
+        type: "string",
+        label: "Created until",
+        labelKey: "commerce_transfer.filter.created_to.label",
+      },
       // #559's half, on the export side: "every customer changed since Tuesday"
       // is what makes this usable for an incremental sync rather than only for
       // a one-off extract.
-      updatedFrom: { type: "string" },
-      updatedTo: { type: "string" },
+      updatedFrom: {
+        type: "string",
+        label: "Changed from",
+        labelKey: "commerce_transfer.filter.updated_from.label",
+      },
+      updatedTo: {
+        type: "string",
+        label: "Changed until",
+        labelKey: "commerce_transfer.filter.updated_to.label",
+      },
     },
   },
   scope: {

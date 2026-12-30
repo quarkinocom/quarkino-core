@@ -35,4 +35,15 @@ export const enKernelTransferLabels: Readonly<Record<string, string>> = {
   "kernel_transfer.import.geo_divisions.description":
     "Load your own places from a spreadsheet: provinces, cities, towns and neighbourhoods, each with a key of yours, its parent's key (or a country code, a province's ISO code or a pack's key), its level, its name in English and in each other enabled language, and, when known, a province's ISO code and the coordinates. A re-import updates by key, and leaves a place edited in the panel since as it is. A province whose ISO code is already in the tree is bound to that province: it takes the file's names in other languages while it has none, and keeps its own English name and coordinates.",
   "kernel_transfer.import.geo_divisions.label": "Places",
+
+  // --- the filters (backlog 1474) ---
+  "kernel_transfer.filter.action.label": "Action",
+  "kernel_transfer.filter.actor.description": "Only what this account did.",
+  "kernel_transfer.filter.actor.label": "Done by",
+  "kernel_transfer.filter.recorded_from.label": "Recorded from",
+  "kernel_transfer.filter.recorded_to.label": "Recorded before",
+  "kernel_transfer.filter.search.description": "Only the people the list's own search finds.",
+  "kernel_transfer.filter.search.label": "Search",
+  "kernel_transfer.filter.target_type.description": "What kind of record the action was done to.",
+  "kernel_transfer.filter.target_type.label": "Target type",
 };

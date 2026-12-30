@@ -1,3 +1,4 @@
+import type { AnsweredFilterSchema } from "../../../i18n/filter-labels.js";
 import type { OrgReach } from "../../authz/org-reach.js";
 import type {} from "../../../generated/prisma/enums.js";
 import type { Capability, CapabilitySet } from "../../authz/capabilities.js";
@@ -262,7 +263,8 @@ export interface WidgetCatalogItem {
   sizes: WidgetSize[];
   defaultSize: WidgetSize;
   configurable: boolean;
-  configSchema?: WidgetConfigSchema;
+  /** Each option with its words in the request's language. */
+  configSchema?: AnsweredFilterSchema;
   defaultConfig?: Record<string, unknown>;
   /** The effective cache TTL (declared or the global default), in seconds. */
   cacheTtlSeconds: number;

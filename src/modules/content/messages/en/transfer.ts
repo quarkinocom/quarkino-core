@@ -31,4 +31,24 @@ export const enContentTransfer: Readonly<Record<string, string>> = {
   "content_transfer.import.seo_redirects.description":
     "Bulk-create and bulk-edit redirect rules from a file. The source path is the key. A row that would close a redirect loop is refused with the target that closes it, and a redirect somebody typed by hand is never silently pointed somewhere else.",
   "content_transfer.import.seo_redirects.label": "Redirects",
+
+  // --- the filters (backlog 1474) ---
+  "content_transfer.filter.content_type.label": "Content type",
+  "content_transfer.filter.enabled.label": "Enabled",
+  "content_transfer.filter.language.label": "Language",
+  "content_transfer.filter.match_kind.label": "Match kind",
+  "content_transfer.filter.origin.description":
+    "Whether a person made the redirect or the system did.",
+  "content_transfer.filter.origin.label": "Origin",
+  "content_transfer.filter.status.label": "Status",
+  "content_transfer.filter.updated_from.label": "Changed from",
+  "content_transfer.filter.updated_to.label": "Changed until",
+  "content_transfer.filter.status.option.draft": "Draft",
+  "content_transfer.filter.status.option.published": "Published",
+  "content_transfer.filter.status.option.archived": "Archived",
+  "content_transfer.filter.origin.option.manual": "Made by a person",
+  "content_transfer.filter.origin.option.automatic": "Made by the system",
+  "content_transfer.filter.match_kind.option.exact": "One exact address",
+  "content_transfer.filter.match_kind.option.pattern": "A pattern of addresses",
+  "content_transfer.filter.match_kind.option.address": "A changed address pattern of a type",
 };

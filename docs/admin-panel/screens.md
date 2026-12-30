@@ -151,7 +151,8 @@ be added, `PUT /admin/dashboard/layout` saves order, size (`S M L XL`), title, c
   time series, a list, a status, a feed. Show an unknown kind as a plain box.
 - One widget may fail (`error: true`) or be stale (`stale`, `cachedAt`) while the rest are right.
   `unavailable` names placements of the saved layout that could not be shown.
-- `configSchema` in the catalogue is enough to build each widget's settings form.
+- `configSchema` in the catalogue is enough to build each widget's settings form: its properties carry
+  `label`, `description` and `options` in the request's language, as a report's filters do.
 - Titles, descriptions, the catalogue's `categories` (the picker's headings, in order) and a tile's
   fixed row labels come in the request's language (#20 D14). A `titleKey`, `descriptionKey` or
   `labelKey` of null marks a literal: a tile's own title, or a module's widget with no message.
@@ -1505,7 +1506,12 @@ schedule's recipient must be an active member of its organisation (400
 A schedule says whose it is (`organization {id, name}`): on one of another organisation offer no change, but "act in
 <name>" (a write is 403 `report_schedule.of_another_organization`). Labels, descriptions, columns, series and the catalogue's
 `categories` (the picker's headings, in order) come in the request's language (#20 D14); a `labelKey`
-or `descriptionKey` of null marks a literal.
+or `descriptionKey` of null marks a literal. So do the filters: draw the form from
+`filterSchema.properties`, with `label` over the field, `description` as its hint and, where there
+are `options` (`{ value, label, labelKey }`), a list to choose from. Send the property's own name and
+the option's `value`. The figures a schedule may watch are `alertMetricLabels` (`{ key, label, labelKey }`): send
+the `key` as `anomalyRule.metric`. A refused filter names it by its label, and `details.filter` is its
+property: mark that field.
 
 ### `exports`
 
@@ -1522,7 +1528,8 @@ longer holds the right: offer to make a new one.
 `GET /admin/exports/download/{token}` and hand over the file. 403 `transfer.download_refused`: the file was made for
 another account; 404 `transfer.download_expired`: it is gone.
 
-**Nav** `data.exports`, `data.export_destinations`. Every export is a job. Presets, destinations, schedules, quota (rows taken, and `requestLimit`: how many requests an hour are accepted). A job made from a saved view links back to it (`savedView`; a null `name` means it is gone). Personal columns are marked: ask for
+**Nav** `data.exports`, `data.export_destinations`. Every export is a job. Presets, destinations, schedules, quota (rows taken, and `requestLimit`: how many requests an hour are accepted). A job made from a saved view links back to it (`savedView`; a null `name` means it is gone). The filters are
+`filterSchema.properties`, each with a `label` in the request's language, as in Reports. Personal columns are marked: ask for
 the reason where the API does. Collect a finished file with
 `GET /admin/exports/jobs/{id}/download`: only the requester may, an unfinished job is 403
 `transfer.download_refused`, a file past its seven days 404 `transfer.download_expired`, and one with
@@ -1534,7 +1541,7 @@ headers stay English, and a column's `key` joins the two (#20 D14).
 
 ### `imports`
 
-**Nav** `data.imports`. Template, upload, preview with a result per row, then apply. Never skip the preview. An entry row whose tax
+**Nav** `data.imports`. Template, upload, preview with a result per row, then apply. Ask for each of `columnParams` first, by its `label`. Never skip the preview. An entry row whose tax
 class is not there or is retired is an error on `field:tax_class` (`tax.class_not_found`, `tax.class_inactive`). A customer row
 that changes a phone leaves that number unverified (#253): say so on the preview of such a row. It may carry the
 default address (#66); one the customer made or changed is not overwritten, and the row says so with

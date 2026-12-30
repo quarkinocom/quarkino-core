@@ -30,6 +30,11 @@ export const enDashboardWidget: Readonly<Record<string, string>> = {
   "dashboard_widget.users_count.title": "User count",
   "dashboard_widget.users_count.description":
     "A single user count you can scope to admins, customers, or everyone.",
+  "dashboard_widget.users_count.option.role.label": "Accounts",
+  "dashboard_widget.users_count.option.role.description": "Which accounts to count.",
+  "dashboard_widget.users_count.option.role.value.admin": "Administrators",
+  "dashboard_widget.users_count.option.role.value.customer": "Customers",
+  "dashboard_widget.users_count.option.role.value.all": "Everyone",
   "dashboard_widget.users_totals.title": "Users at a glance",
   "dashboard_widget.users_totals.description": "Total, active, and admin account counts.",
   "dashboard_widget.users_recent_signups.title": "Recent signups",
