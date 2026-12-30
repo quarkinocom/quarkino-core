@@ -67,15 +67,16 @@ flowchart TD
 
 **If, and else.**
 
-| What is different           | Answer                                  | What the person sees                        | What next                                                     |
-| --------------------------- | --------------------------------------- | ------------------------------------------- | ------------------------------------------------------------- |
-| Unknown kind                | 400 `wallet.unknown_kind`               | —                                           | —                                                             |
-| End before start            | 400 `wallet.invalid_range`              | —                                           | —                                                             |
-| Entry of another wallet     | 404 `wallet.entry_not_found`            | —                                           | —                                                             |
-| Less available but no entry | 200: holds are not entries              | The balance is right, the available is less | Wait or finish the checkout; holds are swept when they expire |
-| An adjustment by staff      | 200 with the operator's reason verbatim | The operator's own words                    | —                                                             |
-| Dates in another time zone  | `from` and `to` are instants            | The page decides where a day begins         | —                                                             |
-| No entries                  | 200, empty; summary of zeros            | —                                           | —                                                             |
+| What is different           | Answer                                                                                                           | What the person sees                        | What next                                                     |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------- |
+| Unknown kind                | 400 `wallet.unknown_kind`                                                                                        | —                                           | —                                                             |
+| End before start            | 400 `wallet.invalid_range`                                                                                       | —                                           | —                                                             |
+| Entry of another wallet     | 404 `wallet.entry_not_found`                                                                                     | —                                           | —                                                             |
+| Less available but no entry | 200: holds are not entries                                                                                       | The balance is right, the available is less | Wait or finish the checkout; holds are swept when they expire |
+| An adjustment by staff      | 200 with the operator's reason verbatim                                                                          | The operator's own words                    | —                                                             |
+| A movement the system made  | 200; `reason` is its own words, in the reader's language (`wallet.entry_reason.*`), rows written before included | "Wallet top-up", «شارژ کیف پول»             | —                                                             |
+| Dates in another time zone  | `from` and `to` are instants                                                                                     | The page decides where a day begins         | —                                                             |
+| No entries                  | 200, empty; summary of zeros                                                                                     | —                                           | —                                                             |
 
 **What else changes.** Nothing. **Order and time.** New entries appear at the top while paging, never twice. **Can it be taken back.** Entries are never edited; a correction is another entry.
 

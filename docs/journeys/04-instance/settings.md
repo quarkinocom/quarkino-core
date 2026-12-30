@@ -32,7 +32,7 @@ flowchart TD
   W -->|"the instance"| DEL["DELETE: the shipped default applies, or a new secret is made"]
 ```
 
-**What else it tells.** A write of a setting `GET /settings/public` serves, at the instance or as an
+**What else it tells.** A write of a setting `GET /settings/` serves, at the instance or as an
 organisation's override (written or removed), states `kernel.setting.changed` with the key, its
 group and, for an override, the organisation, in the same transaction. Never the value, and never
 for a secret or a private key: a receiver reads the value back from the public read

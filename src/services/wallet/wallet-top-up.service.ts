@@ -10,6 +10,7 @@ import {
   type TopUpPayment,
   type TopUpPaymentSession,
 } from "../../modules/wallet/public/points.js";
+import { WALLET_ENTRY_REASON } from "../../modules/wallet/public/entry-reasons.js";
 import { mergeRecord } from "../../i18n/translatable.js";
 import {
   NO_RECEIPT_PROVIDER_KEY,
@@ -916,7 +917,7 @@ export async function reportTopUpRefund(report: TopUpRefundReport): Promise<TopU
       amountMinor: deposit.amountMinor,
       kind: "DEPOSIT_REVERSAL",
       depositId: deposit.id,
-      reason: "top-up refunded",
+      reason: WALLET_ENTRY_REASON.topUpRefunded,
       idempotencyKey: `deposit-reversal:${deposit.id}`,
     });
   } catch (error) {
@@ -954,7 +955,8 @@ export async function reportTopUpRefund(report: TopUpRefundReport): Promise<TopU
     amountMinor: deposit.amountMinor,
     balanceMinor: reversal.balanceMinor,
     currencyCode: deposit.currencyCode,
-    reason: "top-up refunded",
+    kind: "DEPOSIT_REVERSAL",
+    reason: WALLET_ENTRY_REASON.topUpRefunded,
   });
   await notify("wallet.top_up_reversed", context, {
     dedupeKey: `wallet-top-up-reversed:${deposit.id}`,
@@ -1039,7 +1041,7 @@ export async function reportDepositGatewayRefund(
         amountMinor: delta,
         kind: "DEPOSIT_REVERSAL",
         depositId: deposit.id,
-        reason: "top-up refunded",
+        reason: WALLET_ENTRY_REASON.topUpRefunded,
         // The running total the entry brings the deposit to: the same notice is
         // the same key, a larger total another.
         idempotencyKey: `deposit-reversal:${deposit.id}:${target}`,
@@ -1097,7 +1099,8 @@ export async function reportDepositGatewayRefund(
     amountMinor: done.debitedMinor ?? 0,
     balanceMinor: done.balanceMinor ?? 0,
     currencyCode: first.currencyCode,
-    reason: "top-up refunded",
+    kind: "DEPOSIT_REVERSAL",
+    reason: WALLET_ENTRY_REASON.topUpRefunded,
   });
   await notify(
     "wallet.top_up_reversed",

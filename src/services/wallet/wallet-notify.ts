@@ -1,6 +1,8 @@
 import { notify } from "../notifications/notify.js";
 import { findUserById } from "../../repositories/user/user.repository.js";
 import { formatAmountForMessage, formatPlainAmount } from "../currency/format-amount.js";
+import { tellEntryReason } from "../../modules/wallet/public/entry-reasons.js";
+import { getDefaultLocale, isEnabledLocale } from "../i18n/locale-settings.js";
 import type { WalletDirection } from "../../generated/prisma/client.js";
 
 /**
@@ -17,11 +19,16 @@ export async function notifyWalletBalanceChange(input: {
   amountMinor: number;
   balanceMinor: number;
   currencyCode: string;
-  reason?: string | null;
+  /** The entry's kind, as the ledger stores it: whose words `reason` holds. */
+  kind: string;
+  reason: string | null;
 }): Promise<void> {
   if (!input.ownerUserId) return; // an org-owned wallet has no person to email
   const user = await findUserById(input.ownerUserId);
   if (!user?.email) return;
+  // The language `notify` renders this person's message in.
+  const theirs = user.panelLocale ?? user.locale;
+  const locale = (await isEnabledLocale(theirs)) ? theirs : await getDefaultLocale();
 
   await notify(
     input.direction === "CREDIT" ? "wallet.credited" : "wallet.debited",
@@ -31,7 +38,7 @@ export async function notifyWalletBalanceChange(input: {
       balance: await formatPlainAmount(input.balanceMinor, input.currencyCode),
       formattedAmount: await formatAmountForMessage(input.amountMinor, input.currencyCode),
       formattedBalance: await formatAmountForMessage(input.balanceMinor, input.currencyCode),
-      reason: input.reason ?? "",
+      reason: tellEntryReason(input, locale) ?? "",
     },
     { user: user.email, dedupeKey: `wallet-entry:${input.entryId}` },
   );
