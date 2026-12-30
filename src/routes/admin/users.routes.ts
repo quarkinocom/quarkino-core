@@ -1,3 +1,4 @@
+import { namePlaces } from "../../plugins/place-names.js";
 import type { FastifyInstance } from "fastify";
 import { instanceOnly } from "../../plugins/instance-guard.js";
 import { withLabelsOnDetail } from "../../models/labels/label.schemas.js";
@@ -50,6 +51,7 @@ import type {
  */
 export default function adminUserRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
+  fastify.addHook("preSerialization", namePlaces);
   const can_list = [
     fastify.requirePermission("users.list", "users.list"),
     instanceOnly("users.list", "user.instance_only"),

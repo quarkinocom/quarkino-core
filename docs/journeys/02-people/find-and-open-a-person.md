@@ -164,9 +164,10 @@ answer goes out [src/controllers/user/admin-user.controller.ts].
    neutralised and that the export is audited with its row count and filters.
 7. The export is the largest disclosure of the panel and the one admin act on people without a
    step-up: the wall is for changes, and this is a read. Decide whether an export is a change.
-8. The admin address row drops `userPhoneId` and `divisionId`
+8. The admin address row drops `userPhoneId`
    (the schema of the admin detail), so an operator reading an address to a courier lacks the contact
-   number that the person chose for it and the division that decides the delivery price.
+   number that the person chose for it. It has `divisionId`, the place that decides the delivery price,
+   with `cityName` and `provinceName` in the operator's language.
 
 ## Operations told here
 

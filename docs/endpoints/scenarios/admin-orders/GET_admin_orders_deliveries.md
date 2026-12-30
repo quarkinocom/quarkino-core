@@ -27,6 +27,7 @@ that can still be booked, and names nobody. This lists the seats orders hold, on
 | S4  | no `to`; a date that is not `yyyy-mm-dd`                 | 400                                                                                                                                                                    | validation |
 | S5  | 30 February; backwards; more than 92 days                | 422 `order.deliveries_range_invalid`                                                                                                                                   | validation |
 | S6  | nobody signed in; an operator who may not list orders    | 401; 403                                                                                                                                                               | authz      |
+| S7  | an address that names a place, read in Persian           | `divisionId`, and `cityName` and `provinceName` in Persian where it has them; null on an order with no address                                                         | locale     |
 
 **Not applicable:** `notfound` (a range with nothing in it is an empty list), `conflict`, `feature-gate`,
 `locale`, `ratelimit`, `idempotency`.

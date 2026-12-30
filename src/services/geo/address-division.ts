@@ -1,5 +1,4 @@
 import type { Division } from "../../generated/prisma/client.js";
-import { DivisionLevel } from "../../generated/prisma/client.js";
 import { findDivision } from "../../repositories/geo/division.repository.js";
 import {
   countryHasActivePlaceAt,
@@ -15,6 +14,7 @@ import {
 } from "../settings/address-division-depth.js";
 import { ancestorIdsFromPath, descendantPrefix } from "../tree/materialized-path.js";
 import { DIVISION_LEVELS, levelRank } from "./division-validation.js";
+import { provinceAndCityOf } from "./place-names.js";
 
 /**
  * Whether an address may name this place, and what it says about the address.
@@ -106,9 +106,7 @@ async function namesAbove(
   division: Division,
 ): Promise<{ province: string | null; city: string | null }> {
   const line = [...(await findDivisionsById(ancestorIdsFromPath(division.path))), division];
-  const at = (level: DivisionLevel) => line.find((row) => row.level === level) ?? null;
-  const province = at(DivisionLevel.PROVINCE);
-  const city = at(DivisionLevel.CITY) ?? at(DivisionLevel.TOWN);
+  const { province, city } = provinceAndCityOf(line);
   return {
     province: province ? (province.isoCode ?? province.name) : null,
     city: city?.name ?? null,

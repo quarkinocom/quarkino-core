@@ -1539,6 +1539,8 @@ export const deskAddressListResponseSchema = {
           countryCode: { type: "string" },
           phone: { type: ["string", "null"] },
           ...addressExtrasProperties,
+          /** Its place, for the draft's address to name. */
+          divisionId: { type: ["string", "null"] },
           isDefault: { type: "boolean" },
         },
         additionalProperties: false,
@@ -1686,6 +1688,9 @@ export const deliveryListResponseSchema = {
           "secondPhone",
           "latitude",
           "longitude",
+          "divisionId",
+          "cityName",
+          "provinceName",
           "order",
         ],
         properties: {
@@ -1696,6 +1701,8 @@ export const deliveryListResponseSchema = {
           address: { type: ["string", "null"] },
           /** What the courier uses beside them: a second number, and the map pin (#66). */
           ...addressExtrasProperties,
+          /** Its place, to group a round by. */
+          divisionId: { type: ["string", "null"] },
           date: { type: "string" },
           startTime: { type: "string" },
           endTime: { type: "string" },

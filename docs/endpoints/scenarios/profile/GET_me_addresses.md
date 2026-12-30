@@ -36,16 +36,17 @@ The response schema names the same fields and does not open `additionalPropertie
 layers here and the exact-key-set assertion is what catches the schema — the same measurement as
 `GET /me/profile`, and for the same reason.
 
-| #   | Given / When                                | Then                                                                | Class      |
-| --- | ------------------------------------------- | ------------------------------------------------------------------- | ---------- |
-| S1  | two addresses, the second promoted          | 200; the default is first; `total`, `page`, `pageSize` present      | happy      |
-| S2  | a **different** input: an empty book        | 200 `{ addresses: [], total: 0 }`                                   | list       |
-| S3  | 🔴 A lists while B has an address           | no rows **and** `total: 0` — the count is scoped, not just the page | ownership  |
-| S4  | `?page=1&pageSize=1`, then `?page=99`       | one row with `total: 2`; then an empty page                         | list       |
-| S5  | `?sort=createdAt`                           | oldest first — the contract's sort is applied, not ignored          | list       |
-| S6  | `?nonsense=1`, then `?sort=zip`             | 400 both — the query is closed and the sort allow-list is real      | validation |
-| S7  | no credentials, then a garbage bearer token | 401 both times                                                      | unauth     |
-| S8  | 🔴 any row                                  | the exact key set; no `userId`, no timestamps                       | pii        |
+| #   | Given / When                                                                                 | Then                                                                                                                                                                                                  | Class      |
+| --- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| S1  | two addresses, the second promoted                                                           | 200; the default is first; `total`, `page`, `pageSize` present                                                                                                                                        | happy      |
+| S2  | a **different** input: an empty book                                                         | 200 `{ addresses: [], total: 0 }`                                                                                                                                                                     | list       |
+| S3  | 🔴 A lists while B has an address                                                            | no rows **and** `total: 0` — the count is scoped, not just the page                                                                                                                                   | ownership  |
+| S4  | `?page=1&pageSize=1`, then `?page=99`                                                        | one row with `total: 2`; then an empty page                                                                                                                                                           | list       |
+| S5  | `?sort=createdAt`                                                                            | oldest first — the contract's sort is applied, not ignored                                                                                                                                            | list       |
+| S6  | `?nonsense=1`, then `?sort=zip`                                                              | 400 both — the query is closed and the sort allow-list is real                                                                                                                                        | validation |
+| S7  | no credentials, then a garbage bearer token                                                  | 401 both times                                                                                                                                                                                        | unauth     |
+| S8  | 🔴 any row                                                                                   | the exact key set; no `userId`, no timestamps                                                                                                                                                         | pii        |
+| S9  | an address with a place, one with text alone, one whose place is a province; `fa`, then `en` | `cityName` and `provinceName` in the reader's language, null for what the place does not say; `city` and `province` as stored; five rows cost the statements one does (`address-place-names.test.ts`) | locale     |
 
 **Not applicable:** `forbidden` (no capability sits above a person's own address book), `notfound`
 (the route addresses the caller), `round-trip` (read-only), `conflict`, `feature-gate`, `locale` (an

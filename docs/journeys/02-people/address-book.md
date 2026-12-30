@@ -36,7 +36,9 @@ flowchart TD
 2. The form: country, then its places down to the depth the shop asks for
    ([site bootstrap](../04-instance/site-bootstrap.md), J4 and J5), names, street, city, postcode,
    label, company, phone, contact number, "make default". With a place picked, `city` and `province`
-   may be left out: they are read from the place (the city's name, the province's ISO code).
+   may be left out: they are read from the place (the city's name, the province's ISO code). The page shows
+   `cityName` and `provinceName`, the same two in the reader's language, which every answer gives beside
+   the stored text: null for an address that names no place, where `city` and `province` are what there is.
    Where the page has a map, the pin they drop is `latitude` and `longitude`, in degrees; the server asks no
    map service and does not compare the pin with the text. `secondPhone` is another number for the courier,
    often a landline: written the national way it is completed with the shop's calling code, and nothing is

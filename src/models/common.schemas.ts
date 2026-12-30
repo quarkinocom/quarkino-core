@@ -427,10 +427,29 @@ export const addressExtrasBodyProperties = {
       "The map pin, in degrees. Sent with `longitude`, never alone; both null clears it.",
   },
   longitude: { type: ["number", "null"], minimum: -180, maximum: 180 },
+  // Taken and not read, so an address an answer gave can be sent back as it came.
+  cityName: { type: ["string", "null"], maxLength: 200, readOnly: true, description: "Not read." },
+  provinceName: {
+    type: ["string", "null"],
+    maxLength: 200,
+    readOnly: true,
+    description: "Not read.",
+  },
 } as const;
 
-/** The same three as an address is read back. */
+/**
+ * The city and the province of an address in the reader's language, from its
+ * place (`plugins/place-names.ts`). Null where the address names no place, or
+ * its place lies in no city or province: `city` and `province` are the text.
+ */
+export const placeNameProperties = {
+  cityName: { type: ["string", "null"] },
+  provinceName: { type: ["string", "null"] },
+} as const;
+
+/** The three extras as an address is read back, and its places' names. */
 export const addressExtrasProperties = {
+  ...placeNameProperties,
   secondPhone: { type: ["string", "null"] },
   latitude: { type: ["number", "null"] },
   longitude: { type: ["number", "null"] },

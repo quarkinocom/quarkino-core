@@ -1,3 +1,4 @@
+import { namePlaces } from "../../plugins/place-names.js";
 import { multipartBody } from "../../models/openapi-extensions.js";
 import type { FastifyInstance } from "fastify";
 import {
@@ -51,6 +52,7 @@ import type { CheckoutBody } from "../../services/checkout/checkout.service.js";
  * Money is recomputed server-side; the pieces are held; consent is required.
  */
 export default function checkoutRoutes(fastify: FastifyInstance) {
+  fastify.addHook("preSerialization", namePlaces);
   fastify.post<{ Body: CheckoutBody }>(
     "/",
     {

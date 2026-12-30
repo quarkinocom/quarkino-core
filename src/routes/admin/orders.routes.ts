@@ -1,3 +1,4 @@
+import { namePlaces } from "../../plugins/place-names.js";
 import type { ReturnPaymentInput } from "../../services/order/order-payment-return.service.js";
 import { withLabelsOnDetail } from "../../models/labels/label.schemas.js";
 import type { FastifyInstance } from "fastify";
@@ -128,6 +129,7 @@ import type { AdminOrderListQuery } from "../../services/order/order-admin.servi
  */
 export default function adminOrderRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
+  fastify.addHook("preSerialization", namePlaces);
 
   // Per-route permissions rather than one coarse `orders:manage` on the group
   // (M33 T33.2c). The distinction that earns it: reading an order and REFUNDING

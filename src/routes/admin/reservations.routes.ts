@@ -1,3 +1,4 @@
+import { namePlaces } from "../../plugins/place-names.js";
 import { IF_MATCH_REQUIRED } from "../../models/openapi-extensions.js";
 import type { FastifyInstance } from "fastify";
 import {
@@ -30,6 +31,7 @@ import type { PageRequest } from "../../utils/pagination.js";
  */
 export default function adminReservationRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
+  fastify.addHook("preSerialization", namePlaces);
 
   const list = fastify.requirePermission("order_desk.list", "GET /admin/reservations");
   const act = fastify.requirePermission("order_desk.edit", "POST /admin/reservations/:id/extend");

@@ -1,3 +1,4 @@
+import { namePlaces } from "../../plugins/place-names.js";
 import type { FastifyInstance } from "fastify";
 import {
   deleteAddress,
@@ -23,6 +24,7 @@ import { addressListQuerySchema } from "../../models/account/address.schemas.js"
  * The default address is the one prefilled at checkout.
  */
 export default function addressRoutes(fastify: FastifyInstance) {
+  fastify.addHook("preSerialization", namePlaces);
   const secured = { cookieAuth: [] };
 
   fastify.get<{ Querystring: PageRequest }>(

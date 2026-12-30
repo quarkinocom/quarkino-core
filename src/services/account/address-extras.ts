@@ -7,6 +7,9 @@ export interface AddressExtras {
   secondPhone?: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  /** What an answer added for its reader. Never stored. */
+  cityName?: string | null;
+  provinceName?: string | null;
 }
 
 /**
@@ -18,8 +21,14 @@ export interface AddressExtras {
  * calling code, and may be a landline: nothing is sent to it. A pin is a
  * latitude AND a longitude. Half of one is refused, on an edit too, where it
  * would join a new latitude to the old longitude.
+ *
+ * The names an answer gives beside `city` and `province` are dropped: they are
+ * one reader's words for the place, and the place is what is stored.
  */
-export async function checkedAddressExtras<T extends AddressExtras>(address: T): Promise<T> {
+export async function checkedAddressExtras<T extends AddressExtras>(given: T): Promise<T> {
+  const address = { ...given };
+  delete address.cityName;
+  delete address.provinceName;
   const { latitude, longitude, secondPhone } = address;
   const alike =
     (latitude === undefined && longitude === undefined) ||
