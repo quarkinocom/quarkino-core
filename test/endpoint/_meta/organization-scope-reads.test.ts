@@ -2012,6 +2012,7 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
   "composed-address.ts → withComposedPaths": [
     "src/services/seo/address-rules.ts",
     "src/services/seo/canonical.service.ts",
+    "src/services/seo/entry-paths.ts",
     "src/services/seo/short-link-resolver.ts",
     "src/services/seo/sitemap/contributors.ts",
   ],

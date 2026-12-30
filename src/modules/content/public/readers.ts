@@ -22,4 +22,4 @@ export {
   type ListedEntryRow,
 } from "../../../services/content/entry-listing.js";
 /** Where entries live on the site, as the sitemap states it. */
-export { entryPathsOf } from "../../../services/seo/composed-address.js";
+export { entryPathsOf } from "../../../services/seo/entry-paths.js";
