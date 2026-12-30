@@ -1,12 +1,11 @@
-import { isPolicyRefusal, safeFetch, type SafeFetchResult } from "../../../lib/http/safe-fetch.js";
+import { httpJsonSettingFields, stringSetting } from "./setting-fields.js";
 import {
-  ProviderError,
   type GenerateInput,
   type GenerateResult,
   type GenerationProvider,
   type ProviderContext,
-  type ProviderErrorClass,
 } from "./types.js";
+import { postForJson } from "./vendor-http.js";
 
 /**
  * A generation vendor reached over HTTP with a documented JSON contract
@@ -27,88 +26,30 @@ import {
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 
-function classify(status: number): ProviderErrorClass {
-  if (status === 401 || status === 403) return "unauthorised";
-  if (status === 429) return "rate_limited";
-  if (status === 400 || status === 422) return "invalid_request";
-  if (status >= 500) return "transient";
-  return "provider_error";
-}
-
-function stringSetting(settings: Readonly<Record<string, unknown>>, key: string): string | null {
-  const value = settings[key];
-  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
-}
-
 export const httpJsonGenerationProvider: GenerationProvider = {
   key: "http_json",
   label: "HTTP JSON generation endpoint",
+  labelKey: "automation.adapter.http_json",
   credentialFields: ["apiKey"],
+  settingFields: httpJsonSettingFields(DEFAULT_TIMEOUT_MS),
 
   async generate(input: GenerateInput, context: ProviderContext): Promise<GenerateResult> {
-    const endpoint = stringSetting(context.settings, "endpoint");
-    if (!endpoint) {
-      throw new ProviderError("invalid_request", "generation endpoint is not configured");
-    }
-    const apiKey = context.credentials.apiKey;
-    if (!apiKey) {
-      throw new ProviderError("unauthorised", "generation credential is not configured");
-    }
-    const timeoutRaw = context.settings.timeoutMs;
-    const timeoutMs =
-      typeof timeoutRaw === "number" && Number.isFinite(timeoutRaw)
-        ? timeoutRaw
-        : DEFAULT_TIMEOUT_MS;
-
-    let response: SafeFetchResult;
-    try {
-      response = await safeFetch(endpoint, {
-        method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
-        body: JSON.stringify({
-          action: input.actionKey,
-          instructions: input.instructions,
-          locale: input.locale,
-          maxSuggestions: input.maxSuggestions,
-          input: input.input,
-          ...(stringSetting(context.settings, "model")
-            ? { model: stringSetting(context.settings, "model") }
-            : {}),
-        }),
-        timeoutMs,
-        readBody: true,
-      });
-    } catch (cause) {
-      if (isPolicyRefusal(cause)) {
-        // 🔴 `isPolicyRefusal`, not `instanceof OutboundRefusedError`. The
-        // boundary raises the same type for "I will not go there" and "it did
-        // not answer", and only the first is permanent: retrying a policy
-        // refusal is waste, while a vendor that timed out is the ordinary
-        // transient failure the line below already handles. Conflating them
-        // would tell an operator their endpoint was refused when it was merely
-        // down — and stop the job retrying.
-        throw new ProviderError(
-          "invalid_request",
-          `generation endpoint refused by policy (${cause.reason})`,
-          cause,
-        );
-      }
-      throw new ProviderError("transient", "generation endpoint did not answer", cause);
-    }
-    if (response.status < 200 || response.status >= 300) {
-      throw new ProviderError(classify(response.status), "generation endpoint refused the request");
-    }
-
-    let body: unknown;
-    try {
-      body = JSON.parse(response.body ?? "");
-    } catch (cause) {
-      throw new ProviderError(
-        "provider_error",
-        "generation endpoint returned no usable JSON",
-        cause,
-      );
-    }
+    const body = await postForJson({
+      what: "generation",
+      url: stringSetting(context.settings, "endpoint"),
+      context,
+      defaultTimeoutMs: DEFAULT_TIMEOUT_MS,
+      payload: {
+        action: input.actionKey,
+        instructions: input.instructions,
+        locale: input.locale,
+        maxSuggestions: input.maxSuggestions,
+        input: input.input,
+        ...(stringSetting(context.settings, "model")
+          ? { model: stringSetting(context.settings, "model") }
+          : {}),
+      },
+    });
     const record = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
     const suggestions = Array.isArray(record.suggestions)
       ? record.suggestions.filter((item): item is string => typeof item === "string")

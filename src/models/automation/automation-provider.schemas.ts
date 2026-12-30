@@ -1,3 +1,7 @@
+import {
+  VERIFY_BLOCKS,
+  VERIFY_REASONS,
+} from "../../services/automation/provider-verify.service.js";
 import { PROVIDER_PURPOSES } from "../../services/automation/usage.service.js";
 import { OPEN_REASON, openResponse } from "../common.schemas.js";
 import { namedSchema } from "../named-schema.js";
@@ -62,11 +66,128 @@ export const automationProviderListQuerySchema = {
   properties: { purpose: purposeSchema },
 } as const;
 
+const labelled = {
+  labelKey: { type: ["string", "null"], description: "Null for a word only the adapter has." },
+  label: { type: "string", description: "In the request's language." },
+} as const;
+
+/** One adapter a row may name, for one purpose, with the form it asks for. */
+export const automationAdapterSchema = namedSchema("AutomationAdapter", {
+  type: "object",
+  required: [
+    "providerKey",
+    "purpose",
+    "labelKey",
+    "label",
+    "metered",
+    "credentialFields",
+    "settingFields",
+  ],
+  additionalProperties: false,
+  properties: {
+    providerKey: { type: "string", description: "What a row's `providerKey` names." },
+    purpose: purposeSchema,
+    ...labelled,
+    metered: {
+      type: "boolean",
+      description: "Whether a call, a test included, reaches a vendor that charges for it.",
+    },
+    credentialFields: {
+      type: "array",
+      description: "The keys of `credentials`: all required, all write-only.",
+      items: {
+        type: "object",
+        required: ["name", "labelKey", "label"],
+        additionalProperties: false,
+        properties: { name: { type: "string" }, ...labelled },
+      },
+    },
+    settingFields: {
+      description:
+        "The keys of `settings` it reads. A value of the wrong type, range or shape is a 422, and " +
+        "a row is not enabled without the required ones. Null for an adapter that declares nothing.",
+      anyOf: [
+        {
+          type: "array",
+          items: {
+            type: "object",
+            required: ["name", "labelKey", "label", "hintKey", "hint", "type", "kind", "required"],
+            additionalProperties: false,
+            properties: {
+              name: { type: "string" },
+              ...labelled,
+              hintKey: { type: ["string", "null"] },
+              hint: { type: ["string", "null"], description: "In the request's language." },
+              type: { type: "string", enum: ["string", "number", "boolean"] },
+              kind: { type: "string", enum: ["text", "secret", "number", "boolean", "select"] },
+              required: { type: "boolean" },
+              min: { type: "number" },
+              max: { type: "number" },
+              default: {
+                type: ["string", "number", "boolean"],
+                description: "What the adapter itself uses when the setting is left out.",
+              },
+              pattern: { type: "string" },
+              patternMessageKey: { type: "string" },
+            },
+          },
+        },
+        { type: "null" },
+      ],
+    },
+  },
+} as const);
+
 export const automationProviderListResponseSchema = {
   type: "object",
-  required: ["providers"],
+  required: ["providers", "adapters", "usageCurrency"],
   additionalProperties: false,
-  properties: { providers: { type: "array", items: automationProviderSchema } },
+  properties: {
+    providers: { type: "array", items: automationProviderSchema },
+    adapters: {
+      type: "array",
+      description: "Every adapter this instance has, of the asked purpose or of all three.",
+      items: automationAdapterSchema,
+    },
+    usageCurrency: {
+      type: "string",
+      description:
+        "The currency of `pricePerMillionMinor`, and of the cost of every call from now on " +
+        "(the setting `automation_usage_currency`).",
+    },
+  },
+} as const;
+
+/** The answer of a try: a channel's `verify`, and whether it was charged for. */
+export const automationProviderVerifyResponseSchema = {
+  type: "object",
+  required: ["ok", "billed", "blockedBy", "reason", "error", "correlationId"],
+  additionalProperties: false,
+  properties: {
+    ok: { type: "boolean" },
+    billed: {
+      type: "boolean",
+      description: "Whether this try was charged for, as far as the vendor said.",
+    },
+    blockedBy: {
+      type: ["string", "null"],
+      enum: [...VERIFY_BLOCKS, null],
+      description: "What stopped it before the vendor was called; null when it was called.",
+    },
+    reason: {
+      type: ["string", "null"],
+      enum: [...VERIFY_REASONS, null],
+      description: "What went wrong at the vendor; null when nothing did, or it was not called.",
+    },
+    error: {
+      type: ["string", "null"],
+      description: "The same in words, in the request's language. Never the vendor's own.",
+    },
+    correlationId: {
+      type: ["string", "null"],
+      description: "What finds the log line of a try that failed at the vendor.",
+    },
+  },
 } as const;
 
 export const automationProviderResponseSchema = {
@@ -128,8 +249,11 @@ export const suggestionQualityResponseSchema = {
           "edited",
           "discarded",
           "unknown",
+          "costs",
+          "currencyCode",
           "costMinorTotal",
           "costMinorPerKept",
+          "leftOutCurrencies",
           "meanEditedSimilarity",
         ],
         additionalProperties: false,
@@ -143,10 +267,48 @@ export const suggestionQualityResponseSchema = {
             type: "integer",
             description: "Answers nobody acted on. Counted out loud, never inferred as discards.",
           },
-          costMinorTotal: { type: "integer" },
+          costs: {
+            type: "array",
+            description: "What the ledger recorded, one entry per currency. Nothing converted.",
+            items: {
+              type: "object",
+              required: ["currencyCode", "costMinorTotal", "costMinorPerKept"],
+              additionalProperties: false,
+              properties: {
+                currencyCode: { type: "string" },
+                costMinorTotal: { type: "integer" },
+                costMinorPerKept: {
+                  type: ["integer", "null"],
+                  description:
+                    "Over the answers kept (accepted + edited) among the calls priced in this " +
+                    "currency; null with none.",
+                },
+              },
+            },
+          },
+          currencyCode: {
+            type: "string",
+            description:
+              "The currency of `costMinorTotal` and `costMinorPerKept`: the one the instance " +
+              "reports spend in.",
+          },
+          costMinorTotal: {
+            type: "integer",
+            description:
+              "`costs` converted into `currencyCode` at today's rates, without " +
+              "`leftOutCurrencies`.",
+          },
           costMinorPerKept: {
             type: ["integer", "null"],
-            description: "Total spend over the answers kept (accepted + edited); null with none.",
+            description:
+              "`costMinorTotal` over the answers kept (accepted + edited) in the currencies it " +
+              "counts; null with none.",
+          },
+          leftOutCurrencies: {
+            type: "array",
+            items: { type: "string" },
+            description:
+              "Currencies with no rate into `currencyCode`: in `costs`, in neither figure above.",
           },
           meanEditedSimilarity: { type: ["integer", "null"] },
         },

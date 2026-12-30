@@ -287,9 +287,14 @@ describe("the kernel's registry, through the slot", () => {
     // + `newsletter_subscriber.unsubscribe` and `media.rescan`, appended. The 400 before it are held to theirs.
     //
     // #79: + `order.excess_refunded`, appended.
-    expect(values).toHaveLength(403);
-    expect(new Set(values).size).toBe(403);
-    expect(values.at(-1)).toBe("order.excess_refunded");
+    //
+    // #367: + `automation_provider.verify`, appended. The 403 before it are held to their digest.
+    expect(values).toHaveLength(404);
+    expect(new Set(values).size).toBe(404);
+    expect(values.at(-1)).toBe("automation_provider.verify");
+    expect(createHash("sha256").update(values.slice(0, 403).join("\n")).digest("hex")).toBe(
+      "a2b91ed00749231baaac10ec17ac21b8cdd21c297a29cdc1efc136d7e05e2295",
+    );
     expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
       "636ae3f11f75421505002eeac3f2517ea193e25e917de1878d693d4e19bf9d53",
     );

@@ -19,7 +19,11 @@ import type {
 export const echoGenerationProvider: GenerationProvider = {
   key: "echo",
   label: "Echo (development — describes the request instead of answering it)",
+  labelKey: "automation.adapter.echo",
   credentialFields: [],
+  settingFields: [],
+  // It answers from this process: nothing is sent and nobody charges for it.
+  metered: false,
 
   generate(input: GenerateInput, _context: ProviderContext): Promise<GenerateResult> {
     const fields = Object.keys(input.input).sort().join(", ");

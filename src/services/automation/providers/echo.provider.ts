@@ -32,7 +32,11 @@ import type {
 export const echoTranslationProvider: TranslationProvider = {
   key: "echo",
   label: "Echo (development — marks text instead of translating it)",
+  labelKey: "automation.adapter.echo",
   credentialFields: [],
+  settingFields: [],
+  // It answers from this process: nothing is sent and nobody charges for it.
+  metered: false,
 
   translate(input: TranslateBatchInput, _context: ProviderContext): Promise<TranslateBatchResult> {
     return Promise.resolve({

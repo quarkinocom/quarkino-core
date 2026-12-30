@@ -2,6 +2,7 @@ import { composedMap } from "../../../modules/composed.js";
 import { defineGenerationProvider } from "./define.js";
 import { echoGenerationProvider } from "./echo-generation.provider.js";
 import { httpJsonGenerationProvider } from "./http-json-generation.provider.js";
+import { openaiCompatibleGenerationProvider } from "./openai-compatible.provider.js";
 import type { GenerationProvider } from "./types.js";
 
 /**
@@ -13,8 +14,8 @@ import type { GenerationProvider } from "./types.js";
  * first invocation instead of at the configuration.
  *
  * Since M72 T72.4 the set is what the composition holds: the kernel contributes
- * the two the core ships, and a module may contribute another. Where nothing
- * was composed, both answer. Registering a provider still does not enable it:
+ * the ones the core ships, and a module may contribute another. Where nothing
+ * was composed, those answer. Registering a provider still does not enable it:
  * an `AutomationProvider` row has to name it and be switched on.
  */
 function buildRegistry(
@@ -33,7 +34,7 @@ function buildRegistry(
 
 const REGISTRY = composedMap(
   "generationProviders",
-  () => [httpJsonGenerationProvider, echoGenerationProvider],
+  () => [openaiCompatibleGenerationProvider, httpJsonGenerationProvider, echoGenerationProvider],
   buildRegistry,
 );
 

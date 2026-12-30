@@ -141,6 +141,8 @@ const EXEMPT: Readonly<Record<string, string>> = {
   // #14 (F-226, F-261): the instance's model vendors, and what their answers cost.
   automationProviderSchema:
     "one configured vendor with the names of its credential fields; not a list view",
+  automationAdapterSchema:
+    "one adapter with the fields its form asks for, which the adapter declares in code",
   automationProviderListResponseSchema:
     "the ordered route of each purpose, a handful of rows an operator configures by hand and reads whole",
   suggestionQualityResponseSchema: "one row per declared assist action, a closed set in the code",

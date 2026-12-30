@@ -99,9 +99,9 @@ const TODAY: Record<string, readonly string[]> = {
     "VIP_ONLY",
     "WINDOW",
   ],
-  translationProviders: ["echo", "http_json"],
-  generationProviders: ["echo", "http_json"],
-  visionProviders: ["echo", "http_json"],
+  translationProviders: ["echo", "http_json", "openai_compatible"],
+  generationProviders: ["echo", "http_json", "openai_compatible"],
+  visionProviders: ["echo", "http_json", "openai_compatible"],
 };
 
 /** Each slot, the unit that owns it, and how its registry answers what it holds. */

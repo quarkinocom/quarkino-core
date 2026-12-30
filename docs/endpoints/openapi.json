@@ -2031,6 +2031,172 @@
         ],
         "type": "object"
       },
+      "AutomationAdapter": {
+        "additionalProperties": false,
+        "properties": {
+          "credentialFields": {
+            "description": "The keys of `credentials`: all required, all write-only.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "description": "In the request's language.",
+                  "type": "string"
+                },
+                "labelKey": {
+                  "description": "Null for a word only the adapter has.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "labelKey",
+                "label"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "label": {
+            "description": "In the request's language.",
+            "type": "string"
+          },
+          "labelKey": {
+            "description": "Null for a word only the adapter has.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "metered": {
+            "description": "Whether a call, a test included, reaches a vendor that charges for it.",
+            "type": "boolean"
+          },
+          "providerKey": {
+            "description": "What a row's `providerKey` names.",
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "translation",
+              "assist",
+              "vision"
+            ],
+            "type": "string"
+          },
+          "settingFields": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "default": {
+                      "description": "What the adapter itself uses when the setting is left out.",
+                      "type": [
+                        "string",
+                        "number",
+                        "boolean"
+                      ]
+                    },
+                    "hint": {
+                      "description": "In the request's language.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "hintKey": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "kind": {
+                      "enum": [
+                        "text",
+                        "secret",
+                        "number",
+                        "boolean",
+                        "select"
+                      ],
+                      "type": "string"
+                    },
+                    "label": {
+                      "description": "In the request's language.",
+                      "type": "string"
+                    },
+                    "labelKey": {
+                      "description": "Null for a word only the adapter has.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "max": {
+                      "type": "number"
+                    },
+                    "min": {
+                      "type": "number"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "pattern": {
+                      "type": "string"
+                    },
+                    "patternMessageKey": {
+                      "type": "string"
+                    },
+                    "required": {
+                      "type": "boolean"
+                    },
+                    "type": {
+                      "enum": [
+                        "string",
+                        "number",
+                        "boolean"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "labelKey",
+                    "label",
+                    "hintKey",
+                    "hint",
+                    "type",
+                    "kind",
+                    "required"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The keys of `settings` it reads. A value of the wrong type, range or shape is a 422, and a row is not enabled without the required ones. Null for an adapter that declares nothing."
+          }
+        },
+        "required": [
+          "providerKey",
+          "purpose",
+          "labelKey",
+          "label",
+          "metered",
+          "credentialFields",
+          "settingFields"
+        ],
+        "type": "object"
+      },
       "AutomationProvider": {
         "additionalProperties": false,
         "properties": {
@@ -19501,6 +19667,7 @@
     },
     "/admin/automation/providers": {
       "get": {
+        "description": "Beside the rows, `adapters` are what a new row may name: for each purpose, the credentials and the settings its form asks for. `usageCurrency` is the currency a price is given in.",
         "operationId": "listAutomationProviders",
         "parameters": [
           {
@@ -19530,15 +19697,28 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "adapters": {
+                      "description": "Every adapter this instance has, of the asked purpose or of all three.",
+                      "items": {
+                        "$ref": "#/components/schemas/AutomationAdapter"
+                      },
+                      "type": "array"
+                    },
                     "providers": {
                       "items": {
                         "$ref": "#/components/schemas/AutomationProvider"
                       },
                       "type": "array"
+                    },
+                    "usageCurrency": {
+                      "description": "The currency of `pricePerMillionMinor`, and of the cost of every call from now on (the setting `automation_usage_currency`).",
+                      "type": "string"
                     }
                   },
                   "required": [
-                    "providers"
+                    "providers",
+                    "adapters",
+                    "usageCurrency"
                   ],
                   "type": "object"
                 }
@@ -19598,7 +19778,7 @@
         "x-rate-limit-tier": "authenticated-read"
       },
       "post": {
-        "description": "The adapter must be registered for the purpose, and a row may be enabled only once every credential its adapter declares is present. Credentials are encrypted on write and never returned.",
+        "description": "The adapter must be registered for the purpose, and a row may be enabled only once every credential and every required setting its adapter declares is present (`adapters` of the list). Credentials are encrypted on write and never returned.",
         "operationId": "createAutomationProvider",
         "parameters": [
           {
@@ -19839,7 +20019,7 @@
         "x-rate-limit-tier": "authenticated-write"
       },
       "patch": {
-        "description": "An omitted or empty credential keeps its stored value. Enabling re-checks that every required credential is present.",
+        "description": "An omitted or empty credential keeps its stored value; `settings` is replaced whole. Enabling re-checks that every required credential and setting is present.",
         "operationId": "updateAutomationProvider",
         "parameters": [
           {
@@ -20017,9 +20197,158 @@
         "x-rate-limit-tier": "authenticated-write"
       }
     },
+    "/admin/automation/providers/{id}/verify": {
+      "post": {
+        "description": "Works for a row that is not enabled. One word is translated or written, or one tiny picture described, by the row's own adapter and model, and the answer is thrown away. The vendor may charge for it: `billed` says so, and it is in the usage ledger and counts towards the hourly allowance. Always 200: `blockedBy` when nothing was sent, `reason` when the vendor was asked and it did not work. It neither puts the vendor on cooldown nor takes it off.",
+        "operationId": "verifyAutomationProvider",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "billed": {
+                      "description": "Whether this try was charged for, as far as the vendor said.",
+                      "type": "boolean"
+                    },
+                    "blockedBy": {
+                      "description": "What stopped it before the vendor was called; null when it was called.",
+                      "enum": [
+                        "no_provider",
+                        "credentials_missing",
+                        "settings_missing",
+                        "feature_off",
+                        "rate_limited",
+                        null
+                      ],
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "correlationId": {
+                      "description": "What finds the log line of a try that failed at the vendor.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "error": {
+                      "description": "The same in words, in the request's language. Never the vendor's own.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "reason": {
+                      "description": "What went wrong at the vendor; null when nothing did, or it was not called.",
+                      "enum": [
+                        "auth",
+                        "connection",
+                        "timeout",
+                        "refused",
+                        "rate_limited",
+                        "unavailable",
+                        "unusable_answer",
+                        "unknown",
+                        null
+                      ],
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "billed",
+                    "blockedBy",
+                    "reason",
+                    "error",
+                    "correlationId"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Try a model vendor's account with the smallest request of its purpose",
+        "tags": [
+          "admin-automation"
+        ],
+        "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
+        "x-permission": "settings.edit",
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
     "/admin/automation/suggestion-quality": {
       "get": {
-        "description": "Per action key, from the usage ledger: calls, how many answers were accepted, edited or discarded, and how many nobody acted on (counted, never inferred), the total spend in minor units, and the spend per KEPT answer.",
+        "description": "Per action key, from the usage ledger: calls, how many answers were accepted, edited or discarded, and how many nobody acted on (counted, never inferred), and the spend, in total and per KEPT answer: in `costs` per currency as the ledger has it, and as one figure converted into `currencyCode`.",
         "operationId": "getSuggestionQuality",
         "parameters": [
           {
@@ -20050,20 +20379,60 @@
                             "type": "integer"
                           },
                           "costMinorPerKept": {
-                            "description": "Total spend over the answers kept (accepted + edited); null with none.",
+                            "description": "`costMinorTotal` over the answers kept (accepted + edited) in the currencies it counts; null with none.",
                             "type": [
                               "integer",
                               "null"
                             ]
                           },
                           "costMinorTotal": {
+                            "description": "`costs` converted into `currencyCode` at today's rates, without `leftOutCurrencies`.",
                             "type": "integer"
+                          },
+                          "costs": {
+                            "description": "What the ledger recorded, one entry per currency. Nothing converted.",
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "costMinorPerKept": {
+                                  "description": "Over the answers kept (accepted + edited) among the calls priced in this currency; null with none.",
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
+                                "costMinorTotal": {
+                                  "type": "integer"
+                                },
+                                "currencyCode": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "currencyCode",
+                                "costMinorTotal",
+                                "costMinorPerKept"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "currencyCode": {
+                            "description": "The currency of `costMinorTotal` and `costMinorPerKept`: the one the instance reports spend in.",
+                            "type": "string"
                           },
                           "discarded": {
                             "type": "integer"
                           },
                           "edited": {
                             "type": "integer"
+                          },
+                          "leftOutCurrencies": {
+                            "description": "Currencies with no rate into `currencyCode`: in `costs`, in neither figure above.",
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
                           },
                           "meanEditedSimilarity": {
                             "type": [
@@ -20083,8 +20452,11 @@
                           "edited",
                           "discarded",
                           "unknown",
+                          "costs",
+                          "currencyCode",
                           "costMinorTotal",
                           "costMinorPerKept",
+                          "leftOutCurrencies",
                           "meanEditedSimilarity"
                         ],
                         "type": "object"
@@ -191850,6 +192222,7 @@
     "automation.provider_incomplete",
     "automation.provider_key_exists",
     "automation.provider_not_found",
+    "automation.provider_settings_missing",
     "automation.provider_unknown",
     "automation.provider_wrong_purpose",
     "automation.providers_are_the_instances",

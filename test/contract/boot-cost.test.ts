@@ -159,7 +159,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/audit-logs": 3,
   "/admin/auth": 6,
   // #14: the model vendors (4) and what their answers cost (1).
-  "/admin/automation": 5,
+  "/admin/automation": 6,
   "/admin/bulk": 2,
   // #129: + one campaign by id.
   "/admin/campaigns": 5,

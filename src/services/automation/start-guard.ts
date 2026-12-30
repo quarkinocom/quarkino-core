@@ -19,9 +19,14 @@ import { getAutomationLimits } from "./settings.js";
  * are told at the request.
  */
 
+/** The kill switch, for a caller that reports it rather than refusing. */
+export function automationIsEnabled(): Promise<boolean> {
+  return isFeatureEnabled("content_automation");
+}
+
 /** The kill switch, answered as `invokeProvider` answers it (400 `automation.disabled`). */
 export async function assertAutomationEnabled(): Promise<void> {
-  if (!(await isFeatureEnabled("content_automation"))) {
+  if (!(await automationIsEnabled())) {
     throw new BadRequestError({ messageKey: "automation.disabled" });
   }
 }

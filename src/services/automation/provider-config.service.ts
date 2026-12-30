@@ -12,14 +12,18 @@ import {
 } from "../../repositories/automation/automation.repository.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { isUniqueViolationOn } from "../../database/unique-violation.js";
+import { keyExists, resolveMessage } from "../../i18n/message-catalog.js";
 import {
   adapterForPurpose,
+  adaptersForPurpose,
   type PurposeAdapter,
   providerKeysForPurpose,
   purposesRegisteredFor,
 } from "./providers/by-purpose.js";
+import { missingSettings, settingProblems } from "./providers/setting-fields.js";
 import type { ProviderContext } from "./providers/types.js";
-import type { ProviderPurpose } from "./usage.service.js";
+import { describeConfigField } from "../notifications/providers/describe.js";
+import { PROVIDER_PURPOSES, type ProviderPurpose } from "./usage.service.js";
 
 /**
  * Configuring an external model vendor (M45 T45.2a).
@@ -73,7 +77,11 @@ function priceOf(settings: Record<string, unknown>): number {
   return typeof raw === "number" && Number.isFinite(raw) && raw >= 0 ? Math.floor(raw) : 0;
 }
 
-function toResolved(row: AutomationProviderRow, purpose: ProviderPurpose): ResolvedProvider | null {
+/** A row with its adapter and its decrypted context, enabled or not; null with no such adapter. */
+export function toResolved(
+  row: AutomationProviderRow,
+  purpose: ProviderPurpose,
+): ResolvedProvider | null {
   // Asked of the purpose's OWN registry (#1002). This used to ask the
   // translation registry whatever the route was for, so an `assist` route was
   // filtered by whether a TRANSLATION adapter of that key happened to exist.
@@ -255,6 +263,87 @@ function assertCredentialsComplete(
   }
 }
 
+/**
+ * A row's settings against what its adapter declares.
+ *
+ * What is given has to be what the adapter reads, on or off. What is required
+ * has to be there before the row is switched on, for the reason credentials
+ * are: a vendor with no address or no model fails at every job, and the person
+ * who can put it right is the one saving this form.
+ */
+function assertSettingsFit(
+  providerKey: string,
+  purpose: ProviderPurpose,
+  settings: Record<string, unknown>,
+  enabled: boolean,
+): void {
+  const fields = adapterForPurpose(purpose, providerKey)?.settingFields ?? [];
+  const problems = settingProblems(fields, settings);
+  const missing = enabled ? missingSettings(fields, settings) : [];
+  const errors: Record<string, string> = {};
+  for (const [name, key] of Object.entries(problems)) errors[`settings.${name}`] = key;
+  for (const name of missing) errors[`settings.${name}`] = "validation.required";
+  if (Object.keys(errors).length === 0) return;
+  throw new ValidationError(
+    errors,
+    missing.length > 0
+      ? {
+          messageKey: "automation.provider_settings_missing",
+          params: { fields: missing.join(", ") },
+        }
+      : { messageKey: "validation.failed" },
+  );
+}
+
+/**
+ * The adapters a row may name, with everything a form for one needs: which
+ * purpose, which credentials, which settings. Without it a panel had to know
+ * them by heart.
+ */
+export function describeAdapters(locale: string, purpose?: string) {
+  const say = (key: string) => resolveMessage(key, locale, { fallback: key });
+  return PROVIDER_PURPOSES.filter((one) => purpose === undefined || one === purpose).flatMap(
+    (one) =>
+      adaptersForPurpose(one).map((adapter) => ({
+        providerKey: adapter.key,
+        purpose: one,
+        labelKey: adapter.labelKey ?? null,
+        label: adapter.labelKey
+          ? resolveMessage(adapter.labelKey, locale, { fallback: adapter.label })
+          : adapter.label,
+        metered: adapter.metered !== false,
+        credentialFields: adapter.credentialFields.map((name) => {
+          // A module's adapter names its own credentials; one the catalogue
+          // has no word for is shown by its name.
+          const labelKey = `automation.credential.${name}`;
+          const known = keyExists(labelKey);
+          return { name, labelKey: known ? labelKey : null, label: known ? say(labelKey) : name };
+        }),
+        settingFields:
+          adapter.settingFields?.map((field) => {
+            const { name, labelKey, type, kind, required, ...rest } = describeConfigField(field);
+            return {
+              name,
+              labelKey,
+              label: say(labelKey),
+              hintKey: field.hintKey ?? null,
+              hint: field.hintKey ? say(field.hintKey) : null,
+              type,
+              kind,
+              required,
+              ...(rest.min !== undefined ? { min: rest.min } : {}),
+              ...(rest.max !== undefined ? { max: rest.max } : {}),
+              ...(rest.default !== undefined ? { default: rest.default } : {}),
+              ...(rest.pattern !== undefined ? { pattern: rest.pattern } : {}),
+              ...(rest.patternMessageKey !== undefined
+                ? { patternMessageKey: rest.patternMessageKey }
+                : {}),
+            };
+          }) ?? null,
+      })),
+  );
+}
+
 export async function listProvidersForAdmin(purpose?: string): Promise<AutomationProviderDTO[]> {
   return (await listAutomationProviders(purpose)).map(toProviderDTO);
 }
@@ -291,6 +380,7 @@ export async function createProviderForAdmin(
   }
   assertAdapterRegistered(input.providerKey, input.purpose);
   assertNoCredentialShapedKeys(input.settings);
+  assertSettingsFit(input.providerKey, input.purpose, input.settings ?? {}, input.enabled ?? false);
   const credentials = mergeCredentials(input.credentials, {});
   if (input.enabled) {
     assertCredentialsComplete(input.providerKey, input.purpose, credentials);
@@ -348,6 +438,22 @@ export async function updateProviderForAdmin(
     (existing.credentials ?? {}) as Record<string, unknown>,
   );
   const enabled = input.enabled ?? existing.enabled;
+  // Judged only when the request touches what decides it: a rename of a row
+  // that was enabled before its adapter declared anything is not refused over
+  // settings nobody sent.
+  if (
+    input.settings !== undefined ||
+    input.providerKey !== undefined ||
+    input.purpose !== undefined ||
+    input.enabled === true
+  ) {
+    assertSettingsFit(
+      providerKey,
+      purpose,
+      input.settings ?? ((existing.settings ?? {}) as Record<string, unknown>),
+      enabled,
+    );
+  }
   if (enabled) {
     assertCredentialsComplete(providerKey, purpose, credentials);
   }

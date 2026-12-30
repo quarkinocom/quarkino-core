@@ -33,6 +33,56 @@ export const enAutomation: Readonly<Record<string, string>> = {
     "Content automation is switched off for this instance. Nothing is sent to a model provider while it is.",
   "automation.rate_limited":
     "Too many model requests in the last hour. Wait, or ask an administrator to raise the limit.",
+  // --- the adapters, what they ask for, and trying one (#367) ---------------
+  "automation.provider_settings_missing":
+    "This provider cannot be enabled until every setting it needs is given: {fields}.",
+  "automation.adapter.openai_compatible":
+    "OpenAI-compatible service (OpenAI, OpenRouter and others)",
+  "automation.adapter.http_json": "An endpoint that speaks Quarkino's own JSON",
+  "automation.adapter.echo": "Echo, for development: sends nothing and marks the text",
+  "automation.credential.apiKey": "API key",
+  "automation.field.base_url": "API address",
+  "automation.field_hint.base_url":
+    "The address the service's documentation gives for its API, such as https://openrouter.ai/api/v1 or https://api.openai.com/v1.",
+  "automation.field_shape.web_address":
+    "A web address that starts with http:// or https://, with nothing after its path.",
+  "automation.field.endpoint": "Endpoint address",
+  "automation.field_hint.endpoint": "The full address every request is sent to.",
+  "automation.field.model": "Model",
+  "automation.field_hint.model":
+    "The model's name as the service writes it. Describing images needs a model that can see them.",
+  "automation.field_hint.model_optional":
+    "Sent with every request, for an endpoint that serves more than one.",
+  "automation.field.timeout": "Longest wait, in milliseconds",
+  "automation.field_hint.timeout":
+    "How long to wait for an answer before the request counts as failed.",
+  "automation.field.price_per_million": "Price per million units, in minor units",
+  "automation.field_hint.price_per_million":
+    "What the service charges for a million of the units it reports, usually tokens, in the smallest unit of the currency usage is recorded in. One price covers what is sent and what comes back. Without it usage is recorded and its cost is zero.",
+  "automation.verify_blocked_no_provider":
+    "The adapter this configuration names is not on this instance, so nothing was sent.",
+  "automation.verify_blocked_credentials_missing":
+    "A credential this service needs is not set, so nothing was sent.",
+  "automation.verify_blocked_settings_missing":
+    "A setting this service needs is missing or not valid, so nothing was sent.",
+  "automation.verify_blocked_feature_off":
+    "Content automation is switched off for this instance, so nothing was sent.",
+  "automation.verify_blocked_rate_limited":
+    "The hourly allowance of model requests is used up, so nothing was sent. Wait, or ask an administrator to raise the limit.",
+  "automation.verify_failed_auth":
+    "The service refused the key. Check the key, and that it may use this model.",
+  "automation.verify_failed_connection": "The service could not be reached. Check the address.",
+  "automation.verify_failed_timeout": "The service did not answer in time.",
+  "automation.verify_failed_refused":
+    "The request was refused. Check the address and the model's name, and that the address is a public one.",
+  "automation.verify_failed_rate_limited":
+    "The service says there have been too many requests, or that the account has no credit left.",
+  "automation.verify_failed_unavailable":
+    "The service answered that it has a problem of its own. Try again later.",
+  "automation.verify_failed_unusable_answer":
+    "Something answered, and not in the form expected. Check the address, and that the model suits this purpose.",
+  "automation.verify_failed_unknown":
+    "The test failed for a reason that was not recognised. The log has it under the correlation id.",
   // --- the translation job (T45.2c) -----------------------------------------
   "automation.providers_are_the_instances":
     "Model vendors serve the whole instance. Only an operator acting for the instance may read or change them.",
