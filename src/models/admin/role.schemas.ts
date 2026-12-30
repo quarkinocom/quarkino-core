@@ -206,7 +206,16 @@ export const setUserRolesBodySchema = {
 export const deleteRoleQuerySchema = {
   type: "object",
   additionalProperties: false,
-  properties: { reassignTo: { type: "string", minLength: 1, maxLength: 64 } },
+  properties: {
+    reassignTo: {
+      type: "string",
+      minLength: 1,
+      maxLength: 64,
+      description:
+        "The role that takes over the people and the open invitations of this one. Without it, a " +
+        "role still in use is not deleted (409 `role.still_assigned`).",
+    },
+  },
 } as const;
 
 export const userRolesResponseSchema = namedSchema("UserRoles", {

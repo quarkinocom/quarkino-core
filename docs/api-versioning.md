@@ -11708,6 +11708,24 @@ five-star review would otherwise outrank a product a hundred people saved.
 | `POST /admin/imports/people.customers` and its preview and apply | additive, new refusal | Takes the same columns, each optional, so an older file is read as before. A filled one is judged as `/me/addresses` judges it and refused by its cell. An address an import made is updated and never doubled. One the customer made or changed since is kept: the row is skipped with `transfer.import.customer.address_kept`, or writes its other cells alone. |
 | `GET /admin/imports`                                             | additive              | The thirteen columns in the importer's list.                                                                                                                                                                                                                                                                                                                      |
 
+### A refusal speaks to the person who reads it (#362)
+
+The messages an operator meets no longer name a property, a parameter or an internal kind: they use the
+labels of the form, in the language of the request. **No key, status or `details.fieldParams` changed.** A
+client that took anything out of a sentence reads `details` instead, and a parameter that confirms a
+change (`force`, `reassignTo`) is described on the parameter.
+
+| Operation                                                                       | Change    | Detail                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /admin/currencies/{code}`                                                | behaviour | 409 `currency.in_use` carries `details.uses`, `[{ use, count }]`: what still needs the currency and how many of each.                                                                                                             |
+| `DELETE /admin/tax/classes/{id}`                                                | behaviour | 409 `tax.class_in_use` carries `details.uses`, `{ rates, shippingMethods, products, trashedProducts, contentTypes }`.                                                                                                             |
+| `DELETE /admin/roles/{id}`                                                      | behaviour | 409 `role.still_assigned` carries `details.count`.                                                                                                                                                                                |
+| `PATCH /admin/coupons/{id}`                                                     | behaviour | 409 `coupon.rules_governed_by_rulebook` names the promotion, and carries `details.rulebookId`.                                                                                                                                    |
+| `POST /admin/coupons/`, `PATCH /admin/coupons/{id}`, and the promotions' drafts | behaviour | A refused rule's `message` is in the reader's language (was: English), and counts the rules from one (was: `rules[0]`).                                                                                                           |
+| `POST /admin/shipping/methods`, `PATCH /admin/shipping/methods/{id}`            | behaviour | 422 `shipping.rules_invalid` names the rule by its label and place, counted from one, and the setting by its label.                                                                                                               |
+| `GET /me/notification-preferences`                                              | behaviour | `mandatoryReason` is in the reader's language (was: English).                                                                                                                                                                     |
+| every operation in Persian                                                      | behaviour | One thing has one name (`docs/persian-glossary.md`): a stock location, an export, an import, a promotion, a credit note and others are renamed. Shipped templates and upload policies that nobody edited follow at the next sync. |
+
 ### The resources have names in the document (#20, 1465 A5)
 
 | Surface                                  | Change | Detail                                                                                                                                                                                |

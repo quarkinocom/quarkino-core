@@ -67,8 +67,11 @@ export const rowDeleteQuerySchema = {
   type: "object",
   additionalProperties: false,
   properties: {
-    /** Confirms removing a row that still holds blocks — they go with it. */
-    force: { type: "boolean", default: false },
+    force: {
+      type: "boolean",
+      default: false,
+      description: "Confirms removing a row that still holds blocks: they go with it.",
+    },
   },
 } as const;
 

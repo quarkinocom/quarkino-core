@@ -471,7 +471,13 @@ export const assetUsagesResponseSchema = {
 export const deleteMediaQuerySchema = {
   type: "object",
   additionalProperties: false,
-  properties: { force: { type: "boolean", default: false } },
+  properties: {
+    force: {
+      type: "boolean",
+      default: false,
+      description: "Confirms deleting a file that is still used somewhere. Audited.",
+    },
+  },
 } as const;
 
 /** The orphan report's paging (M56 T56.4, #212). */

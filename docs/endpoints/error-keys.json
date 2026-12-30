@@ -3256,6 +3256,13 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "coupon.rule_at",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"],
+      "in": ["field"]
+    },
+    {
       "key": "coupon.rule_config_invalid",
       "unit": "commerce",
       "statuses": [400],

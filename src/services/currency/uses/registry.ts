@@ -34,7 +34,7 @@ export function countedUses(found: readonly string[]): CountedUse[] {
   for (const entry of found) {
     const [, use, amount] = /^([^:]+)(?::(.*))?$/.exec(entry) ?? [entry, entry];
     const count = amount !== undefined && /^\d+$/.test(amount) ? Number(amount) : 1;
-    counts.set(use!, (counts.get(use!) ?? 0) + count);
+    counts.set(use, (counts.get(use) ?? 0) + count);
   }
   return [...counts].map(([use, count]) => ({ use, count }));
 }

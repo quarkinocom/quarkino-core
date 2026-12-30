@@ -34,7 +34,7 @@ no relation to follow. The deleted key's id stays in it, `GET /admin/entries/{e}
 `PUT` of that same body is refused:
 
 ```
-400 BAD_REQUEST "disabledKeyIds references an unknown key: <the deleted key>."
+400 BAD_REQUEST `spec.disabled_key_unknown`
 ```
 
 That was **#885**, filed against the form delete and widened from this bundle with the group and key

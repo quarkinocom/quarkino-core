@@ -154,9 +154,7 @@ describe("admin collection membership", () => {
         const again = await add(actor.cookie, id, type, memberId);
         expect(again.statusCode).toBe(409);
         // Names the TYPE, so an editor is told what they duplicated.
-        expect(messageOf(again)).toBe(
-          `${WORD_OF[type]} you chose is already in this collection.`,
-        );
+        expect(messageOf(again)).toBe(`${WORD_OF[type]} you chose is already in this collection.`);
       }
       // Three rows, not six and not three-with-a-silent-overwrite.
       expect(await positionsOf(id)).toEqual([0, 1, 2]);

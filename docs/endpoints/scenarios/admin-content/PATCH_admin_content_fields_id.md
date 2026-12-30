@@ -96,7 +96,7 @@ refused with a 409 naming how many items it would discard, and the `force` path 
 It works. Removing `a` from a GROUP with one answered item returns:
 
 ```
-409 CONFLICT  Removing "a" would discard values on 1 item(s). Pass `force` to proceed.
+409 CONFLICT  Removing “a” would throw away what 1 item(s) hold in it. Confirm the removal to go on.
 ```
 
 Send the _same_ removal with a rename in the same request and it returns **200**, with **no audit

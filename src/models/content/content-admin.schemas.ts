@@ -97,11 +97,13 @@ export const updateContentFieldBodySchema = {
   minProperties: 1,
   additionalProperties: false,
   properties: {
-    /**
-     * Proceed with removing an item field that still holds stored values
-     * (M35 T35.2c). Refused without it, and audited with it.
-     */
-    force: { type: "boolean" },
+    /** M35 T35.2c. Refused without it, and audited with it. */
+    force: {
+      type: "boolean",
+      description:
+        "Confirms a change that entries feel: removing a member or an option they hold, or " +
+        "renaming the key their values are under. Without it, such a change is a 409.",
+    },
     key: { type: "string", pattern: "^[a-z][a-z0-9_]*$" },
     label: { type: "string", minLength: 1 },
     type: fieldTypeSchema,

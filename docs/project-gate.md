@@ -88,7 +88,7 @@ pins. `npm run project:gate -- --list` prints both lists.
 core's gate has no decision, when a decision names a step the gate no longer has, and when an entry
 names a file that is gone or that no longer says what the entry says it holds.
 
-**Steps** (fourteen of the core's twenty-four):
+**Steps** (thirteen of the core's twenty-three):
 
 | Core step                                                               | Why a fork does not run it                                                                                                                        |
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |

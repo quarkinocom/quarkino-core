@@ -31272,6 +31272,7 @@
                     ]
                   },
                   "force": {
+                    "description": "Confirms a change that entries feel: removing a member or an option they hold, or renaming the key their values are under. Without it, such a change is a 409.",
                     "type": "boolean"
                   },
                   "helpText": {
@@ -43494,6 +43495,7 @@
         "operationId": "removeEntryBlock",
         "parameters": [
           {
+            "description": "Confirms removing a block that still contains rows: they go with it.",
             "in": "query",
             "name": "force",
             "required": false,
@@ -46655,6 +46657,7 @@
         "operationId": "removeEntryRow",
         "parameters": [
           {
+            "description": "Confirms removing a row that still holds blocks: they go with it.",
             "in": "query",
             "name": "force",
             "required": false,
@@ -83957,6 +83960,7 @@
         "operationId": "deleteMedia",
         "parameters": [
           {
+            "description": "Confirms deleting a file that is still used somewhere. Audited.",
             "in": "query",
             "name": "force",
             "required": false,
@@ -115239,6 +115243,7 @@
         "operationId": "deleteRole",
         "parameters": [
           {
+            "description": "The role that takes over the people and the open invitations of this one. Without it, a role still in use is not deleted (409 `role.still_assigned`).",
             "in": "query",
             "name": "reassignTo",
             "required": false,

@@ -29,7 +29,7 @@ that no longer names anything:
 ```
 GET /admin/entries/{e}/specs   → 200, disabledGroupIds: ["<the deleted group>"]
 PUT /admin/entries/{e}/specs   ← that exact body
-   → 400 BAD_REQUEST "disabledGroupIds references an unknown group: <id>."
+   → 400 BAD_REQUEST `spec.disabled_group_unknown`
 ```
 
 That was **#885**, filed from the sibling bundle against `DELETE /admin/spec-forms/{id}` and widened

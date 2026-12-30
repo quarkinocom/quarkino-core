@@ -556,7 +556,8 @@ a zone no rate names is deleted (`DELETE /admin/tax/zones/{id}`).
   have it yet is refused it (422 `tax.class_inactive` on `tax_class`): grey it out in the product's
   picker. **A class nothing names is deleted** (`DELETE /admin/tax/classes/{id}`, experimental); while a
   rate, a shipping method, a product (one in the trash is told apart, as `trashedProducts`) or a sale
-  config names it the answer is 409 `tax.class_in_use`, whose message says which and how many. Offer "retire" beside "delete".
+  config names it the answer is 409 `tax.class_in_use`, whose message says which and how many and whose
+  `details.uses` holds the counts to link by. Offer "retire" beside "delete".
 - **A rate made by mistake is deleted** (`DELETE /admin/tax/rates/{id}`, experimental); to change a
   rate from a date on, end it with `validTo` and add the next. Overlapping rates are 409
   `tax.rate_overlap`.

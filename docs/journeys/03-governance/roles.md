@@ -199,7 +199,7 @@ could not touch a minute ago.
 **Where they are.** The role's page, _Delete_. The panel does not know yet whether anybody holds it.
 
 1. Press → `DELETE /admin/roles/{id}` → if nobody holds it, 204 and the row leaves the list.
-2. Somebody does → 409 `role.still_assigned` with `count`, which adds the direct assignments, the organisation memberships and the open invitations. The panel opens "_n_ people hold this role.
+2. Somebody does → 409 `role.still_assigned` with `details.count`, which adds the direct assignments, the organisation memberships and the open invitations. The panel opens "_n_ people hold this role.
    Move them to:" with the other roles from `GET /admin/roles`.
 3. They choose → `DELETE /admin/roles/{id}?reassignTo=<role id>` → 204.
 

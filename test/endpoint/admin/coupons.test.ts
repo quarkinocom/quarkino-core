@@ -849,7 +849,7 @@ describe("PATCH /admin/coupons/{id} — changing a live promotion", () => {
     const refused = await patch(`/admin/coupons/${created.id}`, admin.cookie, {
       rules: [{ type: "PERCENTAGE", config: { percent: 5 } }],
     });
-    const error = expectError(refused, 409, "CONFLICT");
+    expectError(refused, 409, "CONFLICT");
     // The refusal names the rulebook, because a refusal that sends an operator
     // to an endpoint this API never disclosed is a dead end of its own.
     expect(refused.json().error.details).toEqual({ rulebookId: created.rulebookId });
@@ -1099,7 +1099,11 @@ describe("POST /admin/coupons/ — a mistyped rule is refused, not obeyed (#828)
     ["SHIP_TO_DIVISION", { divisionIds: [] }, /Choose at least one value for “Places”/],
     // AC2 — the row a per-key type check alone would miss: every type check
     // ever written for `maxTotal` passes a payload that never mentions it.
-    ["USAGE_LIMIT", { maxTotall: 5 }, /no setting “maxTotall”. It takes: “Uses in all”, “Uses per customer”, and “Counted across”/],
+    [
+      "USAGE_LIMIT",
+      { maxTotall: 5 },
+      /no setting “maxTotall”. It takes: “Uses in all”, “Uses per customer”, and “Counted across”/,
+    ],
     ["PERCENTAGE", { percent: 10, percentage: 10 }, /no setting “percentage”/],
     ["FREE_SHIPPING", { percent: 10 }, /takes no settings, and “percent” was given/],
     // AC4 — the campaign side has refused this since T29.11 and the coupon side

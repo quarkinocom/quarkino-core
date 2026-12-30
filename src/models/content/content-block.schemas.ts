@@ -75,7 +75,11 @@ export const blockDeleteQuerySchema = {
   type: "object",
   additionalProperties: false,
   properties: {
-    /** Confirms removing a container block that still holds rows (M46 T46.1b). */
-    force: { type: "boolean", default: false },
+    /** M46 T46.1b. */
+    force: {
+      type: "boolean",
+      default: false,
+      description: "Confirms removing a block that still contains rows: they go with it.",
+    },
   },
 } as const;

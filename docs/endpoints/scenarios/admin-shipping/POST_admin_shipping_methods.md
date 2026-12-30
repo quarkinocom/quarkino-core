@@ -25,8 +25,8 @@ and every one of those is read on the storefront. S2 asserts all five plus `rule
 
 ## Four reference columns, all four checked
 
-`assertRulesValid` runs `validateShippingRules` before the write and refuses **422** with the offending
-index named — `rules[0]: unknown rule type "no_such_rule"`. That is the standard this endpoint sets for
+`assertRulesValid` runs `validateShippingRules` before the write and refuses **422** naming
+the rule by its place, counted from one, and its label (`details.fields` has the index). That is the standard this endpoint sets for
 itself. S4 asserts it in both shapes: an unknown type, and an entry that is not a `{ type, config }`
 object at all.
 
