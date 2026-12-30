@@ -1,3 +1,4 @@
+import { listEnabledLocales } from "../../services/i18n/locale-admin.service.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
   capabilityForEntityType,
@@ -49,9 +50,10 @@ function assertCapability(request: FastifyRequest, entityType: string): AnyCapab
 }
 
 export async function getTranslatableTypes(request: FastifyRequest, reply: FastifyReply) {
-  return reply
-    .code(200)
-    .send({ types: listTranslatableTypes(request.adminUser?.capabilities ?? NO_CAPABILITIES) });
+  return reply.code(200).send({
+    types: listTranslatableTypes(request.adminUser?.capabilities ?? NO_CAPABILITIES),
+    locales: await listEnabledLocales(),
+  });
 }
 
 export async function getTranslatable(

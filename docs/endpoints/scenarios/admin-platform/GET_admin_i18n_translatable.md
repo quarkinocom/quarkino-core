@@ -23,14 +23,19 @@ and counted by this surface. `rows` (an entry) has a record per language: its gr
 is written by its own operations, and coverage answers 404 for it. A kind only its own service
 translates (a place, an upload policy) is not listed, because this surface answers 404 for it.
 
+`locales` is the languages that are on, in their order, with the default marked (#368): whoever may translate can
+read what to translate into without `locales:manage`, which `GET /admin/i18n/locales` asks. A visitor's page is told
+the same, so it adds nothing to what is known.
+
 The list is not a secret: it is the same registry for every instance with the same modules.
 
 ## Scenarios
 
-| #   | Class     | Expect                                                                                                       |
-| --- | --------- | ------------------------------------------------------------------------------------------------------------ |
-| S1  | happy     | 200 — every kind for a super-admin; for `taxonomy:manage` alone, exactly the two whose coverage is not a 403 |
-| S2  | unauth    | 401 — no cookie                                                                                              |
-| S2  | forbidden | 403 — a customer                                                                                             |
+| #   | Class     | Expect                                                                                                                                         |
+| --- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1  | happy     | 200 — every kind for a super-admin; for `taxonomy:manage` alone, exactly the two whose coverage is not a 403                                   |
+| S2  | unauth    | 401 — no cookie                                                                                                                                |
+| S2  | forbidden | 403 — a customer                                                                                                                               |
+| S5  | happy     | 200 — for `taxonomy:manage` alone: `locales` is the enabled ones in their stored order, one the default; `GET /admin/i18n/locales` stays a 403 |
 
 **Not applicable:** `validation`, `notfound`: no input. `list`: bounded by the composed kinds. `round-trip`, `conflict`: a read. `pii`: no record is in it.

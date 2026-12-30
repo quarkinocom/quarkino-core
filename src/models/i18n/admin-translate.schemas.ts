@@ -87,8 +87,28 @@ export const translatableEntityResponseSchema = {
 export const translatableTypesResponseSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["types"],
+  required: ["types", "locales"],
   properties: {
+    // Bounded by the languages this build knows; not a list view.
+    locales: {
+      type: "array",
+      description:
+        "The languages that are on, in their stored order: what a record can be translated " +
+        "into. Which others there are, and switching one on, are `GET` and `PUT " +
+        "/admin/i18n/locales`, for `locales:manage`.",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["code", "name", "nativeName", "direction", "default"],
+        properties: {
+          code: { type: "string" },
+          name: { type: "string", description: "The language's name in English." },
+          nativeName: { type: "string", description: "The language's own name." },
+          direction: { type: "string", enum: ["ltr", "rtl"] },
+          default: { type: "boolean", description: "The language a record falls back to." },
+        },
+      },
+    },
     types: {
       type: "array",
       items: {

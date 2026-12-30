@@ -76,14 +76,14 @@ export default function adminI18nRoutes(fastify: FastifyInstance) {
     {
       schema: {
         tags: [tag],
-        summary: "The kinds of record the caller may translate",
+        summary: "The kinds of record the caller may translate, and into which languages",
         operationId: "listTranslatableTypes",
         "x-stability": "experimental",
         description:
           "Every kind the translation surface opens for this operator, with its fields. A kind " +
           "left out is one they lack the capability for (403 on every other operation here) or " +
-          "one of a module that is off (404). Any operator may ask: with no such capability the " +
-          "list is empty.",
+          "one of a module that is off (404). `locales` is the languages that are on. Any operator " +
+          "may ask: with no such capability `types` is empty.",
         security: sec,
         response: { 200: translatableTypesResponseSchema, 401: errorRef, 403: errorRef },
       },
