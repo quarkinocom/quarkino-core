@@ -53,7 +53,8 @@ import { resolveSettingValue, type OrganizationContext } from "./setting-resolut
  *
  * What still reads the INSTANCE's address, on purpose: the sitemap and
  * robots.txt, which describe the one crawlable site (`robots_*` stays
- * instance-only); and a newsletter confirmation, which belongs to an address
+ * instance-only; the choice for two sites is written in
+ * `docs/journeys/07-site/seo-and-sitemap.md`); and a newsletter confirmation, which belongs to an address
  * rather than to a shop. An address link of an account lands on the storefront
  * of the one organisation the account belongs to (`email-link-landing.ts`).
  *

@@ -1185,7 +1185,9 @@ instance's. The fallback is what keeps the earlier reasoning true for every
 instance that never uses the feature.
 
 The public `GET /settings` stays instance-wide. There is one storefront to
-describe; the overlay is for the back office and the messages it sends.
+describe; the overlay is for the back office and the messages it sends. `GET /seo/site` is narrower and does
+follow the storefront's key (F-421): it states who the site at that address is, and the address was already the
+organisation's own.
 
 ## What a person may decide for themselves
 

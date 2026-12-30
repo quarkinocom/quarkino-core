@@ -131,7 +131,13 @@ const PUBLISHED = {
 export interface CanonicalContext {
   userId: string | null;
   storefrontUrl: string;
+  /** The storefront's organisation, or null for the whole instance (#1106), as the entry read's. */
+  storefront: string | null;
 }
+
+/** On a storefront, another shop's page is not there (F-420): its address would be this shop's. */
+const inStorefront = (storefront: string | null) =>
+  storefront ? { organizationId: storefront } : {};
 
 /**
  * Answer the question, whichever way it was asked.
@@ -174,7 +180,7 @@ async function answerForPath(raw: string, context: CanonicalContext): Promise<Ca
   const target = redirect ? normalisePath(redirect.target) : requestedPath;
   if (!target) throw new NotFoundError({ messageKey: "content.not_found" });
 
-  const entry = await findEntryByPath(target);
+  const entry = await findEntryByPath(target, context.storefront);
   if (!entry) throw new NotFoundError({ messageKey: "content.not_found" });
 
   return build(entry, context, { requestedPath, redirected: redirect !== null });
@@ -200,6 +206,7 @@ async function answerForReference(
   const entry = await prisma.entry.findFirst({
     where: {
       ...PUBLISHED,
+      ...inStorefront(context.storefront),
       contentTypeId: type.id,
       ...(hasSlug ? { slug: query.slug! } : { urlEncode: query.urlKey! }),
       ...(query.locale ? { locale: query.locale } : {}),
@@ -226,16 +233,20 @@ async function answerForReference(
  * operator content is a bigger decision than this task, so it is stated rather
  * than done.
  */
-async function findEntryByPath(path: string): Promise<CanonicalEntry | null> {
+async function findEntryByPath(
+  path: string,
+  storefront: string | null,
+): Promise<CanonicalEntry | null> {
+  const published = { ...PUBLISHED, ...inStorefront(storefront) };
   const bySlug = await prisma.entry.findFirst({
-    where: { ...PUBLISHED, slug: path.slice(1) },
+    where: { ...published, slug: path.slice(1) },
     select: ENTRY_SELECT,
     orderBy: { createdAt: "asc" },
   });
   if (bySlug && canonicalPathOf(bySlug) === path) return bySlug;
 
   const byDeclared = await prisma.entry.findFirst({
-    where: { ...PUBLISHED, seo: { path: ["canonicalPath"], equals: path } },
+    where: { ...published, seo: { path: ["canonicalPath"], equals: path } },
     select: ENTRY_SELECT,
     orderBy: { createdAt: "asc" },
   });
@@ -247,7 +258,7 @@ async function findEntryByPath(path: string): Promise<CanonicalEntry | null> {
   const last = path.split("/").pop();
   if (last && path.lastIndexOf("/") > 0) {
     const candidates = await prisma.entry.findMany({
-      where: { ...PUBLISHED, slug: last },
+      where: { ...published, slug: last },
       select: ENTRY_SELECT,
       orderBy: { createdAt: "asc" },
     });
@@ -292,6 +303,7 @@ async function build(
   const sisters = await prisma.entry.findMany({
     where: {
       ...PUBLISHED,
+      ...inStorefront(context.storefront),
       translationGroupId: entry.translationGroupId,
       id: { not: entry.id },
     },

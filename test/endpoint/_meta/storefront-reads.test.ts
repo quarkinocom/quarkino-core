@@ -94,8 +94,8 @@ const NARROWS = [
 const MODEL_EXEMPT: Record<string, string> = {
   OrganizationSetting:
     "the override table, read through `resolveSettingValue`. A public read resolves the " +
-    "INSTANCE's settings; the one a storefront resolves for itself is its address " +
-    "(`storefrontSettingsContext`, #1106 AC9). Which settings a shop may override is the " +
+    "INSTANCE's settings; what a storefront resolves for itself is its address and who it is " +
+    "(`storefrontSettingsContext`, #1106 AC9, F-421). Which settings a shop may override is the " +
     "overlay's decision (`setting-overrides.ts`), and a public read has no business second-" +
     "guessing it route by route.",
 };
@@ -236,17 +236,12 @@ const NOT_NARROWED: Record<string, Row> = {
     control: "one-named-row",
     reason: "one rendition of one asset by its id, as above.",
   },
-  "GET /seo/canonical": {
+  "GET /seo/site": {
     control: "one-named-row",
     reason:
-      "the canonical address of the one path or entry asked about; its ORIGIN is the " +
-      "storefront's own (`storefrontSettingsContext`, AC9).",
-  },
-  "GET /seo/site": {
-    control: "instance-wide",
-    reason:
-      "the site's JSON-LD reads the logo asset the instance's settings name. Its address is " +
-      "the storefront's (AC9); its identity is the instance's until a shop has one of its own.",
+      "the site's JSON-LD reads the one logo asset its settings name. The settings, and so the name, " +
+      "the contact and the address, are the storefront's organisation's where it set them (F-421), " +
+      "and the instance's where it did not.",
   },
   "GET /config": {
     control: "instance-wide",

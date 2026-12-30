@@ -11758,3 +11758,12 @@ turns one on.
 | --------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /admin/notifications/events` | additive | `account.welcome`, `auth.new_device` and `invoice.overdue` may be routed to a text, off, `smsForm: "pattern"`. It goes to an account, or an invoice, that has a phone and no email; one that has an email is written to there, as before. |
 | the sign-in operations            | meaning  | `auth.new_device` by text is at most one a day and account. The browser names itself, so a text for every new one would let one account make the shop pay without end. By email it is still one for each browser.                         |
+
+### The canonical and the site's identity are the storefront's (F-420, F-421, #356)
+
+| Operation            | Change  | Detail                                                                                                                                                                                            |
+| -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /seo/canonical` | meaning | With `x-storefront-key`, found among that organisation's pages, its translations too. Another organisation's page is 404 `content.not_found`; it was answered under the storefront's own address. |
+| `GET /seo/site`      | meaning | With `x-storefront-key`, the organisation's own name, legal name, tagline, logo, contact and social profiles, each the instance's where it has not set one.                                       |
+
+Without the key, and on an instance with one organisation, both answer as before. The sitemap and `GET /seo/robots` are unchanged.

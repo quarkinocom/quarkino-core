@@ -11,7 +11,7 @@ notes: "Two JSON-LD nodes built from settings — the one SEO surface with nothi
 
 # GET /seo/site — scenarios
 
-- **Auth:** public, tokenless · **Test:** `test/endpoint/public/seo-and-sitemap.test.ts`
+- **Auth:** public, tokenless · **Test:** `test/endpoint/public/seo-and-sitemap.test.ts`, `test/endpoint/public/seo-two-shops.test.ts`
 
 ## What it is for
 
@@ -42,8 +42,9 @@ than null-filled (a `null` in JSON-LD is a claim about the value, not an absence
 `notfound` (settings have defaults, so there is always an answer), `list`, `feature-gate`, `locale`,
 `ratelimit` (the public tier's).
 
-| #   | Given / When               | Then                                                               | Class |
-| --- | -------------------------- | ------------------------------------------------------------------ | ----- |
-| S1  | a default instance         | 200, `public, max-age=3600`, exactly `Organization` then `WebSite` | happy |
-| S2  | every node in the payload  | each declares `@context: https://schema.org` and an absolute `url` | happy |
-| S3  | the payload, scanned whole | no credential material, no `Set-Cookie`                            | pii   |
+| #   | Given / When                                            | Then                                                               | Class |
+| --- | ------------------------------------------------------- | ------------------------------------------------------------------ | ----- |
+| S1  | a default instance                                      | 200, `public, max-age=3600`, exactly `Organization` then `WebSite` | happy |
+| S2  | every node in the payload                               | each declares `@context: https://schema.org` and an absolute `url` | happy |
+| S4  | a storefront's key, its shop's own name and address set | the shop's name and address, the instance's contact it did not set | happy |
+| S3  | the payload, scanned whole                              | no credential material, no `Set-Cookie`                            | pii   |

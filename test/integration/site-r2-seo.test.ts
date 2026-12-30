@@ -129,7 +129,7 @@ describe("sitemap, canonical and the plain page — F-417, F-418, F-419, F-422, 
       await composedChild();
       const answer = await resolveCanonical(
         { path: "/hub/piece" },
-        { userId: null, storefrontUrl: "https://shop.example" },
+        { userId: null, storefrontUrl: "https://shop.example", storefront: null },
       );
       expect(answer.canonical.path).toBe("/hub/piece");
       expect(answer.canonical.url).toBe("https://shop.example/hub/piece");
