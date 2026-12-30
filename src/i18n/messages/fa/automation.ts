@@ -50,6 +50,30 @@ export const faAutomation: Readonly<Record<string, string>> = {
   "automation.field.price_per_million": "قیمت هر یک میلیون واحد، به کوچک‌ترین واحد پول",
   "automation.field_hint.price_per_million":
     "هزینه‌ای که سرویس برای یک میلیون از واحدهای گزارش‌شده‌اش (معمولاً توکن) می‌گیرد، به کوچک‌ترین واحد ارزی که مصرف با آن ثبت می‌شود. یک قیمت برای متن فرستاده‌شده و پاسخ است. اگر خالی بماند، مصرف ثبت می‌شود و هزینهٔ آن صفر است.",
+  "automation.verify_blocked_no_provider":
+    "آداپتور این پیکربندی در این سامانه نیست؛ چیزی فرستاده نشد.",
+  "automation.verify_blocked_credentials_missing":
+    "یکی از اعتبارنامه‌های لازم این سرویس تنظیم نشده است؛ چیزی فرستاده نشد.",
+  "automation.verify_blocked_settings_missing":
+    "یکی از تنظیمات لازم این سرویس خالی یا نادرست است؛ چیزی فرستاده نشد.",
+  "automation.verify_blocked_feature_off":
+    "خودکارسازی محتوا در این سامانه خاموش است؛ چیزی فرستاده نشد.",
+  "automation.verify_blocked_rate_limited":
+    "سقف ساعتی درخواست‌های مدل پر شده است؛ چیزی فرستاده نشد. صبر کنید یا از مدیر بخواهید سقف را بالا ببرد.",
+  "automation.verify_failed_auth":
+    "سرویس کلید را نپذیرفت. کلید را بررسی کنید و ببینید اجازهٔ استفاده از این مدل را دارد یا نه.",
+  "automation.verify_failed_connection": "دسترسی به سرویس ممکن نشد. نشانی را بررسی کنید.",
+  "automation.verify_failed_timeout": "سرویس به‌موقع پاسخ نداد.",
+  "automation.verify_failed_refused":
+    "درخواست پذیرفته نشد. نشانی و نام مدل را بررسی کنید و مطمئن شوید نشانی عمومی است.",
+  "automation.verify_failed_rate_limited":
+    "سرویس می‌گوید تعداد درخواست‌ها زیاد بوده یا اعتبار حساب تمام شده است.",
+  "automation.verify_failed_unavailable":
+    "سرویس پاسخ داد که خودش مشکل دارد. بعداً دوباره تلاش کنید.",
+  "automation.verify_failed_unusable_answer":
+    "پاسخی آمد، اما نه در قالب مورد انتظار. نشانی را بررسی کنید و ببینید مدل برای این کار مناسب است یا نه.",
+  "automation.verify_failed_unknown":
+    "آزمایش به دلیلی ناشناخته ناموفق بود. جزئیات با همین شناسهٔ پیگیری در گزارش سامانه ثبت شده است.",
   // --- the translation job (T45.2c) -----------------------------------------
   "automation.providers_are_the_instances":
     "سرویس‌های هوش مصنوعی برای کل سامانه‌اند. تنها مدیرِ خودِ سامانه می‌تواند آن‌ها را ببیند یا تغییر دهد.",

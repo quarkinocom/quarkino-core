@@ -1,3 +1,7 @@
+import {
+  VERIFY_BLOCKS,
+  VERIFY_REASONS,
+} from "../../services/automation/provider-verify.service.js";
 import { PROVIDER_PURPOSES } from "../../services/automation/usage.service.js";
 import { OPEN_REASON, openResponse } from "../common.schemas.js";
 import { namedSchema } from "../named-schema.js";
@@ -152,6 +156,45 @@ export const automationProviderListResponseSchema = {
         "(the setting `automation_usage_currency`).",
     },
   },
+} as const;
+
+/** The answer of a try: a channel's `verify`, and whether it was charged for. */
+export const automationProviderVerifyResponseSchema = {
+  type: "object",
+  required: ["ok", "billed", "blockedBy", "reason", "error", "correlationId"],
+  additionalProperties: false,
+  properties: {
+    ok: { type: "boolean" },
+    billed: {
+      type: "boolean",
+      description: "Whether this try was charged for, as far as the vendor said.",
+    },
+    blockedBy: {
+      type: ["string", "null"],
+      enum: [...VERIFY_BLOCKS, null],
+      description: "What stopped it before the vendor was called; null when it was called.",
+    },
+    reason: {
+      type: ["string", "null"],
+      enum: [...VERIFY_REASONS, null],
+      description: "What went wrong at the vendor; null when nothing did, or it was not called.",
+    },
+    error: {
+      type: ["string", "null"],
+      description: "The same in words, in the request's language. Never the vendor's own.",
+    },
+    correlationId: {
+      type: ["string", "null"],
+      description: "What finds the log line of a try that failed at the vendor.",
+    },
+  },
+} as const;
+
+export const automationProviderResponseSchema = {
+  type: "object",
+  required: ["provider"],
+  additionalProperties: false,
+  properties: { provider: automationProviderSchema },
 } as const;
 
 const writableProperties = {

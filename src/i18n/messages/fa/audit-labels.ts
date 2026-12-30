@@ -22,6 +22,7 @@ export const faKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.automation_provider.create": "ساخت ارائه‌دهندهٔ خودکارسازی",
   "kernel_audit.automation_provider.delete": "حذف ارائه‌دهندهٔ خودکارسازی",
   "kernel_audit.automation_provider.update": "ویرایش ارائه‌دهندهٔ خودکارسازی",
+  "kernel_audit.automation_provider.verify": "آزمایش اتصال ارائه‌دهندهٔ خودکارسازی",
   "kernel_audit.broadcast.cancelled": "لغو پیام همگانی",
   "kernel_audit.broadcast.created": "ساخت پیام همگانی",
   "kernel_audit.broadcast.deleted": "حذف پیام همگانی",

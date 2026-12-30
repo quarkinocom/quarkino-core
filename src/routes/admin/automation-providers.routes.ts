@@ -5,6 +5,7 @@ import {
   getSuggestionQuality,
   patchAutomationProvider,
   postAutomationProvider,
+  verifyAutomationProvider,
 } from "../../controllers/automation/automation-provider.controller.js";
 import {
   automationProviderCreateBodySchema,
@@ -13,6 +14,7 @@ import {
   automationProviderParamsSchema,
   automationProviderResponseSchema,
   automationProviderUpdateBodySchema,
+  automationProviderVerifyResponseSchema,
   suggestionQualityResponseSchema,
 } from "../../models/automation/automation-provider.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
@@ -136,6 +138,34 @@ export default function adminAutomationProviderRoutes(fastify: FastifyInstance) 
       },
     },
     deleteAutomationProvider,
+  );
+
+  fastify.post<{ Params: { id: string } }>(
+    "/providers/:id/verify",
+    {
+      onRequest: can_edit,
+      schema: {
+        tags: [tag],
+        summary: "Try a model vendor's account with the smallest request of its purpose",
+        operationId: "verifyAutomationProvider",
+        description:
+          "Works for a row that is not enabled. One word is translated or written, or one tiny " +
+          "picture described, by the row's own adapter and model, and the answer is thrown away. " +
+          "The vendor may charge for it: `billed` says so, and it is in the usage ledger and " +
+          "counts towards the hourly allowance. Always 200: `blockedBy` when nothing was sent, " +
+          "`reason` when the vendor was asked and it did not work. It neither puts the vendor on " +
+          "cooldown nor takes it off.",
+        security: sec,
+        params: automationProviderParamsSchema,
+        response: {
+          200: automationProviderVerifyResponseSchema,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
+      },
+    },
+    verifyAutomationProvider,
   );
 
   fastify.get(

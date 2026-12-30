@@ -7,7 +7,9 @@ import {
   updateProviderForAdmin,
   type AutomationProviderInput,
 } from "../../services/automation/provider-config.service.js";
+import { translatorFor } from "../../i18n/request-translator.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
+import { verifyProviderForAdmin } from "../../services/automation/provider-verify.service.js";
 import { getAutomationLimits } from "../../services/automation/settings.js";
 import { suggestionQualityByAction } from "../../services/automation/suggestion-quality.service.js";
 import {
@@ -30,14 +32,20 @@ function onlyForTheInstance(request: FastifyRequest, permission: string): void {
   );
 }
 
-function audit(request: FastifyRequest, action: AuditActionValue, id: string, key: string) {
+function audit(
+  request: FastifyRequest,
+  action: AuditActionValue,
+  id: string,
+  key: string,
+  outcome: { ok?: boolean; billed?: boolean } = {},
+) {
   return recordAudit(
     {
       actorId: request.user.userId,
       action,
       targetType: AuditTargetType.AutomationProvider,
       targetId: id,
-      metadata: { key }, // the key only — never a credential
+      metadata: { key, ...outcome }, // the key only — never a credential
     },
     request.log,
   );
@@ -95,6 +103,26 @@ export async function deleteAutomationProvider(
     existing?.key ?? "",
   );
   return reply.code(204).send();
+}
+
+/**
+ * Audited, unlike a channel's `verify`: that one signs in and sends nothing,
+ * and this is a request the vendor may charge for, so who made it is a fact
+ * about the bill.
+ */
+export async function verifyAutomationProvider(
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+) {
+  onlyForTheInstance(request, "settings.edit");
+  const { id } = request.params;
+  const { key, result } = await verifyProviderForAdmin(id, request.user.userId);
+  await audit(request, AuditAction.AutomationProviderVerify, id, key, {
+    ok: result.ok,
+    billed: result.billed,
+  });
+  const t = await translatorFor(request);
+  return reply.send({ ...result, error: result.error && t(result.error) });
 }
 
 export async function getSuggestionQuality(request: FastifyRequest, reply: FastifyReply) {

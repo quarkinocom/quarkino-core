@@ -882,6 +882,8 @@ export const AuditAction = {
   /** An operator asked for a file's malware check again; `metadata.from` is the state it was in. */
   MediaRescan: "media.rescan",
   OrderExcessRefunded: "order.excess_refunded",
+  /** An operator tried a model vendor's account (#367), a call the vendor may charge for. */
+  AutomationProviderVerify: "automation_provider.verify",
 } as const;
 
 /**

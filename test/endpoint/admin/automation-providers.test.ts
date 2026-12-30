@@ -8,6 +8,12 @@ const mockQueues = vi.hoisted(() => ({
 }));
 vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
 
+const outbound = vi.hoisted(() => ({ safeFetch: vi.fn() }));
+vi.mock("../../../src/lib/http/safe-fetch.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../src/lib/http/safe-fetch.js")>()),
+  safeFetch: outbound.safeFetch,
+}));
+
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { asAdmin, asBareAdmin, asOperatorIn } = await import("../../helpers/actors.js");
@@ -70,6 +76,7 @@ describe("/admin/automation/providers", () => {
       ["POST", BASE, body],
       ["PATCH", `${BASE}/any`, { name: "Mine" }],
       ["DELETE", `${BASE}/any`],
+      ["POST", `${BASE}/any/verify`],
       ["GET", "/admin/automation/suggestion-quality"],
     ] as const) {
       const res = await app.inject({
@@ -212,6 +219,7 @@ describe("/admin/automation/providers", () => {
       ["POST", BASE],
       ["PATCH", `${BASE}/x`],
       ["DELETE", `${BASE}/x`],
+      ["POST", `${BASE}/x/verify`],
       ["GET", "/admin/automation/suggestion-quality"],
     ] as const) {
       const anon = await app.inject({ method, url, payload: method === "GET" ? undefined : {} });
@@ -347,6 +355,221 @@ describe("the adapters a vendor may be made with", () => {
     // A row from before the declaration is still renamed.
     await prisma.automationProvider.updateMany({ data: { settings: {} } });
     expect((await send("PATCH", one, { name: "Renamed" })).statusCode).toBe(200);
+  });
+});
+
+describe("POST /admin/automation/providers/{id}/verify", () => {
+  let admin: Awaited<ReturnType<typeof asAdmin>>;
+  beforeEach(async () => {
+    outbound.safeFetch.mockReset();
+    admin = await asAdmin(app);
+    await setFeature("content_automation", true, { id: "system" });
+  });
+
+  const configure = async (over: object = {}) => {
+    const res = await app.inject({
+      method: "POST",
+      url: BASE,
+      headers: { cookie: admin.cookie },
+      payload: { ...chat, ...over },
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    return (res.json() as { provider: { id: string } }).provider.id;
+  };
+  const verify = async (id: string) => {
+    const res = await app.inject({
+      method: "POST",
+      url: `${BASE}/${id}/verify`,
+      headers: { cookie: admin.cookie },
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.body).not.toContain("SECRET-VALUE-123");
+    return res.json() as Record<string, unknown>;
+  };
+  const http = (body: unknown, status = 200) =>
+    outbound.safeFetch.mockResolvedValue({
+      url: "",
+      status,
+      redirects: 0,
+      bytesRead: 0,
+      body: typeof body === "string" ? body : JSON.stringify(body),
+    });
+  const says = (content: string) =>
+    http({
+      choices: [{ message: { content }, finish_reason: "stop" }],
+      usage: { total_tokens: 30 },
+    });
+  const passed = {
+    ok: true,
+    blockedBy: null,
+    reason: null,
+    error: null,
+    correlationId: null,
+  };
+
+  it.each([
+    ["translation", '{"items":[{"id":"1","text":"سلام"}]}'],
+    ["assist", "OK"],
+    ["vision", '{"altText":"red"}'],
+  ])(
+    "🔴 #367: tries a %s vendor that is not enabled yet, and says it was billed",
+    async (purpose, content) => {
+      const id = await configure({ purpose });
+      says(content);
+      expect(await verify(id)).toEqual({ ...passed, billed: true });
+      expect(outbound.safeFetch).toHaveBeenCalledTimes(1);
+      expect(outbound.safeFetch.mock.calls[0]![1]).toMatchObject({ timeoutMs: 30_000 });
+
+      expect(await prisma.modelUsage.findMany()).toMatchObject([
+        {
+          purpose,
+          providerId: id,
+          providerKey: "openai_compatible",
+          actorId: admin.user.id,
+          actorKind: "ADMIN",
+          targetType: "automation_provider",
+          targetId: id,
+          actionKey: null,
+          outcome: "OK",
+          units: 30,
+          unitKind: "tokens",
+          costMinor: 30,
+        },
+      ]);
+      const audit = await prisma.auditLog.findFirstOrThrow({
+        where: { action: "automation_provider.verify" },
+      });
+      expect(audit).toMatchObject({
+        actorId: admin.user.id,
+        targetId: id,
+        metadata: { key: "chat", ok: true, billed: true },
+      });
+      // The row is as it was: trying an account does not switch it on.
+      expect((await prisma.automationProvider.findFirstOrThrow()).enabled).toBe(false);
+      // Nobody was offered this answer, so it is in no quality figure.
+      const quality = await app.inject({
+        method: "GET",
+        url: "/admin/automation/suggestion-quality",
+        headers: { cookie: admin.cookie },
+      });
+      expect(quality.json().actions).toEqual([]);
+    },
+  );
+
+  it.each([
+    [401, "auth"],
+    [404, "refused"],
+    [429, "rate_limited"],
+    [503, "unavailable"],
+    [200, "unusable_answer"],
+  ])("a vendor that answers %i with its own words: %s, in ours", async (status, reason) => {
+    const id = await configure();
+    http("SECRET-VALUE-123 is not a valid key", status);
+    const { logger } = await import("../../../src/lib/logger.js");
+    const warn = vi.spyOn(logger, "warn");
+    const answer = await verify(id);
+    expect(answer).toMatchObject({ ok: false, billed: false, blockedBy: null, reason });
+    expect(answer.error).not.toMatch(/^automation\./);
+    const logged = warn.mock.calls.find(
+      ([line]) => (line as { correlationId?: string }).correlationId === answer.correlationId,
+    );
+    expect(logged).toBeDefined();
+    expect(JSON.stringify(warn.mock.calls)).not.toMatch(/SECRET-VALUE|not a valid key/);
+    warn.mockRestore();
+    expect(await prisma.modelUsage.findMany()).toMatchObject([{ outcome: "FAILED", costMinor: 0 }]);
+  });
+
+  it("tells a slow vendor from one that cannot be reached", async () => {
+    const { OutboundRefusedError } = await import("../../../src/lib/http/safe-fetch.js");
+    const id = await configure();
+    outbound.safeFetch.mockRejectedValue(new OutboundRefusedError("outbound.timeout", "u"));
+    expect(await verify(id)).toMatchObject({ reason: "timeout" });
+    outbound.safeFetch.mockRejectedValue(new OutboundRefusedError("outbound.network_error", "u"));
+    expect(await verify(id)).toMatchObject({ reason: "connection" });
+  });
+
+  it("says an unusable answer was billed when the vendor counted it", async () => {
+    const id = await configure({ purpose: "translation" });
+    says("I am a chat model, hello!");
+    expect(await verify(id)).toMatchObject({ ok: false, billed: true, reason: "unusable_answer" });
+    expect(await prisma.modelUsage.findMany()).toMatchObject([
+      { outcome: "FAILED", costMinor: 30 },
+    ]);
+  });
+
+  it("🔴 moves no breaker: failures open none, and a success closes none", async () => {
+    const id = await configure({ enabled: true });
+    http("", 503);
+    for (let i = 0; i < 6; i += 1) await verify(id);
+    expect(await prisma.automationProviderHealth.count()).toBe(0);
+
+    const cooldownUntil = new Date(Date.now() + 60_000);
+    await prisma.automationProviderHealth.create({
+      data: { providerId: id, consecutiveOutages: 5, cooldownUntil },
+    });
+    says("OK");
+    expect(await verify(id)).toMatchObject({ ok: true });
+    expect(await prisma.automationProviderHealth.findFirstOrThrow()).toMatchObject({
+      consecutiveOutages: 5,
+      cooldownUntil,
+    });
+  });
+
+  it("asks nobody while something stands in the way, and says what", async () => {
+    const id = await configure();
+    const blockedBy = async (over: object) => {
+      await prisma.automationProvider.update({ where: { id }, data: over });
+      const answer = await verify(id);
+      expect(answer).toMatchObject({ ok: false, billed: false, reason: null });
+      expect(answer.error).not.toMatch(/^automation\./);
+      return answer.blockedBy;
+    };
+    const { credentials } = await prisma.automationProvider.findFirstOrThrow();
+    expect(await blockedBy({ credentials: {} })).toBe("credentials_missing");
+    expect(await blockedBy({ credentials: credentials!, settings: {} })).toBe("settings_missing");
+    await setFeature("content_automation", false, { id: "system" });
+    expect(await blockedBy({ settings: chat.settings })).toBe("feature_off");
+    await setFeature("content_automation", true, { id: "system" });
+    await prisma.setting.create({
+      data: {
+        key: "automation_actor_calls_per_hour",
+        group: "automation",
+        label: "Calls",
+        type: "NUMBER",
+        value: 1,
+      },
+    });
+    says("OK");
+    expect(await verify(id)).toMatchObject({ ok: true });
+    expect(await blockedBy({})).toBe("rate_limited");
+    expect(await blockedBy({ providerKey: "gone" })).toBe("no_provider");
+    expect(outbound.safeFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("works for every adapter: echo is not billed and leaves no ledger row", async () => {
+    for (const purpose of ["translation", "assist", "vision"]) {
+      const id = await configure({
+        key: `echo-${purpose}`,
+        providerKey: "echo",
+        purpose,
+        settings: {},
+        credentials: {},
+      });
+      expect(await verify(id)).toEqual({ ...passed, billed: false });
+    }
+    expect(await prisma.modelUsage.count()).toBe(0);
+    // A module's own adapter, through the same port method a job calls.
+    const id = await configure({ key: "m", providerKey: "fake", settings: {} });
+    expect(await verify(id)).toEqual({ ...passed, billed: true });
+  });
+
+  it("answers 404 for an unknown vendor", async () => {
+    const res = await app.inject({
+      method: "POST",
+      url: `${BASE}/missing/verify`,
+      headers: { cookie: admin.cookie },
+    });
+    expect(res.statusCode).toBe(404);
   });
 });
 

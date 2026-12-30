@@ -59,6 +59,30 @@ export const enAutomation: Readonly<Record<string, string>> = {
   "automation.field.price_per_million": "Price per million units, in minor units",
   "automation.field_hint.price_per_million":
     "What the service charges for a million of the units it reports, usually tokens, in the smallest unit of the currency usage is recorded in. One price covers what is sent and what comes back. Without it usage is recorded and its cost is zero.",
+  "automation.verify_blocked_no_provider":
+    "The adapter this configuration names is not on this instance, so nothing was sent.",
+  "automation.verify_blocked_credentials_missing":
+    "A credential this service needs is not set, so nothing was sent.",
+  "automation.verify_blocked_settings_missing":
+    "A setting this service needs is missing or not valid, so nothing was sent.",
+  "automation.verify_blocked_feature_off":
+    "Content automation is switched off for this instance, so nothing was sent.",
+  "automation.verify_blocked_rate_limited":
+    "The hourly allowance of model requests is used up, so nothing was sent. Wait, or ask an administrator to raise the limit.",
+  "automation.verify_failed_auth":
+    "The service refused the key. Check the key, and that it may use this model.",
+  "automation.verify_failed_connection": "The service could not be reached. Check the address.",
+  "automation.verify_failed_timeout": "The service did not answer in time.",
+  "automation.verify_failed_refused":
+    "The request was refused. Check the address and the model's name, and that the address is a public one.",
+  "automation.verify_failed_rate_limited":
+    "The service says there have been too many requests, or that the account has no credit left.",
+  "automation.verify_failed_unavailable":
+    "The service answered that it has a problem of its own. Try again later.",
+  "automation.verify_failed_unusable_answer":
+    "Something answered, and not in the form expected. Check the address, and that the model suits this purpose.",
+  "automation.verify_failed_unknown":
+    "The test failed for a reason that was not recognised. The log has it under the correlation id.",
   // --- the translation job (T45.2c) -----------------------------------------
   "automation.providers_are_the_instances":
     "Model vendors serve the whole instance. Only an operator acting for the instance may read or change them.",
