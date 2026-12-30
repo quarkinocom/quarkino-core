@@ -27,7 +27,9 @@ export const inventoryEvents: NotificationEventDefinition[] = [
     smsForm: "pattern",
     // `shopUrl` and `leaveUrl` are absolute (F-219); `unsubscribeToken` stays
     // for a template customised before they existed.
-    variables: ["product", "shopUrl", "leaveUrl", "unsubscribeToken"],
+    // `productId` and `path` (its address on the site, from the root) are absent
+    // for a product a visitor may not open.
+    variables: ["product", "shopUrl", "leaveUrl", "unsubscribeToken", "productId", "path"],
     defaults: {
       subject: "{{product}} is back in stock",
       body: '<p><strong>{{product}}</strong> is available again — you asked us to let you know.</p><p>Stock is limited and we have told only as many people as we have pieces, so it is worth being quick.</p><p><a href="{{shopUrl}}">Visit {{siteName}}</a> — or <a href="{{leaveUrl}}">stop these emails</a>.</p>',
@@ -42,6 +44,6 @@ export const inventoryEvents: NotificationEventDefinition[] = [
         body: "{{product}} is available again. Stock is limited.",
       },
     },
-    inboxData: ["shopUrl"],
+    inboxData: ["shopUrl", "productId", "path"],
   }),
 ];

@@ -74,6 +74,7 @@ export const VARIABLE_EXAMPLES: Readonly<Record<string, string>> = {
   percent: "20",
   periodDays: "30",
   planName: "Monthly",
+  path: "/products/walnut-lamp",
   product: "Linen shirt",
   quantity: "2",
   rateName: "Standard shipping",

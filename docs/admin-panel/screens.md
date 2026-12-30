@@ -288,29 +288,29 @@ matches the English label (#20 D14).
 
   Amounts, dates and words arrive in the text's language, and a parameter with no value as `-`.
 
-  | Event                     | Variables a parameter may take                                          |
-  | ------------------------- | ----------------------------------------------------------------------- |
-  | `order.confirmation`      | `orderNumber`, `formattedTotal`                                         |
-  | `order.edited`            | `orderNumber`, `summary`                                                |
-  | `order.handed_to_courier` | `orderNumber`, `courier`                                                |
-  | `order.shipped`           | `orderNumber`, `trackingCode`, `courier`, `estimatedDelivery`           |
-  | `order.out_for_delivery`  | `orderNumber`, `trackingCode`                                           |
-  | `order.delivered`         | `orderNumber`                                                           |
-  | `order.cancelled`         | `orderNumber`, `refundNote`                                             |
-  | `order.state_changed`     | `orderNumber`, `stateName`, `stateKey`                                  |
-  | `order.withdrawal`        | `orderNumber`                                                           |
-  | `order.placed`            | `orderNumber`, `formattedTotal`                                         |
-  | `order.refunded`          | `orderNumber`                                                           |
-  | `claim.raised`            | `claimNumber`, `orderNumber`, `reasonName`                              |
-  | `claim.received`          | `claimNumber`, `orderNumber`                                            |
-  | `claim.finalised`         | `claimNumber`, `orderNumber`, `formattedRefund`                         |
-  | `claim.rejected`          | `claimNumber`, `orderNumber`, `rejectionReason`                         |
-  | `timeline.node_confirmed` | `reference`, `stepLabel`                                                |
-  | `reservation.expiring`    | `title`, `reference`, `expiresAt`, `hoursLeft`                          |
-  | `inventory.back_in_stock` | `product`, `shopUrl`, `leaveUrl`, `unsubscribeToken`                    |
-  | `account.welcome`         | `firstName`                                                             |
-  | `auth.new_device`         | `at`, `ip`, `device`                                                    |
-  | `invoice.overdue`         | `documentNumber`, `orderNumber`, `formattedTotal`, `dueDate`, `ageDays` |
+  | Event                     | Variables a parameter may take                                            |
+  | ------------------------- | ------------------------------------------------------------------------- |
+  | `order.confirmation`      | `orderNumber`, `formattedTotal`                                           |
+  | `order.edited`            | `orderNumber`, `summary`                                                  |
+  | `order.handed_to_courier` | `orderNumber`, `courier`                                                  |
+  | `order.shipped`           | `orderNumber`, `trackingCode`, `courier`, `estimatedDelivery`             |
+  | `order.out_for_delivery`  | `orderNumber`, `trackingCode`                                             |
+  | `order.delivered`         | `orderNumber`                                                             |
+  | `order.cancelled`         | `orderNumber`, `refundNote`                                               |
+  | `order.state_changed`     | `orderNumber`, `stateName`, `stateKey`                                    |
+  | `order.withdrawal`        | `orderNumber`                                                             |
+  | `order.placed`            | `orderNumber`, `formattedTotal`                                           |
+  | `order.refunded`          | `orderNumber`                                                             |
+  | `claim.raised`            | `claimNumber`, `orderNumber`, `reasonName`                                |
+  | `claim.received`          | `claimNumber`, `orderNumber`                                              |
+  | `claim.finalised`         | `claimNumber`, `orderNumber`, `formattedRefund`                           |
+  | `claim.rejected`          | `claimNumber`, `orderNumber`, `rejectionReason`                           |
+  | `timeline.node_confirmed` | `reference`, `stepLabel`                                                  |
+  | `reservation.expiring`    | `title`, `reference`, `expiresAt`, `hoursLeft`                            |
+  | `inventory.back_in_stock` | `product`, `shopUrl`, `leaveUrl`, `unsubscribeToken`, `productId`, `path` |
+  | `account.welcome`         | `firstName`                                                               |
+  | `auth.new_device`         | `at`, `ip`, `device`                                                      |
+  | `invoice.overdue`         | `documentNumber`, `orderNumber`, `formattedTotal`, `dueDate`, `ageDays`   |
 
   An account with a phone and no email hears of itself only by text (#356): the last three, each off until
   switched on. Say beside `auth.new_device` that it is one text a day and account at most, whatever the number of
