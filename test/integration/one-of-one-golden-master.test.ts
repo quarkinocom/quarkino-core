@@ -137,6 +137,12 @@ const { bustSaleRules } = await import("../../src/services/commerce/sale-rules/r
  * now carries its product's card picture (`url` and `alt`) and its address on
  * the site. The re-capture adds exactly those two keys to the one line; every
  * other byte is the same.
+ *
+ * **2026-12-30, #364 — the content list re-captured: two `offers` gone, nothing else.**
+ * A list read resolves no price, so its structured data offered the raw
+ * `price_cents` under a fixed EUR, a false price in any shop that sells in
+ * another currency. It now states no offer; the product page resolves its price
+ * and keeps its own. The re-capture removes exactly those two blocks.
  */
 
 const FIXTURE = fileURLToPath(

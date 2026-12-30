@@ -961,14 +961,7 @@
                   "@type": "Brand",
                   "name": "Example Works"
                 },
-                "url": "http://localhost:3000/birch-30",
-                "offers": {
-                  "@type": "Offer",
-                  "price": "15000.00",
-                  "priceCurrency": "EUR",
-                  "availability": "https://schema.org/InStock",
-                  "url": "http://localhost:3000/birch-30"
-                }
+                "url": "http://localhost:3000/birch-30"
               },
               {
                 "@context": "https://schema.org",
@@ -1062,14 +1055,7 @@
                   "@type": "Brand",
                   "name": "Example Works"
                 },
-                "url": "http://localhost:3000/kite-28",
-                "offers": {
-                  "@type": "Offer",
-                  "price": "9000.00",
-                  "priceCurrency": "EUR",
-                  "availability": "https://schema.org/OutOfStock",
-                  "url": "http://localhost:3000/kite-28"
-                }
+                "url": "http://localhost:3000/kite-28"
               },
               {
                 "@context": "https://schema.org",
