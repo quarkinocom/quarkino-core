@@ -11354,6 +11354,37 @@
         ],
         "type": "object"
       },
+      "OrderSettlement": {
+        "additionalProperties": false,
+        "properties": {
+          "gatewayRefundableCents": {
+            "description": "What of it `POST /admin/orders/{id}/payments/excess-refund` gives back now.",
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "handReturnableCents": {
+            "description": "The rest of it: a person gives it back, and `POST /admin/orders/{id}/payments/returns` records that. Taken by hand, or by a gateway that gives nothing back.",
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "owedCents": {
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "refundableCents": {
+            "description": "Received above what the order costs now, by hand and at a gateway, and not given back.",
+            "maximum": 2147483647,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "owedCents",
+          "refundableCents",
+          "gatewayRefundableCents",
+          "handReturnableCents"
+        ],
+        "type": "object"
+      },
       "OrderWorkflow": {
         "properties": {
           "effects": {
@@ -99999,35 +100030,7 @@
                       "$ref": "#/components/schemas/Order"
                     },
                     "settlement": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "gatewayRefundableCents": {
-                          "description": "What of it `POST /admin/orders/{id}/payments/excess-refund` gives back now.",
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "handReturnableCents": {
-                          "description": "The rest of it: a person gives it back, and `POST /admin/orders/{id}/payments/returns` records that. Taken by hand, or by a gateway that gives nothing back.",
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "owedCents": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "refundableCents": {
-                          "description": "Received above what the order costs now, by hand and at a gateway, and not given back.",
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        }
-                      },
-                      "required": [
-                        "owedCents",
-                        "refundableCents",
-                        "gatewayRefundableCents",
-                        "handReturnableCents"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/OrderSettlement"
                     }
                   },
                   "required": [
@@ -100447,35 +100450,7 @@
                       "type": "object"
                     },
                     "settlement": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "gatewayRefundableCents": {
-                          "description": "What of it `POST /admin/orders/{id}/payments/excess-refund` gives back now.",
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "handReturnableCents": {
-                          "description": "The rest of it: a person gives it back, and `POST /admin/orders/{id}/payments/returns` records that. Taken by hand, or by a gateway that gives nothing back.",
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "owedCents": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "refundableCents": {
-                          "description": "Received above what the order costs now, by hand and at a gateway, and not given back.",
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        }
-                      },
-                      "required": [
-                        "owedCents",
-                        "refundableCents",
-                        "gatewayRefundableCents",
-                        "handReturnableCents"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/OrderSettlement"
                     }
                   },
                   "required": [
@@ -100779,35 +100754,7 @@
                       "$ref": "#/components/schemas/Order"
                     },
                     "settlement": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "gatewayRefundableCents": {
-                          "description": "What of it `POST /admin/orders/{id}/payments/excess-refund` gives back now.",
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "handReturnableCents": {
-                          "description": "The rest of it: a person gives it back, and `POST /admin/orders/{id}/payments/returns` records that. Taken by hand, or by a gateway that gives nothing back.",
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "owedCents": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "refundableCents": {
-                          "description": "Received above what the order costs now, by hand and at a gateway, and not given back.",
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        }
-                      },
-                      "required": [
-                        "owedCents",
-                        "refundableCents",
-                        "gatewayRefundableCents",
-                        "handReturnableCents"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/OrderSettlement"
                     }
                   },
                   "required": [
@@ -100948,35 +100895,7 @@
                       "$ref": "#/components/schemas/Order"
                     },
                     "settlement": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "gatewayRefundableCents": {
-                          "description": "What of it `POST /admin/orders/{id}/payments/excess-refund` gives back now.",
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "handReturnableCents": {
-                          "description": "The rest of it: a person gives it back, and `POST /admin/orders/{id}/payments/returns` records that. Taken by hand, or by a gateway that gives nothing back.",
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "owedCents": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "refundableCents": {
-                          "description": "Received above what the order costs now, by hand and at a gateway, and not given back.",
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        }
-                      },
-                      "required": [
-                        "owedCents",
-                        "refundableCents",
-                        "gatewayRefundableCents",
-                        "handReturnableCents"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/OrderSettlement"
                     }
                   },
                   "required": [
@@ -101740,35 +101659,7 @@
                       "type": "integer"
                     },
                     "settlement": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "gatewayRefundableCents": {
-                          "description": "What of it `POST /admin/orders/{id}/payments/excess-refund` gives back now.",
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "handReturnableCents": {
-                          "description": "The rest of it: a person gives it back, and `POST /admin/orders/{id}/payments/returns` records that. Taken by hand, or by a gateway that gives nothing back.",
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "owedCents": {
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        },
-                        "refundableCents": {
-                          "description": "Received above what the order costs now, by hand and at a gateway, and not given back.",
-                          "maximum": 2147483647,
-                          "type": "integer"
-                        }
-                      },
-                      "required": [
-                        "owedCents",
-                        "refundableCents",
-                        "gatewayRefundableCents",
-                        "handReturnableCents"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/OrderSettlement"
                     },
                     "status": {
                       "description": "The order's payment status: it stays as it was.",

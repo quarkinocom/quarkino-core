@@ -6,7 +6,7 @@ Keep this file current: it is the first thing a new contributor or agent reads a
 
 ## Released
 
-- **`v1.0.0-rc.1` to `-rc.5`**, published to `ghcr.io/quarkinocom/quarkino-core`. `main` releases
+- **`v1.0.0-rc.1` to `-rc.6`**, published to `ghcr.io/quarkinocom/quarkino-core`. `main` releases
   candidates until the maintainer cuts the stable `1.0.0` ([`releasing.md`](releasing.md)). Each one passed
   install, upgrade and rollback from the one before it on the release's own runners.
 - Before the move to GitHub, a private pre-release line reached `2.0.0-rc.6`. No instance outside it
@@ -15,7 +15,7 @@ Keep this file current: it is the first thing a new contributor or agent reads a
 
 ## What exists
 
-- About 1,080 operations, all in OpenAPI, all told in [`docs/journeys/`](journeys/README.md).
+- About 1,090 operations, all in OpenAPI, all told in [`docs/journeys/`](journeys/README.md).
 - A kernel and modules (content, commerce, payments, wallet, engagement, chat bots, helpdesk), English
   and Persian, multi-tenant by organisation, white-label settings per instance.
 - The gate (`npm run gate -- --list`), run in full on every change that reaches `main`.
@@ -57,14 +57,29 @@ Keep this file current: it is the first thing a new contributor or agent reads a
   phone on an address (#66), and what is paid and owed after an order is edited (#79).
 - **Most of the findings of #356**, and #346.
 
+## What `1.0.0-rc.6` brought (written 2026-12-30)
+
+- **An order's money, to the end** (#79): the balance of an order edited after it was paid is paid online; a refund
+  goes back charge by charge; what was paid above the total is given back, by the gateway or by a person; an invoiced
+  order refuses a change of its amount, and an invoice has a number only once it is issued.
+- **The Iranian gateways**: an attempt ends only where the gateway spoke of the money. A rate limit, a fault or an
+  unknown answer leaves it to the re-check.
+- **What the panel's design found on rc.5** (#362), all 52: sentences without the names of parameters, one Persian
+  word for each thing (a test holds both), and the names a screen needs in its answers.
+- **For a shop front**: pictures, addresses and options on a cart's lines, city names in the reader's language, saved
+  entries by type, and the events of #295. A customer's ninth purchase from a wallet is no longer refused.
+- **The rest of #356**: an SVG is written again from an allowlist (`quarkino media clean-svg` for the stored ones),
+  a sitemap and robots per organisation, overdue invoices are told, and a person's file is not sent off the record.
+- **The document** has 169 named schemas (#20), and the previous tracker's pipeline and scripts are gone (#19).
+
 The panel's designer and then its builder work from what changed: `npm run changes -- --since <tag> --to
 <tag>` lists it by screen.
 
 ## Next: `1.0.0`
 
-The pinned roadmap, **#22**, holds the order of work and every open issue. What is left is the rest of #356, an
-organisation's import of its customers (#296), and the verification with real accounts, which the first real shop
-will do. What the maintainer has to decide is listed there too.
+The pinned roadmap, **#22**, holds the order of work and every open issue. What is left is what the panel's
+build finds and the verification with real accounts, which the first real shop will do. An organisation's import of its
+customers (#296) comes after 1.0.0. What the maintainer has to decide is listed there too.
 
 - **Findings:** the rows of [`FINDINGS.md`](journeys/FINDINGS.md) are the first reading and are not updated.
   What is fixed or open today is marked in the journeys (`**Fixed (F-n):**`, `**Found (F-n):**`).

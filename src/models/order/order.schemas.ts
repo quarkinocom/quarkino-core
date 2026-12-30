@@ -662,7 +662,7 @@ const adminOrderRefundSchema = {
 } as const;
 
 /** What the order's payments and its total come to now, in each direction (#79). */
-export const orderSettlementSchema = {
+export const orderSettlementSchema = namedSchema("OrderSettlement", {
   type: "object",
   required: ["owedCents", "refundableCents", "gatewayRefundableCents", "handReturnableCents"],
   properties: {
@@ -684,7 +684,7 @@ export const orderSettlementSchema = {
     },
   },
   additionalProperties: false,
-} as const;
+} as const);
 
 /**
  * The order as an operator may see it (M50 T50.7, #280).

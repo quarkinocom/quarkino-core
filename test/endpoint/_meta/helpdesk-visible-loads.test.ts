@@ -153,6 +153,8 @@ const NAMES_NONE = new Set([
   "DELETE /bans/:id",
   // #183: an operator's own chat limit; the id is the operator's, and no conversation is read.
   "PUT /operators/:userId/chat-limit",
+  // #362: the organisation's active teams, by name; no conversation is read.
+  "GET /departments",
 ]);
 
 /** Where the kernel keeps what modules contribute to the slots that read their rows (rule 6). */

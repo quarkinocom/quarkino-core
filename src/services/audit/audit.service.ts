@@ -658,7 +658,6 @@ export const AuditAction = {
   UserPhoneChange: "user.phone_change",
   /** Money received by hand was given back by hand (F-101), with the reason. */
   OrderPaymentReturned: "order.payment_returned",
-  OrderExcessRefunded: "order.excess_refunded",
   /** An external model vendor was configured, changed or removed (F-226). */
   AutomationProviderCreate: "automation_provider.create",
   AutomationProviderUpdate: "automation_provider.update",
@@ -882,6 +881,7 @@ export const AuditAction = {
   NewsletterSubscriberUnsubscribe: "newsletter_subscriber.unsubscribe",
   /** An operator asked for a file's malware check again; `metadata.from` is the state it was in. */
   MediaRescan: "media.rescan",
+  OrderExcessRefunded: "order.excess_refunded",
 } as const;
 
 /**
