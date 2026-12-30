@@ -846,7 +846,7 @@ private asset, and draw an icon by kind in the library and the picker. A private
 (`private_links.create`, from the capability `media:private_link`, plus the permission of the file's
 content), with an optional `variant` (`original` by default, or one of the file's renditions), answers
 201 `{ url, expiresAt, expiresInSeconds, variant }`, good for a few minutes (the setting
-`media_private_link_ttl_seconds`, 120 by default). Open `url` (a path on the API: see [the desk's files](#helpdesk-desk)) in a new tab without the session cookie,
+`media_private_link_ttl_seconds`, 120 by default). Open `url` (a path on the API: see [the desk's files](#helpdesk-desk)) in a new tab without the session cookie (a refusal is a page there, in the browser's language, with "Try again" where it helps, so the panel needs no dialog of its own),
 or copy it with its countdown. A file still being scanned, or quarantined, gets a link that answers 404
 when opened: read `scan.status` of the asset first (`CLEAN` and `SKIPPED` are served) and say which it is (#349). A file the operator may not open is 404. A
 public file is 409 `media.private_link_public_file` (use its URL); a case document

@@ -72,6 +72,8 @@ export const faMedia: Readonly<Record<string, string>> = {
   "media.private_on_public_location":
     "این فایل خصوصی است و محل ذخیره‌سازی «{location}» به‌صورت عمومی خواندنی است: هر کسی که نشانی فایل را داشته باشد، بدون ورود به حساب آن را می‌خواند. این قاعدهٔ بارگذاری را به محلی خصوصی بفرستید یا باکت را خصوصی اعلام کنید.",
   "media.media_variant_not_found": "نسخهٔ رسانه پیدا نشد.",
+  "media.refusal_page_title": "این فایل باز نشد",
+  "media.refusal_page_try_again": "تلاش دوباره",
   "media.private_link_invalid": "این پیوند معتبر نیست یا منقضی شده است. پیوند تازه‌ای بخواهید.",
   "media.private_link_case_document": "سند پرونده از خود پرونده و با پیوند یک‌بارمصرف باز می‌شود.",
   "media.private_link_opened_elsewhere": "این فایل از رکوردی که به آن تعلق دارد باز می‌شود.",

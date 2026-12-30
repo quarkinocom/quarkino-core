@@ -7,6 +7,8 @@ export const enMedia: Readonly<Record<string, string>> = {
   "media.file_required": "A file is required.",
   "media.media_not_found": "Media not found.",
   "media.media_variant_not_found": "Media variant not found.",
+  "media.refusal_page_title": "This file was not opened",
+  "media.refusal_page_try_again": "Try again",
   "media.private_link_invalid": "This link is not valid, or has expired. Ask for a new one.",
   "media.private_link_case_document":
     "A case document is opened from its case, with a single-use link.",
