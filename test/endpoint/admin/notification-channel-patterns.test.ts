@@ -27,6 +27,10 @@ const { encryptSecret } = await import("../../../src/lib/crypto/secret-box.js");
 const { syncNotificationEvents } =
   await import("../../../src/services/notifications/events/sync.js");
 const { notify } = await import("../../../src/services/notifications/notify.js");
+const { notificationEventCatalogue } =
+  await import("../../../src/services/notifications/reference-data.js");
+const { syncReference } = await import("../../helpers/reference.js");
+const { fieldsHash } = await import("../../../src/data/reference/ledger.js");
 
 const ROOT = "/admin/notifications/channels";
 /** One whose texts may go either way, and which may be switched off. */
@@ -356,12 +360,26 @@ describe("PATCH /admin/notifications/events/{key} — the form an event's text t
     await patch(admin.cookie, chosen, { smsForm: "text" });
     await patch(admin.cookie, untouched, { isEnabled: false });
 
-    await prisma.$executeRawUnsafe(
-      readFileSync(
-        "prisma/migrations/20270301090100_account_and_invoice_texts/migration.sql",
-        "utf8",
-      ),
+    // What the release before wrote in the ledger: its default, untouched.
+    const hash = fieldsHash({ isEnabled: true, smsForm: "either" }, ["isEnabled", "smsForm"]);
+    for (const rowKey of keys) {
+      const id = { definition: "notifications.events", rowKey };
+      await prisma.referenceDataLedger.upsert({
+        where: { definition_rowKey: id },
+        update: { hash },
+        create: { ...id, owner: "kernel", hash, appliedVersion: "1.0.0" },
+      });
+    }
+
+    const migration = readFileSync(
+      "prisma/migrations/20270301090100_account_and_invoice_texts/migration.sql",
+      "utf8",
     );
+    for (const statement of migration.replace(/^--.*$/gm, "").split(";")) {
+      if (statement.trim()) await prisma.$executeRawUnsafe(statement);
+    }
+    // As an upgrade does, the reference data follows, and has its own idea of a default.
+    await syncReference(notificationEventCatalogue);
     const forms = await prisma.notificationEvent.findMany({ where: { key: { in: keys } } });
     expect(Object.fromEntries(forms.map((row) => [row.key, row.smsForm]))).toEqual({
       [untouched]: "pattern",
