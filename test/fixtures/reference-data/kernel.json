@@ -226,7 +226,7 @@
       "isEnabled": true,
       "key": "account.welcome",
       "label": "Welcome",
-      "smsForm": "either"
+      "smsForm": "pattern"
     },
     "admin.bulk_action": {
       "audienceAdmin": true,
@@ -334,7 +334,7 @@
       "isEnabled": true,
       "key": "auth.new_device",
       "label": "New device signed in",
-      "smsForm": "either"
+      "smsForm": "pattern"
     },
     "auth.otp_code": {
       "audienceAdmin": false,
@@ -901,7 +901,7 @@
       "isEnabled": true,
       "key": "invoice.overdue",
       "label": "Invoice overdue",
-      "smsForm": "either"
+      "smsForm": "pattern"
     },
     "media.regeneration_completed": {
       "audienceAdmin": true,
@@ -1784,6 +1784,14 @@
       "isEnabled": true,
       "position": 0
     },
+    "account.welcome:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "account.welcome",
+      "isEnabled": false,
+      "position": 0
+    },
     "admin.bulk_action:email:ADMIN:0": {
       "audience": "ADMIN",
       "channel": null,
@@ -1878,6 +1886,14 @@
       "channelKind": "email",
       "eventKey": "auth.new_device",
       "isEnabled": true,
+      "position": 0
+    },
+    "auth.new_device:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "auth.new_device",
+      "isEnabled": false,
       "position": 0
     },
     "auth.otp_code:email:USER:0": {
@@ -2582,6 +2598,14 @@
       "channelKind": "email",
       "eventKey": "invoice.overdue",
       "isEnabled": true,
+      "position": 0
+    },
+    "invoice.overdue:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "invoice.overdue",
+      "isEnabled": false,
       "position": 0
     },
     "media.regeneration_completed:email:ADMIN:0": {
@@ -3930,6 +3954,30 @@
       "patternRef": null,
       "subject": "به Quarkino Demo خوش آمدید"
     },
+    "account.welcome:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: welcome. Your account is ready.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "account.welcome",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Welcome to {{siteName}}"
+    },
+    "account.welcome:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: خوش آمدید. حساب شما آماده است.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "account.welcome",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "به {{siteName}} خوش آمدید"
+    },
     "admin.bulk_action:email:ADMIN:en": {
       "audience": "ADMIN",
       "body": "<p>A bulk <strong>{{action}}</strong> on <strong>{{resource}}</strong> completed.</p><p>Processed {{processed}} · succeeded {{succeeded}} · failed {{failed}}. By admin {{actor}}.</p>",
@@ -4121,6 +4169,30 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "ورود به حساب شما از یک دستگاه جدید"
+    },
+    "auth.new_device:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: a new device signed in to your account at {{at}}. Not you? End your other sessions and contact us.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "auth.new_device",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "New device signed in"
+    },
+    "auth.new_device:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: یک دستگاه جدید وارد حساب شما شد. زمان: {{at}}. شما نبودید؟ نشست‌های دیگر را پایان دهید و با ما تماس بگیرید.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "auth.new_device",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "ورود از یک دستگاه جدید"
     },
     "auth.otp_code:email:USER:en": {
       "audience": "USER",
@@ -5585,6 +5657,30 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "Invoice {{documentNumber}} is now due"
+    },
+    "invoice.overdue:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: invoice {{documentNumber}} for {{formattedTotal}} fell due on {{dueDate}}. If you have already paid it, thank you.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "invoice.overdue",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Invoice {{documentNumber}} is now due"
+    },
+    "invoice.overdue:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: سررسید فاکتور {{documentNumber}} به مبلغ {{formattedTotal}}، {{dueDate}} بود. اگر آن را پرداخته‌اید، سپاسگزاریم.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "invoice.overdue",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "سررسید فاکتور {{documentNumber}} گذشته است"
     },
     "media.regeneration_completed:email:ADMIN:en": {
       "audience": "ADMIN",

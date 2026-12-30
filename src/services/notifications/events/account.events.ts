@@ -9,11 +9,19 @@ export const accountEvents: NotificationEventDefinition[] = [
     audience: { user: true },
     group: "account_updates",
     transactional: true,
-    channels: ["EMAIL_SMTP"],
+    channels: ["EMAIL_SMTP", "sms"],
+    routedOffByDefault: ["sms"],
+    smsForm: "pattern",
     variables: ["firstName"],
     defaults: {
       subject: "Welcome to {{siteName}}",
       body: "<p>{{greeting}}</p><p>Welcome to {{siteName}}. Your account is ready.</p>",
+    },
+    defaultsByKind: {
+      sms: {
+        subject: "Welcome to {{siteName}}",
+        body: "{{siteName}}: welcome. Your account is ready.",
+      },
     },
   }),
   defineNotificationEvent({

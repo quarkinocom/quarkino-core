@@ -1,5 +1,6 @@
 import { prisma } from "../../database/prisma.js";
 import { formatAmountForMessage } from "../currency/format-amount.js";
+import { contactAddressOf } from "../notifications/contact-address.js";
 import { notify } from "../notifications/notify.js";
 
 /**
@@ -27,6 +28,8 @@ export interface OutstandingInvoice {
   orderNumber: string | null;
   buyerName: string | null;
   buyerEmail: string | null;
+  /** Where the invoice names a phone: a buyer with no email is reached there (#356). */
+  buyerPhone: string | null;
   currency: string;
   grossMinor: number;
   issuedAt: Date;
@@ -59,6 +62,7 @@ export async function listOutstandingInvoices(
       documentNumber: true,
       buyerName: true,
       buyerEmail: true,
+      buyerPhone: true,
       currency: true,
       grossMinor: true,
       issuedAt: true,
@@ -75,6 +79,7 @@ export async function listOutstandingInvoices(
     orderNumber: row.order?.orderNumber ?? null,
     buyerName: row.buyerName,
     buyerEmail: row.buyerEmail,
+    buyerPhone: row.buyerPhone,
     currency: row.currency,
     grossMinor: row.grossMinor,
     issuedAt: row.issuedAt,
@@ -96,6 +101,10 @@ export interface OverdueSweepResult {
  * overdue notice the instant it was issued. Reminding somebody about a payment
  * that was never on terms is a different feature — dunning — and it is not this
  * one.
+ *
+ * By email where the invoice has one, and by text only where it has a phone
+ * alone (#356): one reminder, and a shop that turns the text on does not write
+ * a second time to everybody it has already emailed.
  */
 export async function sweepOverdueInvoices(asOf: Date = new Date()): Promise<OverdueSweepResult> {
   const outstanding = await listOutstandingInvoices(asOf);
@@ -105,7 +114,8 @@ export async function sweepOverdueInvoices(asOf: Date = new Date()): Promise<Ove
 
   let notified = 0;
   for (const invoice of onTerms) {
-    if (!invoice.buyerEmail) continue;
+    const contact = contactAddressOf({ email: invoice.buyerEmail, phone: invoice.buyerPhone });
+    if (!contact) continue;
     await notify(
       "invoice.overdue",
       {
@@ -116,7 +126,9 @@ export async function sweepOverdueInvoices(asOf: Date = new Date()): Promise<Ove
         ageDays: String(invoice.ageDays),
       },
       {
-        user: invoice.buyerEmail,
+        user: contact,
+        // A phone with no text route leaves no row, or the hourly sweep would add one each time.
+        addressesByKind: true,
         // Once per document, ever. The dedupe is in the job id because an
         // immutable document has nowhere to record that it was reminded about.
         dedupeKey: `invoice.overdue-${invoice.id}`,

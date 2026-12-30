@@ -11748,3 +11748,13 @@ The method and the lists' starting point are DOMPurify's
 Putting it on and taking it off are refused as before. The restriction is on use: the list of labels has named it since #133.
 GitHub too asks for access to apply and dismiss a label, not a second one to read it on an issue
 ([managing labels](https://docs.github.com/en/issues/using-labels-and-milestones-to-track-work/managing-labels)).
+
+### Three notices may go to an account with a phone alone (#356)
+
+No route or shape changes. The text of each is seeded off, so an instance that upgrades sends nothing new until an operator
+turns one on.
+
+| Operation                         | Change   | Detail                                                                                                                                                                                                                                    |
+| --------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/notifications/events` | additive | `account.welcome`, `auth.new_device` and `invoice.overdue` may be routed to a text, off, `smsForm: "pattern"`. It goes to an account, or an invoice, that has a phone and no email; one that has an email is written to there, as before. |
+| the sign-in operations            | meaning  | `auth.new_device` by text is at most one a day and account. The browser names itself, so a text for every new one would let one account make the shop pay without end. By email it is still one for each browser.                         |

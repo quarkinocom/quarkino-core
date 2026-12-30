@@ -613,6 +613,27 @@ const FA_ORDER_AND_STOCK_NOTICES: ReadonlyArray<readonly [string, FaCopy, FaCopy
     { subject: "وجه سفارش {{orderNumber}} بازگشت", body: "وجه این سفارش بازگردانده شد." },
   ],
   [
+    "invoice.overdue",
+    {
+      subject: "سررسید فاکتور {{documentNumber}} گذشته است",
+      body: "{{siteName}}: سررسید فاکتور {{documentNumber}} به مبلغ {{formattedTotal}}، {{dueDate}} بود. اگر آن را پرداخته‌اید، سپاسگزاریم.",
+    },
+  ],
+  [
+    "account.welcome",
+    {
+      subject: "به {{siteName}} خوش آمدید",
+      body: "{{siteName}}: خوش آمدید. حساب شما آماده است.",
+    },
+  ],
+  [
+    "auth.new_device",
+    {
+      subject: "ورود از یک دستگاه جدید",
+      body: "{{siteName}}: یک دستگاه جدید وارد حساب شما شد. زمان: {{at}}. شما نبودید؟ نشست‌های دیگر را پایان دهید و با ما تماس بگیرید.",
+    },
+  ],
+  [
     "claim.raised",
     {
       subject: "درخواست مرجوعی {{claimNumber}} دریافت شد",

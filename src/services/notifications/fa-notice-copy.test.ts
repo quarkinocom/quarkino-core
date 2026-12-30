@@ -5,6 +5,8 @@ import { commerceEvents } from "./events/commerce.events.js";
 import { inventoryEvents } from "./events/inventory.events.js";
 import { claimEvents } from "./events/claim.events.js";
 import { timelineEvents } from "./events/timeline.events.js";
+import { accountEvents } from "./events/account.events.js";
+import { authEvents } from "./events/auth.events.js";
 
 /**
  * The Persian copy of the order and stock notices' text and inbox row.
@@ -22,13 +24,21 @@ const notices = [
   ...inventoryEvents,
   ...claimEvents,
   ...timelineEvents,
+  // An account's own: the two an account with no email is sent (#356). The rest are the code
+  // itself and support's notices about a phone, which are checked where they are written.
+  ...[...accountEvents, ...authEvents].filter((event) =>
+    ["account.welcome", "auth.new_device"].includes(event.key),
+  ),
 ].filter((event) => event.channels.includes("sms"));
 const fa = faTemplates("Site");
 
-describe("the Persian order and stock notices", () => {
+describe("the Persian notices that go as a text", () => {
   it("covers the notices that go as a text", () => {
     expect(notices.map((event) => event.key).sort()).toEqual(
       [
+        "account.welcome",
+        "auth.new_device",
+        "invoice.overdue",
         "claim.finalised",
         "claim.raised",
         "claim.received",

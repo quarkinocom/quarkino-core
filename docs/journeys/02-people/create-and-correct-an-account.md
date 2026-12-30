@@ -75,7 +75,8 @@ answers to profile fields.
 | The wallet could not be made              | 201: the failure is logged and the account stands [src/services/auth/account-points.ts] | Nothing                                   | The wallet is opened later, by the panel or at the next use     |
 
 **What else changes.** Audit `user.create` with whether the email was vouched for; a field-history
-entry; wallets in the default currencies; `account.welcome` to the contact address, once per account;
+entry; wallets in the default currencies; `account.welcome` to the contact address (the email, else the phone,
+by text once that route is switched on), once per account;
 `account.email_verify` to an unproved email. The registration event of a person who registers
 themselves is **not** emitted, so whatever an outside integration does on registration does not happen.
 

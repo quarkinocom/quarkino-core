@@ -29,7 +29,12 @@ describe("payment terms on an invoice (M40 T40.2f)", () => {
     vi.clearAllMocks();
   });
 
-  async function issued(number: string, termDays: number | null, at = new Date()) {
+  async function issued(
+    number: string,
+    termDays: number | null,
+    at = new Date(),
+    contact: { email?: string | null; phone?: string } = {},
+  ) {
     const order = await makeFiscalOrder({
       number,
       paidAt: at,
@@ -38,7 +43,7 @@ describe("payment terms on an invoice (M40 T40.2f)", () => {
     if (termDays !== null) {
       await prisma.order.update({
         where: { id: order.id },
-        data: { paymentTermDays: termDays },
+        data: { paymentTermDays: termDays, ...contact },
       });
     }
     const reloaded = await findOrderById(order.id);
@@ -193,6 +198,28 @@ describe("payment terms on an invoice (M40 T40.2f)", () => {
     await sweepOverdueInvoices(asOf);
     const second = notifyMock.notify.mock.calls[0]!;
     expect(second[2]).toMatchObject({ dedupeKey: `invoice.overdue-${documentId}` });
+  });
+
+  it("🔴 reminds a buyer with a phone alone at the phone, and one with both by email alone (#356)", async () => {
+    const at = new Date(Date.UTC(2026, 0, 10));
+    const contacts = {
+      "ORD-T031": { email: null, phone: "+15550100001" },
+      "ORD-T032": { email: "both@example.com", phone: "+15550100002" },
+    };
+    for (const [number, contact] of Object.entries(contacts)) {
+      const { orderId } = await issued(number, 30, at, contact);
+      await prisma.order.update({ where: { id: orderId }, data: { paymentStatus: "PENDING" } });
+    }
+    const result = await sweepOverdueInvoices(new Date(Date.UTC(2026, 5, 1)));
+    expect(result.notified).toBe(2);
+    expect(
+      notifyMock.notify.mock.calls
+        .map(([, , options]) => [options.user, options.addressesByKind])
+        .sort(),
+    ).toEqual([
+      ["+15550100001", true],
+      ["both@example.com", true],
+    ]);
   });
 
   it("never reminds about an invoice that was never on terms", async () => {

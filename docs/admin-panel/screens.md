@@ -270,7 +270,7 @@ matches the English label (#20 D14).
 - **Templates**: `variableInfo` (`name`, `labelKey`, `example` or null) labels the variables in the
   order of `variables`. An audience the event is not sent to, and a consent-gated text without its
   unsubscribe variable, are 422. Reset restores the copy of the kind.
-- **Patterns the order and stock texts need.** On a gateway that sends approved patterns, these events
+- **Patterns the order, stock and account texts need.** On a gateway that sends approved patterns, these events
   go as a pattern or not at all (`smsForm: "pattern"`, seeded; the text route itself is seeded off).
   Switched on with no pattern bound for the event and the recipient's language (or the instance's), each
   text is a `FAILED` delivery whose `error` and attempt name the reason (the event "is sent as a
@@ -279,26 +279,33 @@ matches the English label (#20 D14).
   (`PUT …/channels/{id}/patterns`), each of its parameters fed by one of the event's variables (the
   instance's name is not a variable: write it into the pattern's text):
 
-  | Event                     | Variables a parameter may take                                |
-  | ------------------------- | ------------------------------------------------------------- |
-  | `order.confirmation`      | `orderNumber`, `formattedTotal`                               |
-  | `order.edited`            | `orderNumber`, `summary`                                      |
-  | `order.handed_to_courier` | `orderNumber`, `courier`                                      |
-  | `order.shipped`           | `orderNumber`, `trackingCode`, `courier`, `estimatedDelivery` |
-  | `order.out_for_delivery`  | `orderNumber`, `trackingCode`                                 |
-  | `order.delivered`         | `orderNumber`                                                 |
-  | `order.cancelled`         | `orderNumber`, `refundNote`                                   |
-  | `order.state_changed`     | `orderNumber`, `stateName`, `stateKey`                        |
-  | `order.withdrawal`        | `orderNumber`                                                 |
-  | `order.placed`            | `orderNumber`, `formattedTotal`                               |
-  | `order.refunded`          | `orderNumber`                                                 |
-  | `claim.raised`            | `claimNumber`, `orderNumber`, `reasonName`                    |
-  | `claim.received`          | `claimNumber`, `orderNumber`                                  |
-  | `claim.finalised`         | `claimNumber`, `orderNumber`, `formattedRefund`               |
-  | `claim.rejected`          | `claimNumber`, `orderNumber`, `rejectionReason`               |
-  | `timeline.node_confirmed` | `reference`, `stepLabel`                                      |
-  | `reservation.expiring`    | `title`, `reference`, `expiresAt`, `hoursLeft`                |
-  | `inventory.back_in_stock` | `product`, `shopUrl`, `leaveUrl`, `unsubscribeToken`          |
+  | Event                     | Variables a parameter may take                                          |
+  | ------------------------- | ----------------------------------------------------------------------- |
+  | `order.confirmation`      | `orderNumber`, `formattedTotal`                                         |
+  | `order.edited`            | `orderNumber`, `summary`                                                |
+  | `order.handed_to_courier` | `orderNumber`, `courier`                                                |
+  | `order.shipped`           | `orderNumber`, `trackingCode`, `courier`, `estimatedDelivery`           |
+  | `order.out_for_delivery`  | `orderNumber`, `trackingCode`                                           |
+  | `order.delivered`         | `orderNumber`                                                           |
+  | `order.cancelled`         | `orderNumber`, `refundNote`                                             |
+  | `order.state_changed`     | `orderNumber`, `stateName`, `stateKey`                                  |
+  | `order.withdrawal`        | `orderNumber`                                                           |
+  | `order.placed`            | `orderNumber`, `formattedTotal`                                         |
+  | `order.refunded`          | `orderNumber`                                                           |
+  | `claim.raised`            | `claimNumber`, `orderNumber`, `reasonName`                              |
+  | `claim.received`          | `claimNumber`, `orderNumber`                                            |
+  | `claim.finalised`         | `claimNumber`, `orderNumber`, `formattedRefund`                         |
+  | `claim.rejected`          | `claimNumber`, `orderNumber`, `rejectionReason`                         |
+  | `timeline.node_confirmed` | `reference`, `stepLabel`                                                |
+  | `reservation.expiring`    | `title`, `reference`, `expiresAt`, `hoursLeft`                          |
+  | `inventory.back_in_stock` | `product`, `shopUrl`, `leaveUrl`, `unsubscribeToken`                    |
+  | `account.welcome`         | `firstName`                                                             |
+  | `auth.new_device`         | `at`, `ip`, `device`                                                    |
+  | `invoice.overdue`         | `documentNumber`, `orderNumber`, `formattedTotal`, `dueDate`, `ageDays` |
+
+  An account with a phone and no email hears of itself only by text (#356): the last three, each off until
+  switched on. Say beside `auth.new_device` that it is one text a day and account at most, whatever the number of
+  devices, and that a sign-up by phone sends it beside the welcome.
 
   `order.placed` and `order.refunded` are seeded with every route off, the email's and the inbox's
   too (#69), and `isEnabled: true`: the event's own switch is not what holds them. Read an event as switched on

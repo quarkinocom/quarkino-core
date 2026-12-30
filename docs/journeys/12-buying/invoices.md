@@ -97,6 +97,9 @@ flowchart TD
 5. The list cannot be searched by buyer, though it shows the buyer.
 6. No bulk download for an accountant's month (exports: 15-data-support).
 7. Money is `…Cents` on the buyer's invoice and `…Minor` on their documents.
+8. **Found (#356):** nobody is told that an invoice on terms is overdue. `invoice.overdue` is written and routed, and
+   `sweepOverdueInvoices` (src/services/invoice/outstanding.service.ts), which sends it, is called by no job. To decide: scheduling it
+   writes, on the first run, to every buyer who has owed since before; start from the invoices that fall due after the upgrade.
 
 ## Operations told here
 

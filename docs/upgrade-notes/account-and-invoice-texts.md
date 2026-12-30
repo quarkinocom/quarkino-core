@@ -1,0 +1,10 @@
+---
+kind: migration
+action: none
+---
+
+`account.welcome`, `auth.new_device` and `invoice.overdue` may be routed to a text, for an account or an invoice that has
+a phone and no email. Every one is off until an operator turns it on. `20270301090100_account_and_invoice_texts` sets their
+form to `pattern`: on a gateway that sends approved patterns they need one bound, as the order's texts do. The release before
+starts and serves on the upgraded database; it does not hold `auth.new_device` to one text a day, so switch that route off
+before going back.
