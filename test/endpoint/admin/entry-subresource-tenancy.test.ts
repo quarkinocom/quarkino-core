@@ -153,6 +153,7 @@ const READS = [
   "/references/incoming",
   "/versions",
   "/specs",
+  "/terms",
   "/translations",
   "/translation-coverage",
   "/rows",

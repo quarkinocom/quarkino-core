@@ -839,7 +839,8 @@ left or the plan has none), experimental.
    date to go live and `schedule=unpublish` those with a date to be taken down, whatever their status;
 2. create and edit, rendered from field metadata, with `data` errors per field (422);
 3. publish, unpublish, schedule, duplicate, restore, pin (offer "unpin" when `pinnedAt` is set), parent;
-4. terms, specs, prices;
+4. terms, specs, prices; for a type with no taxonomy field, `GET …/terms` is what `PUT …/terms` replaces: with
+   `hasWithheld` true, warn that a save removes terms the operator cannot see;
 5. blocks, rows and layout;
 6. versions with rollback, incoming references before a delete, a preview token;
 7. translations: link, coverage, machine translate. `force` or `staleOnly` over a **published** version
@@ -894,7 +895,7 @@ member a guest does not see on the shelf: a draft, one for members or a role, or
 ### `translation`
 
 **Nav** `content.translation`. Ask `GET /admin/i18n/translatable` first: it lists the kinds this operator may
-translate, so no column answers 403. Coverage names each missing record (`missing[].name`). Coverage, translate a record, bulk with an **estimate first** (it costs money), review queue, glossary
+translate, so no column answers 403, and in `locales` the languages that are on (`GET /admin/i18n/locales` is the developer's). Coverage names each missing record (`missing[].name`). Coverage, translate a record, bulk with an **estimate first** (it costs money), review queue, glossary
 with import, memory. Partly experimental. The estimate carries `calls`, the vendor calls the run needs;
 a run over the hour's allowance is 422 `automation.run_exceeds_hourly_limit` (`details.needed`,
 `details.remaining`), and with automation off a start is 400 `automation.disabled`. In the review queue,
