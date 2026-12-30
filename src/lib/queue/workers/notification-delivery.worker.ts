@@ -418,11 +418,17 @@ export function startNotificationDeliveryWorker(): Worker<NotificationDeliveryJo
   );
 
   worker.on("completed", (job) => {
-    logger.info({ jobId: job.id, to: job.data.to }, "notification delivered");
+    logger.info({ jobId: job.id, deliveryId: job.data.deliveryId }, "notification delivered");
   });
   worker.on("failed", (job, err) => {
     logger.error(
-      { jobId: job?.id, attemptsMade: job?.attemptsMade, error: err.message },
+      {
+        jobId: job?.id,
+        deliveryId: job?.data.deliveryId,
+        attemptsMade: job?.attemptsMade,
+        // A vendor quotes the address it refused.
+        error: job ? err.message.replaceAll(job.data.to, "[recipient]") : err.message,
+      },
       "notification delivery failed",
     );
   });

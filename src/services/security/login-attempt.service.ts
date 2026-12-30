@@ -110,7 +110,9 @@ export async function recordAttempt(
       await recordAbuseFailure({ address: data.ipAddress, action: abuseAction });
     }
   } catch (err) {
-    logger?.warn({ err, email: data.email }, "login-attempt log write failed");
+    // Not the address, and not the error whole: a refused write quotes the row it was given.
+    const { name, code } = err as { name?: string; code?: string };
+    logger?.warn({ userId: data.userId, error: name, code }, "login-attempt log write failed");
   }
 }
 

@@ -236,10 +236,7 @@ export async function verifyOtpFor(params: VerifyOtpParams): Promise<VerifiedOtp
     // is precise, and the answer is not. `auth.otp_no_active_code` stays in the
     // catalogue for exactly that — the log line below — and is deliberately no
     // longer reachable in a response.
-    params.log?.info(
-      { email, reason: "auth.otp_no_active_code" },
-      "otp verify refused: no active code",
-    );
+    params.log?.info({ reason: "auth.otp_no_active_code" }, "otp verify refused: no active code");
     throw new InvalidOtpError();
   }
 
@@ -251,7 +248,10 @@ export async function verifyOtpFor(params: VerifyOtpParams): Promise<VerifiedOtp
     throw new OtpLockedError();
   }
   if (tried.kind === "wrong") {
-    params.log?.info({ email, reason: "auth.otp_invalid_code" }, "otp verify refused: wrong code");
+    params.log?.info(
+      { challenge: token.id, reason: "auth.otp_invalid_code" },
+      "otp verify refused: wrong code",
+    );
     throw new InvalidOtpError();
   }
 

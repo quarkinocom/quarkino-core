@@ -35,6 +35,30 @@ describe("M20 T20.13 — new-device alert + retention", () => {
       userAgent,
     });
 
+  it("🔴 an attempt that cannot be written is logged without the address (#356)", async () => {
+    const warn = vi.fn();
+    const spy = vi
+      .spyOn(prisma.loginAttempt, "create")
+      .mockRejectedValueOnce(new Error("refused: { email: 'nobody@x.com' }"));
+    await recordAttempt(
+      {
+        email: "nobody@x.com",
+        userId: null,
+        success: false,
+        failureReason: "unknown_account",
+        method: "password",
+        context: "admin",
+        ipAddress: null,
+        userAgent: null,
+      },
+      { warn } as never,
+    );
+    spy.mockRestore();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("nobody@x.com");
+    expect(warn.mock.calls[0]![0]).toMatchObject({ error: "Error" });
+  });
+
   it("fires auth.new_device once per first-seen device, not on repeats", async () => {
     const user = await prisma.user.create({ data: { email: "nd@x.com" } });
 
