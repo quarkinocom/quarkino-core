@@ -19,6 +19,7 @@ import {
   listPublishedEntries,
   type EntryReaderGate,
 } from "../../modules/content/public/readers.js";
+import { PAGE_SIZE_DEFAULT, PAGE_SIZE_MAX } from "../../models/common.schemas.js";
 import { ROOT_ORGANIZATION_ID } from "../organization/constants.js";
 import { publishNotificationsRead } from "../notifications/inbox-kind.js";
 import { computeProfileCompletion } from "../user/profile-fields/completion.js";
@@ -27,6 +28,10 @@ import { computeProfileCompletion } from "../user/profile-fields/completion.js";
 const ANNOUNCEMENT_TYPE = "dashboard_announcement";
 const FAQ_TYPE = "faq";
 
+/** The size asked for, up to what the routes' schema documents and takes. */
+const pageSizeOf = (asked: number | undefined): number =>
+  Math.min(asked && asked > 0 ? Math.floor(asked) : PAGE_SIZE_DEFAULT, PAGE_SIZE_MAX);
+
 // --- Notification feed (M22 T22.5) -----------------------------------------
 
 export async function getNotificationFeed(
@@ -34,10 +39,7 @@ export async function getNotificationFeed(
   opts: { page?: number; pageSize?: number } = {},
 ) {
   const page = opts.page && opts.page > 0 ? Math.floor(opts.page) : 1;
-  const pageSize = Math.min(
-    opts.pageSize && opts.pageSize > 0 ? Math.floor(opts.pageSize) : 20,
-    50,
-  );
+  const pageSize = pageSizeOf(opts.pageSize);
   // 🔴 `total` was missing (#531 AC9). The feed took `page` and `pageSize` and
   // answered with neither, so a client that received twenty notifications had
   // no way to learn there were two hundred — the silent-truncation shape #531
@@ -85,10 +87,7 @@ export async function listSavedArticlesForUser(
   baseUrl = "",
 ) {
   const page = opts.page && opts.page > 0 ? Math.floor(opts.page) : 1;
-  const pageSize = Math.min(
-    opts.pageSize && opts.pageSize > 0 ? Math.floor(opts.pageSize) : 20,
-    50,
-  );
+  const pageSize = pageSizeOf(opts.pageSize);
   const gate = await entryReaderGate(userId);
   const [rows, total] = await Promise.all([
     listSavedArticles(userId, gate.sql("e"), {

@@ -106,6 +106,45 @@ describe("GET /me/saved-articles?type= — one kind of saved thing, with its car
     expect(articles.map((one) => one.typeKey)).toEqual(articles.map((one) => one.type));
   });
 
+  it("S12 — 🔴 a page is as long as was asked, up to the documented 100, here and in the notices", async () => {
+    const me = await asUser(app);
+    const { contentTypeId } = await article();
+    const entries = await prisma.entry.createManyAndReturn({
+      data: Array.from({ length: 101 }, (_, i) => ({
+        ...{ contentTypeId, title: `T ${i}`, slug: `t-${i}`, status: "PUBLISHED" as const },
+        ...{ publishedAt: new Date(), data: {} },
+      })),
+      select: { id: true },
+    });
+    await prisma.userRelation.createMany({
+      data: entries.map(({ id }) => ({
+        ...{ userId: me.id, targetId: id, targetType: "entry", type: "favourite" },
+      })),
+    });
+    await prisma.userNotification.createMany({
+      data: entries.map(({ id }) => ({
+        userId: me.id,
+        kind: "order.shipped",
+        title: id,
+        body: "b",
+      })),
+    });
+
+    const saved = (await list(me.cookie, "?pageSize=100")).json();
+    expect(saved).toMatchObject({ total: 101, pageSize: 100 });
+    expect(saved.articles).toHaveLength(100);
+    const notices = (
+      await app.inject({
+        method: "GET",
+        url: "/me/notifications?pageSize=100",
+        headers: { cookie: me.cookie },
+      })
+    ).json();
+    expect(notices).toMatchObject({ total: 101, pageSize: 100 });
+    expect(notices.notifications).toHaveLength(100);
+    expect((await list(me.cookie, "?pageSize=101")).statusCode).toBe(400);
+  });
+
   it("S11 — five saved cost the statements one does", async () => {
     const one = await asUser(app);
     const five = await asUser(app);

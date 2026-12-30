@@ -28,7 +28,7 @@ gateway that sends approved patterns, these texts are a pattern or nothing (`sms
 seeded): with none bound the delivery fails, saying why ([approved patterns](approved-patterns.md)).
 The text and inbox copy ship in English and Persian.
 
-Two lists read the same rows. `/me/inbox` is the general one (filters, plain read). `/me/notifications` is the older feed of the customer's home: unread count in the same answer, `read` as a yes or no, at most 50 a page.
+Two lists read the same rows. `/me/inbox` is the general one (filters, plain read). `/me/notifications` is the older feed of the customer's home: unread count in the same answer, `read` as a yes or no, at most 100 a page.
 
 ## The map
 
