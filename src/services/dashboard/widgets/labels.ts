@@ -1,4 +1,5 @@
 import { resolveMessage } from "../../../i18n/message-catalog.js";
+import { withActionLabel } from "../../audit/labels.js";
 import type { WidgetCategoryDefinition } from "./categories.js";
 import type { DashboardRange, DashboardWidgetDefinition, WidgetData } from "./types.js";
 
@@ -66,8 +67,9 @@ function relabel<T extends Labelled>(entry: T, locale: string): T {
 
 /**
  * A tile's own fixed words (a list's rows, a gauge's segments, a status's checks,
- * what a figure's change is) in the reader's language. Only an entry that names its `labelKey` changes; what a resolver
- * read from the data (a name, an action) is the data, and stays as it is.
+ * what a figure's change is) in the reader's language. Only an entry that names its `labelKey` changes; a name a
+ * resolver read from the data stays as it is. A feed's action is a code, and gets its name beside it, as on a row of
+ * the audit log.
  */
 export function localiseWidgetData(data: WidgetData | null, locale: string): WidgetData | null {
   if (data === null) return null;
@@ -80,6 +82,9 @@ export function localiseWidgetData(data: WidgetData | null, locale: string): Wid
       fallback: data.deltaLabel,
     });
     return { ...data, deltaLabel };
+  }
+  if (data.kind === "feed") {
+    return { ...data, events: data.events.map((event) => withActionLabel(event, locale)) };
   }
   if (data.kind === "status") {
     return { ...data, checks: data.checks.map((check) => relabel(check, locale)) };

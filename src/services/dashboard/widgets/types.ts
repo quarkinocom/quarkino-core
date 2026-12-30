@@ -126,7 +126,11 @@ export type WidgetData =
         actor: string;
         /** The actor by name; null for the system and for a caller that is no account. */
         actorName?: string | null;
+        /** The action's code. */
         action: string;
+        /** Its name in the reader's language, added after the cache with the key it came from. */
+        actionLabel?: string;
+        actionLabelKey?: string | null;
         target?: string;
         /** The target by name, where the feed may say it; null otherwise. */
         targetName?: string | null;

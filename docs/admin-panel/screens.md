@@ -162,7 +162,7 @@ be added, `PUT /admin/dashboard/layout` saves order, size (`S M L XL`), title, c
   (`helpdesk.open`, `helpdesk.unassigned`, `helpdesk.mine`): each operator's own desk badges, so two
   agents see two figures; a click opens the desk on that view.
 - `activity.audit_feed` shows what the audit list shows the same operator: the acting organisation's
-  entries, and every entry at the root.
+  entries, and every entry at the root. Show `actionLabel`, which is in the request's language; `action` is the code.
   An event names its actor (`actorName`), and its target (`targetName`) when that is an operator: a customer
   is not named to somebody who may only read the log.
 - `system.readiness` gives each check's `latencyMs`.

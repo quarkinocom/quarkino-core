@@ -254,6 +254,41 @@ describe("GET /admin/dashboard/ — the tiles in the reader's language", () => {
     ]);
   });
 
+  it("🔴 the audit feed names each action in each reader's language, beside its code (#368)", async () => {
+    const admin = await asAdmin(app, ["audit:read"] as never);
+    for (const action of ["user.deactivate", "gone.action"]) {
+      await prisma.auditLog.create({ data: { action, targetType: "user", actorId: admin.id } });
+    }
+    const saved = await putLayout(admin.cookie, [{ widgetKey: "activity.audit_feed", size: "M" }]);
+    expect(saved.statusCode, saved.body).toBe(200);
+    const log = async (locale: string) =>
+      (await get("/admin/audit-logs/?action=user.deactivate", admin.cookie, locale)).json().logs[0];
+    const events = (body: { widgets: Tile[] }) =>
+      (
+        tile(body, "activity.audit_feed").data as unknown as {
+          events: { action: string; actionLabel: string; actionLabelKey: string | null }[];
+        }
+      ).events;
+
+    const fa = (await get("/admin/dashboard/?refresh=hard", admin.cookie, "fa")).json();
+    const en = (await get("/admin/dashboard/", admin.cookie, "en")).json();
+    expect(tile(en, "activity.audit_feed").stale, "the English read is the cached one").toBe(true);
+    for (const [body, locale] of [
+      [fa, "fa"],
+      [en, "en"],
+    ] as const) {
+      const said = events(body).find(({ action }) => action === "user.deactivate")!;
+      const { actionLabel, actionLabelKey } = await log(locale);
+      expect(said).toMatchObject({ actionLabel, actionLabelKey });
+      expect(said.actionLabelKey).toBe("kernel_audit.user.deactivate");
+      expect(PERSIAN.test(said.actionLabel)).toBe(locale === "fa");
+      expect(events(body).find(({ action }) => action === "gone.action")).toMatchObject({
+        actionLabel: "gone.action",
+        actionLabelKey: null,
+      });
+    }
+  });
+
   it("L2 (dashboard) — a tile's own title is the admin's words in every language, and has no key", async () => {
     const admin = await asAdmin(app, ["users:manage"] as never);
     await putLayout(admin.cookie, [{ widgetKey: "users.totals", size: "S", title: "Our people" }]);
