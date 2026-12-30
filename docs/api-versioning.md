@@ -11717,3 +11717,11 @@ The method and the lists' starting point are DOMPurify's
 ([tags.ts](https://github.com/cure53/DOMPurify/blob/main/src/tags.ts),
 [attrs.ts](https://github.com/cure53/DOMPurify/blob/main/src/attrs.ts)). `htmlparser2`, already installed for
 `sanitize-html`, reads it.
+
+### A tax class is not deleted under a save (#356)
+
+| Operation                                                                                                                | Change  | Detail                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DELETE /admin/tax/classes/{id}`                                                                                         | meaning | Waits for a product or a shipping method being saved with the class, and counts it: 409 `tax.class_in_use`.                                    |
+| `POST /admin/entries`, `PATCH /admin/entries/{id}`, `POST /admin/shipping/methods`, `PATCH /admin/shipping/methods/{id}` | meaning | A class deleted while the save ran is the 422 a class that does not exist always was.                                                          |
+| `POST /admin/entries/{id}/versions/{versionId}/rollback`                                                                 | refusal | A version naming a tax class deleted since: 422 on `tax_class`, `tax.class_not_found`. It used to bring back a product that could not be sold. |

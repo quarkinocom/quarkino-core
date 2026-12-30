@@ -76,6 +76,7 @@ agrees.
 | S5  | a version id belonging to a **different** entry                   | 404 `NOT_FOUND` — not somebody else's history restored onto this entry      | notfound           |
 | S6  | a version id that does not exist; an entry id that does not exist | 404 both times, never a 500                                                 | notfound           |
 | S7  | no cookie; then a garbage token                                   | 401 both times, and neither the entry nor its history changed               | unauth             |
+| S9  | a version naming a tax class deleted since                        | 422 on `tax_class`, and the entry is as it was                              | validation         |
 | S8  | an admin holding `media:manage` instead of `content:manage`       | 403, and neither the entry nor its history changed                          | forbidden          |
 
 **Not applicable:** `validation` (no body; the snapshot's own 422 is covered by `entry-versions.test.ts`),

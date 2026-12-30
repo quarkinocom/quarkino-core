@@ -105,8 +105,8 @@ function updateColumns(): string[] {
 /** The columns `createEntry`'s own `data` literal writes. */
 function createColumns(): string[] {
   const source = fnSource(REPO, "createEntry");
-  const at = source.indexOf("prisma.entry");
-  expect(at, "createEntry no longer creates through `prisma.entry`").toBeGreaterThan(-1);
+  const at = source.indexOf(".entry.create(");
+  expect(at, "createEntry no longer creates through `entry.create(`").toBeGreaterThan(-1);
   return literalKeys(source, source.indexOf("data: {", at));
 }
 

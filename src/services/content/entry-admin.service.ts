@@ -5,6 +5,7 @@ import type { ScopedQuery } from "../authz/scope.js";
 import { mayViewRecord, type Viewer } from "../authz/visibility.js";
 import { findContentTypeById } from "../../repositories/content/content-type.repository.js";
 import {
+  type BeforeEntryWrite,
   createEntry,
   findEntryInOrganization,
   findSisterInLocale,
@@ -47,7 +48,11 @@ import {
 import { syncEntryAttachments } from "./attachment-mirror.js";
 import { detachAll } from "../media/attachments/attachment.service.js";
 import { assertEntryDataTermsValid, syncEntryTerms } from "../taxonomy/entry-term.service.js";
-import { taxClassExists, taxClassIsChoosable } from "../commerce/tax/tax.service.js";
+import {
+  holdTaxClassFor,
+  taxClassExists,
+  taxClassIsChoosable,
+} from "../commerce/tax/tax.service.js";
 import { assertEntryPriceFieldsValid } from "../catalog/price-validation.js";
 import { resolveGeneratedProductCode } from "../catalog/product-code.js";
 import {
@@ -361,6 +366,20 @@ async function assertRestrictionKeepsWriter(
   );
 }
 
+const taxClassGone = (key: string) =>
+  new ValidationError(
+    { tax_class: "tax.class_not_found" },
+    // `params` even though the banner is the generic one: the field value is
+    // localised with these, and `tax.class_not_found` interpolates `{key}`.
+    { messageKey: "validation.failed", params: { key } },
+  );
+
+/** The same answer inside the write, for a class deleted since the check (#356). */
+const holdingTaxClassOf =
+  (data: Record<string, unknown> | undefined): BeforeEntryWrite =>
+  (tx) =>
+    holdTaxClassFor(tx, data?.tax_class, taxClassGone);
+
 /**
  * An entry may pin its own tax class (M29 T29.6). An unknown key must fail HERE,
  * at save time, rather than at read time — a product whose tax class silently
@@ -373,12 +392,7 @@ async function assertEntryTaxClassValid(
   const key = data?.tax_class;
   if (typeof key !== "string" || key === "") return;
   if (!(await taxClassExists(key))) {
-    throw new ValidationError(
-      { tax_class: "tax.class_not_found" },
-      // `params` even though the banner is the generic one: the field value is
-      // localised with these, and `tax.class_not_found` interpolates `{key}`.
-      { messageKey: "validation.failed", params: { key } },
-    );
+    throw taxClassGone(key);
   }
   // A retired class stays on the product that already names it (#20); only choosing it is refused.
   if (stored?.tax_class !== key && !(await taxClassIsChoosable(key))) {
@@ -449,21 +463,24 @@ export async function createEntryForAdmin(
   });
 
   try {
-    const created = await createEntry({
-      organizationId: access.organizationId,
-      contentTypeId: type.id,
-      title: body.title,
-      slug,
-      urlEncode,
-      locale,
-      data: values,
-      seo: seoForWrite(body.seo),
-      sortOrder: body.sortOrder ?? 0,
-      isTemplate: body.isTemplate ?? false,
-      authorId,
-      visibleToRoleIds: body.visibleToRoleIds ?? [],
-      ...(translationGroupId !== undefined ? { translationGroupId } : {}),
-    });
+    const created = await createEntry(
+      {
+        organizationId: access.organizationId,
+        contentTypeId: type.id,
+        title: body.title,
+        slug,
+        urlEncode,
+        locale,
+        data: values,
+        seo: seoForWrite(body.seo),
+        sortOrder: body.sortOrder ?? 0,
+        isTemplate: body.isTemplate ?? false,
+        authorId,
+        visibleToRoleIds: body.visibleToRoleIds ?? [],
+        ...(translationGroupId !== undefined ? { translationGroupId } : {}),
+      },
+      holdingTaxClassOf(body.data),
+    );
     // A shared field identifies the THING, so it is claimed for the whole
     // translation group and mirrored onto every sister (#533).
     const shared = sharedFieldsOf(resolveFields(type));
@@ -613,7 +630,7 @@ export async function updateEntryForAdmin(
           visibleToRoleIds: body.visibleToRoleIds,
         },
         expected,
-        { offline: opts.offline },
+        { offline: opts.offline, before: holdingTaxClassOf(body.data) },
       ),
     );
     if (body.data !== undefined) {
@@ -865,6 +882,12 @@ export async function rollbackEntryForAdmin(
   // other writes check it, not against the root's library.
   const values = await validateData(type, snapshotData, existing.organizationId); // 422 if the snapshot is now invalid
   await assertEntryDataTermsValid(type.fields, snapshotData);
+  // A class deleted since: a product naming it could not be sold (#356). One that is
+  // only retired is what the version had, and stays.
+  const snapshotClass = snapshotData.tax_class;
+  if (typeof snapshotClass === "string" && snapshotClass !== "") {
+    if (!(await taxClassExists(snapshotClass))) throw taxClassGone(snapshotClass);
+  }
 
   // A rollback is a save of old data, so a shared field is treated as a save
   // treats it (F-183): the code the snapshot carries is claimed for the whole
@@ -881,21 +904,26 @@ export async function rollbackEntryForAdmin(
   });
 
   try {
-    const restored = await updateEntry(id, {
-      title: version.title,
-      slug: version.slug,
-      locale: version.locale,
-      data: values,
-      seo: version.seo ?? null,
-      sortOrder: version.sortOrder,
-      status: "DRAFT",
-      publishedAt: null,
-      // F-184: a draft with a publish time in the past is published by the next
-      // sweep, so a restore that keeps the schedule is a publication nobody
-      // pressed. The unpublish time means nothing on a draft.
-      scheduledPublishAt: null,
-      scheduledUnpublishAt: null,
-    });
+    const restored = await updateEntry(
+      id,
+      {
+        title: version.title,
+        slug: version.slug,
+        locale: version.locale,
+        data: values,
+        seo: version.seo ?? null,
+        sortOrder: version.sortOrder,
+        status: "DRAFT",
+        publishedAt: null,
+        // F-184: a draft with a publish time in the past is published by the next
+        // sweep, so a restore that keeps the schedule is a publication nobody
+        // pressed. The unpublish time means nothing on a draft.
+        scheduledPublishAt: null,
+        scheduledUnpublishAt: null,
+      },
+      undefined,
+      { before: holdingTaxClassOf(snapshotData) },
+    );
     await releaseStaleClaims(prisma, {
       organizationId: existing.organizationId,
       fields: shared,
