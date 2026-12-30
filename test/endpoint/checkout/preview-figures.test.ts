@@ -23,7 +23,7 @@ type Shop = Awaited<ReturnType<typeof seedShop>>;
  * is placed at: the total it confirms (`expectedTotalMinor`) and the courier's
  * price for a place picked from the division list.
  */
-describe("the figures shown before an order is placed", () => {
+describe("POST /checkout/preview — the figures shown before an order is placed", () => {
   let app: FastifyInstance;
   let shop: Shop;
   let ip = 0;
@@ -105,6 +105,16 @@ describe("the figures shown before an order is placed", () => {
       totalCents: money.totalMinor,
       walletAppliedCents: 3_000,
     });
+    // What was stored: two orders at the previewed total, and none from the refusals.
+    const stored = await prisma.order.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "asc" },
+      select: { totalCents: true, walletAppliedCents: true },
+    });
+    expect(stored).toEqual([
+      { totalCents: money.totalMinor, walletAppliedCents: 0 },
+      { totalCents: money.totalMinor, walletAppliedCents: 3_000 },
+    ]);
   });
 
   it("S7 200 — 🔴 a city named by `divisionId` is priced by the zone of the province above it, and the preview agrees", async () => {
