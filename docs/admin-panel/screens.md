@@ -1044,15 +1044,15 @@ leaves what one location holds, with `quantityAtLocation`: show it beside the to
 
 - **Show a reason by `label` and edit it by `name`** (#212): `label` is the shipped name in the reader's language, or
   the operator's own word (`labelKey` null); a form that puts `label` into `name` stores a translation. The
-  kinds' `meaning` is in the reader's language too: use it as the help text of the kind.
+  kinds' `label` and `meaning` are in the reader's language too: the name of the kind, and its help text.
 - **A unit's ledger**: `GET /admin/inventory/units/{id}/movements` (experimental), newest first, each
-  with reason, who recorded it (null for the system) and the document; `balance` is the total whatever
+  with reason, place (`location`), who recorded it (null for the system) and the document; `balance` is the total whatever
   the filter.
 - **Stock locations** (experimental, `inventory.config`): the list with `?includeRetired=true`, retired ones
   greyed. Add with a key and a name (`POST /admin/inventory/locations`; the key is chosen once: say so),
   rename, retire and bring back (`PATCH …/locations/{id}`). Retiring is 409 for the default one (offer no
   button), one that holds stock (`inventory.location_holds_stock`, `details.units`: link to the stock
-  list with its `locationId`) and one being counted.
+  list with its `locationId` and `includeRetired=true`: what holds it there may be a retired unit) and one being counted.
 - **Move stock between locations**: a form with unit, from, to and quantity, the locations from
   `GET /admin/inventory/locations` (experimental, the default first), narrowed to the unit's `organizationId`.
   With only the default there, offer "Add a location" instead.
@@ -1073,7 +1073,8 @@ leaves what one location holds, with `quantityAtLocation`: show it beside the to
   `inventory.warranty_not_found` when none is registered.
 - **Stocktakes**: with more than one location, ask which is counted (`stockLocationId`, the default one
   preselected) and name it on the count's page and list (`location`; null on a count opened before 1.0.0-rc.5,
-  which is of every place, #358). A unit on another open count of the same location is 409 `inventory.stocktake_unit_already_counted`; units
+  which is of every place, #358). A unit on another open count of the same location is 409 `inventory.stocktake_unit_already_counted`:
+  link to the count in `details.stocktake` (`id`, `note`, `openedBy`, `location`); units
   that cannot be counted are 422 `inventory.stocktake_units_not_countable` (`details.productUnitIds`); a batch
   with counts of units not on this count is 422 `inventory.stocktake_line_not_in_count`, all of them in
   `details.lines`, and none of it is kept (#267). A

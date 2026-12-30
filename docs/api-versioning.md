@@ -11792,3 +11792,11 @@ A shop that edits paid orders moves `effect.issue_invoice` to `hand_to_courier`
 | A payment confirmed after its order was made cheaper                                 | behaviour | The order's `paidCents` is what it received (was 0), the event `paid_above_total` says so, and `settlement` counts the difference as refundable. The order is paid and invoiced for its own total, as before.                                       |
 | `POST /admin/orders/{id}/refund`, `PATCH /admin/orders/{id}/status`, a return's move | behaviour | A gateway that refuses is 502 `order_payment.refund_refused`, or `order_payment.refund_refused_in_part` where an earlier payment's part went back; one that did not answer is 502 `order_payment.refund_unanswered`. All were 500 `error.internal`. |
 | `POST /me/orders/{id}/cancel`                                                        | behaviour | The same is 502 `order.cancel_refund_failed` for the customer (was 500). The order is not cancelled.                                                                                                                                                |
+
+### A stock movement says its place, its kind has a name, and a refused count names the open one (#79)
+
+| Operation                                   | Change    | Detail                                                                                                                                                    |
+| ------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/inventory/units/{id}/movements` | additive  | `location {id, key, name}` on each movement.                                                                                                              |
+| `GET /admin/inventory/kinds`                | additive  | `label`, the kind's name in the reader's language, and `labelKey`.                                                                                        |
+| `POST /admin/inventory/stocktakes`          | behaviour | 409 `inventory.stocktake_unit_already_counted` carries `details.stocktake {id, note, openedBy {id, name}, location}`; the message no longer holds the id. |

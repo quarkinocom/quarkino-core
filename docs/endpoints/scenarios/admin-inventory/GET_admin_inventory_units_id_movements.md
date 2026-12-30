@@ -16,7 +16,7 @@ notes: "What happened to one unit of stock, newest first (#93)."
 - **Auth:** admin · **Permission:** `inventory.view`
 - **Test:** `test/endpoint/admin/product-variants.test.ts`
 
-The answer to _why is this three?_: each movement with its reason, who recorded it and what caused it. `balance` is what all of them add up to, whatever the page or the filter, so it can be read beside the figure the unit shows. What the shop paid is not here.
+The answer to _why is this three?_: each movement with its reason, its place (`location {id, key, name}`), who recorded it and what caused it. `balance` is what all of them add up to, whatever the page or the filter, so it can be read beside the figure the unit shows. What the shop paid is not here.
 
 | #   | Given / When                                       | Then                                                                                                                                          | Class      |
 | --- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |

@@ -85550,6 +85550,13 @@
                           "key": {
                             "type": "string"
                           },
+                          "label": {
+                            "description": "Its name, in the request's language.",
+                            "type": "string"
+                          },
+                          "labelKey": {
+                            "type": "string"
+                          },
                           "meaning": {
                             "description": "In the request's language.",
                             "type": "string"
@@ -85569,6 +85576,8 @@
                         "required": [
                           "key",
                           "sign",
+                          "label",
+                          "labelKey",
                           "meaning",
                           "meaningKey"
                         ],
@@ -90279,6 +90288,27 @@
                           "kind": {
                             "type": "string"
                           },
+                          "location": {
+                            "additionalProperties": false,
+                            "description": "The place it came into or left, a retired one included.",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "key": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "key",
+                              "name"
+                            ],
+                            "type": "object"
+                          },
                           "note": {
                             "type": [
                               "string",
@@ -90333,7 +90363,8 @@
                           "note",
                           "documentType",
                           "documentId",
-                          "inventoryItemId"
+                          "inventoryItemId",
+                          "location"
                         ],
                         "type": "object"
                       },

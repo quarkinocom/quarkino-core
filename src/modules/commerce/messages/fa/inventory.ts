@@ -123,7 +123,7 @@ export const faInventory: Readonly<Record<string, string>> = {
     "زمان شمارش نمی‌تواند در آینده یا پیش از گشودن شمارش باشد.",
   "inventory.stocktake_too_many": "یک شمارش حداکثر ۵۰۰۰ واحد دارد. در چند بخش بشمارید.",
   "inventory.stocktake_unit_already_counted":
-    "برخی از این واحدها در یک شمارش باز دیگر هستند ({stocktakeId}). ابتدا آن را ببندید یا رها کنید، یا واحدهای دیگری را بشمارید.",
+    "برخی از این واحدها در یک شمارش باز دیگر هستند. ابتدا آن را ببندید یا رها کنید، یا واحدهای دیگری را بشمارید.",
   "inventory.stocktake_not_found": "چنین شمارش موجودی‌ای وجود ندارد.",
   "inventory.stocktake_not_open": "این شمارش موجودی بسته شده است.",
   "inventory.stocktake_count_invalid": "تعداد شمرده‌شده عددی صحیح است و منفی نمی‌شود.",
@@ -135,15 +135,21 @@ export const faInventory: Readonly<Record<string, string>> = {
     "این شمارهٔ سریال با آن سفارش تأیید نشد. هر دو را بررسی کنید و دوباره تلاش کنید.",
   "inventory.warranty_too_many_attempts": "تلاش‌های بیش از حد. کمی بعد دوباره تلاش کنید.",
   "inventory.warranty_not_found": "برای این قلم گارانتی‌ای ثبت نشده است.",
+  "inventory.movement_kind.stock_in.label": "ورود کالا",
   "inventory.movement_kind.stock_in.meaning":
     "کالایی که از بیرون می‌رسد: تحویل تأمین‌کننده، خرید یک قطعه یا موجودی آغاز کار.",
+  "inventory.movement_kind.sold_out.label": "فروش",
   "inventory.movement_kind.sold_out.meaning":
     "کالایی که با خرید مشتری از انبار می‌رود. با کامل شدن فروش ثبت می‌شود.",
+  "inventory.movement_kind.returned_in.label": "بازگشت از مشتری",
   "inventory.movement_kind.returned_in.meaning": "کالایی که مشتری پس فرستاده و دوباره فروختنی است.",
+  "inventory.movement_kind.returned_to_supplier.label": "بازگرداندن به تأمین‌کننده",
   "inventory.movement_kind.returned_to_supplier.meaning":
     "کالایی که به تأمین‌کننده برگردانده می‌شود: معیوب، اشتباه یا فروش‌نرفته.",
+  "inventory.movement_kind.written_off.label": "کنار گذاشته‌شده",
   "inventory.movement_kind.written_off.meaning":
     "کالایی که دیگر نیست: آسیب‌دیده، گم‌شده، تاریخ‌گذشته یا دزدیده‌شده. دلیل می‌گوید کدام.",
+  "inventory.movement_kind.adjustment.label": "اصلاح موجودی",
   "inventory.movement_kind.adjustment.meaning":
     "اصلاحی که عدد را با موجودی واقعی یکی می‌کند، پس از شمارش یا یک اشتباه پیشین. می‌تواند کم یا زیاد کند.",
   "inventory.reason_label.sale": "فروش به مشتری",
