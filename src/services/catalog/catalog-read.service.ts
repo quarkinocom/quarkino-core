@@ -13,7 +13,7 @@ import {
   getPublishedEntry,
   listPublishedEntries,
 } from "../content/content-read.service.js";
-import { featuredAssetId } from "../content/entry-listing.js";
+import { featuredAssetId } from "../../modules/content/public/readers.js";
 import { findPublishedEntrySummaries } from "../../repositories/content/entry.repository.js";
 import { findCardFields } from "../../modules/content/public/content-types.js";
 import { findPresentAssetIds } from "../../repositories/media/asset.repository.js";

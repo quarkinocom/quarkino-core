@@ -1384,6 +1384,15 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "the post through the scoped admin read before calling (`ugc-admin.service`), and the hold a " +
     "community report triggers (`holdReportedPost`) acts for no moderator's organisation: " +
     "narrowing would make a moderation silently state nothing, not add a check.",
+  "cart.repository.ts → findProductEntriesForDisplay":
+    "the picture and the address of the lines a cart already holds, read by the ids of those lines. " +
+    "The cart's organisation bounds what could get in there, applied where the line is added, as for " +
+    "`findProductEntriesByIds`, which prices the same lines.",
+  "unit-offer-change.repository.ts → findPublishedPagesOf":
+    "names, in its `commerce.unit.availabilityChanged` event, the pages of the products whose units " +
+    "moved: read by the translation groups the drain just took, in its own transaction. The worker " +
+    "acts for no organisation, and each event names its own; narrowing would make a shop's stock " +
+    "silently state nothing.",
   "entry-price.repository.ts → statePriceChanged":
     "names, in its `commerce.price.changed` event, the product whose price this transaction just " +
     "wrote: read by the entry id of that price row, inside the write's transaction. The panel " +
@@ -1960,6 +1969,12 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
   ],
   // The panel's save, which reached the product through its scoped read, and the price import,
   // which matched the row inside its organisation's rows: each names a product it already holds.
+  // Only the cart's own answer, over the lines the cart holds.
+  "cart.repository.ts → findProductEntriesForDisplay": ["src/services/cart/cart-line-display.ts"],
+  // Only the worker's drain, over the groups it took.
+  "unit-offer-change.repository.ts → findPublishedPagesOf": [
+    "src/services/inventory/unit-offer-changes.service.ts",
+  ],
   "entry-price.repository.ts → statePriceChanged": [
     "src/services/catalog/entry-price-admin.service.ts",
     "src/services/import/definitions/prices.import.ts",

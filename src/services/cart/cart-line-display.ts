@@ -3,7 +3,7 @@ import { findContentTypeByKey } from "../../modules/content/public/content-types
 import { PRODUCT_TYPE_KEY, productImagesOf } from "../catalog/catalog-read.service.js";
 import type { ProductImage } from "../catalog/catalog-view.js";
 import { optionAxesOf } from "../catalog/variant-read.js";
-import { entryPathsOf } from "../seo/composed-address.js";
+import { entryPathsOf } from "../../modules/content/public/readers.js";
 import type { ResolvedCartLine } from "./cart-lines.js";
 
 /** One option of a line's variant, as the product's page words it. */
@@ -53,9 +53,9 @@ export async function displayCartLines(
           variant: {
             ...variant,
             options: axes.flatMap(({ key, label, labels }) => {
-              const chosen = variant.optionValues[key];
-              if (chosen === undefined || chosen === null) return [];
-              const value = String(chosen);
+              const value = variant.optionValues[key];
+              // A choice of the field's option list, which holds text.
+              if (typeof value !== "string") return [];
               return [{ key, label, value, valueLabel: labels.get(value) ?? value }];
             }),
           },
