@@ -29,6 +29,7 @@ import {
 const policy = (over: Partial<SensitiveActionPolicy> = {}): SensitiveActionPolicy => ({
   key: "test.action",
   label: "Test",
+  labelKey: "ip_block.sensitive_action.test.action",
   threshold: 5,
   windowMinutes: 60,
   escalation: { minutes: [15, 60] },

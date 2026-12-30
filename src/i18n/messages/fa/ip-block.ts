@@ -4,6 +4,14 @@
  */
 export const faIpBlock: Readonly<Record<string, string>> = {
   // --- abuse control (T47.3a, T47.3d) ---------------------------------------
+  "ip_block.sensitive_action.auth.sign_in": "ورود به حساب",
+  "ip_block.sensitive_action.auth.otp_request": "درخواست کد یک‌بارمصرف",
+  "ip_block.sensitive_action.auth.otp_verify": "وارد کردن کد یک‌بارمصرف",
+  "ip_block.sensitive_action.auth.password_reset": "بازنشانی گذرواژه",
+  "ip_block.sensitive_action.commerce.payment_attempt": "تلاش برای پرداخت",
+  "ip_block.sensitive_action.media.public_upload": "بارگذاری فایل از بخش عمومی",
+  "ip_block.sensitive_action.engagement.form_submission": "ارسال فرم",
+  "ip_block.sensitive_action.engagement.reaction": "واکنش به محتوا",
   "ip_block.not_found": "چنین مسدودسازی‌ای وجود ندارد.",
   "ip_block.must_confirm":
     "این مسدودسازی نشانی خود شما یا بازه‌ای بسیار بزرگ را در بر می‌گیرد. برای ادامه آن را تأیید کنید.",
