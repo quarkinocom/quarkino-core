@@ -62,6 +62,7 @@ per instance, and an unbounded page size is how a cheap read becomes an expensiv
 | S7  | A queued export, then the list                                                          | The job appears with the key and format it was created with — the write read back through a different route                                                                                  | round-trip |
 | S9  | Jobs made from a saved view and without one; then the view deleted, or no longer shared | `savedView` is `{id, name}` or null; then the id with a null name, here and on the single read (`test/integration/export-saved-view.test.ts`)                                                | happy      |
 | S8  | No session; a signed-in customer                                                        | 401; 403                                                                                                                                                                                     | unauth     |
+| S10 | an import applied all or nothing, previewed again, then applied best effort             | `applyMode` is `all_or_nothing`, null, `best_effort`, on the list and on the job                                                                                                             | happy      |
 
 **Not applicable.** `notfound` — a collection, not an addressed row. `conflict` — a read.
 `feature-gate` — not behind a flag. `locale` — no translatable content; the job carries an

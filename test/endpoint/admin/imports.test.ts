@@ -1093,6 +1093,17 @@ describe("POST /admin/imports/jobs/{id}/apply — apply the file that was previe
         ...(payload ? { payload } : {}),
       });
     expect((await act("apply", { previewToken })).json().abortedWithoutWriting).toBe(true);
+    // The mode each run was made with, on the list and on the job.
+    const modes = async () => {
+      const read = async (url: string) =>
+        (await app.inject({ method: "GET", url, headers: { cookie } })).json();
+      const { jobs } = (await read("/admin/exports/jobs")) as {
+        jobs: { id: string; applyMode: string | null }[];
+      };
+      const { job: single } = await read(`/admin/exports/jobs/${jobId}`);
+      return [jobs.find((one) => one.id === jobId)!.applyMode, single.applyMode];
+    };
+    expect(await modes()).toEqual(["all_or_nothing", "all_or_nothing"]);
     const failed = await prisma.transferJob.findUniqueOrThrow({ where: { id: jobId } });
     expect(failed.status).toBe("FAILED");
     expect(await prisma.transferRowError.count({ where: { jobId } })).toBe(1);
@@ -1107,10 +1118,12 @@ describe("POST /admin/imports/jobs/{id}/apply — apply the file that was previe
     });
     expect(await prisma.transferRowError.count({ where: { jobId } })).toBe(0);
 
+    expect(await modes(), "previewed again: not applied").toEqual([null, null]);
     const token = again.json().previewToken as string;
     const applied = await act("apply", { previewToken: token, mode: "best_effort" });
     expect(applied.json()).toMatchObject({ counts: { created: 1, failed: 1 } });
     expect(await prisma.redirect.count()).toBe(1);
+    expect(await modes()).toEqual(["best_effort", "best_effort"]);
     // It has written: not again.
     expect((await act("preview")).statusCode).toBe(409);
   });

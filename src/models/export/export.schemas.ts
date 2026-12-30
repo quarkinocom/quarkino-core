@@ -156,6 +156,13 @@ export const transferJobSchema = {
     progress: { type: "integer" },
     rowCount: { type: ["integer", "null"] },
     failedCount: { type: ["integer", "null"] },
+    applyMode: {
+      type: ["string", "null"],
+      enum: ["all_or_nothing", "best_effort", null],
+      description:
+        "How an import was applied, as its result records it (`importResult.mode`). Null on an " +
+        "export, before the apply has ended, and where the apply broke off without a result.",
+    },
     fileName: { type: ["string", "null"] },
     sizeBytes: { type: ["integer", "null"] },
     expiresAt: { type: ["string", "null"], format: "date-time" },

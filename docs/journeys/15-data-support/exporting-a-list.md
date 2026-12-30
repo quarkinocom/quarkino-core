@@ -100,7 +100,7 @@ flowchart TD
 **Where they are.** Exports, the "My jobs" list, perhaps days later.
 
 1. `GET /admin/exports/jobs` → own jobs only, newest first, paged, filter `status`. It mixes directions: exports, imports and report files, and each nightly run of a schedule this person created.
-2. `GET /admin/exports/jobs/{id}` → one job. `errorKey` when it failed; `expiresAt`; `filePurgedAt` when the file has been removed. An import job read here also carries `importPreview` (its last preview's summary) and `importResult` (what its apply did), which is how a run with `?background=true` is read back ([imports](imports.md) J2); both are null on an export, and neither is on the list.
+2. `GET /admin/exports/jobs/{id}` → one job. Here and on the list, `applyMode` says how an import was applied (`all_or_nothing`, `best_effort`), null on an export and until an apply has ended. `errorKey` when it failed; `expiresAt`; `filePurgedAt` when the file has been removed. An import job read here also carries `importPreview` (its last preview's summary) and `importResult` (what its apply did), which is how a run with `?background=true` is read back ([imports](imports.md) J2); both are null on an export, and neither is on the list.
 3. `GET /admin/exports/jobs/{id}/download` → the file again, as often as wanted until it expires. Each time is an audit entry; when it cannot be written and the file has personal columns, 503 `transfer.download_not_recorded` and no file: try again. (`GET /admin/exports/download/{token}` is the same file by the link a runner returned, which a report schedule mails.)
 
 **Result.** They collect it or ask again.
