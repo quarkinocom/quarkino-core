@@ -167,6 +167,7 @@ stateDiagram-v2
 16. **Fixed:** a skipped row said nothing about why. An importer may return a `reason` with a skip (src/services/import/types.ts `SkipReason`); the places import gives one for every skip.
 17. **Fixed:** an all-or-nothing apply of a big places file held, for its whole run, the rows of every place it renamed or keyed, and a customer saving an address in one waited (minutes at a migration's size). Past 2,000 rows it is now `409 transfer.import.division.blocking_apply` unless `acknowledgeBlocking=true` (`assertApplyNotBlocking`, src/services/import/run-job.ts).
 18. **Fixed (#274):** a run started with `?background=true` could only be waited for. It can be stopped (`cancelImport`, src/services/import/cancel.ts), the way an export is: a mark on the job, read as the run writes its progress. A stop therefore waits for the next 200 rows, and a file of fewer is looked at before its first row and at its last.
+19. **Fixed (#356):** a file of entries could name a tax class that is not there, or a retired one, and the product then had no tax at the checkout. Such a row is refused by its `tax_class` column (`tax.class_not_found`, `tax.class_inactive`), as the editor refuses it; an entry that already has a retired class keeps it. The class cannot be deleted while the rows are written.
 
 ## Operations told here
 

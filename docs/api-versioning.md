@@ -11842,3 +11842,10 @@ Without the key, and on an instance with one organisation, both answer as before
 | What              | Change    | Detail                                                                                                                                                                                                                            |
 | ----------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `invoice.overdue` | behaviour | Sent, once for each invoice on terms, within the hour after its due date while its order is neither paid nor cancelled. It was never sent. Nothing for an invoice that fell due before the upgrade. No answer of the API changes. |
+
+### A tax class is held by the sale rules and by an import too
+
+| Operation                                   | Change  | Detail                                                                                                                                                                                      |
+| ------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUT /admin/content-types/{key}/sale-rules` | refusal | 422 on `tax_class` when the class is deleted while the rules are saved. The rules named a class that was gone.                                                                              |
+| An import of `content.entries`              | refusal | A row whose `tax_class` names no class, or a retired one the entry does not already have, is an error of that row: `tax.class_not_found`, `tax.class_inactive`. It was written as it stood. |

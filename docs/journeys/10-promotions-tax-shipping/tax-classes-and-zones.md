@@ -151,7 +151,7 @@ flowchart TD
 6. **Fixed:** the writes of zones, classes and rates all ask for the instance's voice (`src/routes/admin/tax.routes.ts`).
 7. A shipping zone without a place is refused, a tax zone is not. One rule would be better.
 8. The log's "no tax rate is configured for this destination" is the only sign of an untaxed sale [src/services/commerce/tax/tax-context.service.ts:310]; a bookkeeper never sees it.
-9. **Fixed (#356):** deleting a class counts the products in the trash too, as `trashedProducts` among the blockers: empty them from the trash, or retire the class. A product or a shipping method saved with the class while it is being deleted is caught as well: both take the class's row lock (`holdTaxClass`, src/repositories/commerce/tax.repository.ts), so either the delete counts it and is refused (409), or the save finds the class gone (422 by the field). A rollback to a version naming a class deleted since is 422 too. Left: a content type's sale config, and a file of entries imported at that moment, take no lock.
+9. **Fixed (#356):** deleting a class counts the products in the trash too, as `trashedProducts` among the blockers: empty them from the trash, or retire the class. A product or a shipping method saved with the class while it is being deleted is caught as well: each takes the class's row lock (`holdTaxClass`, src/repositories/commerce/tax.repository.ts), so either the delete counts it and is refused (409), or the save finds the class gone (422 by the field). A rollback to a version naming a class deleted since is 422 too. A content type's sale rules and an import of entries take the same lock: 422 by the field `tax_class`, and a refused row.
 
 ## Operations told here
 

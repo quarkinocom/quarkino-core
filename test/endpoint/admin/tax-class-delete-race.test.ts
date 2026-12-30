@@ -46,7 +46,7 @@ beforeEach(async () => {
   typeId = type.id;
 });
 
-const call = (method: "PATCH" | "DELETE" | "POST", url: string, payload?: object) =>
+const call = (method: "PATCH" | "PUT" | "DELETE" | "POST", url: string, payload?: object) =>
   app.inject({ method, url, headers: { cookie }, ...(payload ? { payload } : {}) });
 type Answer = Awaited<ReturnType<typeof call>>;
 
@@ -110,6 +110,20 @@ describe("the delete is first: what is saved with the class is refused", () => {
     );
     expectError(answer, 422);
     expect(await prisma.shippingMethod.count()).toBe(0);
+  });
+});
+
+describe("PUT /admin/content-types/{key}/sale-rules, while its class is deleted", () => {
+  it("🔴 the type keeps no name of a class that is gone", async () => {
+    const answer = await whileHeld(deleteOpen, () =>
+      call("PUT", "/admin/content-types/product/sale-rules", {
+        values: { tax_behavior: "INCLUSIVE", tax_class: "books" },
+      }),
+    );
+    expectError(answer, 422);
+    expect(answer.json().error.details.fields).toHaveProperty("tax_class");
+    const type = await prisma.contentType.findUniqueOrThrow({ where: { id: typeId } });
+    expect(JSON.stringify(type.config ?? {})).not.toContain("books");
   });
 });
 

@@ -119,7 +119,8 @@ export function renderRowReason(
   return errors
     .map((error) => {
       const message = resolveMessage(error.key, locale, {
-        params: { value: error.value, column: error.column },
+        // `key`: a sentence written for the editor names the key it did not find.
+        params: { value: error.value, column: error.column, key: error.value },
       });
       // Not every failure has a column. `write_failed` and `service_failed`
       // are about the row as a whole, and blaming a column at random would send
