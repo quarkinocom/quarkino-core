@@ -110,7 +110,12 @@ step 5) or, for most banks, an auto-submitted form.
    names (none does today); the storefront's `/payments/result`. All on the storefront of the
    organisation the record belongs to (#242). A `returnUrl` is on an origin that organisation allows,
    checked at the start and again here, so an origin taken off the list in between is not gone to. The
-   return request itself is never read for an address.
+   return request itself is never read for an address. The same two parameters come back for an order,
+   a top-up and any other payment: `payment` is the attempt's id, `status` one of the four; both are
+   set over the page's own of the same name, and its other parameters stay. No order or deposit id is
+   added: a signed-in payer reads it in `payable` of `GET /me/payments/{id}`; a guest, who has no such
+   read, finds it in what the client put on its own `returnUrl`. `payment` is absent when the return
+   names no attempt of ours, and then the page is always `/payments/result`.
 7. The result page reads the payment (`GET /me/payments/{id}`) or the order. `status=` in the address
    is not the truth.
 

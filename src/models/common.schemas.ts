@@ -456,3 +456,15 @@ export const addressExtrasProperties = {
   latitude: { type: ["number", "null"] },
   longitude: { type: ["number", "null"] },
 } as const;
+
+/** `returnUrl` of every start of a payment: one sentence, because one function sends the payer back. */
+export const RETURN_URL_DESCRIPTION =
+  "The page the payer returns to after a redirect gateway, on an origin the organisation " +
+  "allows (its storefront address, or one listed in `storefront_return_origins`). The browser " +
+  "arrives there with `payment`, the attempt's id, and `status` (`paid`, `failed`, `cancelled` " +
+  "or `pending`: the gateway has not answered yet), set over any of the same name; the page's " +
+  "other parameters stay. `status` can be typed by anybody: read `GET /me/payments/{id}` with " +
+  "`payment`, whose `payable` names the order or the deposit. A return that names no attempt of " +
+  "this shop goes to the storefront's result page with `status` alone. Another origin: 422 " +
+  "`payments.return_url_not_allowed`, and no attempt is started. Absent: the storefront's " +
+  "result page.";

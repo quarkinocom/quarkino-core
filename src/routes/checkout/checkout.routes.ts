@@ -76,7 +76,10 @@ export default function checkoutRoutes(fastify: FastifyInstance) {
         description:
           "Requires a valid shipping option and (for home delivery) an address, plus accepted " +
           "consent. A guest without `checkout_guest_enabled` → 403; an empty cart or missing " +
-          "address/consent → 400; a piece no longer available → 409.",
+          "address/consent → 400; a piece no longer available → 409. Two checkouts of one basket at " +
+          "once: 409 `checkout.in_progress` to one, with `details.orderId` and `orderNumber` of the " +
+          "order the other placed; absent while it is not placed yet, and then in that request's " +
+          "own 201 or in the buyer's orders.",
         body: checkoutBodySchema,
         response: {
           201: orderResponseSchema,
@@ -108,7 +111,9 @@ export default function checkoutRoutes(fastify: FastifyInstance) {
           "checkout prices it, the courier and the tax at the given address included, with the " +
           "same refusals; nothing is placed, held or redeemed, and an earlier unpaid order is " +
           "left as it is. With `useWallet`, `wallet` says how much the balance would apply and " +
-          "how much it lacks. Send `expectedTotalMinor` back with `POST /checkout/`.",
+          "how much it lacks. Send `money.totalMinor` back as `expectedTotalMinor` with " +
+          "`POST /checkout/`: the total before store credit, whether or not `useWallet` is sent, " +
+          "and never `payableMinor`.",
         body: checkoutPreviewBodySchema,
         response: {
           200: checkoutPreviewResponseSchema,
@@ -335,7 +340,9 @@ export default function checkoutRoutes(fastify: FastifyInstance) {
           "gateway's answer settles the attempt. Idempotent — a double-click or a browser Back " +
           "settles nothing a second time. An unknown or forged authority is indistinguishable " +
           "from a cancelled payment. A gateway that did not answer is 502: nothing is settled, " +
-          "and the payment is asked about again on a schedule.",
+          "and the payment is asked about again on a schedule. Answers 200 JSON, `status` " +
+          "`confirmed`, `failed` or `cancelled`, and sends the browser nowhere; the return that " +
+          "sends the payer on to `returnUrl` is `GET /payments/return/{providerKey}`.",
         params: paymentReturnParamsSchema,
         querystring: paymentReturnQuerySchema,
         response: {

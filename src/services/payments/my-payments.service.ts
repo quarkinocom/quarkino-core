@@ -22,6 +22,7 @@ import { payableKind } from "./payable-registry.js";
 import { ownPayment } from "./payment-receipt.service.js";
 import { isApplied, settle } from "./payment-settlement.service.js";
 import { methodLabel } from "./payment-start.service.js";
+import { paymentFailureOf, type PaymentFailure } from "./payment-failure.js";
 import { getPaymentProvider } from "./providers/registry.js";
 import { isMethodConfigured } from "./payment-method.service.js";
 
@@ -105,12 +106,13 @@ export async function paymentWayNames(keys: readonly string[]): Promise<Map<stri
 /**
  * The latest payment of each of several records of one kind, by the record's
  * id, as their payer reads it: one read of the attempts and one of their
- * methods for the whole page. A record with no attempt is absent.
+ * methods for the whole page. A record with no attempt is absent. `failure` is
+ * why the attempt ended without paying, null for one that is open or paid.
  */
 export async function latestPaymentRecordsFor(
   relatedType: string,
   relatedIds: readonly string[],
-): Promise<Map<string, PaymentRecord>> {
+): Promise<Map<string, PaymentRecord & { failure: PaymentFailure | null }>> {
   const latest = await findLatestPaymentTransactionsFor(relatedType, relatedIds);
   const keys = [
     ...new Set([...latest.values()].flatMap((tx) => (tx.methodKey ? [tx.methodKey] : []))),
@@ -118,18 +120,27 @@ export async function latestPaymentRecordsFor(
   const methods = new Map(
     (keys.length > 0 ? await findPaymentMethodsByKeys(keys) : []).map((m) => [m.key, m]),
   );
-  const records = new Map<string, PaymentRecord>();
+  const records = new Map<string, PaymentRecord & { failure: PaymentFailure | null }>();
   for (const [id, tx] of latest) {
-    records.set(id, recordOf(tx, tx.methodKey ? (methods.get(tx.methodKey) ?? null) : null));
+    const method = tx.methodKey ? (methods.get(tx.methodKey) ?? null) : null;
+    records.set(id, {
+      ...recordOf(tx, method),
+      failure: paymentFailureOf(tx, isOfflineAttempt(tx, method)),
+    });
   }
   return records;
 }
+
+const isOfflineAttempt = (
+  transaction: PaymentTransaction,
+  method: { isOffline: boolean } | null,
+): boolean => (method ? method.isOffline : transaction.providerKey === "offline");
 
 function recordOf(
   transaction: PaymentTransaction,
   method: Awaited<ReturnType<typeof findPaymentMethodsByKeys>>[number] | null,
 ): PaymentRecord {
-  const offline = method ? method.isOffline : transaction.providerKey === "offline";
+  const offline = isOfflineAttempt(transaction, method);
   const open = transaction.status === "PENDING" || transaction.status === "CLAIMED";
   return {
     transactionId: transaction.id,

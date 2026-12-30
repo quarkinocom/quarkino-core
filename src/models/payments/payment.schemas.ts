@@ -4,6 +4,7 @@
  * receipt of an offline one, and the gateway's return.
  */
 
+import { RETURN_URL_DESCRIPTION } from "../common.schemas.js";
 import { cursorPageSchema, cursorQueryProperties } from "../../utils/cursor.js";
 import { namedSchema } from "../named-schema.js";
 
@@ -85,12 +86,7 @@ export const startPaymentBodySchema = {
       type: "string",
       minLength: 1,
       maxLength: 2048,
-      description:
-        "The page the payer returns to after a redirect gateway, on an origin the organisation " +
-        "allows (its storefront address, or one listed in `storefront_return_origins`); " +
-        "`payment` and `status` are set on it. Another origin: 422 " +
-        "`payments.return_url_not_allowed`, and no attempt is started. Absent: the storefront's " +
-        "result page.",
+      description: RETURN_URL_DESCRIPTION,
     },
   },
   additionalProperties: false,

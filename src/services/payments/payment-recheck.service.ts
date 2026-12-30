@@ -10,6 +10,7 @@ import {
 } from "../../repositories/payments/payment-transaction.repository.js";
 import { resolveSettingValues } from "../settings/setting-resolution.js";
 import { notifyOpsOfReview } from "./payment-notify.js";
+import { RECHECK_REASON } from "./payment-failure.js";
 import { settleGatewayOutcome } from "./payment-return.service.js";
 import {
   confirmAtTheDesk,
@@ -75,11 +76,7 @@ export const PAYMENT_RECHECK_MIN_AGE_MS = 2 * 60_000;
 /** The most attempts one tick asks about. */
 const BATCH = 200;
 
-/** What a failed attempt's `reason` says, as catalogue keys a reader resolves. */
-export const RECHECK_REASON = {
-  windowEnded: "payment.recheck.window_ended",
-  unresolved: "payment.recheck.unresolved",
-} as const;
+export { RECHECK_REASON };
 
 /** What a failed attempt's mark is, for a reader of this job alone. */
 export { RECHECK_UNRESOLVED_FLAG };

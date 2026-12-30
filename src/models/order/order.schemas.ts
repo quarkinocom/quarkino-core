@@ -14,6 +14,7 @@ import {
 import { defineListContract } from "../../utils/list-query.js";
 import { listQueryProperties } from "../list.schemas.js";
 import { ORDER_CANCELLATION_REASONS } from "../../services/order/cancellation-reasons.js";
+import { PAYMENT_FAILURE_REASONS } from "../../services/payments/payment-failure.js";
 import { LINE_KIND_NAME_MAX_LENGTH } from "../../modules/commerce/public/line-kinds.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 import {
@@ -191,6 +192,13 @@ export const orderAddressComponentSchema = {
 
 const shipToSchema = { $ref: "OrderAddress#" } as const;
 
+/** The delivery address as its buyer reads it: with their own name for it, which no operator is shown. */
+const customerShipToSchema = {
+  type: ["object", "null"],
+  additionalProperties: false,
+  properties: { label: { type: ["string", "null"] }, ...orderAddressComponentSchema.properties },
+} as const;
+
 /** The workflow's state categories, as `statusCategory` names them. */
 export const ORDER_STATUS_CATEGORIES = [
   "PENDING",
@@ -219,7 +227,15 @@ export const orderViewProperties = {
    */
   lastPayment: {
     type: ["object", "null"],
-    required: ["transactionId", "status", "trackingCode", "method", "failedAt", "cancelledAt"],
+    required: [
+      "transactionId",
+      "status",
+      "trackingCode",
+      "method",
+      "failedAt",
+      "cancelledAt",
+      "failure",
+    ],
     properties: {
       transactionId: { type: "string" },
       status: { type: "string", enum: ["PENDING", "CLAIMED", "CONFIRMED", "FAILED", "CANCELLED"] },
@@ -231,6 +247,22 @@ export const orderViewProperties = {
       },
       failedAt: { type: ["string", "null"], format: "date-time" },
       cancelledAt: { type: ["string", "null"], format: "date-time" },
+      /**
+       * Why it ended without paying; null while it is open and once it is
+       * paid. `reasonKey` is one of a closed list, `reason` its sentence in the
+       * reader's language, and `rejectionReason` what the operator who refused
+       * a receipt wrote to the payer (null for any other reason). Never a
+       * gateway's code or text.
+       */
+      failure: {
+        type: ["object", "null"],
+        required: ["reasonKey", "reason", "rejectionReason"],
+        properties: {
+          reasonKey: { type: "string", enum: PAYMENT_FAILURE_REASONS },
+          reason: { type: "string" },
+          rejectionReason: { type: ["string", "null"] },
+        },
+      },
     },
   },
   /**
@@ -481,6 +513,15 @@ export const customerOrderComponentSchema = {
       CUSTOMER_ORDER_FIELDS.filter((k) => k !== "lines"),
     ),
     ...orderViewProperties,
+    /** The address, with `label`, the buyer's own name for it when their checkout sent one. */
+    shipTo: customerShipToSchema,
+    invoiceNumber: {
+      type: ["string", "null"],
+      description:
+        "The number of the order's invoice, set exactly when `GET /me/orders/{id}/invoice` answers " +
+        "it (paid, and the invoice issued); null until then. Show the invoice's link by this and " +
+        "never by the order's status: when an invoice is issued is the shop's workflow's to say.",
+    },
     /**
      * Every refund of the order, oldest first; an empty array when there is
      * none, never absent. Not on the phone proof's answer.

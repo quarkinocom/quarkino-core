@@ -1,6 +1,10 @@
 /** Request/response schemas for wallet top-ups: products, the start, the receipt (M80 T80.5). */
 
-import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
+import {
+  paginationMetaProperties,
+  paginationQueryProperties,
+  RETURN_URL_DESCRIPTION,
+} from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 import { WALLET_AMOUNT_MAX } from "../../services/wallet/amount-ceiling.js";
@@ -65,12 +69,7 @@ export const walletTopUpBodySchema = {
       type: "string",
       minLength: 1,
       maxLength: 2048,
-      description:
-        "The page the payer returns to after a redirect gateway, on an origin the organisation " +
-        "allows (its storefront address, or one listed in `storefront_return_origins`); " +
-        "`payment` and `status` are set on it. Another origin: 422 " +
-        "`payments.return_url_not_allowed`, and no attempt is started. Absent: the storefront's " +
-        "result page.",
+      description: RETURN_URL_DESCRIPTION,
     },
   },
   additionalProperties: false,

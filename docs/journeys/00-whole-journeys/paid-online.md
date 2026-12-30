@@ -74,7 +74,8 @@ sequenceDiagram
    A failure here is logged and nothing is undone.
 6. **The return.** `GET /payments/return/{providerKey}`, or `POST /payments/return/{providerKey}` for a bank
    that posts the payer back with a form, asks the gateway itself (with our amount), settles, and sends the
-   browser on (303, to the storefront's `/payments/result?payment=…&status=…`). `GET /checkout/return/{providerKey}`
+   browser on (303, to the client's `returnUrl` or else the storefront's `/payments/result`, with
+   `payment=<the attempt's id>` and `status=paid|failed|cancelled|pending` set on it). `GET /checkout/return/{providerKey}`
    answers **bare JSON** to a person. Which of them the gateway was given is configuration; a kit gateway's
    default callback is `/payments/return/{providerKey}`.
 7. **The page reads the order** until it is paid. That read is the truth.

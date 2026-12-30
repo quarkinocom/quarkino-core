@@ -10,6 +10,20 @@ export const SUPERSEDED_REASON = "superseded";
 
 const SYSTEM = { kind: "system", reason: "checkout:superseded" } as const;
 
+/** Whether an order is this buyer's: their account's, or placed by the holder of this cart token. */
+export function isBuyersOrder(
+  order: { userId: string | null; guestTokenHash: string | null },
+  cart: { token: string | null },
+  userId: string | null,
+): boolean {
+  if (userId) return order.userId === userId;
+  return (
+    cart.token !== null &&
+    order.userId === null &&
+    order.guestTokenHash === hashOpaqueToken(cart.token)
+  );
+}
+
 /**
  * A new checkout of a basket replaces the buyer's unpaid order from it (#275).
  *
@@ -36,9 +50,11 @@ const SYSTEM = { kind: "system", reason: "checkout:superseded" } as const;
  * Two checkouts of one basket at once both find the earlier order; the
  * workflow's move is a conditional write, so one cancels it and the other is
  * answered 409 `checkout.in_progress`, never a second order beside the first.
+ * That answer names no order: the other request has cancelled the earlier one
+ * and has not placed its own yet.
  * Two FIRST checkouts find no earlier order to move, so `known`, every order the
  * basket had when this one looked, is returned: the order's own transaction
- * refuses when there is one more (`cartOrderedMeanwhile`, #356).
+ * refuses when there is one more (`cartOrderedMeanwhile`, #356), and names it.
  *
  * Runs after the refusals that need nothing the earlier order holds (consent,
  * email, the address's place, a membership, a retired variant), so those leave
@@ -52,14 +68,11 @@ export async function supersedeUnpaidOrders(
   cart: { id: string; token: string | null },
   userId: string | null,
 ): Promise<{ superseded: string[]; known: string[] }> {
-  const guestTokenHash = cart.token ? hashOpaqueToken(cart.token) : null;
   const fromCart = await listOrdersFromCart(cart.id);
   const superseded: string[] = [];
   for (const order of fromCart) {
-    const theirs = userId
-      ? order.userId === userId
-      : guestTokenHash !== null && order.userId === null && order.guestTokenHash === guestTokenHash;
-    if (!theirs || !["PENDING", "PARTIALLY_PAID"].includes(order.paymentStatus)) continue;
+    if (!isBuyersOrder(order, cart, userId)) continue;
+    if (!["PENDING", "PARTIALLY_PAID"].includes(order.paymentStatus)) continue;
     const state = await resolveOrderState(order.stateKey);
     if (state?.category !== "PENDING") continue;
     const refuse = () =>

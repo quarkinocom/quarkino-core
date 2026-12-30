@@ -73,6 +73,12 @@ export {
 
 // The latest payment of a page of records, as their payer reads it.
 export { latestPaymentRecordsFor } from "../../../services/payments/my-payments.service.js";
+// Why an attempt ended without paying, as its payer is told.
+export {
+  PAYMENT_FAILURE_REASONS,
+  paymentFailureMessageKey,
+  type PaymentFailureReason,
+} from "../../../services/payments/payment-failure.js";
 // How the money of a page of records came in, and what each way is called.
 export {
   incomingPaymentWaysFor,

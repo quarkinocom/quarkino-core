@@ -1,4 +1,7 @@
-import { latestPaymentRecordsFor } from "../../modules/payments/public/index.js";
+import {
+  latestPaymentRecordsFor,
+  paymentFailureMessageKey,
+} from "../../modules/payments/public/index.js";
 import { toCustomerOrderDTO } from "../../models/order/order.mappers.js";
 import type { CustomerOrderView } from "../../models/order/order.types.js";
 import { findProductEntriesByIds } from "../../repositories/cart/cart.repository.js";
@@ -8,6 +11,7 @@ import {
   type OrderWithDetail,
 } from "../../repositories/order/order.repository.js";
 import { customerRefundsFor } from "./order-refunds.js";
+import { issuedInvoiceNumbersFor } from "../invoice/invoice.service.js";
 import { productImagesOf } from "../catalog/catalog-read.service.js";
 import { loadOrderWorkflow } from "./workflow/workflow.service.js";
 import { localizedOrderStateName } from "./workflow/state-label.js";
@@ -47,13 +51,14 @@ export async function presentCustomerOrders(
   ];
   const unitIds = lines.flatMap((line) => (line.productUnitId ? [line.productUnitId] : []));
 
-  const [workflow, payments, slots, entries, units, refunds] = await Promise.all([
+  const [workflow, payments, slots, entries, units, refunds, invoices] = await Promise.all([
     loadOrderWorkflow(),
     latestPaymentRecordsFor("order", ids),
     findBookedSlotsForOrders(ids),
     findProductEntriesByIds(entryIds),
     findUnitsForLines(unitIds),
     customerRefundsFor(ids),
+    issuedInvoiceNumbersFor(ids),
   ]);
   const live = entries.filter((entry) => !entry.deletedAt && entry.status === "PUBLISHED");
   const liveById = new Map(live.map((entry) => [entry.id, entry]));
@@ -77,6 +82,10 @@ export async function presentCustomerOrders(
     const cancellation = cancellationOf(order, cancelledStates);
     return {
       ...base,
+      // Set exactly when `GET /me/orders/{id}/invoice` answers it, by that read's
+      // rule (`getMyInvoice`). The order's own column has only a number from
+      // before the documents: an invoice issued since is known by its document.
+      invoiceNumber: order.paidAt ? (invoices.get(order.id) ?? order.invoiceNumber) : null,
       statusCategory: workflow.stateByKey.get(order.stateKey)?.category ?? categoryOf(order),
       statusLabel: labels.get(order.stateKey) ?? order.stateKey,
       lastPayment: payment
@@ -87,6 +96,15 @@ export async function presentCustomerOrders(
             method: payment.method,
             failedAt: payment.failedAt,
             cancelledAt: payment.cancelledAt,
+            failure: payment.failure
+              ? {
+                  ...payment.failure,
+                  reason: resolveMessage(
+                    paymentFailureMessageKey(payment.failure.reasonKey),
+                    reader.locale,
+                  ),
+                }
+              : null,
           }
         : null,
       deliverySlot: slots.get(order.id) ?? null,

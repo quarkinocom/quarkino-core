@@ -38,7 +38,13 @@ stateDiagram-v2
    workflow's group of the state: `PENDING`, `PROCESSING`, `COMPLETED`, `CANCELLED`, `REFUNDED`,
    for the tab and the colour) and `statusLabel` (the state's name in the reader's language, an
    operator's translation first); `lastPayment` (the latest attempt: id, status, tracking code,
-   method, when it failed or was cancelled; null before any); `deliverySlot` (the booked date and
+   method, when it failed or was cancelled; null before any; and `failure`, why it ended without
+   paying, null while it is open or once it is paid: `reasonKey` is `declined`, `abandoned` (the
+   payer), `expired`, `no_answer` (the bank could not be reached, a person checks), `under_review`
+   (money may have moved and paid nothing: the page must not offer to pay again), `refused_by_shop`
+   (a receipt, with the operator's words to the payer in `rejectionReason`), `not_started` or
+   `withdrawn` (the shop closed it), and `reason` its sentence in the reader's language, never the
+   gateway's own code or text); `deliverySlot` (the booked date and
    band, null without one); `refunds` (the money that went back, oldest first, `[]` when none: the
    amount, currency, date, `pending` or `succeeded`, and where it went: the wallet, the way the
    money came in (`original_method`), or another way a person gave it back by hand
@@ -47,7 +53,10 @@ stateDiagram-v2
    gateway or an operator wrote about it is). `lastPayment` is money that came in, never a return. Each line carries `lineTotalCents` (the agreed price where there is one,
    else the unit price, times the quantity), `variant` (the unit and its option values, null for a
    product without variants), and `slug` and `image` as the product is today, null once it is gone
-   or unpublished.
+   or unpublished. `invoiceNumber` says whether the invoice can be opened: it is set exactly when
+   `GET /me/orders/{id}/invoice` answers 200 (paid, and the invoice issued) and null until then, so a
+   page shows the invoice's link by it and not by the order's state, whose issuing move is the shop's
+   workflow's to choose.
 3. The history in tabs: `GET /me/orders/?category=PENDING` (or `PROCESSING`, `COMPLETED`,
    `CANCELLED`, `REFUNDED`, comma-separated for a tab of several), and the badge on each tab from
    `GET /me/orders/counts` (one count per group, zero included, and `total`). A shop's own state is

@@ -5,7 +5,7 @@ import { prisma, witnessRawRead } from "../../database/prisma.js";
 import type { OrgReach } from "../../services/authz/org-reach.js";
 import { captureChange } from "../../services/history/capture.js";
 import { whereForOrg } from "../../services/authz/scope.js";
-import { Prisma } from "../../generated/prisma/client.js";
+import { Prisma, type Order } from "../../generated/prisma/client.js";
 import type { DeliveryType, OrderStateCategory } from "../../generated/prisma/enums.js";
 import { getOrderNumberPrefix } from "../../services/settings/site-identity.js";
 import { reportsChanged } from "../../services/reports/invalidation.js";
@@ -859,18 +859,21 @@ export function listOrdersFromCart(cartId: string): Promise<OrderFromCart[]> {
  * `tx` ends. Of two checkouts at one moment the second waits here for the first
  * to commit, and then sees its order: goods refuse the second by their hold,
  * and a basket of files or services has nothing else to refuse it by.
+ *
+ * The newest such order, with whose it is, or null: the refusal names it to its
+ * own buyer (`isBuyersOrder` in `checkout/supersede.ts`).
  */
 export async function cartOrderedMeanwhile(
   tx: Prisma.TransactionClient,
   cartId: string,
   known: readonly string[],
-): Promise<boolean> {
+): Promise<Pick<Order, "id" | "orderNumber" | "userId" | "guestTokenHash"> | null> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`checkout:${cartId}`}, 0))`;
-  const other = await tx.order.findFirst({
+  return tx.order.findFirst({
     where: { cartId, id: { notIn: [...known] } },
-    select: { id: true },
+    select: { id: true, orderNumber: true, userId: true, guestTokenHash: true },
+    orderBy: { createdAt: "desc" },
   });
-  return other !== null;
 }
 
 /**
