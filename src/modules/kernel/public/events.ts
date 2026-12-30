@@ -99,7 +99,7 @@ export interface SettingChangedPayload {
  * organisation's override of it. Stated for the publicly readable keys only
  * (`PUBLIC_SETTING_KEYS`, never a secret one), so nothing an anonymous caller
  * cannot read already is told to a receiver; the key, never the value, which
- * the receiver reads back from `GET /settings/public`.
+ * the receiver reads back from `GET /settings/`.
  */
 export const SETTING_CHANGED = defineDomainEvent<SettingChangedPayload>({
   key: "kernel.setting.changed",
