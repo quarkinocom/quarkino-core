@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
+import type { Prisma } from "../../../src/generated/prisma/client.js";
 import { makeQueueMocks } from "../../helpers/queue-mocks.js";
 
 const queues = vi.hoisted(() => ({}) as Record<string, unknown>);
@@ -558,6 +559,78 @@ describe("GET /me/payments/{id} — one of the person's payments", () => {
     expect(settled.payment.confirmedAt).not.toBeNull();
     // The gateway's reference and the bank's are the ledger's, not the payer's.
     expect(JSON.stringify(settled)).not.toContain("bank-fxr_");
+  });
+
+  it("🔒 says why one ended without paying, as the order does, here and in the list; null while open or paid", async () => {
+    const owner = await asUser(app);
+    const row = (
+      id: string,
+      over: Partial<Prisma.PaymentTransactionUncheckedCreateInput>,
+    ): Prisma.PaymentTransactionCreateManyInput => ({
+      id,
+      providerKey: "fixture_redirect",
+      amountMinor: 900,
+      currencyCode: "EUR",
+      relatedType: "fixture_topup",
+      relatedId: id,
+      userId: owner.id,
+      providerRef: `ref-${id}`,
+      status: "FAILED",
+      ...over,
+    });
+    await prisma.paymentTransaction.createMany({
+      data: [
+        row("open", { status: "PENDING" }),
+        row("paid", { status: "CONFIRMED" }),
+        row("declined", {}),
+        row("mismatch", { opsFlag: "payments.amount_mismatch" }),
+        row("expired", { reason: "payment.recheck.window_ended" }),
+        row("withdrawn", { status: "CANCELLED", reason: "internal: amount changed" }),
+        row("refused", { providerKey: "offline", reason: "The receipt is unreadable" }),
+      ],
+    });
+    const inPersian = async (url: string) =>
+      app.inject({
+        method: "GET",
+        url,
+        headers: { cookie: owner.cookie, "accept-language": "fa" },
+      });
+    interface Told {
+      transactionId: string;
+      failure: { reasonKey: string; reason: string; rejectionReason: string | null } | null;
+    }
+
+    const listed = await inPersian("/me/payments/");
+    expect(listed.statusCode, listed.body).toBe(200);
+    const { items } = listed.json() as { items: Told[] };
+    expect(
+      Object.fromEntries(items.map((item) => [item.transactionId, item.failure?.reasonKey])),
+    ).toEqual({
+      open: undefined,
+      paid: undefined,
+      declined: "declined",
+      // Money may have moved: never "declined, pay again".
+      mismatch: "under_review",
+      expired: "expired",
+      withdrawn: "withdrawn",
+      refused: "refused_by_shop",
+    });
+    expect(items.find((item) => item.transactionId === "open")).toHaveProperty("failure", null);
+    // The system's own note is not the payer's to read.
+    expect(listed.body).not.toContain("internal: amount changed");
+
+    const one = (await inPersian("/me/payments/refused")).json() as { payment: Told };
+    expect(one.payment).toMatchObject({
+      rejectionReason: "The receipt is unreadable",
+      failure: {
+        reasonKey: "refused_by_shop",
+        reason: "فروشگاه رسید پرداخت را نپذیرفت.",
+        rejectionReason: "The receipt is unreadable",
+      },
+    });
+    expect(one.payment.failure).toEqual(
+      items.find((item) => item.transactionId === "refused")!.failure,
+    );
   });
 
   it("AC9 — another person's payment, and an unknown id, are the same 404", async () => {

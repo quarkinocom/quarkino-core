@@ -1,6 +1,6 @@
 import {
   latestPaymentRecordsFor,
-  paymentFailureMessageKey,
+  tellPaymentFailure,
 } from "../../modules/payments/public/index.js";
 import { toCustomerOrderDTO } from "../../models/order/order.mappers.js";
 import type { CustomerOrderView } from "../../models/order/order.types.js";
@@ -96,15 +96,7 @@ export async function presentCustomerOrders(
             method: payment.method,
             failedAt: payment.failedAt,
             cancelledAt: payment.cancelledAt,
-            failure: payment.failure
-              ? {
-                  ...payment.failure,
-                  reason: resolveMessage(
-                    paymentFailureMessageKey(payment.failure.reasonKey),
-                    reader.locale,
-                  ),
-                }
-              : null,
+            failure: tellPaymentFailure(payment.failure, reader.locale),
           }
         : null,
       deliverySlot: slots.get(order.id) ?? null,
