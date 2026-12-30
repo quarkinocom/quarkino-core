@@ -12130,3 +12130,9 @@ Every redirect gateway (`refundSupported: false`), and one that is not installed
 | the first step of the trail | meaning | "Home" in the reader's language.                                                                                                                                 |
 | a price in `IRT`            | meaning | Told as `IRR`, ten times the amount: a toman has no ISO 4217 code. `price` and every other amount stay in tomans.                                                |
 | `seo.metaDescription`       | meaning | Where nobody wrote one, taken from a text field of more than one word alone. A choice's value, a date or a link was taken too.                                   |
+
+### Small things found on 1.0.0-rc.6 (#364)
+
+| Operation                                                                                            | Change    | Detail                                                                                                                                           |
+| ---------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| every operation that opens a signed-in person's cart (`GET /cart/`, the cart's writes, the checkout) | behaviour | Two first requests at once answer the one cart. One of them was a 500, and so was one of two that carried the same guest basket after a sign-in. |

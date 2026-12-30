@@ -1366,6 +1366,8 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "the caller's own cart, addressed by their user id AND the storefront's organisation " +
     "through the `(userId, organizationId)` unique (#1106), which the scanner does not read as " +
     "a narrowing.",
+  "cart.repository.ts → makeUserCart":
+    "the same cart by the same unique as `findCartByUserId`, read back after it was made.",
   "cart.repository.ts → findCartById":
     "internal, called with an id the caller already resolved through one of the two above.",
   "case.repository.ts → findCaseByTrackingCode":
