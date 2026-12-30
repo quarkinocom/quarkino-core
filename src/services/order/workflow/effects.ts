@@ -43,7 +43,7 @@ import { authoriseMandate, providerSupportsMandates } from "../../membership/man
 import { assertEffectDefinition } from "../../workflow/effect-registry.js";
 import { localizedOrderStateName } from "./state-label.js";
 import { takeOrderOutOfCart } from "../../../repositories/cart/cart.repository.js";
-import { moneyByHand, wasSettled } from "../money-by-hand.js";
+import { gatewayChargesOf, moneyByHand, wasSettled } from "../money-by-hand.js";
 import { storeCreditLeft } from "../store-credit-refund.js";
 import type { OrderEffectContext, OrderEffectDefinition } from "./types.js";
 
@@ -135,7 +135,11 @@ define({
         reasonParams: { amount: heldMinor },
       };
     }
-    if (!ctx.order.paymentIntentId && refundedMinor === 0) {
+    if (
+      refundedMinor === 0 &&
+      !ctx.order.paymentIntentId &&
+      (await gatewayChargesOf(ctx.order, { heldMinor, refundedMinor })).length === 0
+    ) {
       return { ok: false, reasonKey: "order.only_paid_refundable" };
     }
     return { ok: true };

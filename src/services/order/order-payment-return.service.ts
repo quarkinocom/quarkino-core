@@ -116,6 +116,7 @@ export async function recordPaymentReturned(
         paidAt: true,
         paidCents: true,
         paymentIntentId: true,
+        paymentProviderKey: true,
         totalCents: true,
         walletAppliedCents: true,
         refundedCents: true,

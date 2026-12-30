@@ -53,6 +53,7 @@ export {
 // Settling an attempt by the gateway's reference: compared with the attempt's
 // amount, written once, and told to the payable kind it paid for (M81 T81.8).
 export {
+  NOT_APPLIED_FLAG,
   settlePaymentByProviderRef,
   type ClosureEvidence,
   type ConfirmationEvidence,
