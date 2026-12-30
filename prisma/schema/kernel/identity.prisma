@@ -269,7 +269,6 @@ model User {
   helpdeskCannedWritten  HelpdeskCannedReply[]  @relation("HelpdeskCannedReplyCreatedBy")
 
   otpTokens                 OtpToken[]
-  googleIdentity            GoogleIdentity?       @ignore
   externalIdentities        ExternalIdentity[]
   sessionHandoffs           SessionHandoff[]
   refreshTokens             RefreshToken[]
@@ -582,30 +581,6 @@ model OtpToken {
   @@index([phone, consumedAt])
   @@index([userId])
   @@map("otp_tokens")
-}
-
-// ---------------------------------------------------------------------
-// GoogleIdentity — the table a Google link was in before `ExternalIdentity`.
-// Empty, and ignored: the client has no such model, so no code can ask for
-// the table, and the release after this one drops it (docs/identities.md).
-// ---------------------------------------------------------------------
-
-model GoogleIdentity {
-  id     String @id @default(cuid())
-  userId String @unique @map("user_id")
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  googleSub String  @unique @map("google_sub") // stable Google user id ("sub" claim)
-  // Snapshot of the email/picture Google reported at link time. The
-  // canonical email lives on User; this is just what Google told us.
-  email     String
-  picture   String?
-
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  @@ignore
-  @@map("google_identities")
 }
 
 // ---------------------------------------------------------------------

@@ -42,7 +42,7 @@ The door used to keep its link in a table of its own (`google_identities`). It i
 messenger, with Google's `sub` as the subject: the door finds, links and refuses through the
 identity service ([`identities.md`](../../../identities.md)), so unlinking and merging are written
 once. What the door answers did not change, and `google.test.ts` passes as it stood. The scenarios
-of the move are T1 to T14 of the table below, in `test/endpoint/auth/google-identity.test.ts`.
+of the move are T1 to T15 of the table below, in `test/endpoint/auth/google-identity.test.ts`.
 
 - **The middle case above stays the door's own.** The identity contract never finds an account by
   an address a provider reports. Google's verified address is the one this instance has always
@@ -50,9 +50,8 @@ of the move are T1 to T14 of the table below, in `test/endpoint/auth/google-iden
   linked through the service.
 - **In steps.** A migration copies every old row (T1: one copy per row, by the row's own id, so
   a second run changes nothing; T2: a row it cannot place fails it with the count). The door reads
-  the new table only (T3 with the copy, T4 without it, the same request) and writes it alone (T5). The
-  old table is empty since the release after `1.0.0-rc.5` (T14), nothing asks for it (T13), and the
-  release after that one drops it.
+  and writes the new table (T3, T5). The old one was emptied by `1.0.0-rc.6` (T14) and is dropped by
+  the release after it (T15); nothing asks for it (T13).
 - **The service's refusals are answered as a token that did not verify is** (401, one key): a
   deactivated account found by its subject (T8), and an address whose account already has another
   Google account linked (T7), which the old table refused with an unhandled error.
@@ -103,8 +102,7 @@ security-activity feed. `assessSignIn` (the risk evaluation) is still not called
 | T1  | three rows as the release before wrote them; the migration's file run twice | one `google` identity per row: same id, account, subject, what Google said, both moments; the old table unchanged                                                                                        | round-trip             |
 | T2  | a row whose account already has another `google` identity                   | the migration fails naming 1 row; what it copied stays                                                                                                                                                   | conflict               |
 | T3  | 🔴 an account linked before the upgrade, whose address has changed since    | 200 `isNewUser: false`, the same account, found by its subject; the snapshot refreshed, the link's age kept                                                                                              | happy 200 · round-trip |
-| T4  | 🔴 the same request without the copy                                        | a NEW account: the old table is not read                                                                                                                                                                 | security               |
-| T5  | a link made after the upgrade, then a returning sign-in                     | one row in each table, the old one readable as the release before reads it                                                                                                                               | round-trip             |
+| T5  | a link made after the upgrade, then a returning sign-in                     | one row in `external_identities`                                                                                                                                                                         | round-trip             |
 | T5b | a first Google sign-in, and a link to an existing account                   | `identity.linked` audited, `newAccount` true then false                                                                                                                                                  | round-trip             |
 | T6  | a `sub` never seen, whose address is another account's                      | 200 `{ user, isNewUser: false }` and no other key; linked to that account                                                                                                                                | happy 200              |
 | T7  | 🔴 an address whose account already has another Google account              | 401, byte-identical to a bad token; nothing linked, no session; the first Google account still signs in                                                                                                  | security               |
@@ -113,8 +111,9 @@ security-activity feed. `assessSignIn` (the risk evaluation) is still not called
 | T10 | an export, then an erasure                                                  | the `google` line of `signIn` with its four keys, and the identity; after, no link is left                                                                                                               | pii · round-trip       |
 | T11 | the person lists and removes the link                                       | listed without a subject; gone; the address signs in and links again                                                                                                                                     | round-trip             |
 | T12 | a merge of the linked account into another                                  | the link names the survivor; `google` is named once in the audit entry; the link signs in there                                                                                                          | round-trip             |
-| T13 | the old table gone, as the release after this one leaves it                 | sign-in, unlink, merge, export and erasure all work: nothing asks for it                                                                                                                                 | round-trip             |
+| T13 | a migrated database, which has no `google_identities`                       | sign-in, unlink, merge, export and erasure all work: nothing asks for it                                                                                                                                 | round-trip             |
 | T14 | the migration that empties the old table                                    | every link as it was; a link a person removed does not come back                                                                                                                                         | round-trip             |
+| T15 | the migration that drops the old table, run twice                           | the table is gone; every link and account as it was                                                                                                                                                      | round-trip             |
 
 **Not applicable:** `unauth` and `forbidden` — the endpoint is the way in, so there is no credential
 to be missing and no capability to lack. `notfound` — it takes no id or slug. `conflict` — a

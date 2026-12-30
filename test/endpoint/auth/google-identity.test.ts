@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
 
 /**
@@ -14,10 +14,8 @@ import type { FastifyInstance } from "fastify";
  * - the copy migration, run from its own file over rows written as the release
  *   before wrote them, with every row accounted for and a second run changing
  *   nothing;
- * - that the door now READS `external_identities` and nothing else, shown by
- *   the same sign-in with and without the copy;
- * - that it no longer WRITES `google_identities` (the release before this one
- *   reads `external_identities` too, so a rollback still finds every link);
+ * - that the old table is gone from a migrated database, and that a person
+ *   signs in, unlinks, is merged, exported and erased without it;
  * - the registries a link owes: export, erasure, unlink.
  *
  * No call reaches Google: `verifyGoogleIdToken` is the seam, as beside.
@@ -46,7 +44,7 @@ const { declaredIdentityProvider } = await import("../../../src/services/identit
 const { identityApi } = await import("../../../src/modules/kernel/public/identities.js");
 const { accountApi } = await import("../../../src/modules/kernel/public/accounts.js");
 
-/** The copy migration's statements, read from its file and run as they are. */
+/** A migration's statements (the copy's, unless another is named), read from its file and run as they are. */
 function copyStatements(migration = "_google_identities_into_external_identities"): string[] {
   const folder = readdirSync("prisma/migrations").find((name) => name.endsWith(migration))!;
   const sql = readFileSync(join("prisma/migrations", folder, "migration.sql"), "utf8")
@@ -65,7 +63,25 @@ async function runCopy(): Promise<void> {
   for (const statement of copyStatements()) await prisma.$executeRawUnsafe(statement);
 }
 
-/** The old table, asked in SQL: the client has no model for it any more. */
+/** Whether the database has the old table. The last migration drops it. */
+const oldTableExists = async () => {
+  const [row] = await prisma.$queryRaw<{ found: boolean }[]>`
+    SELECT to_regclass('google_identities') IS NOT NULL AS found`;
+  return row!.found;
+};
+
+/** The old table as the baseline made it, for the tests that run a migration over its rows. */
+async function createOldTable(): Promise<void> {
+  expect(await oldTableExists(), "the migrated database still has google_identities").toBe(false);
+  const baseline = readFileSync("prisma/migrations/00000000000000_baseline/migration.sql", "utf8");
+  const statements = baseline
+    .split(";\n")
+    .filter((statement) => /^(CREATE|ALTER) .*"google_identities"/m.test(statement));
+  expect(statements, "the table, its two unique indexes and its key").toHaveLength(4);
+  for (const statement of statements) await prisma.$executeRawUnsafe(statement);
+}
+
+/** The old table, asked in SQL: the client has no model for it. */
 const oldRows = () =>
   prisma.$queryRaw<{ id: string; user_id: string; google_sub: string; email: string }[]>`
     SELECT id, user_id, google_sub, email FROM google_identities ORDER BY google_sub`;
@@ -139,7 +155,12 @@ describe("POST /auth/google — the link is an outside identity (M81 T81.22)", (
     expect(await prisma.user.count()).toBe(0);
   });
 
-  describe("the copy migration, over rows the release before wrote", () => {
+  describe("the migrations of the old table, over rows an older release wrote", () => {
+    beforeEach(createOldTable);
+    afterEach(async () => {
+      await prisma.$executeRawUnsafe(`DROP TABLE IF EXISTS "google_identities"`);
+    });
+
     it("T1 AC2 — every row is copied once, with its own id, its account, its subject, what Google said and its two moments; a second run changes nothing", async () => {
       const a = await linkedBefore(
         "sub-a",
@@ -256,35 +277,58 @@ describe("POST /auth/google — the link is an outside identity (M81 T81.22)", (
       // Nothing that changes or removes the old table: this half only expands.
       expect(statements.join("\n")).not.toMatch(/\b(DROP|ALTER|DELETE|UPDATE|TRUNCATE)\b/);
     });
-  });
 
-  it("🔴 T14 — the migration that empties the old table leaves every link as it is, and brings back none a person removed", async () => {
-    await linkedBefore("sub-kept", { email: "kept@example.com" });
-    await linkedBefore("sub-removed", { email: "removed@example.com" });
-    await runCopy();
-    // Removed since: the old row stayed, for nothing has touched that table since 1.0.0-rc.2.
-    await prisma.externalIdentity.deleteMany({ where: { subject: "sub-removed" } });
-    const links = await googleLinks();
-    expect(await oldRows()).toHaveLength(2);
+    it("🔴 T14 — the migration that empties the old table leaves every link as it is, and brings back none a person removed", async () => {
+      await linkedBefore("sub-kept", { email: "kept@example.com" });
+      await linkedBefore("sub-removed", { email: "removed@example.com" });
+      await runCopy();
+      // Removed since: the old row stayed, for nothing has touched that table since 1.0.0-rc.2.
+      await prisma.externalIdentity.deleteMany({ where: { subject: "sub-removed" } });
+      const links = await googleLinks();
+      expect(await oldRows()).toHaveLength(2);
 
-    for (const statement of copyStatements("_google_identities_emptied"))
-      await prisma.$executeRawUnsafe(statement);
+      for (const statement of copyStatements("_google_identities_emptied"))
+        await prisma.$executeRawUnsafe(statement);
 
-    expect(await oldRows()).toEqual([]);
-    expect(await googleLinks()).toEqual(links);
-    expect(links.map((link) => link.subject)).toEqual(["sub-kept"]);
+      expect(await oldRows()).toEqual([]);
+      expect(await googleLinks()).toEqual(links);
+      expect(links.map((link) => link.subject)).toEqual(["sub-kept"]);
+    });
+
+    it("🔴 T15 — the last migration drops the table and nothing else, and can be run twice", async () => {
+      await linkedBefore("sub-kept", { email: "kept@example.com" });
+      await runCopy();
+      const links = await googleLinks();
+      expect(await oldTableExists()).toBe(true);
+
+      for (let run = 0; run < 2; run++)
+        for (const statement of copyStatements("_google_identities_dropped"))
+          await prisma.$executeRawUnsafe(statement);
+
+      expect(await oldTableExists()).toBe(false);
+      expect(await googleLinks()).toEqual(links);
+      expect(await prisma.user.count()).toBe(1);
+    });
   });
 
   describe("signing in after the upgrade", () => {
     it("🔴 T3 AC1 — an account linked before the upgrade signs in to the same account, by its subject and with no step of its own", async () => {
       // The address on the account is no longer the one Google reports, so the
       // only thing that can find this account is the subject.
-      const { user } = await linkedBefore(
-        "sub-before",
-        { email: "now@example.com" },
-        { email: "google@example.com" },
-      );
-      await runCopy();
+      const user = await prisma.user.create({
+        data: { email: "now@example.com", role: "CUSTOMER", emailVerifiedAt: at(1) },
+      });
+      // The row as the copy left it (T1).
+      await prisma.externalIdentity.create({
+        data: {
+          userId: user.id,
+          provider: "google",
+          subject: "sub-before",
+          profile: { email: "google@example.com" },
+          verifiedAt: at(2),
+          lastSeenAt: at(3),
+        },
+      });
       google({ sub: "sub-before", email: "google@example.com", picture: "https://p/new.png" });
 
       const res = await signIn();
@@ -306,38 +350,17 @@ describe("POST /auth/google — the link is an outside identity (M81 T81.22)", (
       expect(link!.lastSeenAt!.getTime()).toBeGreaterThan(at(3).getTime());
     });
 
-    it("🔴 T4 — the door reads `external_identities` and nothing else: the same sign-in without the copy does not find the old row", async () => {
-      // The control for T3. If the door still read `google_identities`, this
-      // would answer the old account; it answers a new one, made by the
-      // address Google gave. So T3's answer came from the copy.
-      const { user } = await linkedBefore(
-        "sub-before",
-        { email: "now@example.com" },
-        { email: "google@example.com" },
-      );
-      google({ sub: "sub-before", email: "google@example.com" });
-
-      const res = await signIn();
-
-      expect(res.json()).toMatchObject({ isNewUser: true, user: { email: "google@example.com" } });
-      expect(res.json().user.id).not.toBe(user.id);
-      expect(await prisma.user.count()).toBe(2);
-    });
-
-    it("🔴 T5 AC3 — a link made after the upgrade is written to `external_identities` alone, and a returning sign-in leaves one row there and none in `google_identities`", async () => {
+    it("🔴 T5 AC3 — a link made after the upgrade is a row of `external_identities`, and a returning sign-in leaves one row there", async () => {
       google({ sub: "sub-new", email: "new@example.com", picture: "https://p/n.png" });
 
       const first = await signIn();
       expect(first.json().isNewUser).toBe(true);
       const user = await prisma.user.findUniqueOrThrow({ where: { email: "new@example.com" } });
 
-      // Nothing is written where the release before this one used to read.
-      expect(await oldRows()).toHaveLength(0);
       expect(await googleLinks()).toMatchObject([{ userId: user.id, subject: "sub-new" }]);
 
       const again = await signIn();
       expect(again.json()).toMatchObject({ isNewUser: false, user: { id: user.id } });
-      expect(await oldRows()).toHaveLength(0);
       expect(await prisma.externalIdentity.count()).toBe(1);
       expect(await prisma.user.count()).toBe(1);
     });
@@ -409,7 +432,6 @@ describe("POST /auth/google — the link is an outside identity (M81 T81.22)", (
       expect(res.statusCode).toBe(bad.statusCode);
       expect(res.json()).toEqual(bad.json());
       expect((await googleLinks()).map((row) => row.subject)).toEqual(["sub-first"]);
-      expect(await oldRows()).toHaveLength(0);
       expect(await prisma.refreshToken.count({ where: { userId: user.id } })).toBe(sessions);
 
       // The control: the first Google account still signs in.
@@ -557,40 +579,35 @@ describe("POST /auth/google — the link is an outside identity (M81 T81.22)", (
       expect(res.json()).toMatchObject({ isNewUser: false, user: { id: into.id } });
     });
 
-    it("🔴 T13 — nothing asks for `google_identities`: with the table gone, a person signs in, unlinks, is merged, exported and erased", async () => {
-      // The release after this one drops the table, and an instance rolled
-      // back from it runs THIS code on a database without it.
-      await prisma.$executeRawUnsafe(`ALTER TABLE "google_identities" RENAME TO "gone"`);
-      try {
-        google({ sub: "sub-from", email: "from@example.com" });
-        await signIn();
-        const from = await prisma.user.findUniqueOrThrow({ where: { email: "from@example.com" } });
-        google({ sub: "sub-into", email: "into@example.com" });
-        const session = `access_token=${cookie(await signIn(), "access_token")}`;
-        const into = await prisma.user.findUniqueOrThrow({ where: { email: "into@example.com" } });
-        const removed = await app.inject({
-          method: "DELETE",
-          url: "/me/identities/google",
-          headers: { cookie: session },
-        });
-        expect(removed.statusCode).toBeLessThan(300);
+    it("🔴 T13 — the migrated database has no `google_identities`, and nothing asks for it: a person signs in, unlinks, is merged, exported and erased", async () => {
+      expect(await oldTableExists(), "the table is still in the migrated database").toBe(false);
 
-        await accountApi.absorb({
-          fromUserId: from.id,
-          intoUserId: into.id,
-          actor: { kind: "admin", userId: "operator-1" },
-          reason: "the person asked",
-        });
-        expect(await googleLinks()).toMatchObject([{ userId: into.id, subject: "sub-from" }]);
+      google({ sub: "sub-from", email: "from@example.com" });
+      await signIn();
+      const from = await prisma.user.findUniqueOrThrow({ where: { email: "from@example.com" } });
+      google({ sub: "sub-into", email: "into@example.com" });
+      const session = `access_token=${cookie(await signIn(), "access_token")}`;
+      const into = await prisma.user.findUniqueOrThrow({ where: { email: "into@example.com" } });
+      const removed = await app.inject({
+        method: "DELETE",
+        url: "/me/identities/google",
+        headers: { cookie: session },
+      });
+      expect(removed.statusCode).toBeLessThan(300);
 
-        expect((await buildExportBundle(into.id)).sections.identities).toHaveLength(1);
-        await prisma.$transaction((tx) =>
-          eraseUserData(tx, { id: into.id, email: into.email, verifiedEmail: into.email }),
-        );
-        expect(await prisma.externalIdentity.count()).toBe(0);
-      } finally {
-        await prisma.$executeRawUnsafe(`ALTER TABLE "gone" RENAME TO "google_identities"`);
-      }
+      await accountApi.absorb({
+        fromUserId: from.id,
+        intoUserId: into.id,
+        actor: { kind: "admin", userId: "operator-1" },
+        reason: "the person asked",
+      });
+      expect(await googleLinks()).toMatchObject([{ userId: into.id, subject: "sub-from" }]);
+
+      expect((await buildExportBundle(into.id)).sections.identities).toHaveLength(1);
+      await prisma.$transaction((tx) =>
+        eraseUserData(tx, { id: into.id, email: into.email, verifiedEmail: into.email }),
+      );
+      expect(await prisma.externalIdentity.count()).toBe(0);
     });
   });
 });
