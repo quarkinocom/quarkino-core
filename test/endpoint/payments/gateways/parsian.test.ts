@@ -117,7 +117,7 @@ describe("POST /payments/return/{providerKey} — Parsian (PEC), start to return
     expect(gw.resultOf(await back({ status: "-138" }))).toBe("cancelled");
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
 
-    const calls = gw.gatewaySays(confirmed(-1, "0"));
+    const calls = gw.gatewaySays(confirmed(-138, "0"));
     expect(gw.resultOf(await back({ status: "-138" }))).toBe("cancelled");
     expect(calls.length).toBeGreaterThan(0);
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("CANCELLED");
@@ -130,12 +130,12 @@ describe("POST /payments/return/{providerKey} — Parsian (PEC), start to return
     expect(await gw.balanceOf(deposit.walletId)).toBe(250_000);
   });
 
-  it("a confirm refused fails the attempt", async () => {
+  it("🔴 a confirm refused with no word on the money leaves the attempt pending", async () => {
     const { deposit } = await started();
     gw.gatewaySays(confirmed(-1, "0"));
 
-    expect(gw.resultOf(await back())).toBe("failed");
-    expect(await gw.attemptStatus(deposit.transactionId)).toBe("FAILED");
+    expect(gw.resultOf(await back())).toBe("pending");
+    expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
   });
 
   it("🔴 a confirm that times out leaves the attempt pending", async () => {

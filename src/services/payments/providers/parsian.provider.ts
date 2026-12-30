@@ -4,6 +4,7 @@ import {
   codeOf,
   defineIranGateway,
   gatewayRefused,
+  undecided,
   queryValue,
   type LookupContext,
   type VerifyAnswer,
@@ -38,6 +39,7 @@ const START = "https://pec.shaparak.ir/NewIPG/";
 const CONFIGURATION = new Set([-101, -128]);
 const ALREADY_CONFIRMED = new Set([-1533, 2]);
 const CANCELLED = -138;
+const REVERSED = -1551;
 /** A token the bank does not know. */
 const UNKNOWN_TOKEN = new Set([-131]);
 
@@ -147,9 +149,7 @@ async function ask({ method, providerRef }: LookupContext): Promise<VerifyAnswer
     };
   }
   if (status !== null && UNKNOWN_TOKEN.has(status)) return { kind: "unknown" };
-  return {
-    kind: "failed",
-    reason: status !== null && CONFIGURATION.has(status) ? "configuration" : "declined",
-    ...(status !== null ? { status: String(status) } : {}),
-  };
+  if (status === CANCELLED) return { kind: "cancelled", status: String(status) };
+  if (status === REVERSED) return { kind: "failed", reason: "declined", status: String(status) };
+  return undecided(status, status !== null && CONFIGURATION.has(status));
 }

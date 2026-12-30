@@ -128,13 +128,13 @@ describe("POST /payments/return/{providerKey} — Asan Pardakht (AP), start to r
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("CANCELLED");
   });
 
-  it("a verify refused fails the attempt, with no settlement", async () => {
+  it("🔴 a verify refused for a payment AP reports paid leaves it pending, with no settlement", async () => {
     const { deposit } = await started();
     const calls = gw.gatewaySays(result(250_000), status(471));
 
-    expect(gw.resultOf(await back(deposit.transactionId))).toBe("failed");
+    expect(gw.resultOf(await back(deposit.transactionId))).toBe("pending");
     expect(calls).toHaveLength(2);
-    expect(await gw.attemptStatus(deposit.transactionId)).toBe("FAILED");
+    expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
   });
 
   it("🔴 a verify that times out leaves the attempt pending; the next one passes 'verified before'", async () => {

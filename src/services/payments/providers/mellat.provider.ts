@@ -4,6 +4,7 @@ import { credential, type GatewayMethod } from "./iran/config.js";
 import {
   defineIranGateway,
   gatewayRefused,
+  undecided,
   pickReturnFields,
   queryValue,
   type VerifyAnswer,
@@ -42,6 +43,8 @@ const NAMESPACE = "http://interfaces.core.sw.bps.com/";
 
 /** Invalid merchant, credentials, merchant IP, callback domain. */
 const CONFIGURATION = new Set(["21", "24", "421", "62"]);
+const CANCELLED = "17";
+const REVERSED = "48";
 
 const splitRef = (providerRef: string) => {
   const at = providerRef.indexOf(":");
@@ -136,12 +139,11 @@ export const mellatPaymentProvider = defineIranGateway({
       ids(orderId, saleReferenceId),
     );
     if (verified !== "0" && verified !== "43") {
-      // An unverified payment is returned to the payer by the bank.
-      return {
-        kind: "failed",
-        reason: CONFIGURATION.has(verified) ? "configuration" : "declined",
-        status: `verify_${verified}`,
-      };
+      if (verified === CANCELLED) return { kind: "cancelled", status: verified };
+      if (verified === REVERSED) {
+        return { kind: "failed", reason: "declined", status: `verify_${verified}` };
+      }
+      return undecided(`verify_${verified}`, CONFIGURATION.has(verified));
     }
 
     const settled = await operation(
@@ -155,7 +157,14 @@ export const mellatPaymentProvider = defineIranGateway({
         { gateway: MELLAT_PROVIDER_KEY, stage: "settle", code: settled },
         "payment gateway: settle refused, reversing",
       );
-      await operation(method, "reverse", "bpReversalRequest", ids(orderId, saleReferenceId));
+      const reversed = await operation(
+        method,
+        "reverse",
+        "bpReversalRequest",
+        ids(orderId, saleReferenceId),
+      );
+      // Given back only where the bank says so: else the money may be with it still.
+      if (reversed !== "0" && reversed !== REVERSED) return undecided(`reverse_${reversed}`);
       return { kind: "failed", reason: "declined", status: `settle_${settled}` };
     }
     return {

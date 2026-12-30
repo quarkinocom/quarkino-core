@@ -398,37 +398,24 @@ describe("the return, verified server-to-server (AC 2, AC 3)", () => {
     });
   });
 
-  it("classifies the configuration codes as configuration, not as a decline", async () => {
-    repo.findPaymentTransactionByProviderRef.mockResolvedValue(attempt);
-    for (const code of [-9, -10, -11, -12, -14, -53]) {
+  // These were pinned as FAILED. None of them speaks of the money: the payer
+  // may have paid, and a rate limit or a merchant id somebody mistyped closed
+  // the attempt of a payment that was made. Only `-51` says "not paid".
+  it.each([-9, -10, -11, -12, -14, -15, -33, -52, -53, -55])(
+    "🔴 a verify refused with %i leaves the attempt open: it does not say 'not paid'",
+    async (code) => {
+      repo.findPaymentTransactionByProviderRef.mockResolvedValue(attempt);
       respond(refused(code));
       const outcome = await zarinpalPaymentProvider.completeReturn!({ query: { Authority: "S1" } });
-      expect(outcome, `code ${code}`).toEqual({
-        kind: "failed",
-        providerRef: "S1",
-        reason: "configuration",
-        status: String(code),
-      });
-    }
-  });
+      expect(outcome).toEqual({ kind: "pending", providerRef: "S1" });
+    },
+  );
 
   it("treats an authority the gateway does not know as unattributable (-54)", async () => {
     repo.findPaymentTransactionByProviderRef.mockResolvedValue(attempt);
     respond(refused(-54));
     const outcome = await zarinpalPaymentProvider.completeReturn!({ query: { Authority: "S1" } });
     expect(outcome.kind).toBe("unattributable");
-  });
-
-  it("falls through to a plain decline for anything unnamed", async () => {
-    repo.findPaymentTransactionByProviderRef.mockResolvedValue(attempt);
-    respond(refused(-33));
-    const outcome = await zarinpalPaymentProvider.completeReturn!({ query: { Authority: "S1" } });
-    expect(outcome).toEqual({
-      kind: "failed",
-      providerRef: "S1",
-      reason: "declined",
-      status: "-33",
-    });
   });
 
   it("🔒 quotes none of the gateway's own words back (M45)", async () => {

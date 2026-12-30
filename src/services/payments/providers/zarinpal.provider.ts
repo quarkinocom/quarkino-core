@@ -462,27 +462,29 @@ async function verify(
     logger.error({ authority, code }, "zarinpal: verify reported an amount mismatch");
     return { kind: "failed", providerRef: authority, reason: "amount_mismatch", status: "-50" };
   }
-  if (code !== null && code in CONFIGURATION_CODES) {
-    logger.error({ code, meaning: CONFIGURATION_CODES[code] }, "zarinpal: configuration refused");
-    return {
-      kind: "failed",
-      providerRef: authority,
-      reason: "configuration",
-      status: String(code),
-    };
-  }
   if (code === INVALID_AUTHORITY_CODE) {
     return { kind: "unattributable", reason: "the gateway does not know that authority" };
   }
-  return {
-    kind: "failed",
-    providerRef: authority,
-    reason: "declined",
-    ...(code !== null ? { status: String(code) } : {}),
-  };
+  // Nothing else says "not paid": a rate limit, the setup refused, an error of
+  // theirs, a code we do not know. The payer may have paid, so the attempt is
+  // left open. A rate limit is as no answer: the re-check stops asking for now.
+  const meaning = code === null ? undefined : CONFIGURATION_CODES[code];
+  logger[meaning ? "error" : "warn"](
+    { transactionId: attempt.id, code, ...(meaning ? { meaning } : {}) },
+    "zarinpal: verify did not say whether it was paid; left for the re-check",
+  );
+  if (code === RATE_LIMITED_CODE) throw unreachable();
+  return { kind: "pending", providerRef: authority };
 }
 
-/** The fields `validations` names, as an object of them or a list of such objects. */
+/**
+ * The fields `validations` names, as an object of them or a list of such objects.
+ *
+ * ZarinPal's error list documents what `-9` covers and not how the answer names
+ * the field; no public page of theirs shows a refusal's body (read 2026-12-30).
+ * So this reads either shape, and takes an answer it cannot read for a refusal
+ * of the payment, never for the setup's.
+ */
 function refusedFields(body: ZarinpalEnvelope): string[] {
   const errors = body.errors;
   if (!errors || Array.isArray(errors)) return [];
@@ -493,14 +495,16 @@ function refusedFields(body: ZarinpalEnvelope): string[] {
 }
 
 /**
- * Why a payment could not be begun. Two of the codes an operator must hear of
+ * Why a payment could not be begun, by ZarinPal's own error list
+ * (https://www.zarinpal.com/docs/paymentGateway/errorList). Two of the codes an operator must hear of
  * are not always the setup's, and a payer told "this method is not available"
  * for one of them is told something false:
  *
- * - `-9` covers the amount beside the merchant id and the return address. It is
+ * - `-9`, "validation error", covers a missing merchant id, return address or
+ *   description, a wrong `referrer_id`, AND an amount below or above the limit. It is
  *   the setup's only where the answer names the fields and the amount is not
  *   among them; otherwise it is this payment that was refused.
- * - `-12` passes by itself: the payer is to try again, as for no answer at all.
+ * - `-12`, "too many attempts, please try again later", passes by itself: the payer is to try again, as for no answer at all.
  */
 function startRefusal(code: number | null, body: ZarinpalEnvelope): AppError {
   if (code === RATE_LIMITED_CODE) {

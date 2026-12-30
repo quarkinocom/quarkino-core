@@ -4,6 +4,7 @@ import {
   codeOf,
   defineIranGateway,
   gatewayRefused,
+  undecided,
   queryValue,
   type LookupContext,
   type VerifyAnswer,
@@ -163,9 +164,9 @@ async function ask({ method, providerRef, amount }: LookupContext): Promise<Veri
   if (inquiry.code !== SUCCESS || state === null) {
     if (inquiry.code === NOT_FOUND) return { kind: "unknown" };
     if (inquiry.code !== null && CONFIGURATION.has(inquiry.code)) {
-      return { kind: "failed", reason: "configuration", status: String(inquiry.code) };
+      return undecided(inquiry.code, true);
     }
-    throw unreachable();
+    return undecided(inquiry.code);
   }
   if (state === NOT_FOUND) return { kind: "unknown" };
   if (FINAL_REFUSALS.has(state))
@@ -195,12 +196,10 @@ async function ask({ method, providerRef, amount }: LookupContext): Promise<Veri
     jwt,
   );
   if (verified.code !== SUCCESS && verified.code !== ALREADY_CONFIRMED) {
-    return {
-      kind: "failed",
-      reason:
-        verified.code !== null && CONFIGURATION.has(verified.code) ? "configuration" : "declined",
-      status: `verify_${verified.code ?? "none"}`,
-    };
+    const status = `verify_${verified.code ?? "none"}`;
+    return verified.code !== null && FINAL_REFUSALS.has(verified.code)
+      ? { kind: "failed", reason: "declined", status }
+      : undecided(status, verified.code !== null && CONFIGURATION.has(verified.code));
   }
   const confirmed = await call(
     method,

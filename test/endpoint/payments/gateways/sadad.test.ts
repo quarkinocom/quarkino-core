@@ -195,7 +195,7 @@ describe("POST /payments/return/{providerKey} — Sadad (Bank Melli), start to r
     const { deposit, orderId } = await started(250_000);
     gw.gatewaySays(verified(250_000, "1700000000000001"));
 
-    expect(gw.resultOf(await back(orderId))).toBe("failed");
+    expect(gw.resultOf(await back(orderId))).toBe("pending");
     expect(await gw.balanceOf(deposit.walletId)).toBe(0);
   });
 });

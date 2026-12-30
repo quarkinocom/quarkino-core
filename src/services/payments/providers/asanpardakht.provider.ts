@@ -5,6 +5,7 @@ import {
   codeOf,
   defineIranGateway,
   gatewayRefused,
+  undecided,
   queryValue,
   type LookupContext,
   type VerifyAnswer,
@@ -151,11 +152,7 @@ async function ask({ method, providerRef, amount }: LookupContext): Promise<Veri
   // Not found, or not paid: the payer left the bank's page.
   if (found.status === NOT_FOUND) return { kind: "cancelled", status: "not_paid" };
   if (found.status !== 200) {
-    return {
-      kind: "failed",
-      reason: CONFIGURATION.has(found.status) ? "configuration" : "declined",
-      status: `result_${found.status}`,
-    };
+    return undecided(`result_${found.status}`, CONFIGURATION.has(found.status));
   }
   let result: TranResult;
   try {
@@ -171,7 +168,7 @@ async function ask({ method, providerRef, amount }: LookupContext): Promise<Veri
       { gateway: ASANPARDAKHT_PROVIDER_KEY, stage: "result" },
       "payment gateway: a result for another RefId",
     );
-    return { kind: "failed", reason: "declined", status: "ref_mismatch" };
+    return undecided("ref_mismatch");
   }
   // Not ours to take: never verified, so AP gives it back.
   if (reported !== amount) return { kind: "failed", reason: "amount_mismatch", status: "result" };
@@ -179,7 +176,8 @@ async function ask({ method, providerRef, amount }: LookupContext): Promise<Veri
   const ids = { merchantConfigurationId: Number(merchantConfigurationId), payGateTranId };
   const verified = await call(method, "verify", "/Verify", { json: ids });
   if (verified.status !== 200 && !VERIFIED_BEFORE.has(verified.status)) {
-    return { kind: "failed", reason: "declined", status: `verify_${verified.status}` };
+    // Paid, by TranResult: a refusal to verify it now is not "not paid".
+    return undecided(`verify_${verified.status}`);
   }
   const settled = await call(method, "settle", "/Settlement", { json: ids });
   if (settled.status !== 200 && !SETTLED_BEFORE.has(settled.status)) {

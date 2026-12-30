@@ -180,12 +180,12 @@ describe("POST /payments/return/{providerKey} — Iran Kish (IKC), start to retu
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
   });
 
-  it("a confirmation refused fails the attempt", async () => {
+  it("🔴 a confirmation refused with no word on the money leaves the attempt pending", async () => {
     const { deposit } = await started();
     gw.gatewaySays({ body: { responseCode: "25", status: false, result: null } });
 
-    expect(gw.resultOf(await back())).toBe("failed");
-    expect(await gw.attemptStatus(deposit.transactionId)).toBe("FAILED");
+    expect(gw.resultOf(await back())).toBe("pending");
+    expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
   });
 
   it("🔴 a confirmation that times out leaves the attempt pending", async () => {

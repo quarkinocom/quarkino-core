@@ -100,7 +100,7 @@ describe("GET /payments/return/{providerKey} — Aqayepardakht, start to return"
     expect(gw.resultOf(await back({ status: "0" }))).toBe("cancelled");
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
 
-    const calls = gw.gatewaySays({ body: { status: "error", code: "-1" } });
+    const calls = gw.gatewaySays({ body: { status: "error", code: "0" } });
     expect(gw.resultOf(await back({ status: "0" }))).toBe("cancelled");
     expect(calls.length).toBeGreaterThan(0);
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("CANCELLED");
@@ -113,12 +113,12 @@ describe("GET /payments/return/{providerKey} — Aqayepardakht, start to return"
     expect(await gw.balanceOf(deposit.walletId)).toBe(250_000);
   });
 
-  it("a verify refused fails the attempt", async () => {
+  it("🔴 a verify refused for the setup leaves the attempt pending", async () => {
     const { deposit } = await started();
     gw.gatewaySays({ body: { status: "error", code: "-6" } });
 
-    expect(gw.resultOf(await back())).toBe("failed");
-    expect(await gw.attemptStatus(deposit.transactionId)).toBe("FAILED");
+    expect(gw.resultOf(await back())).toBe("pending");
+    expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
   });
 
   it("🔴 a verify that times out leaves the attempt pending", async () => {
