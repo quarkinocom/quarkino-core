@@ -347,8 +347,8 @@ export function faTemplates(siteName: string): FaTemplate[] {
       eventKey: "account.phone_change_confirm",
       channelKind: "sms",
       audience: "USER",
-      subject: "شمارهٔ تلفن جدید {{siteName}} خود را تأیید کنید",
-      body: "کد تأیید شمارهٔ جدید شما در {{siteName}}: {{code}}",
+      subject: "شمارهٔ تلفن خود را در {{siteName}} تأیید کنید",
+      body: "کد تأیید شمارهٔ تلفن شما در {{siteName}}: {{code}}",
     },
     {
       eventKey: "account.data_export_ready",

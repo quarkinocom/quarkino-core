@@ -150,10 +150,10 @@
     "account.phone_change_confirm": {
       "audienceAdmin": false,
       "audienceUser": true,
-      "description": "Sent to the NEW number with the code that completes a phone change (#1086). A code rather than a link because it travels by SMS and a person types it back, and the only event in the account group that is not email: proving somebody can read mail at an address says nothing about whether they hold a phone, so this one has to go over the channel it is proving. Kept SHORT on purpose — an SMS bills by segment, and every word past the code is a recurring cost for copy nobody reads.",
+      "description": "Sent to the number being confirmed, a new one or the account's own not yet confirmed, with the code that completes it (#1086). The words are true of both. A code rather than a link because it travels by SMS and a person types it back, and the only event in the account group that is not email: proving somebody can read mail at an address says nothing about whether they hold a phone, so this one has to go over the channel it is proving. Kept SHORT on purpose — an SMS bills by segment, and every word past the code is a recurring cost for copy nobody reads.",
       "isEnabled": true,
       "key": "account.phone_change_confirm",
-      "label": "Confirm a new phone number",
+      "label": "Confirm a phone number",
       "smsForm": "pattern"
     },
     "account.phone_change_requested": {
@@ -3692,7 +3692,7 @@
     },
     "account.phone_change_confirm:sms:USER:en": {
       "audience": "USER",
-      "body": "{{code}} is your {{siteName}} phone confirmation code. It expires shortly. If you did not ask to change your number, ignore this message.",
+      "body": "{{code}} is your {{siteName}} phone confirmation code. It expires shortly. If you did not ask for it, ignore this message.",
       "buttons": null,
       "channelKind": "sms",
       "eventKey": "account.phone_change_confirm",
@@ -3700,11 +3700,11 @@
       "locale": "en",
       "patternArgs": [],
       "patternRef": null,
-      "subject": "Confirm your new {{siteName}} phone number"
+      "subject": "Confirm your {{siteName}} phone number"
     },
     "account.phone_change_confirm:sms:USER:fa": {
       "audience": "USER",
-      "body": "کد تأیید شمارهٔ جدید شما در {{siteName}}: {{code}}",
+      "body": "کد تأیید شمارهٔ تلفن شما در {{siteName}}: {{code}}",
       "buttons": null,
       "channelKind": "sms",
       "eventKey": "account.phone_change_confirm",
@@ -3712,7 +3712,7 @@
       "locale": "fa",
       "patternArgs": [],
       "patternRef": null,
-      "subject": "شمارهٔ تلفن جدید {{siteName}} خود را تأیید کنید"
+      "subject": "شمارهٔ تلفن خود را در {{siteName}} تأیید کنید"
     },
     "account.phone_change_requested:email:USER:en": {
       "audience": "USER",
