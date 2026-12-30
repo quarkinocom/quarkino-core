@@ -3,7 +3,11 @@ import { labelsVisibleOn, withLabelFilter } from "../../services/labels/label.se
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { submitForm, uploadFormFieldFile } from "../../services/form/form-submission.service.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
-import { requestExport, runExport } from "../../services/export/export.service.js";
+import {
+  recordCollection,
+  requestExport,
+  runExport,
+} from "../../services/export/export.service.js";
 import { refuseUnproducedJob, waitForTransferJob } from "../../services/export/inline-wait.js";
 import { submissionsExport } from "../../services/export/definitions/submissions.export.js";
 import { permissionGranted } from "../../services/authz/catalog.js";
@@ -259,6 +263,7 @@ export async function getFormSubmissionsExport(
   const settled = await waitForTransferJob(job.id);
 
   if (settled?.status === "READY" && settled.objectKey) {
+    await recordCollection(settled, admin.id);
     const object = await storageForTarget(settled.storageTarget).getObject(settled.objectKey);
     return reply
       .header("content-type", "text/csv; charset=utf-8")

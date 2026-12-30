@@ -125,15 +125,16 @@ that old leads answered and the form no longer has.
 
 **If, and else.**
 
-| What is different             | Answer                                 | What the operator sees                         | What they can do next          |
-| ----------------------------- | -------------------------------------- | ---------------------------------------------- | ------------------------------ |
-| No right to personal columns  | 200                                    | A smaller file, without a word                 | Ask for `personal_data:export` |
-| The form is another's         | 404 `form.form_not_found`              | Not there                                      | —                              |
-| Writing the file failed       | 500 `transfer.inline_export_failed`    | Try again                                      | Try again                      |
-| Somebody cancelled the job    | 409 `transfer.inline_export_cancelled` | Cancelled                                      | Start again                    |
-| An answer begins with `=`     | 200                                    | Guarded, so that a spreadsheet does not run it | —                              |
-| A question's key was renamed  | 200                                    | Two columns for one question                   | Join by hand                   |
-| A lead that gave only a phone | 200                                    | Its Email cell empty, its Phone set            | —                              |
+| What is different                 | Answer                                 | What the operator sees                         | What they can do next          |
+| --------------------------------- | -------------------------------------- | ---------------------------------------------- | ------------------------------ |
+| No right to personal columns      | 200                                    | A smaller file, without a word                 | Ask for `personal_data:export` |
+| The form is another's             | 404 `form.form_not_found`              | Not there                                      | —                              |
+| Writing the file failed           | 500 `transfer.inline_export_failed`    | Try again                                      | Try again                      |
+| It cannot be recorded who took it | 503 `transfer.download_not_recorded`   | No file                                        | Try again                      |
+| Somebody cancelled the job        | 409 `transfer.inline_export_cancelled` | Cancelled                                      | Start again                    |
+| An answer begins with `=`         | 200                                    | Guarded, so that a spreadsheet does not run it | —                              |
+| A question's key was renamed      | 200                                    | Two columns for one question                   | Join by hand                   |
+| A lead that gave only a phone     | 200                                    | Its Email cell empty, its Phone set            | —                              |
 
 **What else changes.** The export job is recorded with a fixed reason, because this older address asks
 for none.

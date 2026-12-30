@@ -787,7 +787,8 @@ experimental. Outside identities are in the user's detail; an operator unlinks o
 - An absorbed account answers 410 `user.merged` with `error.details.mergedIntoId`: open the survivor.
 - Impersonating a disabled account is 409 `impersonation.subject_disabled`.
 - `GET /admin/users/export` takes every filter the list takes, `label` and the date ranges included:
-  pass the grid's filters.
+  pass the grid's filters. 503 `transfer.download_not_recorded`, here and on the newsletter's, a form's and a
+  report's file: it could not be recorded who took it, so no file came. Say so, and "Try again".
 - Changing a person's phone does not change it (#252): the new number waits for the code sent to it,
   which the person enters signed in. Show `pendingPhone` (the number and when it lapses) beside the
   phone, and say in the save's confirmation that the person must enter the code. The email and the old

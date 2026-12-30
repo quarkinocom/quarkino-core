@@ -77,7 +77,8 @@ vi.mock("../../src/lib/storage/s3-storage.js", async (importOriginal) => ({
 
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase } = await import("../helpers/db.js");
-const { asAdmin } = await import("../helpers/actors.js");
+const { loseAuditRowsOf } = await import("../helpers/lost-audit.js");
+const { asAdmin, giveSystemRole } = await import("../helpers/actors.js");
 const { seedSubmissionsCorpus } = await import("../helpers/submissions-export-corpus.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
 const { UTF8_BOM } = await import("../../src/lib/spreadsheet/csv-writer.js");
@@ -401,5 +402,42 @@ describe("an export's columns are the union of what was answered (#849)", () => 
     expect(rows[0]).toHaveLength(8);
     expect(rows[0]!.filter((cell) => cell === "Reference")).toHaveLength(1);
     expect(rows).toHaveLength(1 + 3 + 1200);
+  });
+});
+
+describe("a file that answers a request is recorded before it goes (#356)", () => {
+  const REPORT = "/admin/reports/people.customer_value?format=csv";
+
+  it("🔴 sends no file with people's data when it cannot, and sends it once it can", async () => {
+    const admin = await prisma.user.create({ data: { email: "owner@x.co", role: "ADMIN" } });
+    await giveSystemRole(admin.id, "super_admin");
+    const cookie = `access_token=${app.jwt.sign({ userId: admin.id })}`;
+    for (const url of [`/admin/forms/${formId}/submissions/export`, REPORT]) {
+      loseAuditRowsOf("transfer.downloaded");
+      try {
+        const res = await app.inject({ method: "GET", url, headers: { cookie } });
+        expect(res.statusCode, `${url} ${res.body}`).toBe(503);
+        expect(res.json().error.key).toBe("transfer.download_not_recorded");
+      } finally {
+        vi.restoreAllMocks();
+      }
+      const again = await app.inject({ method: "GET", url, headers: { cookie } });
+      expect(again.statusCode, `${url} ${again.body}`).toBe(200);
+      expect(again.headers["content-type"]).toContain("text/csv");
+    }
+    const taken = await prisma.auditLog.findMany({ where: { action: "transfer.downloaded" } });
+    expect(
+      taken.map((row) => (row.metadata as { includesPersonal: boolean }).includesPersonal),
+    ).toEqual([true, true]);
+  });
+
+  it("a file without anybody's data still goes, and the lost row is logged", async () => {
+    const { cookie } = await asAdmin(app, ["forms:manage", "submissions:manage"]);
+    loseAuditRowsOf("transfer.downloaded");
+    try {
+      expect((await fetchExport(cookie)).statusCode).toBe(200);
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 });

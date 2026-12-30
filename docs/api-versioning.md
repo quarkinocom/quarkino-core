@@ -11777,12 +11777,15 @@ Without the key, and on an instance with one organisation, both answer as before
 
 ### A person's file is not opened off the record
 
-| Operation                                                                      | Change  | Detail                                                                                                                                                        |
-| ------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /admin/submissions/{id}/files/{assetId}`                                  | refusal | 503 `form.submission_file_not_recorded` and none of the file when the audit row of the download cannot be written. It was sent, and the lost row only logged. |
-| `GET /admin/payments/transactions/{id}/receipt`                                | refusal | The same, 503 `payments.receipt_not_recorded`.                                                                                                                |
-| `GET /admin/cases/{id}/documents/{docId}/download`                             | refusal | The same, 503 `case.document_not_recorded`; the token is spent, so ask for a new one. A person opening their own document is not refused.                     |
-| `GET /admin/exports/jobs/{id}/download`, `GET /admin/exports/download/{token}` | refusal | The same, 503 `transfer.download_not_recorded`, for a file with personal columns.                                                                             |
+| Operation                                                                         | Change  | Detail                                                                                                                                                        |
+| --------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/submissions/{id}/files/{assetId}`                                     | refusal | 503 `form.submission_file_not_recorded` and none of the file when the audit row of the download cannot be written. It was sent, and the lost row only logged. |
+| `GET /admin/payments/transactions/{id}/receipt`                                   | refusal | The same, 503 `payments.receipt_not_recorded`.                                                                                                                |
+| `GET /admin/cases/{id}/documents/{docId}/download`                                | refusal | The same, 503 `case.document_not_recorded`; the token is spent, so ask for a new one. A person opening their own document is not refused.                     |
+| `GET /admin/exports/jobs/{id}/download`, `GET /admin/exports/download/{token}`    | refusal | The same, 503 `transfer.download_not_recorded`, for a file with personal columns.                                                                             |
+| `GET /admin/users/export`, `GET /admin/newsletter/subscribers/export`             | refusal | The same key and status, for every such file: each row of it is a person.                                                                                     |
+| `GET /admin/forms/{id}/submissions/export`, `GET /admin/reports/{key}?format=csv` | refusal | The same, for a file with personal columns. Each file sent this way is now a `transfer.downloaded` row of its own as well.                                    |
+| A scheduled export's delivery                                                     | refusal | The same: the run is `FAILED`, nothing is delivered, and the schedule stays on. Each delivery is a `transfer.downloaded` row, by the schedule's creator.      |
 
 ### A private link's refusal is a page in a browser
 

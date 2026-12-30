@@ -204,6 +204,7 @@ export default function adminFormRoutes(fastify: FastifyInstance) {
           403: errorRef,
           404: errorRef,
           409: errorRef,
+          503: errorRef,
         },
       },
     },

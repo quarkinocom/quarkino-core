@@ -419,6 +419,43 @@ export async function resolveDownloadByJob(
   return collectFile(job, actor, now);
 }
 
+/**
+ * Record that this file is leaving, before any of it does.
+ *
+ * Per COLLECTION, distinct from the request and from the completion: an export
+ * downloaded three times is three disclosures of the same file, and an entry on
+ * the request alone could not say that. Called wherever a built file goes out:
+ * the two downloads, the two addresses that answer with the file itself, and a
+ * schedule's delivery. People's own data does not leave off the record; a price
+ * list may.
+ */
+export async function recordCollection(
+  job: Pick<
+    TransferJob,
+    "id" | "organizationId" | "definitionKey" | "rowCount" | "includesPersonal"
+  >,
+  actorId: string,
+): Promise<void> {
+  await recordAudit(
+    {
+      actorId,
+      action: AuditAction.TransferDownloaded,
+      targetType: AuditTargetType.Transfer,
+      targetId: job.id,
+      organizationId: job.organizationId,
+      metadata: {
+        definitionKey: job.definitionKey,
+        rowCount: job.rowCount,
+        includesPersonal: job.includesPersonal,
+      },
+    },
+    undefined,
+    job.includesPersonal
+      ? () => new ServiceUnavailableError({ messageKey: "transfer.download_not_recorded" })
+      : undefined,
+  );
+}
+
 /** What both ways of collecting check and record, once the job is the caller's. */
 async function collectFile(
   job: TransferJob,
@@ -439,28 +476,7 @@ async function collectFile(
     throw new ForbiddenError({ messageKey: "transfer.download_refused" });
   }
 
-  // Audited per COLLECTION, distinct from the request and from the completion:
-  // an export downloaded three times is three disclosures of the same file, and
-  // an entry on the request alone could not say that.
-  await recordAudit(
-    {
-      actorId: actor.id,
-      action: AuditAction.TransferDownloaded,
-      targetType: AuditTargetType.Transfer,
-      targetId: job.id,
-      organizationId: job.organizationId,
-      metadata: {
-        definitionKey: job.definitionKey,
-        rowCount: job.rowCount,
-        includesPersonal: job.includesPersonal,
-      },
-    },
-    undefined,
-    // People's own data does not leave off the record; a price list may.
-    job.includesPersonal
-      ? () => new ServiceUnavailableError({ messageKey: "transfer.download_not_recorded" })
-      : undefined,
-  );
+  await recordCollection(job, actor.id);
 
   return {
     job,

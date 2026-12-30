@@ -61,17 +61,18 @@ also proves the bespoke tier is what applies rather than the raised ceiling the 
 That same ceiling is why there is no bench record: at the harness's default connections, 0% of
 responses were 2xx and the `#762` guard refused to write a number about the limiter.
 
-| #   | Given / When                                                 | Then                                                                          | Class              |
-| --- | ------------------------------------------------------------ | ----------------------------------------------------------------------------- | ------------------ |
-| S1  | one customer and the admin looking                           | 200 `text/csv`, `filename="users.csv"`, a header row and one row each         | happy              |
-| S2  | a last name holding a comma and quotes                       | wrapped in quotes with internal quotes doubled — the columns do not shift     | validation         |
-| S3  | 🔴 a first name beginning `=`                                | neutralised with a leading apostrophe; no cell starts with the raw formula    | validation         |
-| S4  | an account whose row carries a password hash                 | no `$argon2`, and none of the four credential key names, anywhere in the file | pii                |
-| S5  | `?role=CUSTOMER`, with one account erased                    | the customer is present; the erased account and the admin are not             | list               |
-| S6  | 🔴 the audit table after a successful export                 | one `bulk_export.taken` row: actor, row count, the filters used (#814)        | round-trip         |
-| S9  | 🔴 F-285: the same query on the list and on the export       | the same set of accounts; `sort`, `page` and `pageSize` do not 400            | list               |
-| S7  | 🔴 the ceiling the route actually applies                    | `x-ratelimit-limit: 30` — the metered tier, not the deployment default        | ratelimit          |
-| S8  | an admin without `users:manage`, a customer, then no session | 403, 403, 401                                                                 | unauth + forbidden |
+| #   | Given / When                                                 | Then                                                                            | Class              |
+| --- | ------------------------------------------------------------ | ------------------------------------------------------------------------------- | ------------------ |
+| S1  | one customer and the admin looking                           | 200 `text/csv`, `filename="users.csv"`, a header row and one row each           | happy              |
+| S2  | a last name holding a comma and quotes                       | wrapped in quotes with internal quotes doubled — the columns do not shift       | validation         |
+| S3  | 🔴 a first name beginning `=`                                | neutralised with a leading apostrophe; no cell starts with the raw formula      | validation         |
+| S4  | an account whose row carries a password hash                 | no `$argon2`, and none of the four credential key names, anywhere in the file   | pii                |
+| S5  | `?role=CUSTOMER`, with one account erased                    | the customer is present; the erased account and the admin are not               | list               |
+| S6  | 🔴 the audit table after a successful export                 | one `bulk_export.taken` row: actor, row count, the filters used (#814)          | round-trip         |
+| S9  | 🔴 F-285: the same query on the list and on the export       | the same set of accounts; `sort`, `page` and `pageSize` do not 400              | list               |
+| S7  | 🔴 the ceiling the route actually applies                    | `x-ratelimit-limit: 30` — the metered tier, not the deployment default          | ratelimit          |
+| S8  | an admin without `users:manage`, a customer, then no session | 403, 403, 401                                                                   | unauth + forbidden |
+| S10 | 🔴 the audit row cannot be written                           | 503 `transfer.download_not_recorded`, no address in the answer; 200 once it can | transition         |
 
 **Not applicable:** `conflict`, `notfound` (no path parameter), `ownership`, `locale`,
 `feature-gate`.
