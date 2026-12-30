@@ -1,3 +1,5 @@
+import { toRials } from "../../../../lib/money/toman.js";
+
 /**
  * Rials and tomans, in one place for every Iranian gateway (#157).
  *
@@ -24,10 +26,7 @@ export function isIranianCurrency(code: string): boolean {
   return IRANIAN_CURRENCIES.has(code.toUpperCase());
 }
 
-/** Rials, from an amount in `IRR` or `IRT` minor units. */
-export function toRials(amountMinor: number, currencyCode: string): number {
-  return currencyCode.toUpperCase() === "IRT" ? amountMinor * 10 : amountMinor;
-}
+export { toRials };
 
 /**
  * The amount in the gateway's own unit, or `null` where it does not convert

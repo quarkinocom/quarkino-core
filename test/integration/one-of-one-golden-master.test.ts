@@ -126,6 +126,13 @@ const { bustSaleRules } = await import("../../src/services/commerce/sale-rules/r
  * instance's two pieces are filed under no category, so the re-capture adds
  * `categories: []` to that one surface; every other byte is the same.
  *
+ * **A product's page, a cart line and the descriptions re-captured, nothing else.**
+ * A page now says `priceFrom` and `pricesVary` as its card does: for a piece
+ * without variants, its own price and false. A cart line gains `maxPerOrder`,
+ * null for a piece with no cap. And `seo.metaDescription`, which nobody wrote for
+ * these pieces, was "black" and "brown", the value of a choice: a description
+ * comes from prose alone now, there is none here, and it is null.
+ *
  * **`cart.after_add` re-captured: `image` and `path`, nothing else.** A cart line
  * now carries its product's card picture (`url` and `alt`) and its address on
  * the site. The re-capture adds exactly those two keys to the one line; every

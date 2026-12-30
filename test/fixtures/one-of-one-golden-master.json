@@ -357,7 +357,7 @@
       ],
       "seo": {
         "metaTitle": "Birch 30",
-        "metaDescription": "black",
+        "metaDescription": null,
         "ogImage": null,
         "ogImageUrl": null,
         "ogType": null,
@@ -444,6 +444,21 @@
           "mine": null
         }
       },
+      "priceFrom": {
+        "amountMinor": 1500000,
+        "compareAtMinor": 1800000,
+        "currency": {
+          "code": "EUR",
+          "minorUnit": 2,
+          "symbol": "€",
+          "symbolPosition": "BEFORE"
+        },
+        "source": "base",
+        "transactionCurrency": "EUR",
+        "displayMode": "INCLUSIVE",
+        "onSale": true
+      },
+      "pricesVary": false,
       "saleWindow": {
         "open": true
       }
@@ -484,7 +499,7 @@
       ],
       "seo": {
         "metaTitle": "Kite 28",
-        "metaDescription": "brown",
+        "metaDescription": null,
         "ogImage": null,
         "ogImageUrl": null,
         "ogType": null,
@@ -571,6 +586,21 @@
           "mine": null
         }
       },
+      "priceFrom": {
+        "amountMinor": 900000,
+        "compareAtMinor": null,
+        "currency": {
+          "code": "EUR",
+          "minorUnit": 2,
+          "symbol": "€",
+          "symbolPosition": "BEFORE"
+        },
+        "source": "base",
+        "transactionCurrency": "EUR",
+        "displayMode": "INCLUSIVE",
+        "onSale": false
+      },
+      "pricesVary": false,
       "saleWindow": {
         "open": true
       }
@@ -622,7 +652,7 @@
       ],
       "seo": {
         "metaTitle": "Birch 30",
-        "metaDescription": "black",
+        "metaDescription": null,
         "ogImage": null,
         "ogImageUrl": null,
         "ogType": null,
@@ -709,6 +739,21 @@
           "mine": null
         }
       },
+      "priceFrom": {
+        "amountMinor": 1500000,
+        "compareAtMinor": 1800000,
+        "currency": {
+          "code": "EUR",
+          "minorUnit": 2,
+          "symbol": "€",
+          "symbolPosition": "BEFORE"
+        },
+        "source": "base",
+        "transactionCurrency": "EUR",
+        "displayMode": "INCLUSIVE",
+        "onSale": true
+      },
+      "pricesVary": false,
       "saleWindow": {
         "open": true
       }
@@ -749,7 +794,7 @@
       ],
       "seo": {
         "metaTitle": "Kite 28",
-        "metaDescription": "brown",
+        "metaDescription": null,
         "ogImage": null,
         "ogImageUrl": null,
         "ogType": null,
@@ -836,6 +881,21 @@
           "mine": null
         }
       },
+      "priceFrom": {
+        "amountMinor": 900000,
+        "compareAtMinor": null,
+        "currency": {
+          "code": "EUR",
+          "minorUnit": 2,
+          "symbol": "€",
+          "symbolPosition": "BEFORE"
+        },
+        "source": "base",
+        "transactionCurrency": "EUR",
+        "displayMode": "INCLUSIVE",
+        "onSale": false
+      },
+      "pricesVary": false,
       "saleWindow": {
         "open": true
       }
@@ -882,7 +942,7 @@
           "availableLocales": [],
           "seo": {
             "metaTitle": "Birch 30",
-            "metaDescription": "black",
+            "metaDescription": null,
             "ogImage": null,
             "ogImageUrl": null,
             "ogType": null,
@@ -983,7 +1043,7 @@
           "availableLocales": [],
           "seo": {
             "metaTitle": "Kite 28",
-            "metaDescription": "brown",
+            "metaDescription": null,
             "ogImage": null,
             "ogImageUrl": null,
             "ogType": null,
@@ -1084,6 +1144,7 @@
             "path": "/birch-30",
             "lineKey": "<id:2>",
             "quantity": 1,
+            "maxPerOrder": null,
             "lineTotalMinor": 1500000,
             "title": "Birch 30",
             "slug": "birch-30",

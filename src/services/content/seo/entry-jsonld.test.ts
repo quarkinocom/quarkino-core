@@ -22,6 +22,7 @@ function seo(over: Partial<ResolvedSeo> = {}): ResolvedSeo {
 function ctx(over: Partial<EntryJsonLdContext> = {}): EntryJsonLdContext {
   return {
     typeKey: "product",
+    id: "e1",
     slug: "birch-30",
     title: "Birch 30",
     fields: {},
@@ -29,6 +30,8 @@ function ctx(over: Partial<EntryJsonLdContext> = {}): EntryJsonLdContext {
     publishedAt: null,
     webUrl: "https://shop.test",
     siteName: "Quarkino Demo",
+    paths: new Map(),
+    homeLabel: () => "Home",
     ...over,
   };
 }
@@ -137,7 +140,9 @@ describe("buildEntryJsonLd", () => {
     const nodes = buildEntryJsonLd(
       ctx({
         fields: {
-          collections: [{ collection: { slug: "example-works", title: "Example Works" } }],
+          collections: [
+            { collection: { id: "c1", slug: "example-works", title: "Example Works" } },
+          ],
         },
       }),
     );
@@ -176,9 +181,9 @@ describe("buildEntryJsonLd", () => {
     expect(buildEntryJsonLd(ctx({ typeKey: "landing" }))).toEqual([]);
   });
 
-  it("prefers canonicalPath for the entry URL when set", () => {
+  it("states the address the entry is given", () => {
     const product = buildEntryJsonLd(
-      ctx({ seo: seo({ canonicalPath: "/products/birch" }), fields: { price_cents: 100 } }),
+      ctx({ paths: new Map([["e1", "/products/birch"]]), fields: { price_cents: 100 } }),
     ).find((n) => n["@type"] === "Product")!;
     expect(product.url).toBe("https://shop.test/products/birch");
   });

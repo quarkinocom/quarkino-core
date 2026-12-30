@@ -2,6 +2,8 @@
 export const faContent: Readonly<Record<string, string>> = {
   "content.sort_with_search":
     "نتیجه‌های جست‌وجو بر پایهٔ ارتباط مرتب می‌شوند و مرتب‌سازی دیگری نمی‌پذیرند. جست‌وجو یا مرتب‌سازی را بردارید.",
+  // گام نخست مسیر صفحه، در دادهٔ ساختاریافته‌اش.
+  "content.breadcrumb_home": "خانه",
   // ── content types / fields ─────────────────────────────────────────────
   "content.type_not_found": "نوع محتوا پیدا نشد.",
   "content.field_not_attached": "این فیلد به این نوع محتوا متصل نیست.",
