@@ -8,6 +8,7 @@ export const faCommerceNav: Readonly<Record<string, string>> = {
   "commerce_nav.item.commerce_claims": "مرجوعی‌ها و شکایت‌ها",
   "commerce_nav.item.commerce_refund_attempts": "بازپرداخت‌های ناتمام",
   "commerce_nav.item.commerce_inventory": "انبار",
+  "commerce_nav.item.commerce_stocktakes": "انبارگردانی",
   "commerce_nav.item.commerce_campaigns": "کمپین‌ها",
   "commerce_nav.item.commerce_membership_plans": "طرح‌های عضویت",
   "commerce_nav.item.commerce_customer_groups": "گروه‌های مشتری و لیست قیمت",

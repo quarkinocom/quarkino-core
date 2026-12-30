@@ -835,7 +835,8 @@ left or the plan has none), experimental.
 
 **Nav** `content.entries`. The largest screen; build it in this order:
 
-1. list per type with `GET /admin/entries/filters` driving the filters; `schedule=publish` keeps those with a
+1. list per type with `GET /admin/entries/filters` driving the filters; the search box (`q`) looks in every
+   language, and in one when the language filter is set; `schedule=publish` keeps those with a
    date to go live and `schedule=unpublish` those with a date to be taken down, whatever their status;
 2. create and edit, rendered from field metadata, with `data` errors per field (422);
 3. publish, unpublish, schedule, duplicate, restore, pin (offer "unpin" when `pinnedAt` is set), parent;
@@ -1081,7 +1082,7 @@ still at the gateway is 409 `refund_resolution.attempt_in_flight`.
 **Nav** `commerce.inventory`. Per product: units, movements, thresholds, reasons; find an item by serial. Retire rather than delete.
 Beside a unit's thresholds, "at most per order" (`maxPerOrder`, 1–999, empty for none) on the same
 `PATCH …/units/{id}/thresholds`; each unit row reads it back.
-Stock across every product, and stocktakes: open, count, close, abandon. `?locationId=` on the stock list
+Stock across every product. Counting it is [`stocktakes`](#stocktakes). `?locationId=` on the stock list
 leaves what one location holds, with `quantityAtLocation`: show it beside the total (#358).
 
 - **Show a reason by `label` and edit it by `name`** (#212): `label` is the shipped name in the reader's language, or
@@ -1113,7 +1114,16 @@ leaves what one location holds, with `quantityAtLocation`: show it beside the to
   several organisations is 409 `inventory.serial_in_several_organizations` (act in one).
 - **A piece's warranty**: `GET /admin/inventory/items/{serial}/warranty`, 404
   `inventory.warranty_not_found` when none is registered.
-- **Stocktakes**: with more than one location, ask which is counted (`stockLocationId`, the default one
+
+### `stocktakes`
+
+**Nav** `commerce.stocktakes` (`/commerce/stocktakes`). Counts of the stock: open, count, close, abandon. An item of its own,
+right after the inventory, for everybody who holds `stocktake.list`: whoever only signs counts off
+(`stocktake_review:manage`) reads the list and one count and closes it, and reads nothing else of the
+stock. So this screen asks for nothing under `inventory.view`, and links to a unit or a location only
+where the operator holds that. Offer "New" where the item is `creatable`. The inventory screen links here.
+
+- With more than one location, ask which is counted (`stockLocationId`, the default one
   preselected) and name it on the count's page and list (`location`; null on a count opened before 1.0.0-rc.5,
   which is of every place, #358). A unit on another open count of the same location is 409 `inventory.stocktake_unit_already_counted`:
   link to the count in `details.stocktake` (`id`, `note`, `openedBy`, `location`); units
