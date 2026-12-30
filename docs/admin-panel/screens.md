@@ -376,7 +376,8 @@ files would land on a public location, the default one included, is refused
 
 **Nav** `system.storage` (`storage.view`; changes need `storage.config`, from `storage:configure`). Read
 `GET /admin/storage/status` first: the active and private locations, every location with whether it
-answered, how many objects of each kind it holds and which upload rules point at it (`uploadPolicies`), and rows that name no location yet (zero after an
+answered, whether anything configures it (`configured`: false is a name only rows, a rule or a setting mention; do
+not show its `source`, say that its configuration has to come back), how many objects of each kind it holds and which upload rules point at it (`uploadPolicies`), and rows that name no location yet (zero after an
 upgrade). Locations set here are S3-compatible; the credential is write-only (`credentialsSet`, a
 fingerprint). Send `revision` with a change. A location that holds objects keeps its endpoint and
 bucket and cannot be removed: say so before the operator types. A key id and its secret are sent

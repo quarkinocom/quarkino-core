@@ -565,6 +565,16 @@ describe("GET /admin/storage/status — S9, the status read", () => {
     expect(local.objects.assets).toBe(2);
   });
 
+  it("🔴 says of a name only rows mention that nothing configures it (#356)", async () => {
+    await anAsset("gone");
+    const admin = await asAdmin(app);
+    const { locations } = (await send(admin.cookie, "GET", `${BASE}/status`)).json();
+    const named = (name: string) =>
+      locations.find((location: { name: string }) => location.name === name);
+    expect(named("gone")).toMatchObject({ configured: false, reachable: false });
+    expect(named("local")).toMatchObject({ configured: true, source: "environment" });
+  });
+
   it("🔴 names the upload rules that point at each location (#222)", async () => {
     const admin = await asAdmin(app);
     await send(admin.cookie, "POST", `${BASE}/locations`, body);

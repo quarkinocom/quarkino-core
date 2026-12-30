@@ -52,7 +52,7 @@ flowchart TD
 1. The page asks `GET /admin/storage/status`. The answer gives the active location and the private location,
    with `privateLocationSet` false when the private one only follows the active one. It also gives the
    environment's location (`MEDIA_STORAGE_MODE`, where a row that names no location lives), the fallback, the
-   mirror, every location with `source` (`panel` or `environment`), `kind` (`disk` or `s3`), `isPublic`,
+   mirror, every location with `source` (`panel` or `environment`), `configured`, `kind` (`disk` or `s3`), `isPublic`,
    `reachable`, `objects` per kind (table) and the upload rules that point at it (`uploadPolicies`: id, key
    and name), `unrecorded` (rows that name no location yet) and the latest
    `migration`. The answer is `no-store`. Each location is probed in parallel, three seconds at most each.
@@ -64,13 +64,13 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                       | The answer                                     | What the person sees                                | What they can do                       |
-| --------------------------------------- | ---------------------------------------------- | --------------------------------------------------- | -------------------------------------- |
-| A store does not answer within 3 s      | 200, `reachable: false`                        | That location marked down; the page waits up to 3 s | Test it (J2) for the store's own words |
-| Rows name a location nothing configures | 200, listed `source: environment`, unreachable | A location nobody can open                          | Restore its configuration              |
-| `unrecorded` is not empty               | 200                                            | Rows written before locations were recorded         | Run the upgrade; a move refuses until  |
-| Operator of one organisation            | 403 `storage.instance_only`                    | No storage page                                     | Act for the instance                   |
-| Without `storage.view`                  | 403 `auth.you_do_not_have_permission_to`       | No storage page                                     |                                        |
+| What is different                       | The answer                                   | What the person sees                                | What they can do                       |
+| --------------------------------------- | -------------------------------------------- | --------------------------------------------------- | -------------------------------------- |
+| A store does not answer within 3 s      | 200, `reachable: false`                      | That location marked down; the page waits up to 3 s | Test it (J2) for the store's own words |
+| Rows name a location nothing configures | 200, listed `configured: false`, unreachable | A location nobody can open                          | Restore its configuration              |
+| `unrecorded` is not empty               | 200                                          | Rows written before locations were recorded         | Run the upgrade; a move refuses until  |
+| Operator of one organisation            | 403 `storage.instance_only`                  | No storage page                                     | Act for the instance                   |
+| Without `storage.view`                  | 403 `auth.you_do_not_have_permission_to`     | No storage page                                     |                                        |
 
 **What else changes.** The status read is a read, but its probe writes a small canary object
 (`health/canary.txt`) to a store that does not hold one yet. **Order and time.** Not cached. Two reads a
@@ -204,9 +204,10 @@ only when somebody clears the bucket; a mirror switched off before this rule exi
    cleared, cannot be removed, given another endpoint or bucket, or declared public: 409
    `storage.location_in_migration` (`migrationInFlightNames`, asked in
    src/services/storage/storage-admin.service.ts).
-5. **Found:** `GET /admin/storage/status` writes a canary object to each store that lacks one
-   (src/services/health/storage-probe.ts:51). A name that only rows mention is shown as
-   `source: environment` (src/services/storage/storage-admin.service.ts:553), which is not true. Checked.
+5. **Fixed (#356):** a name only rows, a rule or a setting mention is `configured: false`; `source` says who configures
+   the others, and keeps its two values. **Deliberate:** the read writes a canary object to a store that lacks one,
+   because a bucket whose credentials may not list answers 403 for a missing key, which would read as an outage
+   (src/services/health/storage-probe.ts).
 6. **Fixed (#356):** the alert is at most one per UTC clock hour, and one that failed to queue is tried again at the
    next use of the window (`alertOnWindowUse`, src/services/storage/storage-runtime.service.ts).
 7. The [upload policies](upload-policies.md) page says there is no list of places (J2, item 7). The status

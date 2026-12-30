@@ -321,10 +321,29 @@ export const storageStatusResponseSchema = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["name", "source", "kind", "isPublic", "reachable", "objects", "uploadPolicies"],
+        required: [
+          "name",
+          "source",
+          "configured",
+          "kind",
+          "isPublic",
+          "reachable",
+          "objects",
+          "uploadPolicies",
+        ],
         properties: {
           name: { type: "string" },
-          source: { type: "string", enum: ["panel", "environment"] },
+          source: {
+            type: "string",
+            enum: ["panel", "environment"],
+            description: "Who configures it. Says nothing where `configured` is false.",
+          },
+          configured: {
+            type: "boolean",
+            description:
+              "False: rows, a rule or a setting name it, and neither the panel nor the environment " +
+              "configures it, so nothing in it can be opened.",
+          },
           kind: { type: "string", enum: ["disk", "s3"] },
           isPublic: { type: "boolean" },
           reachable: {

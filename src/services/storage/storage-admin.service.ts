@@ -502,6 +502,8 @@ export interface LocationStatus {
   name: string;
   /** Who configures it: the panel wins over the environment for one name. */
   source: "panel" | "environment";
+  /** Whether anybody does. A name only rows, a rule or a setting mention has no store behind it. */
+  configured: boolean;
   kind: "disk" | "s3";
   isPublic: boolean;
   reachable: boolean;
@@ -586,6 +588,7 @@ export async function storageStatus(): Promise<StorageStatus> {
     locations: sorted.map((name, i) => ({
       name,
       source: runtime.panelLocations.has(name) ? "panel" : "environment",
+      configured: isLocationConfigured(name),
       kind: name === LOCAL_LOCATION ? "disk" : "s3",
       isPublic: isPublicLocation(name),
       reachable: reach[i]!,
