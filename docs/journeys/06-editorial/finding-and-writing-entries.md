@@ -47,7 +47,8 @@ had (`previousSlug`); a draft's saves state nothing
 1. Open a type → `GET /admin/entries/filters?type=article` → the filters of this list and the list's own
    parameters, each with its value's shape; the screen builds the filter bar from it. Surface defaults
    to `admin_entries`.
-2. → `GET /admin/entries/?contentTypeId=…&status=DRAFT&page=1` → rows with title, status, locale, author,
+2. → `GET /admin/entries/?contentTypeId=…&status=DRAFT&page=1` → rows with title, status, locale, author, the entry each hangs
+   from (`parentId`), its address on the site (`path`; a draft's is the one it will have; null for a type with no pages and for a template),
    dates, the pin (`pinnedAt`, `pinnedOrder`, `pinnedUntil`), who copied it from what, marks of machine text. Templates stand among the others unless
    `isTemplate=false` is asked for. `schedule=publish` keeps those with a date to go live, `schedule=unpublish`
    those with a date to be taken down.

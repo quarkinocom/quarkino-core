@@ -31,6 +31,7 @@ import {
   type ContentWriteAccess,
 } from "./field-validation.js";
 import { validateSeo } from "./seo/seo-validation.js";
+import { entryAddressFor, entryAddressesFor } from "./entry-addresses.js";
 import { redactEntryData, resolveFields, toEntryDTO } from "./entry-mappers.js";
 import {
   unwritableFieldsForActor,
@@ -253,6 +254,8 @@ export async function listEntriesForAdmin(
   const authors = await resolveAdminActors(
     items.flatMap((item) => [item.authorId, item.duplicatedByUserId]),
   );
+  // One read of the types for the whole page's addresses, and one of the ancestors.
+  const addresses = await entryAddressesFor(items);
   // One query for the whole page's markers, never one per row.
   const markers = await machineFieldsWithStalenessForEntries(items);
   // 🔒 …and one permission resolution for the whole page, for the same reason.
@@ -261,7 +264,15 @@ export async function listEntriesForAdmin(
     viewer,
   );
   return {
-    entries: items.map((item) => toEntryDTO(item, authors, withheld, markers.get(item.id) ?? [])),
+    entries: items.map((item) =>
+      toEntryDTO(
+        item,
+        authors,
+        withheld,
+        addresses.get(item.id) ?? null,
+        markers.get(item.id) ?? [],
+      ),
+    ),
     ...pageMeta(total, page),
   };
 }
@@ -310,6 +321,7 @@ export async function getEntryForAdmin(
     fieldAccess
       ? await withheldFields([entry.contentTypeId], fieldAccess)
       : await withheldFieldsForViewer([entry.contentTypeId], access.viewer),
+    await entryAddressFor(entry),
     await machineFieldsWithStaleness(entry),
   );
 }
@@ -751,6 +763,7 @@ export async function publishEntryForAdmin(
     published,
     await resolveAdminActors([published.authorId, published.duplicatedByUserId]),
     await withheldFieldsForActor(published.contentTypeId, actorId, access.organizationId),
+    await entryAddressFor(published),
     await machineFieldsWithStaleness(published),
   );
 }
@@ -779,6 +792,7 @@ export async function unpublishEntryForAdmin(
     unpublished,
     await resolveAdminActors([unpublished.authorId, unpublished.duplicatedByUserId]),
     await withheldFieldsForActor(unpublished.contentTypeId, actorId, access.organizationId),
+    await entryAddressFor(unpublished),
     await machineFieldsWithStaleness(unpublished),
   );
 }
@@ -857,6 +871,7 @@ export async function setEntryScheduleForAdmin(
     updated,
     await resolveAdminActors([updated.authorId, updated.duplicatedByUserId]),
     await withheldFieldsForActor(updated.contentTypeId, actorId, access.organizationId),
+    await entryAddressFor(updated),
     await machineFieldsWithStaleness(updated),
   );
 }

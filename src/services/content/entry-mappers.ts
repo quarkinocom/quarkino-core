@@ -81,6 +81,8 @@ export function toEntryDTO(
    * of those still say the field exists, and a null also says it is empty.
    */
   withheld: ReadonlySet<string>,
+  /** Its address on the site (`entryAddressesFor`), or null. Required, so that no answer forgets it. */
+  path: string | null,
   /**
    * The fields a machine wrote (M45 T45.2d).
    *
@@ -98,6 +100,8 @@ export function toEntryDTO(
     title: entry.title,
     slug: entry.slug,
     urlEncode: entry.urlEncode,
+    parentId: entry.parentId,
+    path,
     translationGroupId: entry.translationGroupId,
     locale: entry.locale,
     status: entry.status,

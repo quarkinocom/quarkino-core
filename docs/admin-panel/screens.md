@@ -841,6 +841,7 @@ left or the plan has none), experimental.
 1. list per type with `GET /admin/entries/filters` driving the filters; the search box (`q`) looks in every
    language, and in one when the language filter is set; `schedule=publish` keeps those with a
    date to go live and `schedule=unpublish` those with a date to be taken down, whatever their status;
+   show `path` under the title (null: it has no page; on a draft, "will be at"), and draw the tree from `parentId`;
 2. create and edit, rendered from field metadata, with `data` errors per field (422);
 3. publish, unpublish, schedule, duplicate, restore, pin (offer "unpin" when `pinnedAt` is set), parent;
 4. terms, specs, prices;

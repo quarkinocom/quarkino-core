@@ -313,6 +313,19 @@ export const entryComponentSchema = {
     title: { type: "string" },
     slug: { type: "string" },
     urlEncode: { type: "string" },
+    parentId: {
+      type: ["string", "null"],
+      description:
+        "The entry above it (`PUT /admin/entries/{id}/parent`); null at the top, and in a type " +
+        "whose entries do not nest.",
+    },
+    path: {
+      type: ["string", "null"],
+      description:
+        "Its address on the site, as its canonical and the sitemap state it. On an entry that is " +
+        "not published, the one it will have. Null when its type has no pages of its own " +
+        "(`isRoutable` false), and on a template.",
+    },
     translationGroupId: { type: "string" },
     locale: { type: "string" },
     status: { type: "string", enum: ENTRY_STATUSES },

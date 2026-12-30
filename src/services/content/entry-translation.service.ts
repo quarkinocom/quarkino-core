@@ -1,3 +1,4 @@
+import { entryAddressFor } from "./entry-addresses.js";
 import { randomUUID } from "node:crypto";
 import type { AdminAccess } from "../authz/admin-access.js";
 import { maySeeSister } from "./sister-reach.js";
@@ -332,6 +333,7 @@ export async function unlinkTranslation(
     fresh,
     await resolveAdminActors([fresh.authorId, fresh.duplicatedByUserId]),
     await withheldFieldsForActor(fresh.contentTypeId, actorId, access.organizationId),
+    await entryAddressFor(fresh),
     await machineFieldsWithStaleness(fresh),
   );
 }
