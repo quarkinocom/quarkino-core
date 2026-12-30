@@ -216,6 +216,21 @@ export const adminCaseSummarySchema = {
   properties: adminCaseSummaryProps,
 } as const;
 
+/** The form a case's answers (`data`) are filled on. */
+const caseFormSchema = {
+  type: ["object", "null"],
+  additionalProperties: false,
+  required: ["id", "slug", "title"],
+  description:
+    "The form the case's type names today (`config.case.formSlug`): a case keeps none of its " +
+    "own. Null when the type names none, or one of another organisation.",
+  properties: {
+    id: { type: "string" },
+    slug: { type: "string" },
+    title: { type: "string" },
+  },
+} as const;
+
 /**
  * A case as the CRM LIST returns it — the summary plus four resolved lookups.
  *
@@ -235,6 +250,7 @@ export const adminCaseListItemSchema = {
     assigneeEmail: { type: ["string", "null"] },
     entryTitle: { type: ["string", "null"] },
     typeKey: { type: ["string", "null"] },
+    form: caseFormSchema,
   },
 } as const;
 
@@ -304,6 +320,7 @@ export const adminCaseDetailSchema = {
   properties: {
     ...adminCaseSummaryProps,
     typeKey: { type: ["string", "null"] },
+    form: caseFormSchema,
     entryTitle: { type: ["string", "null"] },
     /**
      * Whether the applicant may still write to this case (#888).

@@ -1218,7 +1218,7 @@ documents. A download goes through a short token: never a permanent link. The re
 `approved`, `rejected` or `any`. The download token needs `cases.edit`, the permission that reviews a
 document; status moves and assignment stay `cases.process`. An assignee must hold it in the case's organisation, or for
 every organisation: fill the picker from `GET /admin/cases/{id}/assignees`, which lists whoever the assignment accepts. An infected file is 404. A case carries
-`ownerUserId` beside `ownerEmail`. A document's
+`ownerUserId` beside `ownerEmail`, and `form` (null, or `id`, `slug`, `title`): label the answers in `data` from it. A document's
 download that cannot be audited is 503 `case.document_not_recorded` and no file; its token is spent, so "Try again" asks for a
 new one.
 
