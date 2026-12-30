@@ -141,6 +141,17 @@ describe("forbidden (403)", () => {
   });
 });
 
+describe("GET /admin/exports/ — whose saved views an exporter takes", () => {
+  it("names the resource its `savedViewId` comes from, and null where it takes none", async () => {
+    const { cookie } = await asAdmin(app, ["content:manage", "orders:manage"]);
+    const res = await app.inject({ method: "GET", url: "/admin/exports/", headers: { cookie } });
+    const of = (key: string) =>
+      res.json().exporters.find((one: { key: string }) => one.key === key).savedViewResource;
+    expect(of("content.entries")).toBe("entries");
+    expect(of("catalog.prices")).toBeNull();
+  });
+});
+
 describe("not found (404)", () => {
   it("refuses an unknown exporter key without confirming which keys exist", async () => {
     const { cookie } = await asAdmin(app, ["content:manage"]);

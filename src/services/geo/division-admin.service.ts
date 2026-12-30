@@ -168,6 +168,8 @@ async function forReader<T extends DivisionDTO & { ancestors?: AncestorDTO[] }>(
   });
   return rows.map((row) => ({
     ...withName(row),
+    // What is written in each language, for the form that edits it.
+    translations: bundle.get(row.id)?.name ?? {},
     childCount: children.get(row.id) ?? 0,
     ...(row.ancestors ? { ancestors: row.ancestors.map(withName) } : {}),
   }));

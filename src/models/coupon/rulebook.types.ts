@@ -53,6 +53,8 @@ export interface CouponRulebookDTO {
 export interface CouponRulebookPreviewDTO {
   eligible: boolean;
   reasonKey?: string;
+  /** `reasonKey`'s sentence, in the reader's language. */
+  reason?: string;
   reasonParams?: Record<string, string | number>;
   discountMinor: number;
   freeShipping: boolean;

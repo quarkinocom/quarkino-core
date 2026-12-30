@@ -71,7 +71,7 @@ export default function adminRetentionRoutes(fastify: FastifyInstance) {
                 type: "array",
                 items: {
                   type: "object",
-                  required: ["model", "owner", "job", "windowDays", "lastRun"],
+                  required: ["model", "owner", "job", "windowDays", "settingKey", "lastRun"],
                   properties: {
                     model: { type: "string" },
                     // `kernel` or the module that owns the table, enabled or
@@ -81,6 +81,12 @@ export default function adminRetentionRoutes(fastify: FastifyInstance) {
                     // hidden.
                     job: { type: ["string", "null"] },
                     windowDays: { type: ["integer", "null"] },
+                    settingKey: {
+                      type: ["string", "null"],
+                      description:
+                        "The setting `windowDays` is read from (`GET /admin/settings/`); null " +
+                        "where the period is fixed in code, or nothing purges the table.",
+                    },
                     lastRun: {
                       type: ["object", "null"],
                       required: ["at", "deleted"],

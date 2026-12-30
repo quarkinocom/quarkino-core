@@ -884,6 +884,9 @@ export const AuditAction = {
   OrderExcessRefunded: "order.excess_refunded",
   /** An operator tried a model vendor's account (#367), a call the vendor may charge for. */
   AutomationProviderVerify: "automation_provider.verify",
+  /// Rebuilding every rendition a policy accepted was asked for: the request,
+  /// with how many assets it covers. How the pass went is the notice's.
+  UploadPolicyRegenerate: "upload_policy.regenerate",
 } as const;
 
 /**

@@ -60,7 +60,9 @@ flowchart TD
 
 1. The table loads → `GET /admin/roles` with `page`, `pageSize`, `sort` (`sortOrder`, `key`,
    `createdAt`, default `sortOrder` then `key`) and a search on key and name → `{ roles, total, page,
-pageSize }`. Each row: key, name, description, level, a system mark, its capabilities with their
+pageSize }`. Each row: key, name, description, both in the
+   reader's language beside them (`label`, `localizedDescription`; a name an operator wrote stays as
+   written, with a null `labelKey`), level, a system mark, its capabilities with their
    scopes, and `userCount`. The screen can draw everything from this one answer; no second call per row.
 2. Beside it, the vocabulary → `GET /admin/roles/capabilities` → `{ capabilities: [{ key, label,
 labelKey, owner, grantedTo, developerOnly }] }`: what this instance's modules make grantable, by

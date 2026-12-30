@@ -3,6 +3,7 @@ import { countSubmissionsForForm } from "./form-submission.repository.js";
 import { whereForOrg } from "../../services/authz/scope.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import type { FormStatus } from "../../generated/prisma/enums.js";
+import type { OrgReach } from "../../services/authz/org-reach.js";
 import type { FieldCondition } from "../../services/fields/types.js";
 
 /** Form always loaded with its ordered field assignments + each definition. */
@@ -145,6 +146,14 @@ export function findFormByIdForOrg(
  * cannot edit them.
  */
 export type FormAudience = "public" | "admin";
+
+/** What names a form beside something else: the forms among `slugs` that the reach covers. */
+export function findFormNamesBySlug(slugs: readonly string[], reach: OrgReach) {
+  return prisma.form.findMany({
+    where: { slug: { in: [...slugs] }, ...whereForOrg(reach.orgScope, reach.organizationId) },
+    select: { id: true, slug: true, title: true },
+  });
+}
 
 /**
  * A form by slug, for an audience the caller must state.

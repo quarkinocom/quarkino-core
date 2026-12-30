@@ -1,4 +1,5 @@
 import { prisma } from "../../database/prisma.js";
+import { requesterNameForAll, SITE_NAME } from "../../services/helpdesk/core/requester-identity.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { whereForOrg } from "../../services/authz/scope.js";
 
@@ -110,7 +111,7 @@ export async function deleteCannedReply(organizationId: string, id: string): Pro
 
 /**
  * What a canned reply's placeholders are filled from (#182 C11): the name the
- * conversation holds for its requester (never an account's profile), its
+ * conversation holds for its requester, or its site gave (never an account's profile), its
  * ticket's number, and the acting operator's own name.
  */
 export async function findFillContext(
@@ -125,7 +126,11 @@ export async function findFillContext(
   const [conversation, agent] = await Promise.all([
     prisma.helpdeskConversation.findFirst({
       where: { id: conversationId, ...whereForOrg("own_org", organizationId) },
-      select: { requesterName: true, ticket: { select: { number: true } } },
+      select: {
+        requesterName: true,
+        requesterVisitor: SITE_NAME,
+        ticket: { select: { number: true } },
+      },
     }),
     prisma.user.findUnique({
       where: { id: agentUserId },
@@ -134,7 +139,7 @@ export async function findFillContext(
   ]);
   if (!conversation) return null;
   return {
-    requesterName: conversation.requesterName,
+    requesterName: requesterNameForAll(conversation),
     ticketNumber: conversation.ticket?.number ?? null,
     agent,
   };

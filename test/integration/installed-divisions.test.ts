@@ -5,7 +5,11 @@ import { prisma, resetDatabase } from "../helpers/db.js";
 import { syncReference } from "../helpers/reference.js";
 import { applyReferenceData } from "../../src/data/reference/apply.js";
 import { DEFAULT_REFERENCE_CONTEXT } from "../../src/data/reference/define.js";
-import { countries, divisions } from "../../src/services/reference/reference-data.js";
+import {
+  continentNames,
+  countries,
+  divisions,
+} from "../../src/services/reference/reference-data.js";
 import { EU_CODES, GEO } from "../../src/services/reference/geo-source.js";
 
 /**
@@ -316,5 +320,45 @@ describe("the installed division tree (M54 T54.9)", () => {
       where: { level: "PROVINCE", parentId: italy.id, isoCode: "IT-62" },
     });
     expect(under.map((d) => d.name)).toEqual(["Lazio (Roma)"]);
+  });
+});
+
+describe("the continents' names in both languages", () => {
+  const names = async (locale: string) => {
+    const rows = await prisma.division.findMany({ where: { level: "CONTINENT" } });
+    const written = await prisma.translation.findMany({
+      where: { entityType: "division", field: "name", locale },
+    });
+    return Object.fromEntries(
+      rows.map((row) => [row.name, written.find((one) => one.entityId === row.id)?.value]),
+    );
+  };
+
+  it("🔴 every continent of the extract has a Persian and an English one", async () => {
+    await install();
+    await syncReference(continentNames);
+    const fa = await names("fa");
+    expect(Object.keys(fa).sort()).toEqual(GEO.continents.map(({ name }) => name).sort());
+    for (const [name, value] of Object.entries(fa)) {
+      expect(value, name).toMatch(/^[\u0600-\u06FF ]+$/);
+    }
+    expect(fa.Europe).toBe("اروپا");
+    const en = await names("en");
+    for (const [name, value] of Object.entries(en)) expect(value).toBe(name);
+  });
+
+  it("an instance that has the tree gets them on its next sync, and an operator's own word stays", async () => {
+    await install();
+    const asia = await prisma.division.findFirstOrThrow({ where: { name: "Asia" } });
+    const own = { entityType: "division", entityId: asia.id, field: "name", locale: "fa" };
+    await prisma.translation.create({ data: { ...own, value: "آسیای ما" } });
+    // Renamed by an operator: it is no continent of the extract any more, and is left alone.
+    await prisma.division.updateMany({ where: { name: "Europe" }, data: { name: "Old World" } });
+
+    await syncReference(continentNames);
+    await syncReference(continentNames);
+    const fa = await names("fa");
+    expect(fa).toMatchObject({ Asia: "آسیای ما", Africa: "آفریقا" });
+    expect(fa["Old World"]).toBeUndefined();
   });
 });

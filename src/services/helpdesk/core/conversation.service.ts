@@ -27,7 +27,12 @@ import { listDateContext } from "../../settings/report-settings.js";
 import type { FastifyBaseLogger } from "fastify";
 import { auditConversationRead, auditWideRead } from "./cross-org-audit.js";
 import { staffAuthorId } from "./message-author.js";
-import { shownRequester } from "./requester-identity.js";
+import {
+  accountNameOf,
+  requesterNameForAll,
+  shownRequester,
+  siteNameOf,
+} from "./requester-identity.js";
 import { speaksForInstance, type OperatorScope } from "./operator-scope.js";
 import { setPresence } from "./presence.service.js";
 import { publishTyping } from "../realtime/live.js";
@@ -126,9 +131,14 @@ const operatorView = (
 
 /** The fields every conversation answer shares. */
 function conversationFields(
-  c: Omit<ConversationSummaryRow, "ticket" | "chatSessions" | "readStates" | "assignee">,
+  c: Omit<
+    ConversationSummaryRow,
+    "ticket" | "chatSessions" | "readStates" | "assignee" | "requesterVisitor" | "requesterUser"
+  >,
   assignee: { id: string; firstName: string | null; lastName: string | null } | null,
   readSeq: number,
+  /** What the caller reads the requester's name as: the panel's own rule. */
+  requesterName: string | null,
 ) {
   return {
     id: c.id,
@@ -140,7 +150,7 @@ function conversationFields(
     closedAt: c.closedAt,
     isSpam: c.isSpam,
     tags: c.tags,
-    requesterName: c.requesterName,
+    requesterName,
     lastSeq: c.lastSeq,
     lastPublicSeq: c.lastPublicSeq,
     lastMessageAt: c.lastMessageAt,
@@ -155,11 +165,18 @@ function conversationFields(
   };
 }
 
-function summaryView(row: ConversationSummaryRow) {
+/**
+ * One row of the list. The requester is named as their panel names them: by what
+ * the conversation holds, else the site's word for its visitor, else (for an
+ * operator who speaks for the instance) their account.
+ */
+function summaryView(row: ConversationSummaryRow, seesAccounts: boolean) {
+  const requesterName =
+    requesterNameForAll(row) ?? (seesAccounts ? accountNameOf(row.requesterUser) : null);
   const readSeq = row.readStates[0]?.readSeq ?? 0;
   const session = row.chatSessions[0];
   return {
-    ...conversationFields(row, row.assignee, readSeq),
+    ...conversationFields(row, row.assignee, readSeq, requesterName),
     ticket: row.ticket,
     session: session
       ? {
@@ -220,7 +237,11 @@ export async function listConversations(
     take: page.take,
   });
   await auditWideRead(scope, "list", logger);
-  return { conversations: rows.map(summaryView), ...pageMeta(total, page) };
+  const seesAccounts = speaksForInstance(scope);
+  return {
+    conversations: rows.map((row) => summaryView(row, seesAccounts)),
+    ...pageMeta(total, page),
+  };
 }
 
 /** `GET /admin/helpdesk/conversations/counts`: each view's open total. */
@@ -281,9 +302,6 @@ async function conversationDetail(
       ? findVisitorSiteName(conversation.organizationId, conversation.requesterVisitorId)
       : null,
   ]);
-  const accountName = account
-    ? [account.firstName, account.lastName].filter(Boolean).join(" ") || null
-    : null;
   // #183 D9 follow-up: who vouches for the name and email shown, so a typed
   // "Sara, sara@…" never reads as Sara's account.
   const siteVisitor = visitor?.externalId != null;
@@ -293,8 +311,8 @@ async function conversationDetail(
     requesterName: conversation.requesterName,
     requesterEmail: conversation.requesterEmail,
     siteVisitor,
-    siteName: siteVisitor ? (visitor?.name ?? null) : null,
-    accountName,
+    siteName: siteNameOf(visitor),
+    accountName: accountNameOf(account),
     accountEmail: account?.email ?? null,
   });
   const { session } = parts;
@@ -303,7 +321,7 @@ async function conversationDetail(
     : { followUpOf: null, followUps: [] };
   return {
     conversation: {
-      ...conversationFields(conversation, assignee, parts.readSeq),
+      ...conversationFields(conversation, assignee, parts.readSeq, shown.name),
       following: parts.following,
     },
     ticket: parts.ticket,

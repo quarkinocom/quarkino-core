@@ -101,3 +101,29 @@ function weakest(sources: Source[], facts: RequesterFacts): RequesterIdentity {
   if (shown.every((source) => source === "site")) return "site";
   return "typed";
 }
+
+/** What every read that names a requester selects of the visitor a site's token may have named. */
+export const SITE_NAME = { select: { externalId: true, name: true } } as const;
+
+interface NamedRow {
+  requesterName: string | null;
+  requesterVisitor: { externalId: string | null; name: string | null } | null;
+}
+
+/** The name a site's signed token gave its visitor; null for a visitor no site named. */
+export const siteNameOf = (visitor: NamedRow["requesterVisitor"]): string | null =>
+  visitor?.externalId != null ? visitor.name : null;
+
+/**
+ * What the requester is called where the reader is not known (an event, a push,
+ * a canned reply): what the conversation holds, else the site's word for its
+ * visitor. Never the account's, which only some readers may see (#182 T1).
+ */
+export const requesterNameForAll = (row: NamedRow): string | null =>
+  row.requesterName ?? siteNameOf(row.requesterVisitor);
+
+/** An account's name as the desk shows it; null when it has none. */
+export const accountNameOf = (
+  account: { firstName: string | null; lastName: string | null } | null,
+): string | null =>
+  (account && [account.firstName, account.lastName].filter(Boolean).join(" ")) || null;

@@ -23,7 +23,7 @@ const { asAdminWithCapability, asOperatorIn, asUser } = await import("../../help
 const { expectError, expectValidationError, expectNoInternalAnnotations } =
   await import("../../helpers/contract.js");
 const { expectPersisted } = await import("../../helpers/round-trip.js");
-const { bustWorkflowCache } =
+const { bumpWorkflowVersion, bustWorkflowCache } =
   await import("../../../src/services/order/workflow/workflow.service.js");
 
 /**
@@ -185,6 +185,70 @@ describe("GET /admin/order-workflow/ — the graph the whole order surface obeys
     const after = await readWorkflow();
     expect(after.states.map((s) => s.key)).toContain("awaiting_customs");
     expect(after.version, "an edit must move the version").not.toBe(before.version);
+  });
+
+  type Named = { key: string; name?: string; label: string; localizedLabel?: string };
+  const inPersian = async (url: string) =>
+    (await app.inject({ method: "GET", url, headers: { cookie, "accept-language": "fa" } })).json();
+
+  it("🔴 S6 names the built-in states and moves in the reader's language, beside what is stored", async () => {
+    const wf = await inPersian("/admin/order-workflow/");
+    const of = (list: Named[], key: string) => list.find((one) => one.key === key);
+    expect(of(wf.states, "paid")).toMatchObject({
+      name: "Paid",
+      label: "پرداخت‌شده",
+      labelKey: "order_state.paid",
+    });
+    expect(of(wf.transitions, "refund")).toMatchObject({
+      label: "Order refunded",
+      localizedLabel: "بازپرداخت سفارش",
+      labelKey: "order_move.refund",
+    });
+    // Every move it ships has a word of its own in Persian: none fell back to English.
+    for (const move of wf.transitions as Named[]) {
+      expect(move.localizedLabel, move.key).toMatch(/[\u0600-\u06FF]/);
+    }
+    const order = await makeOrder({ stateKey: "paid", paymentStatus: "PAID" });
+    const moves = (await inPersian(`/admin/orders/${order.id}`)).availableMoves as Named[];
+    expect(of(moves, "hand_to_courier")).toMatchObject({
+      label: "Handed to the courier",
+      localizedLabel: "تحویل به پیک",
+      labelKey: "order_move.hand_to_courier",
+    });
+  });
+
+  it("S7 leaves what an operator wrote as it is, in every language", async () => {
+    await put("/admin/order-workflow/states", {
+      key: "awaiting_customs",
+      name: "At the customs",
+      category: "PROCESSING",
+    });
+    await prisma.orderTransition.update({ where: { key: "ship" }, data: { label: "Off it goes" } });
+    await bumpWorkflowVersion();
+    const wf = await inPersian("/admin/order-workflow/");
+    expect(wf.states.find((s: Named) => s.key === "awaiting_customs")).toMatchObject({
+      label: "At the customs",
+      labelKey: null,
+    });
+    expect(wf.transitions.find((t: Named) => t.key === "ship")).toMatchObject({
+      label: "Off it goes",
+      localizedLabel: "Off it goes",
+      labelKey: null,
+    });
+  });
+
+  it("🔴 S8 a built-in state renamed by a form that sends back every field keeps the new name", async () => {
+    const read = (await inPersian("/admin/order-workflow/")).states as Named[];
+    const paid = read.find((s) => s.key === "paid")!;
+    expect(
+      (await put("/admin/order-workflow/states", { ...paid, name: "Settled" })).statusCode,
+    ).toBe(200);
+    const states = (await inPersian("/admin/order-workflow/")).states as Named[];
+    expect(states.find((s) => s.key === "paid")).toMatchObject({
+      name: "Settled",
+      label: "Settled",
+      labelKey: null,
+    });
   });
 
   it("S4 refuses a guest and a customer", async () => {

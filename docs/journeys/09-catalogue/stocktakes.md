@@ -12,7 +12,8 @@ shop goes on selling meanwhile.
 - **Records.** Units whose quantity is counted (`tracksQuantity`) and that are not retired, in the operator's acting
   organisation. The reason `stocktake`, a system one.
 - **Switch, settings.** None.
-- **Screen.** Under `inventory` ([screens](../../admin-panel/screens.md)). These operations are experimental in the
+- **Screen.** `stocktakes`, a menu item of its own after the inventory ([screens](../../admin-panel/screens.md#stocktakes)): whoever
+  may only sign off holds no `inventory.view`, and finds the counts there. These operations are experimental in the
   contract.
 
 ## The map
@@ -32,7 +33,7 @@ stateDiagram-v2
 
 ### J1. Open a count
 
-**Where they are.** Inventory → Stocktakes.
+**Where they are.** Commerce → Stocktakes.
 
 1. `GET /admin/inventory/stocktakes` → newest first, filtered by `state` or by the days they were opened. An open one
    by a colleague is on top: the screen asks "go on with that one?"

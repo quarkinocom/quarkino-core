@@ -700,7 +700,10 @@ describe("GET /admin/entries/filters — what the panel is told it can filter by
         { key: "status", valueSchema: { type: "string", enum: ENTRY_STATUSES } },
         { key: "isTemplate", valueSchema: { type: "boolean" } },
         { key: "locale", valueSchema: { type: "string", minLength: 2, maxLength: 10 } },
-        { key: "q", valueSchema: { type: "string" } },
+        {
+          key: "q",
+          valueSchema: { type: "string", description: expect.stringContaining("every language") },
+        },
         {
           key: "deleted",
           valueSchema: {

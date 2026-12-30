@@ -288,10 +288,11 @@ describe("the kernel's registry, through the slot", () => {
     //
     // #79: + `order.excess_refunded`, appended.
     //
-    // #367: + `automation_provider.verify`, appended. The 403 before it are held to their digest.
-    expect(values).toHaveLength(404);
-    expect(new Set(values).size).toBe(404);
-    expect(values.at(-1)).toBe("automation_provider.verify");
+    // #367: + `automation_provider.verify`, then `upload_policy.regenerate`, appended. The 403
+    // before them are held to their digest.
+    expect(values).toHaveLength(405);
+    expect(new Set(values).size).toBe(405);
+    expect(values.slice(403)).toEqual(["automation_provider.verify", "upload_policy.regenerate"]);
     expect(createHash("sha256").update(values.slice(0, 403).join("\n")).digest("hex")).toBe(
       "a2b91ed00749231baaac10ec17ac21b8cdd21c297a29cdc1efc136d7e05e2295",
     );

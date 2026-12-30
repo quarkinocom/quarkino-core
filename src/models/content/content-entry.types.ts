@@ -26,6 +26,10 @@ export interface EntryDTO {
   slug: string;
   /** Public url-key derived from the title, stable after publish (M28 D5). */
   urlEncode: string;
+  /** The entry above it in its type's tree; null at the top, and in a type without a tree. */
+  parentId: string | null;
+  /** Its address on the site; null when its type has no pages, or it is a template. */
+  path: string | null;
   /** Sisterhood group linking this entry's per-locale translations (M28 D4). */
   translationGroupId: string;
   locale: string;

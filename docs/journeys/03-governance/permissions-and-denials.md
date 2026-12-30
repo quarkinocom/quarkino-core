@@ -98,7 +98,7 @@ new content type. **Can it be taken back.** Nothing to take back.
 roles screen and the _Why can't they?_ tool: person, permission, organisation.
 
 1. `GET /admin/permissions/explain?permission=entries.publish&userId=…&organization=…` → `granted` or not,
-   a `reason` with a sentence in the reader's language, the roles that were weighed and through which
+   a `reason` with a sentence in the reader's language, the roles that were weighed (each by `label`) and through which
    grant each covers it, and the capability that is missing.
 2. The screen links the reason to the place that cures it, as in the map.
 

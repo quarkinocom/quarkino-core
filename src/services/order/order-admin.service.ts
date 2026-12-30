@@ -13,6 +13,7 @@ import {
   transitionOrder,
 } from "./workflow/transition.service.js";
 import { listPaymentTransactionsFor } from "../../modules/payments/public/index.js";
+import { transitionLabel } from "./workflow/transition-label.js";
 import { loadOrderWorkflow } from "./workflow/workflow.service.js";
 import type { TransitionActor, TransitionInput } from "./workflow/types.js";
 import { ConflictError, NotFoundError } from "../../utils/app-error.js";
@@ -105,6 +106,9 @@ export interface AvailableMove {
   status: string;
   /** The move's own name, as the workflow gives it. */
   label: string;
+  /** The same in the reader's language, and its message key (`transitionLabel`). */
+  localizedLabel: string;
+  labelKey: string | null;
   /** Whether the move asks for a reason or a confirmation: cancelling does. */
   key: string;
 }
@@ -150,6 +154,7 @@ export async function describeOrderForAdmin(
     availableMoves: moves.map((transition) => ({
       status: transition.toKey,
       label: transition.label,
+      ...transitionLabel(transition),
       key: transition.key,
     })),
     payment: chosen

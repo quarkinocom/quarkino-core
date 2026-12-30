@@ -336,6 +336,7 @@ export const faKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.ugc.reported": "گزارش محتوای کاربر",
   "kernel_audit.upload_policy.create": "ساخت سیاست بارگذاری",
   "kernel_audit.upload_policy.delete": "حذف سیاست بارگذاری",
+  "kernel_audit.upload_policy.regenerate": "درخواست بازسازی نسخه‌های تصویر",
   "kernel_audit.upload_policy.update": "ویرایش سیاست بارگذاری",
   "kernel_audit.user.absorbed": "ادغام حساب کاربر",
   "kernel_audit.user.activate": "فعال‌سازی کاربر",

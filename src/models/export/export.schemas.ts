@@ -76,6 +76,12 @@ export const exporterCatalogResponseSchema = {
             // Recorded in `docs/api-versioning.md`; MR carries `breaking-change`.
             items: { type: "string", enum: ["csv", "xlsx", "jsonl", "json"] },
           },
+          savedViewResource: {
+            type: ["string", "null"],
+            description:
+              "The `resource` of the saved views whose filters this exporter takes (`savedViewId` " +
+              "on the request), as `GET /admin/saved-views?resource=` names it. Null: it takes none.",
+          },
         },
       },
     },
@@ -150,6 +156,13 @@ export const transferJobSchema = {
     progress: { type: "integer" },
     rowCount: { type: ["integer", "null"] },
     failedCount: { type: ["integer", "null"] },
+    applyMode: {
+      type: ["string", "null"],
+      enum: ["all_or_nothing", "best_effort", null],
+      description:
+        "How an import was applied, as its result records it (`importResult.mode`). Null on an " +
+        "export, before the apply has ended, and where the apply broke off without a result.",
+    },
     fileName: { type: ["string", "null"] },
     sizeBytes: { type: ["integer", "null"] },
     expiresAt: { type: ["string", "null"], format: "date-time" },

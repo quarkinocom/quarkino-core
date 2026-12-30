@@ -1,4 +1,5 @@
 import { prisma } from "../../database/prisma.js";
+import { SITE_NAME } from "../../services/helpdesk/core/requester-identity.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import type { OperatorScope } from "../../services/helpdesk/core/operator-scope.js";
 import { conversationSql, conversationWhere } from "../../services/helpdesk/core/visibility.js";
@@ -36,6 +37,9 @@ const summarySelect = (userId: string) =>
     isSpam: true,
     tags: true,
     requesterName: true,
+    requesterVisitor: SITE_NAME,
+    // Shown only to an operator who speaks for the instance (`conversation.service.ts`).
+    requesterUser: { select: { firstName: true, lastName: true } },
     lastSeq: true,
     lastPublicSeq: true,
     lastMessageAt: true,

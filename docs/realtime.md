@@ -272,7 +272,9 @@ its text back; a screen that already showed it replaces it with the redacted for
 
 On `desk`, a message names its author by `{ id, firstName, lastName }` only when an operator wrote
 it; a requester's message has `author: null`, as on REST, and the panel names the requester by the
-conversation's `requesterName`. The event is said once for every reader, so it carries only what
+conversation's `requesterName`: what they typed, else what their site calls them. It is null for somebody
+with nothing but an account, whom the REST reads name to an operator of the instance: a null here does
+not take back a name the list gave. The event is said once for every reader, so it carries only what
 every operator who may read the topic may see (#182 T1).
 
 Beside `thread` and `desk`, two [live kinds](#a-live-kind) say who is typing and who has the

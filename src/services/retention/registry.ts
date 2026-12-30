@@ -825,6 +825,8 @@ export interface RetentionReportRow {
   /** The unit that owns the table, as in the dry-run (M72 T72.7). */
   owner: string;
   windowDays: number | null;
+  /** The setting an operator tunes `windowDays` with; null where it is fixed in code, or no job runs. */
+  settingKey: string | null;
   /** The registered job, or null when nothing purges this table yet. */
   job: string | null;
   /**
@@ -882,6 +884,7 @@ export async function retentionReport(): Promise<RetentionReportResult> {
       model,
       owner: ownerOf(model),
       windowDays: job ? await windowDaysFor(job) : null,
+      settingKey: job?.settingKey ?? null,
       job: job?.key ?? null,
       lastRun: lastAudit
         ? { at: lastAudit.createdAt.toISOString(), deleted: recordedCount(lastAudit.metadata) }

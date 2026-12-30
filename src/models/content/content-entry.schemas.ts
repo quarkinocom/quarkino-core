@@ -153,7 +153,12 @@ export const ADMIN_ENTRY_FILTER_PROPERTIES = {
   isTemplate: { type: "boolean" },
   /** Entries written in one language (#93). */
   locale: { type: "string", minLength: 2, maxLength: 10 },
-  q: { type: "string" },
+  q: {
+    type: "string",
+    description:
+      "Words of an entry, the best match first. Searches every language, each by its own rules; " +
+      "with `locale`, that one. Two translations of one entry are two rows.",
+  },
   /**
    * The trash (#1103). `only` lists soft-deleted entries and nothing else,
    * `include` lists both; absent, a deleted entry is not listed. A value
@@ -308,6 +313,19 @@ export const entryComponentSchema = {
     title: { type: "string" },
     slug: { type: "string" },
     urlEncode: { type: "string" },
+    parentId: {
+      type: ["string", "null"],
+      description:
+        "The entry above it (`PUT /admin/entries/{id}/parent`); null at the top, and in a type " +
+        "whose entries do not nest.",
+    },
+    path: {
+      type: ["string", "null"],
+      description:
+        "Its address on the site, as its canonical and the sitemap state it. On an entry that is " +
+        "not published, the one it will have. Null when its type has no pages of its own " +
+        "(`isRoutable` false), and on a template.",
+    },
     translationGroupId: { type: "string" },
     locale: { type: "string" },
     status: { type: "string", enum: ENTRY_STATUSES },

@@ -12,6 +12,7 @@ import {
   type PreviewRulebookBody,
   type UpdateRulebookBody,
 } from "../../services/coupon/rulebook-admin.service.js";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../../services/audit/audit.service.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 
@@ -132,6 +133,7 @@ export async function postRulebookPreview(
       request.params.id,
       request.body,
       request.adminUser!.organization.id,
+      await resolveRequestLocale(request),
     ),
   });
 }

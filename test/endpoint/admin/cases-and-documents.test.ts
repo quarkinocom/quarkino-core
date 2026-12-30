@@ -401,6 +401,53 @@ describe("GET /admin/cases/{id} — data, documents and the timeline", () => {
   });
 });
 
+describe("GET /admin/cases/ and /{id} — the form the answers are filled on", () => {
+  /** The type of a case, made to name this form. */
+  async function nameForm(typeKey: string, formSlug: string) {
+    const type = await prisma.contentType.findUniqueOrThrow({ where: { key: typeKey } });
+    const config = type.config as { case: Row };
+    await prisma.contentType.update({
+      where: { id: type.id },
+      data: { config: { ...config, case: { ...config.case, formSlug } } as never },
+    });
+  }
+  const formOf = async (H: Headers, id: string) => {
+    const list = (await get(H, "/admin/cases/")).json().items as { id: string; form: unknown }[];
+    const detail = (await get(H, `/admin/cases/${id}`)).json();
+    return { list: list.find((one) => one.id === id)!.form, detail: detail.form };
+  };
+
+  it("names it by id, slug and title in both, and null for a type with none", async () => {
+    const staff = await officer();
+    const owner = await customer();
+    const withForm = await aCase(owner.id);
+    const without = await aCase(owner.id);
+    const form = await prisma.form.create({
+      data: { slug: `apply-${unique()}`, title: "Application", status: "DRAFT" },
+    });
+    await nameForm(withForm.typeKey, form.slug);
+
+    const named = { id: form.id, slug: form.slug, title: "Application" };
+    expect(await formOf(staff.H, withForm.id)).toEqual({ list: named, detail: named });
+    expect(await formOf(staff.H, without.id)).toEqual({ list: null, detail: null });
+  });
+
+  it("🔒 does not name another organisation's form", async () => {
+    const owner = await customer();
+    const kase = await aCase(owner.id);
+    const shop = await prisma.organization.create({
+      data: { key: `shop-${unique()}`, name: "Shop" },
+    });
+    const form = await prisma.form.create({
+      data: { slug: `theirs-${unique()}`, title: "Theirs", organizationId: shop.id },
+    });
+    await nameForm(kase.typeKey, form.slug);
+
+    const staff = await officer();
+    expect(await formOf(staff.H, kase.id)).toEqual({ list: null, detail: null });
+  });
+});
+
 describe("PATCH /admin/cases/{id}/status — the type's own flow", () => {
   it("S1/S2 🔴 AC2 — a declared transition writes the row, the timeline entry and the notification", async () => {
     const staff = await officer();

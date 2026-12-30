@@ -8,6 +8,7 @@ export const enCommerceNav: Readonly<Record<string, string>> = {
   "commerce_nav.item.commerce_claims": "Returns and claims",
   "commerce_nav.item.commerce_refund_attempts": "Refund attempts",
   "commerce_nav.item.commerce_inventory": "Inventory",
+  "commerce_nav.item.commerce_stocktakes": "Stocktakes",
   "commerce_nav.item.commerce_campaigns": "Campaigns",
   "commerce_nav.item.commerce_membership_plans": "Membership plans",
   "commerce_nav.item.commerce_customer_groups": "Customer groups and price lists",

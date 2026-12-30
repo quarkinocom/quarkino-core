@@ -1,4 +1,5 @@
 import { prisma } from "../../database/prisma.js";
+import { SITE_NAME } from "../../services/helpdesk/core/requester-identity.js";
 import { operatorReaderKey } from "./desk.repository.js";
 import { REQUESTER_READER } from "./requester.repository.js";
 
@@ -24,6 +25,7 @@ export function findNoticeConversation(conversationId: string) {
       isOpen: true,
       lastSeq: true,
       requesterName: true,
+      requesterVisitor: SITE_NAME,
       ticket: { select: { number: true, subject: true } },
       // #183 D8: the live chat session, if any (at most one has not ended).
       chatSessions: {

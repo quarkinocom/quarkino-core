@@ -1,4 +1,5 @@
 import { logger } from "../../../lib/logger.js";
+import { requesterNameForAll } from "../core/requester-identity.js";
 import { HELPDESK_NOTIFY_CHAT_JOB, helpdeskQueue } from "../../../lib/queue/queues.js";
 import { findAgentProfiles } from "../../../repositories/helpdesk/agent-profile.repository.js";
 import {
@@ -211,7 +212,7 @@ export async function noticeChatAssigned(
     {
       ...chatContext(conversation),
       // Read in the panel's inbox only: a push's copy names nobody.
-      visitorName: boundedPreview(conversation.requesterName ?? ""),
+      visitorName: boundedPreview(requesterNameForAll(conversation) ?? ""),
     },
     {
       accounts,

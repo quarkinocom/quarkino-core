@@ -19,6 +19,10 @@ import {
   type MessageTerm,
 } from "../../../utils/app-error.js";
 import { unknownSettingTerm } from "../../commerce/rule-words.js";
+import { getDefaultLocale } from "../../i18n/locale-settings.js";
+import { loadEntityTranslations } from "../../i18n/translation-store.js";
+import { adminStateLabel } from "./state-label.js";
+import { transitionLabel } from "./transition-label.js";
 import { classifyEffectKeys, listOrderEffects } from "./effect-registry.js";
 import { currentComposition } from "../../../modules/composed.js";
 import { storedKeyFindings } from "./stored-keys.js";
@@ -91,11 +95,22 @@ export interface OrderTransitionWrite {
 
 /** The whole workflow plus the registry, for the admin screen. */
 export async function getWorkflowForAdmin(locale: string = FALLBACK_LOCALE) {
-  const workflow = await loadOrderWorkflow();
+  const [workflow, defaultLocale] = await Promise.all([loadOrderWorkflow(), getDefaultLocale()]);
+  const names = await loadEntityTranslations(
+    "orderState",
+    workflow.states.map((state) => state.id),
+  );
   return {
     version: workflow.version,
-    states: workflow.states,
-    transitions: workflow.transitions,
+    // `name` and a move's `label` stay as stored: they are what the form sends back.
+    states: workflow.states.map((state) => ({
+      ...state,
+      ...adminStateLabel(state, names.get(state.id) ?? {}, locale, defaultLocale),
+    })),
+    transitions: workflow.transitions.map((move) => ({
+      ...move,
+      ...transitionLabel(move, locale),
+    })),
     // What an owner may point a transition at — the closed set, by kind.
     effects: listOrderEffects().map((effect) => ({
       key: effect.key,

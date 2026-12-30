@@ -15,6 +15,7 @@ import {
   type PaymentProviderField,
 } from "../../services/payments/providers/index.js";
 import { resolveMessage } from "../../i18n/message-catalog.js";
+import { providerRefunds } from "../../services/payments/payment-provider.service.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import {
   AuditAction,
@@ -111,6 +112,7 @@ function providerList(locale: string) {
       credentialFields: describe(p.credentialFields),
       settingFields: describe(p.settingFields),
       registrations: p.registrations ? [...p.registrations] : null,
+      supportsRefund: providerRefunds(p),
     };
   });
 }

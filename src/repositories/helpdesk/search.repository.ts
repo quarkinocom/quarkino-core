@@ -1,4 +1,5 @@
 import { prisma } from "../../database/prisma.js";
+import { SITE_NAME } from "../../services/helpdesk/core/requester-identity.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { OperatorScope } from "../../services/helpdesk/core/operator-scope.js";
 import { conversationWhere } from "../../services/helpdesk/core/visibility.js";
@@ -32,6 +33,7 @@ export interface DeskSearchMatch {
 export interface DeskSearchRow {
   id: string;
   requesterName: string | null;
+  requesterVisitor: { externalId: string | null; name: string | null } | null;
   isOpen: boolean;
   ticket: { number: number; subject: string; status: string } | null;
 }
@@ -76,6 +78,7 @@ export function searchVisibleConversations(
     select: {
       id: true,
       requesterName: true,
+      requesterVisitor: SITE_NAME,
       isOpen: true,
       ticket: { select: { number: true, subject: true, status: true } },
     },

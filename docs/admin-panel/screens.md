@@ -222,7 +222,8 @@ Labels, descriptions and `groups` (the headings, in order) come in the request's
 
 **Nav** `people.roles`. Roles, their capabilities, and how many accounts hold each (`userCount`); which accounts is not
 answered, and an account's own page shows its roles and until when (a grant may end). `level` ranks
-them; a system role is marked. `permissions/explain` is a good "why can't they?" tool here. A system
+them; a system role is marked. Show a role by `label` and edit `name` (the same for `localizedDescription` and `description`),
+on an account's page and in the explanation too. `permissions/explain` is a good "why can't they?" tool here. A system
 role's name and description are editable, its `level`, `sortOrder` and grants are not (409
 `role.system_role_edit_would_be_undone`): disable those controls. A role still held is deleted with
 `reassignTo`, which moves its members and the open invitations to it in the same step (#260); each moved grant keeps its end date and a lapsed
@@ -399,7 +400,7 @@ takes `config.pattern` (at most 200 characters); one that does not compile is 42
 ### `upload-policies`
 
 **Nav** `system.upload_policies`. Types, sizes, privacy and renditions per use; each row says how many files it accepted (`assetCount`). `simulate` tries a description of a file;
-`regenerate` rebuilds renditions; the single read's `regeneration` says how the last rebuild stands (`queued`, `running`,
+`regenerate` rebuilds renditions, and is audited (`upload_policy.regenerate`); the single read's `regeneration` says how the last rebuild stands (`queued`, `running`,
 `done` with `counts`, `failed`; null when none is remembered): show it beside the button and read again while it runs. A rendition takes `fit` (`cover`, the default, or `contain`) and
 `format` (`webp`, the default, `avif`, `jpeg`, `png`; not with `fromVideoAtSec`). A private policy whose
 files would land on a public location, the default one included, is refused
@@ -471,7 +472,7 @@ is 409 `currency.already_exists`. There is one default: of two made at the same 
 ### `divisions`
 
 **Nav** `system.divisions`. Countries to cities, as a tree with move, reorder and translation. Show
-`displayName`, edit `name`, and open a row only when `childCount` is above zero. A place a
+`displayName`, edit `name`, fill the translation form from `translations` (by language; one that is absent has none), and open a row only when `childCount` is above zero. A place a
 shipping zone lists is not deleted (409 `geo.named_by_shipping_zone`, naming the zones); a move onto a
 name taken at the new parent is 409 `geo.sibling_name_taken`. A reorder may list some siblings: the rest
 follow. A refusal that names a level (`geo.level_not_deeper`, `geo.sibling_name_taken`) names it in the
@@ -532,7 +533,8 @@ link answers 403 `payment.methods_instance_only`. Say that it is worked from the
   `settingFields`: every field with `key`, `labelKey`, `label`, `required` and `type` (`text`,
   `multiline`, `url`, `boolean`), or `null` for a provider that declares none. Render credential fields
   as secrets under `credentials` and setting fields under `settings`; never hard-code a gateway's form.
-  The instance declares fourteen redirect gateways beside the card and offline providers.
+  The instance declares fourteen redirect gateways beside the card and offline providers. Where
+  `supportsRefund` is false, say beside the provider "refunds are paid by hand".
 - A method's own `credentialFields` names the credentials it holds, never the values. An empty string
   keeps the stored value. Something shaped like a credential in `settings` is 422
   `validation.credential_in_plaintext_settings`.
@@ -613,6 +615,8 @@ a zone no rate names is deleted (`DELETE /admin/tax/zones/{id}`).
 ### `order-workflow`
 
 **Nav** `commerce.order_workflow`. States and transitions of an order. Behaviour follows a state's flags, not its key: show the flags.
+Show a state by `label` and edit `name`; show a transition by `localizedLabel` and edit `label`. Renaming a built-in state sends
+`nameKey: null`: with the key kept, customers go on reading the built-in word.
 Offer a transition only the `effects` the read returns: one the instance does not know is 422
 `order_workflow.unknown_event` on that column. Each of `problems` carries `message`, the problem in the
 viewer's language: show it as it is, and use `code` and `detail` only to point at the state or move (#221).
@@ -646,7 +650,7 @@ status and delete only; its addresses are 409 `redirect.address_rule_follows_its
 ### `instance`
 
 **Nav** `system.instance`, `system.retention`, `system.realtime`. Version and modules, the queues with their failed jobs and a retry,
-extension points, retention rules with a dry run, live connections. The queue reads answer 503
+extension points, retention rules with a dry run (each links to the setting `settingKey` names; null is "fixed"), live connections. The queue reads answer 503
 `system.queues_unavailable` when the queue store does not answer: say so, not "no failed jobs".
 
 **Purge now** (`POST /admin/retention/purge`) runs every registered purge at once, as the schedule does.
@@ -845,8 +849,10 @@ left or the plan has none), experimental.
 
 **Nav** `content.entries`. The largest screen; build it in this order:
 
-1. list per type with `GET /admin/entries/filters` driving the filters; `schedule=publish` keeps those with a
+1. list per type with `GET /admin/entries/filters` driving the filters; the search box (`q`) looks in every
+   language, and in one when the language filter is set; `schedule=publish` keeps those with a
    date to go live and `schedule=unpublish` those with a date to be taken down, whatever their status;
+   show `path` under the title (null: it has no page; on a draft, "will be at"), and draw the tree from `parentId`;
 2. create and edit, rendered from field metadata, with `data` errors per field (422);
 3. publish, unpublish, schedule, duplicate, restore, pin (offer "unpin" when `pinnedAt` is set), parent;
 4. terms, specs, prices; for a type with no taxonomy field, `GET …/terms` is what `PUT …/terms` replaces: with
@@ -956,7 +962,7 @@ until it is 0, and prefill the return with it.
   recent orders of the dashboard; offer "email the customer" only where `email` is set. The list's search
   finds an order by that phone. Send a phone as the operator typed it, here and in every other search (people,
   users, the desk's customers, the search box, the helpdesk): the core reads `0912…` and Persian digits. `checkout_guest_contact` (settings, commerce) says what a guest is asked for.
-- **The order page.** `availableMoves` (`status`, `label`, `key`) are the moves the reader may make
+- **The order page.** `availableMoves` (`status`, `localizedLabel` for the button, `label`, `labelKey`, `key`) are the moves the reader may make
   from the order's state: render the move buttons from it, none on a closed order. `payment` is the
   paid attempt, else the latest. `customerUserId` (null for a guest) links the customer, and
   `agreedTerms` (`key`, `version`, `versionId`, or null) opens the terms it was placed under
@@ -1092,7 +1098,7 @@ still at the gateway is 409 `refund_resolution.attempt_in_flight`.
 **Nav** `commerce.inventory`. Per product: units, movements, thresholds, reasons; find an item by serial. Retire rather than delete.
 Beside a unit's thresholds, "at most per order" (`maxPerOrder`, 1–999, empty for none) on the same
 `PATCH …/units/{id}/thresholds`; each unit row reads it back.
-Stock across every product, and stocktakes: open, count, close, abandon. `?locationId=` on the stock list
+Stock across every product. Counting it is [`stocktakes`](#stocktakes). `?locationId=` on the stock list
 leaves what one location holds, with `quantityAtLocation`: show it beside the total (#358).
 
 - **Show a reason by `label` and edit it by `name`** (#212): `label` is the shipped name in the reader's language, or
@@ -1124,7 +1130,16 @@ leaves what one location holds, with `quantityAtLocation`: show it beside the to
   several organisations is 409 `inventory.serial_in_several_organizations` (act in one).
 - **A piece's warranty**: `GET /admin/inventory/items/{serial}/warranty`, 404
   `inventory.warranty_not_found` when none is registered.
-- **Stocktakes**: with more than one location, ask which is counted (`stockLocationId`, the default one
+
+### `stocktakes`
+
+**Nav** `commerce.stocktakes` (`/commerce/stocktakes`). Counts of the stock: open, count, close, abandon. An item of its own,
+right after the inventory, for everybody who holds `stocktake.list`: whoever only signs counts off
+(`stocktake_review:manage`) reads the list and one count and closes it, and reads nothing else of the
+stock. So this screen asks for nothing under `inventory.view`, and links to a unit or a location only
+where the operator holds that. Offer "New" where the item is `creatable`. The inventory screen links here.
+
+- With more than one location, ask which is counted (`stockLocationId`, the default one
   preselected) and name it on the count's page and list (`location`; null on a count opened before 1.0.0-rc.5,
   which is of every place, #358). A unit on another open count of the same location is 409 `inventory.stocktake_unit_already_counted`:
   link to the count in `details.stocktake` (`id`, `note`, `openedBy`, `location`); units
@@ -1145,6 +1160,7 @@ unchanged is kept. `atLeastOneOf` (on a type, or on a list of rows) and `increas
 owe each other. A refused rule is marked at its setting from `details.fieldKeys`
 (`rules[0].config.maxTotal`, `draftRules[…]` on publish). A rulebook says `hasUnpublishedChanges` and names
 its publisher in `publishedVersion.publishedBy`; its codes are `GET /admin/coupons/?rulebookId=`.
+A preview that is refused says why in `reason`, a sentence: show it as it is.
 
 ### `campaigns`
 
@@ -1228,7 +1244,7 @@ documents. A download goes through a short token: never a permanent link. The re
 `approved`, `rejected` or `any`. The download token needs `cases.edit`, the permission that reviews a
 document; status moves and assignment stay `cases.process`. An assignee must hold it in the case's organisation, or for
 every organisation: fill the picker from `GET /admin/cases/{id}/assignees`, which lists whoever the assignment accepts. An infected file is 404. A case carries
-`ownerUserId` beside `ownerEmail`. A document's
+`ownerUserId` beside `ownerEmail`, and `form` (null, or `id`, `slug`, `title`): label the answers in `data` from it. A document's
 download that cannot be audited is 503 `case.document_not_recorded` and no file; its token is spent, so "Try again" asks for a
 new one.
 
@@ -1256,7 +1272,9 @@ only that: a customer's account is the instance's, so a portal ticket shows the 
 under and no email or phone, and the panel should not offer "email the customer" where `email` is
 null. An operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`) also
 sees the account fill an empty field, as a shop of one organisation always has. In the thread a
-requester's message has `author: null`: show `requesterName` beside it, never an account's name.
+requester's message has `author: null`: show `requesterName` beside it. It is the panel's own `requester.name`, in the
+list too; null means nobody the reader may know a name for ("Visitor"), and a null in a realtime
+summary leaves the name the list gave.
 Beside the name and email, show who vouches for them (`requester.identity`): "from their account",
 "from the site" or "typed, not verified". `typed` beside a `userId` means a sign-in linked the chat
 but the words are still what somebody typed: the panel must not present them as the account's, and
@@ -1541,7 +1559,7 @@ longer holds the right: offer to make a new one.
 `GET /admin/exports/download/{token}` and hand over the file. 403 `transfer.download_refused`: the file was made for
 another account; 404 `transfer.download_expired`: it is gone.
 
-**Nav** `data.exports`, `data.export_destinations`. Every export is a job. Presets, destinations, schedules, quota (rows taken, and `requestLimit`: how many requests an hour are accepted). A job made from a saved view links back to it (`savedView`; a null `name` means it is gone). The filters are
+**Nav** `data.exports`, `data.export_destinations`. Every export is a job. Offer "from a saved view" where the exporter's `savedViewResource` is not null, with the views of that `resource`. Presets, destinations, schedules, quota (rows taken, and `requestLimit`: how many requests an hour are accepted). A job made from a saved view links back to it (`savedView`; a null `name` means it is gone). The filters are
 `filterSchema.properties`, each with a `label` in the request's language, as in Reports. Personal columns are marked: ask for
 the reason where the API does. Collect a finished file with
 `GET /admin/exports/jobs/{id}/download`: only the requester may, an unfinished job is 403
