@@ -228,6 +228,64 @@ describe("/admin/automation/providers", () => {
 });
 
 describe("GET /admin/automation/suggestion-quality", () => {
+  const quality = async () => {
+    const admin = await asAdmin(app);
+    const res = await app.inject({
+      method: "GET",
+      url: "/admin/automation/suggestion-quality",
+      headers: { cookie: admin.cookie },
+    });
+    expect(res.statusCode).toBe(200);
+    return res.json().actions as Record<string, unknown>[];
+  };
+  const spent = (currencyCode: string, costMinor: number, verdict: string | null) =>
+    prisma.modelUsage.create({
+      data: {
+        purpose: "assist",
+        actionKey: "draft_description",
+        providerKey: "fake",
+        actorKind: "ADMIN",
+        units: 1,
+        unitKind: "tokens",
+        costMinor,
+        currencyCode,
+        outcome: "OK",
+        verdict,
+      },
+    });
+
+  it("🔴 #366: never adds two currencies: each in `costs`, and one figure converted", async () => {
+    for (const code of ["EUR", "USD"]) {
+      await prisma.currency.create({ data: { code, name: code, symbol: code, minorUnit: 2 } });
+    }
+    await spent("EUR", 300, "accepted");
+    await spent("EUR", 100, "discarded");
+    await spent("USD", 1_000, "edited");
+    await spent("USD", 1_000, "accepted");
+    const costs = [
+      { currencyCode: "EUR", costMinorTotal: 400, costMinorPerKept: 400 },
+      { currencyCode: "USD", costMinorTotal: 2_000, costMinorPerKept: 1_000 },
+    ];
+
+    // No rate: the figure is the euros', over the euros' kept answers, and says so.
+    expect(await quality()).toMatchObject([
+      {
+        costs,
+        currencyCode: "EUR",
+        costMinorTotal: 400,
+        costMinorPerKept: 400,
+        leftOutCurrencies: ["USD"],
+      },
+    ]);
+
+    await prisma.exchangeRate.create({
+      data: { fromCode: "USD", toCode: "EUR", rate: "0.5", effectiveAt: new Date(0) },
+    });
+    expect(await quality()).toMatchObject([
+      { costs, costMinorTotal: 1_400, costMinorPerKept: 467, leftOutCurrencies: [] },
+    ]);
+  });
+
   it("🔴 F-261: reports cost per kept suggestion by action, counting the unknowns", async () => {
     const admin = await asAdmin(app);
     const row = (verdict: string | null, costMinor: number) =>
@@ -240,7 +298,7 @@ describe("GET /admin/automation/suggestion-quality", () => {
           units: 1,
           unitKind: "tokens",
           costMinor,
-          currencyCode: "USD",
+          currencyCode: "EUR",
           outcome: "OK",
           verdict,
         },
@@ -264,8 +322,11 @@ describe("GET /admin/automation/suggestion-quality", () => {
         edited: 1,
         discarded: 1,
         unknown: 1,
+        costs: [{ currencyCode: "EUR", costMinorTotal: 400, costMinorPerKept: 200 }],
+        currencyCode: "EUR",
         costMinorTotal: 400,
         costMinorPerKept: 200,
+        leftOutCurrencies: [],
         meanEditedSimilarity: null,
       },
     ]);

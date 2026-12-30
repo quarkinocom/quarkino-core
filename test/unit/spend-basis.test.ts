@@ -53,6 +53,10 @@ const BASIS_MODULES = [
  * outcome the rule was written to prevent, not to cause.
  */
 const DECLARED_OTHER_CALLERS: Record<string, string> = {
+  "services/automation/suggestion-quality.service.ts":
+    "#366: what one assist action cost over the ledger's whole life, not what a period cost the " +
+    "instance. It is compared with no threshold and no report, and it answers the unconverted " +
+    "sums beside the converted one.",
   "services/reports/definitions/margin.reports.ts":
     "M67 T67.3 (#400) — converts order REVENUE, not a metered ledger's spend. It reuses the " +
     "converter precisely so #686's rule about naming unconvertible rows rather than dropping " +

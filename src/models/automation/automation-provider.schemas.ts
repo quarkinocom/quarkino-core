@@ -128,8 +128,11 @@ export const suggestionQualityResponseSchema = {
           "edited",
           "discarded",
           "unknown",
+          "costs",
+          "currencyCode",
           "costMinorTotal",
           "costMinorPerKept",
+          "leftOutCurrencies",
           "meanEditedSimilarity",
         ],
         additionalProperties: false,
@@ -143,10 +146,48 @@ export const suggestionQualityResponseSchema = {
             type: "integer",
             description: "Answers nobody acted on. Counted out loud, never inferred as discards.",
           },
-          costMinorTotal: { type: "integer" },
+          costs: {
+            type: "array",
+            description: "What the ledger recorded, one entry per currency. Nothing converted.",
+            items: {
+              type: "object",
+              required: ["currencyCode", "costMinorTotal", "costMinorPerKept"],
+              additionalProperties: false,
+              properties: {
+                currencyCode: { type: "string" },
+                costMinorTotal: { type: "integer" },
+                costMinorPerKept: {
+                  type: ["integer", "null"],
+                  description:
+                    "Over the answers kept (accepted + edited) among the calls priced in this " +
+                    "currency; null with none.",
+                },
+              },
+            },
+          },
+          currencyCode: {
+            type: "string",
+            description:
+              "The currency of `costMinorTotal` and `costMinorPerKept`: the one the instance " +
+              "reports spend in.",
+          },
+          costMinorTotal: {
+            type: "integer",
+            description:
+              "`costs` converted into `currencyCode` at today's rates, without " +
+              "`leftOutCurrencies`.",
+          },
           costMinorPerKept: {
             type: ["integer", "null"],
-            description: "Total spend over the answers kept (accepted + edited); null with none.",
+            description:
+              "`costMinorTotal` over the answers kept (accepted + edited) in the currencies it " +
+              "counts; null with none.",
+          },
+          leftOutCurrencies: {
+            type: "array",
+            items: { type: "string" },
+            description:
+              "Currencies with no rate into `currencyCode`: in `costs`, in neither figure above.",
           },
           meanEditedSimilarity: { type: ["integer", "null"] },
         },

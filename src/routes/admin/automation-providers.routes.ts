@@ -144,8 +144,9 @@ export default function adminAutomationProviderRoutes(fastify: FastifyInstance) 
         operationId: "getSuggestionQuality",
         description:
           "Per action key, from the usage ledger: calls, how many answers were accepted, edited " +
-          "or discarded, and how many nobody acted on (counted, never inferred), the total " +
-          "spend in minor units, and the spend per KEPT answer.",
+          "or discarded, and how many nobody acted on (counted, never inferred), and the spend, " +
+          "in total and per KEPT answer: in `costs` per currency as the ledger has it, and as " +
+          "one figure converted into `currencyCode`.",
         security: sec,
         response: { 200: suggestionQualityResponseSchema, 401: errorRef, 403: errorRef },
       },

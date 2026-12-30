@@ -277,8 +277,11 @@ describe("suggestion verdicts", () => {
         discarded: 1,
         unknown: 1,
         // 4 × 240 minor; kept = accepted + edited = 2 → ceil(960 / 2).
+        costs: [{ currencyCode: "EUR", costMinorTotal: 960, costMinorPerKept: 480 }],
+        currencyCode: "EUR",
         costMinorTotal: 960,
         costMinorPerKept: 480,
+        leftOutCurrencies: [],
         meanEditedSimilarity: 76,
       },
     ]);
