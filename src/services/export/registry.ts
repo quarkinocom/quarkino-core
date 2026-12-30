@@ -127,6 +127,7 @@ export function exporterCatalog(caller: TransferCaller, locale: string): Exporte
       mayIncludePersonal: mayExportPersonal(held, def),
       filterSchema: localiseFilterSchema(def.filterSchema, locale),
       formats: EXPORT_FORMATS,
+      savedViewResource: def.savedViewResource ?? null,
     }));
 }
 

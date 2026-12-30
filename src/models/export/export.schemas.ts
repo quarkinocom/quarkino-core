@@ -76,6 +76,12 @@ export const exporterCatalogResponseSchema = {
             // Recorded in `docs/api-versioning.md`; MR carries `breaking-change`.
             items: { type: "string", enum: ["csv", "xlsx", "jsonl", "json"] },
           },
+          savedViewResource: {
+            type: ["string", "null"],
+            description:
+              "The `resource` of the saved views whose filters this exporter takes (`savedViewId` " +
+              "on the request), as `GET /admin/saved-views?resource=` names it. Null: it takes none.",
+          },
         },
       },
     },

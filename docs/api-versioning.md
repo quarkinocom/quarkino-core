@@ -12181,3 +12181,9 @@ The words are resolved as the catalogue is answered, never cached. What a filter
 An operator's reason for an adjustment, and any reason a module writes that is not on the list, is answered as it was
 written. The English changed too (`checkout` is now "Paid at checkout"): a client that compared the text compares
 `kind` instead. The ledger's rows are not rewritten.
+
+### What an answer left out for the panel, and what the entry search reads
+
+| Operation             | Change   | Detail                                                                                                                                    |
+| --------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/exports/` | additive | `savedViewResource` on each exporter: the `resource` of the saved views whose filters it takes (`savedViewId`), null where it takes none. |

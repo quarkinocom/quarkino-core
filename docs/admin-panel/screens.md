@@ -1529,7 +1529,7 @@ longer holds the right: offer to make a new one.
 `GET /admin/exports/download/{token}` and hand over the file. 403 `transfer.download_refused`: the file was made for
 another account; 404 `transfer.download_expired`: it is gone.
 
-**Nav** `data.exports`, `data.export_destinations`. Every export is a job. Presets, destinations, schedules, quota (rows taken, and `requestLimit`: how many requests an hour are accepted). A job made from a saved view links back to it (`savedView`; a null `name` means it is gone). The filters are
+**Nav** `data.exports`, `data.export_destinations`. Every export is a job. Offer "from a saved view" where the exporter's `savedViewResource` is not null, with the views of that `resource`. Presets, destinations, schedules, quota (rows taken, and `requestLimit`: how many requests an hour are accepted). A job made from a saved view links back to it (`savedView`; a null `name` means it is gone). The filters are
 `filterSchema.properties`, each with a `label` in the request's language, as in Reports. Personal columns are marked: ask for
 the reason where the API does. Collect a finished file with
 `GET /admin/exports/jobs/{id}/download`: only the requester may, an unfinished job is 403

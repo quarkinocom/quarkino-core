@@ -49,7 +49,7 @@ flowchart TD
 
 **Where they are.** Back office, "Exports". They want last month's customers in a spreadsheet.
 
-1. `GET /admin/exports/` → every exporter this person may run: key, label, description, columns, whether a column is personal, `mayIncludePersonal`, the filter schema, and the four formats `csv`, `xlsx`, `jsonl`, `json`. An exporter they may not run is simply not there. A column that needs a permission they lack (a cost, for example) is not there either.
+1. `GET /admin/exports/` → every exporter this person may run: key, label, description, columns, whether a column is personal, `mayIncludePersonal`, the filter schema, the four formats `csv`, `xlsx`, `jsonl`, `json`, and `savedViewResource`: the list whose saved views it takes (`savedViewId`), null where it takes none. An exporter they may not run is simply not there. A column that needs a permission they lack (a cost, for example) is not there either.
 2. They choose a format, tick columns, fill the filters. Filters are typed by the exporter's own schema, each with a `label` in the request's language: an unknown name is refused, not ignored.
 3. They may have ticked a personal column (email, phone). The screen asks for a reason, 3 to 500 characters.
 4. `POST /admin/exports/` → `202 { job }`, status `QUEUED`, always, even for ten rows.
