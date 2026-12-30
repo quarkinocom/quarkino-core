@@ -21,7 +21,7 @@ const { ROOT_ORGANIZATION_ID } = await import("../../../src/services/organizatio
  * The rendezvous is a row lock: the test's own transaction holds the row the
  * requests need until every one of them is waiting for it.
  */
-describe("the first requests of a signed-in person, at once", () => {
+describe("GET /cart — the first requests of a signed-in person, at once", () => {
   let app: FastifyInstance;
 
   beforeAll(async () => {
