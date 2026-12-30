@@ -1,10 +1,11 @@
-import type { TaxRate as TaxRateRow } from "../../../generated/prisma/client.js";
+import type { Prisma, TaxRate as TaxRateRow } from "../../../generated/prisma/client.js";
 import {
   findDefaultTaxClass,
   findEffectiveRates,
   findTaxClassByKey,
   findTaxClassById,
   findTaxZoneById,
+  holdTaxClass,
   listTaxZones,
 } from "../../../repositories/commerce/tax.repository.js";
 import { NotFoundError } from "../../../utils/app-error.js";
@@ -68,6 +69,32 @@ export async function taxClassExists(classKey: string): Promise<boolean> {
 export async function taxClassIsChoosable(classKey: string): Promise<boolean> {
   const found = await findTaxClassByKey(classKey);
   return found !== null && found.isActive;
+}
+
+/**
+ * Refuse a write whose class has gone since it was checked, and keep the class
+ * until the write commits (#356). Runs inside the write's own transaction;
+ * `refusal` is the caller's, which names its own field.
+ */
+export async function holdTaxClassFor(
+  tx: Prisma.TransactionClient,
+  classKey: unknown,
+  refusal: (key: string) => Error,
+): Promise<void> {
+  if (typeof classKey !== "string" || classKey.trim() === "") return;
+  if (!(await holdTaxClass(tx, classKey))) throw refusal(classKey);
+}
+
+/**
+ * Why a class may not be chosen, as a message key, or null; a class that may be
+ * is kept until the caller's transaction ends, as {@link holdTaxClassFor} keeps it.
+ */
+export async function taxClassProblem(
+  tx: Prisma.TransactionClient,
+  classKey: string,
+): Promise<"tax.class_not_found" | "tax.class_inactive" | null> {
+  if (!(await holdTaxClass(tx, classKey))) return "tax.class_not_found";
+  return (await taxClassIsChoosable(classKey)) ? null : "tax.class_inactive";
 }
 
 /** The zone an address falls into (null when nothing matches and there is no default). */

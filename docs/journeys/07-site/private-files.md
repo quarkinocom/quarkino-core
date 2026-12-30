@@ -130,6 +130,10 @@ They have no session here, or one that does not matter.
 | Opened again within its lifetime, by anybody                      | 200 again, another audit row                    | The file                           |                                     |
 | The minter lost their permission, or left, since the mint         | 200 until the expiry                            | The file                           |                                     |
 
+A browser that asks for `text/html` gets each of these as a small page in the reader's language: the same status and
+sentence, "Try again" where a moment can change the answer (429, 5xx), never stored, and with nothing of the token or the file
+in it. Any other caller gets the envelope.
+
 **What else changes.** An audit row `media.private_link_downloaded` on the asset, **in the minter's
 name** (not the opener's, who is unknown), with the variant. The request log writes the path as
 `/media/private/[redacted]` [src/config/log-redact.ts:64-69]. No shared cache keeps the bytes, and the

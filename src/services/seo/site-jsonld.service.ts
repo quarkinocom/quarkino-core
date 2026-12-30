@@ -1,4 +1,4 @@
-import { resolveSettingValues } from "../settings/setting-resolution.js";
+import { resolveSettingValues, type OrganizationContext } from "../settings/setting-resolution.js";
 import { findAssetById } from "../../repositories/media/asset.repository.js";
 import { mediaPath } from "../../lib/storage/keys.js";
 import { NEUTRAL_SITE_NAME } from "../settings/site-identity.js";
@@ -15,6 +15,8 @@ export interface SiteJsonLdContext {
   webUrl: string;
   /** API origin that serves the /media proxy (for the logo URL). */
   mediaBaseUrl: string;
+  /** Whose identity it is: the storefront's organisation, or null for the instance's. */
+  organization: OrganizationContext | null;
 }
 
 function str(v: unknown): string | null {
@@ -28,20 +30,23 @@ export async function buildSiteJsonLd(ctx: SiteJsonLdContext): Promise<Record<st
   //
   // Every key here is genuinely overridable — branding, contact and social
   // belong to whoever the page is describing — so resolving is not a formality
-  // the way it is for `locales` or `robots`. It takes no organisation because a
-  // public request carries none; the day one can be resolved from the host
-  // (#712's open half), passing it here is the whole change.
-  const values = await resolveSettingValues([
-    "site_title",
-    "legal_name",
-    "tagline",
-    "logo",
-    "contact_email",
-    "contact_phone",
-    "instagram_url",
-    "tiktok_url",
-    "pinterest_url",
-  ]);
+  // the way it is for `locales` or `robots`. The organisation is the
+  // storefront's (F-421), so the name beside a shop's address is that shop's;
+  // what it has not set, and a request without a key, is the instance's.
+  const values = await resolveSettingValues(
+    [
+      "site_title",
+      "legal_name",
+      "tagline",
+      "logo",
+      "contact_email",
+      "contact_phone",
+      "instagram_url",
+      "tiktok_url",
+      "pinterest_url",
+    ],
+    ctx.organization,
+  );
   const [legalName, tagline, contactEmail, contactPhone, ig, tt, pin] = [
     "legal_name",
     "tagline",

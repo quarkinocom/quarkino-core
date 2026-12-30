@@ -140,11 +140,19 @@ export const authEvents: NotificationEventDefinition[] = [
     audience: { user: true },
     group: "account_security",
     transactional: true,
-    channels: ["EMAIL_SMTP"],
+    channels: ["EMAIL_SMTP", "sms"],
+    routedOffByDefault: ["sms"],
+    smsForm: "pattern",
     variables: ["at", "ip", "device"],
     defaults: {
       subject: "A new device signed in to your account",
       body: "<p>A new device signed in to your account at {{at}} (IP {{ip}}, {{device}}).</p><p>If this wasn't you, secure your account and contact support immediately.</p>",
+    },
+    defaultsByKind: {
+      sms: {
+        subject: "New device signed in",
+        body: "{{siteName}}: a new device signed in to your account at {{at}}. Not you? End your other sessions and contact us.",
+      },
     },
   }),
   defineNotificationEvent({

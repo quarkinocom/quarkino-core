@@ -109,6 +109,27 @@ export async function deleteStorageLocation(name: string): Promise<boolean> {
   return count > 0;
 }
 
+/**
+ * Delete a location that kept copies as a mirror, and forget that it did: it
+ * leaves the former mirrors, and the removals still owed there are dropped,
+ * because nothing will reach that store again. Says how many were owed.
+ *
+ * `former_mirrors` is changed in place, so a mirror switched off at the same
+ * moment is not lost.
+ */
+export function deleteLocationForgettingCopies(name: string): Promise<{ owedRemovals: number }> {
+  return prisma.$transaction(async (tx) => {
+    await tx.storageLocation.deleteMany({ where: { name } });
+    await tx.$executeRaw`
+      UPDATE "storage_config" SET "former_mirrors" = array_remove("former_mirrors", ${name})
+      WHERE "id" = ${STORAGE_CONFIG_ID}`;
+    const { count } = await tx.storageWrite.deleteMany({
+      where: { location: name, leftBehind: false },
+    });
+    return { owedRemovals: count };
+  });
+}
+
 /** Set the private location; the row exists once an upgrade has run. */
 export function setPrivateLocation(location: string | null) {
   return prisma.storageConfig.update({

@@ -17,6 +17,21 @@ export const confirmPhoneChangeBodySchema = {
   additionalProperties: false,
 } as const;
 
+export const phoneCodeSentResponseSchema = {
+  type: "object",
+  required: ["pending"],
+  properties: {
+    pending: {
+      type: "object",
+      required: ["phone", "expiresAt"],
+      properties: {
+        phone: { type: "string" },
+        expiresAt: { type: "string", format: "date-time" },
+      },
+    },
+  },
+} as const;
+
 export const pendingPhoneChangeResponseSchema = {
   type: "object",
   properties: {

@@ -11937,3 +11937,147 @@ A shop that edits paid orders moves `effect.issue_invoice` to `hand_to_courier`
 | `GET` and `POST /payments/return/{providerKey}`, `GET /checkout/return/{providerKey}`, the re-check | behaviour | A verification refused for a rate limit, the shop's own setup, a fault of the gateway's or a code it does not document leaves the attempt `PENDING` and answers `status=pending` (was: `FAILED`, `status=failed`). `FAILED` and `CANCELLED` are for an answer that says it was not paid, was given back, or was another amount. Undecided when the re-check's window ends, it is `FAILED` and flagged `payments.recheck_unresolved`, as with no answer. |
 | `POST /me/payments`, `POST /checkout/{orderId}/pay`, `POST /me/wallets/{id}/deposits`               | behaviour | A start refused with a 400 `payment_gateway.*` closes its attempt `FAILED`, and a deposit with it (was: both stayed `PENDING`). An order stays payable, and names the attempt it named before. A start with no answer (502) still leaves both open.                                                                                                                                                                                                     |
 | `POST /me/payments` with an `Idempotency-Key`                                                       | behaviour | The key of a refused start, sent again, is 409 `payments.attempt_closed` where its stored answer is no longer replayed: pay again with a new key.                                                                                                                                                                                                                                                                                                       |
+
+### An uploaded SVG is parsed, not patched
+
+| Operation                      | Change  | Detail                                                                                                                                                                   |
+| ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| every upload that takes an SVG | meaning | The file is parsed and written again from an allowlist of elements and attributes, so its bytes differ from what was sent. References stay only inside the document.     |
+| the same                       | refusal | One that is not well formed (a tag left open, a value without quotes, two roots) is `422 media.file_is_not_a_valid_svg`, the key a file that is no SVG already answered. |
+
+The method and the lists' starting point are DOMPurify's
+([tags.ts](https://github.com/cure53/DOMPurify/blob/main/src/tags.ts),
+[attrs.ts](https://github.com/cure53/DOMPurify/blob/main/src/attrs.ts)). `htmlparser2`, already installed for
+`sanitize-html`, reads it.
+
+### A tax class is not deleted under a save (#356)
+
+| Operation                                                                                                                | Change  | Detail                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DELETE /admin/tax/classes/{id}`                                                                                         | meaning | Waits for a product or a shipping method being saved with the class, and counts it: 409 `tax.class_in_use`.                                    |
+| `POST /admin/entries`, `PATCH /admin/entries/{id}`, `POST /admin/shipping/methods`, `PATCH /admin/shipping/methods/{id}` | meaning | A class deleted while the save ran is the 422 a class that does not exist always was.                                                          |
+| `POST /admin/entries/{id}/versions/{versionId}/rollback`                                                                 | refusal | A version naming a tax class deleted since: 422 on `tax_class`, `tax.class_not_found`. It used to bring back a product that could not be sold. |
+
+### A storage migration says what it switched (#356)
+
+| Operation                                                                                                                                                                                                                               | Change   | Detail                                                                                                                                                                                                                                                                    |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/storage/migrations`, `GET /admin/storage/migrations`, `GET /admin/storage/migrations/{id}`, `POST /admin/storage/migrations/{id}/cancel`, `POST /admin/storage/migrations/{id}/delete-source`, `GET /admin/storage/status` | additive | `activated` on a migration: null, or `activeFrom`, `activeTo`, `privateFrom`, `privateTo`, `policiesRepointed`, and `fallbackOff` and `mirrorOff` where it switched one off. Set from the moment of the switch, so one that ends `FAILED` or `CANCELLED` after it has it. |
+
+### A storage location nobody configures says so (#356)
+
+| Operation                   | Change   | Detail                                                                                                                                                                                                      |
+| --------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/storage/status` | additive | `configured` on each location. False where only rows, a rule or a setting name it. `source` keeps its two values, so nothing that reads it changes; it says nothing of a location with `configured: false`. |
+
+### A label kept for others is shown on a record's detail (#356)
+
+| Operation                                                                                                            | Change            | Detail                                                                                                                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| admin details of users, orders, entries, submissions, coupons, taxonomies, media, forms, spec forms, cases and posts | meaning, additive | `labels` holds every label on the record, one kept for other operators too, and each has `canApply`. It used to leave that one out, while `GET /admin/labels/records/{ownerType}/{ownerId}` showed it. |
+| the admin lists of the same kinds, `GET /admin/cases/documents`                                                      | meaning           | `?label=` of a label kept for other operators finds its records; it matched nothing.                                                                                                                   |
+
+Putting it on and taking it off are refused as before. The restriction is on use: the list of labels has named it since #133.
+GitHub too asks for access to apply and dismiss a label, not a second one to read it on an issue
+([managing labels](https://docs.github.com/en/issues/using-labels-and-milestones-to-track-work/managing-labels)).
+
+### Three notices may go to an account with a phone alone (#356)
+
+No route or shape changes. The text of each is seeded off, so an instance that upgrades sends nothing new until an operator
+turns one on.
+
+| Operation                         | Change   | Detail                                                                                                                                                                                                                                    |
+| --------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/notifications/events` | additive | `account.welcome`, `auth.new_device` and `invoice.overdue` may be routed to a text, off, `smsForm: "pattern"`. It goes to an account, or an invoice, that has a phone and no email; one that has an email is written to there, as before. |
+| the sign-in operations            | meaning  | `auth.new_device` by text is at most one a day and account. The browser names itself, so a text for every new one would let one account make the shop pay without end. By email it is still one for each browser.                         |
+
+### The canonical and the site's identity are the storefront's (F-420, F-421, #356)
+
+| Operation            | Change  | Detail                                                                                                                                                                                            |
+| -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /seo/canonical` | meaning | With `x-storefront-key`, found among that organisation's pages, its translations too. Another organisation's page is 404 `content.not_found`; it was answered under the storefront's own address. |
+| `GET /seo/site`      | meaning | With `x-storefront-key`, the organisation's own name, legal name, tagline, logo, contact and social profiles, each the instance's where it has not set one.                                       |
+
+Without the key, and on an instance with one organisation, both answer as before. The sitemap and `GET /seo/robots` are unchanged.
+
+### A location that was the mirror is not removed in silence
+
+| Operation                                | Change   | Detail                                                                                                                                                        |
+| ---------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DELETE /admin/storage/locations/{name}` | refusal  | 409 `storage.location_keeps_copies` for a location in `formerMirrors`: it holds copies no row names, and a file deleted after it is removed would stay there. |
+| the same                                 | additive | `?forgetCopies=true` removes it all the same and takes it off `formerMirrors`. It also takes off a former mirror nothing configures any more, which was 404.  |
+
+### A person's file is not opened off the record
+
+| Operation                                                                         | Change  | Detail                                                                                                                                                        |
+| --------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/submissions/{id}/files/{assetId}`                                     | refusal | 503 `form.submission_file_not_recorded` and none of the file when the audit row of the download cannot be written. It was sent, and the lost row only logged. |
+| `GET /admin/payments/transactions/{id}/receipt`                                   | refusal | The same, 503 `payments.receipt_not_recorded`.                                                                                                                |
+| `GET /admin/cases/{id}/documents/{docId}/download`                                | refusal | The same, 503 `case.document_not_recorded`; the token is spent, so ask for a new one. A person opening their own document is not refused.                     |
+| `GET /admin/exports/jobs/{id}/download`, `GET /admin/exports/download/{token}`    | refusal | The same, 503 `transfer.download_not_recorded`, for a file with personal columns.                                                                             |
+| `GET /admin/users/export`, `GET /admin/newsletter/subscribers/export`             | refusal | The same key and status, for every such file: each row of it is a person.                                                                                     |
+| `GET /admin/forms/{id}/submissions/export`, `GET /admin/reports/{key}?format=csv` | refusal | The same, for a file with personal columns. Each file sent this way is now a `transfer.downloaded` row of its own as well.                                    |
+| A scheduled export's delivery                                                     | refusal | The same: the run is `FAILED`, nothing is delivered, and the schedule stays on. Each delivery is a `transfer.downloaded` row, by the schedule's creator.      |
+
+### A private link's refusal is a page in a browser
+
+| Operation                    | Change         | Detail                                                                                                                                                                                                              |
+| ---------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /media/private/{token}` | representation | A refusal is `text/html` when `Accept` names `text/html`: the same status and sentence, in the reader's language. Any other `Accept`, `*/*` included, gets the envelope as before. Every refusal is now `no-store`. |
+
+### The media library says whether files are checked
+
+| Operation           | Change   | Detail                                                                                                                         |
+| ------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /admin/media/` | additive | `scanningEnabled`, beside `total`: the setting `media_scan_enabled`, which an operator without `settings.view` could not read. |
+
+### Whose old addresses a rule covers, by name; and when the box is read
+
+| Operation                                                               | Change        | Detail                                                                                                                              |
+| ----------------------------------------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/links/redirects`, `/{id}` and the writes that answer a rule | additive      | `appliesTo` of a rule of kind `address` carries `id` and `name`, null once the type or vocabulary is deleted.                       |
+| `PATCH /admin/content-types/{id}`                                       | documentation | `redirectOldAddresses` is read when `hierarchy.composedUrls` is switched on too, as it always was. Switching it off writes no rule. |
+
+### The number an account has can be verified
+
+| Operation                              | Change   | Detail                                                                                                                                                                                    |
+| -------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /me/profile/phone/code`          | new      | Sends a code to the account's present, unverified number. 409 `account.phone_already_verified`, 422 `account.phone_not_set`. No step-up; counted with the changes of number, six an hour. |
+| `POST /me/profile/phone/confirm`       | additive | Takes that code too and answers `changed`; `unavailable` also when the number was replaced meanwhile.                                                                                     |
+| `GET /me/profile`, `PATCH /me/profile` | additive | `phoneVerified`. `pendingPhone` equals `phone` while the present number is being proved.                                                                                                  |
+
+### Naming a route for both audiences, and the inbox channel's name
+
+| Operation                                                   | Change   | Detail                                                                                                                                                       |
+| ----------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /admin/notifications/events/{key}/test`               | additive | `audience` takes `BOTH`. `USER` and `ADMIN` find a route for `BOTH` where that audience has none of its own; it was `no_route`.                              |
+| `GET /admin/notifications/channels`, `/{id}`, `PATCH /{id}` | meaning  | `name` of the inbox channel the system made comes in the reader's language until somebody renames it. A `PATCH` that sends that phrase back renames nothing. |
+| the tests of a chat channel                                 | text     | 400 `notification.test_no_chat_identity` says that a messenger's own bot or app links an account, and the panel does not.                                    |
+
+### An updated customer row says that its address was kept
+
+| Operation                                                             | Change   | Detail                                                                                                                                                           |
+| --------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the preview of `people.customers`                                     | additive | A row with `action: "update"` carries `reason` `transfer.import.customer.address_kept` when the customer's own address was left as it is. Only skipped rows did. |
+| `POST /admin/imports/jobs/{id}/apply`, `GET /admin/imports/jobs/{id}` | additive | `kept` and `keptCounts`: the written rows with a reason. `skips` and `skipCounts` are skipped rows alone, as before.                                             |
+
+### Each storefront its own sitemap and robots (F-420, #356)
+
+| Operation                                                                                        | Change   | Detail                                                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /seo/sitemap`, `/seo/sitemap.xml`, `/seo/sitemap-{locale}-{index}.xml`, `/seo/sitemap.html` | meaning  | With `x-storefront-key`, the organisation's own pages at its own address. Without it, the instance's, less the pages of an organisation whose `storefront_url` is an address of its own. |
+| `GET /seo/robots`                                                                                | meaning  | With the key, that organisation's sitemap address and its own rules, the instance's for the one it has not set.                                                                          |
+| the settings of an organisation                                                                  | additive | `robots_allow` and `robots_disallow` may be set for one organisation.                                                                                                                    |
+
+### The buyer of an overdue invoice is told
+
+| What              | Change    | Detail                                                                                                                                                                                                                            |
+| ----------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `invoice.overdue` | behaviour | Sent, once for each invoice on terms, within the hour after its due date while its order is neither paid nor cancelled. It was never sent. Nothing for an invoice that fell due before the upgrade. No answer of the API changes. |
+
+### A tax class is held by the sale rules and by an import too
+
+| Operation                                   | Change  | Detail                                                                                                                                                                                      |
+| ------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUT /admin/content-types/{key}/sale-rules` | refusal | 422 on `tax_class` when the class is deleted while the rules are saved. The rules named a class that was gone.                                                                              |
+| An import of `content.entries`              | refusal | A row whose `tax_class` names no class, or a retired one the entry does not already have, is an error of that row: `tax.class_not_found`, `tax.class_inactive`. It was written as it stood. |

@@ -237,26 +237,10 @@ describe("M30 bundle map covers the whole surface", () => {
       // answers it later. The review is about the gap between those two
       // moments, which nothing else in /me has.
       "T30.202",
-      // \u{1F534} T30.203 (#1086): the four endpoints that complete or abandon a
-      // change to a sign-in identifier. SPLIT OUT of T30.17 rather than added
-      // anywhere, because giving the phone the email's two-phase shape put that
-      // bundle at twelve \u2014 two over the cap \u2014 and the honest cut was the one
-      // along the rule: these four are a single sentence seen twice (nothing
-      // moves until the secret sent to the new identifier comes back, and a
-      // taken one answers exactly as a free one), while the rest of T30.17 is a
-      // person filling in a form. Four rather than five is the price of cutting
-      // where the meaning is instead of where the count is; the alternative was
-      // padding it back with `/me/preferences`, which shares no scenario class
-      // with either half. Numbered at the END rather than as a "T30.17b": the
-      // ids are contiguous integers the issues are cut from, and the generator
-      // refuses anything else — so a bundle that belongs beside T30.17 by
-      // subject still has to be appended by number.
-      "T30.203",
       // #1279: the operator membership grant, THREE endpoints. Its own bundle
       // because its scenario class is separation of powers — whoever edits the
       // price list must not give a membership away — which T30.120 (the plans:
-      // declaration integrity) is at odds with, and appended by number like
-      // T30.203.
+      // declaration integrity) is at odds with, and appended by number.
       "T30.204",
       // #1330: the one-click way out of marketing, ONE endpoint. It is the whole
       // of its surface: a token-only public link whose scenarios are about what

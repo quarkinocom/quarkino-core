@@ -93,7 +93,7 @@ export async function getAdminOrders(
   }>,
   reply: FastifyReply,
 ) {
-  const query = await withLabelFilter(request.query, "orders", request.adminUser!.id);
+  const query = await withLabelFilter(request.query, "orders");
   const result = await listOrdersForAdmin(query, request.adminUser!.organization.id);
   return reply.code(200).send(result);
 }

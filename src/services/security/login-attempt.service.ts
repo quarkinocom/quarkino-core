@@ -13,6 +13,7 @@ import { notify } from "../notifications/notify.js";
 import { loginAttemptListContract } from "../../models/security/security.schemas.js";
 import { evaluateSignals } from "./sign-in-signals.js";
 import { pageMeta } from "../../utils/pagination.js";
+import { normalisePhoneNumber } from "../../utils/phone.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 import { listDateContext } from "../settings/report-settings.js";
 
@@ -83,11 +84,18 @@ export async function recordAttempt(
     if (data.success && data.userId && data.userAgent) {
       const seen = await countSuccessfulAttemptsForDevice(data.userId, data.userAgent);
       if (seen === 1) {
-        const deviceHash = createHash("sha256").update(data.userAgent).digest("hex").slice(0, 16);
+        // An account with a phone alone is told by text, which costs the shop
+        // money, and the caller writes the user agent: a new one on every
+        // sign-in is a new device every time. So a text goes once a day and
+        // account, and an email once a device, as before (#356).
+        const byText = normalisePhoneNumber(data.email) === data.email;
+        const once = byText
+          ? `text-${Math.floor(Date.now() / 86_400_000)}`
+          : createHash("sha256").update(data.userAgent).digest("hex").slice(0, 16);
         await notify(
           "auth.new_device",
           { at: new Date().toISOString(), ip: data.ipAddress ?? "unknown", device: data.userAgent },
-          { user: data.email, dedupeKey: `new-device-${data.userId}-${deviceHash}` },
+          { user: data.email, dedupeKey: `new-device-${data.userId}-${once}` },
         );
       }
     }
@@ -102,7 +110,9 @@ export async function recordAttempt(
       await recordAbuseFailure({ address: data.ipAddress, action: abuseAction });
     }
   } catch (err) {
-    logger?.warn({ err, email: data.email }, "login-attempt log write failed");
+    // Not the address, and not the error whole: a refused write quotes the row it was given.
+    const { name, code } = err as { name?: string; code?: string };
+    logger?.warn({ userId: data.userId, error: name, code }, "login-attempt log write failed");
   }
 }
 

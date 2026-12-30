@@ -64,3 +64,6 @@ XML's, because a crawler pages and a person does not), `ratelimit` (the public t
 
 `renderSitemapHtml` made to skip its first URL → S2 red, naming the set difference. Anchor asserted
 unique; restored with `git checkout --` on the explicit path.
+
+**Per storefront (F-420).** With a storefront's key the document is that organisation's own, at its address; without one
+it leaves out the pages of an organisation that has an address of its own. `test/endpoint/public/seo-two-shops.test.ts`.

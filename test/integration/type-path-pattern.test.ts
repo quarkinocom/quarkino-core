@@ -97,7 +97,7 @@ describe("a content type's path pattern", () => {
 
     const answer = await resolveCanonical(
       { path: "/collections/spring" },
-      { userId: null, storefrontUrl: "https://shop.example" },
+      { userId: null, storefrontUrl: "https://shop.example", storefront: null },
     );
     expect(answer.canonical.path).toBe("/collections/spring");
     expect(answer.canonical.url).toBe("https://shop.example/collections/spring");
@@ -113,13 +113,16 @@ describe("a content type's path pattern", () => {
 
   it("P4 the type's key may be part of the address, and no pattern keeps /{slug}", async () => {
     await makeEntry("plain");
-    const plain = await resolveCanonical({ path: "/plain" }, { userId: null, storefrontUrl: "" });
+    const plain = await resolveCanonical(
+      { path: "/plain" },
+      { userId: null, storefrontUrl: "", storefront: null },
+    );
     expect(plain.canonical.path).toBe("/plain");
 
     await setPattern("/{key}/{slug}");
     const keyed = await resolveCanonical(
       { path: "/collection/plain" },
-      { userId: null, storefrontUrl: "" },
+      { userId: null, storefrontUrl: "", storefront: null },
     );
     expect(keyed.canonical.path).toBe("/collection/plain");
   });

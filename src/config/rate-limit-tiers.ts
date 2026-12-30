@@ -268,6 +268,7 @@ export const METERED_ENDPOINTS: Readonly<Record<string, string>> = {
   // --- a message leaves the building ------------------------------------
   "POST /auth/otp/request": "sends an email or an SMS on every call. Already the strictest route.",
   "POST /me/profile/email": "sends a verification message to an address the caller chose.",
+  "POST /me/profile/phone/code": "sends an SMS to the account's own number.",
   "PATCH /admin/users/{id}/email": "sends a verification message on an operator's behalf.",
 
   // M51's notification surface. All three send a REAL message through a real

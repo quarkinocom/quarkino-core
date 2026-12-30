@@ -6,6 +6,10 @@ import { SITEMAP_INDEX_ROUTE, SITEMAP_SHARD_ROUTE } from "../../services/seo/sit
 import { getSitemapIndex, getSitemapShard } from "../../services/seo/sitemap/shards.js";
 import { NO_LOCALE } from "../../services/seo/sitemap/locale.js";
 import { errorRef } from "../../models/common.schemas.js";
+import {
+  storefrontReadScope,
+  storefrontSettingsContext,
+} from "../../services/organization/storefront-key.service.js";
 import { getStorefrontUrl } from "../../services/settings/storefront-url.js";
 
 /**
@@ -23,7 +27,8 @@ export default function sitemapDocumentRoutes(fastify: FastifyInstance) {
   // Resolved per request rather than closed over at registration: the address
   // is a setting now (#712), and a closure would serve whatever it was when the
   // server booted until the next restart.
-  const webUrl = () => getStorefrontUrl();
+  // And per storefront: with its key, an organisation's own documents at its own address.
+  const webUrl = (request: FastifyRequest) => getStorefrontUrl(storefrontSettingsContext(request));
 
   fastify.get(
     SITEMAP_INDEX_ROUTE,
@@ -40,8 +45,8 @@ export default function sitemapDocumentRoutes(fastify: FastifyInstance) {
         response: { 200: { type: "string" } },
       },
     },
-    async (_request: FastifyRequest, reply: FastifyReply) => {
-      const body = await getSitemapIndex(await webUrl());
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      const body = await getSitemapIndex(await webUrl(request), storefrontReadScope(request));
       return reply.type("application/xml").send(body);
     },
   );
@@ -71,7 +76,13 @@ export default function sitemapDocumentRoutes(fastify: FastifyInstance) {
     ) => {
       const index = Number(request.params.index);
       if (!Number.isInteger(index) || index < 0) return reply.callNotFound();
-      const shard = await getSitemapShard("xml", request.params.locale, index, await webUrl());
+      const shard = await getSitemapShard(
+        "xml",
+        request.params.locale,
+        index,
+        await webUrl(request),
+        storefrontReadScope(request),
+      );
       if (!shard) return reply.callNotFound();
       return reply.type("application/xml").send(shard.body);
     },
@@ -92,7 +103,13 @@ export default function sitemapDocumentRoutes(fastify: FastifyInstance) {
       },
     },
     async (request: FastifyRequest, reply: FastifyReply) => {
-      const shard = await getSitemapShard("html", NO_LOCALE, 0, await webUrl());
+      const shard = await getSitemapShard(
+        "html",
+        NO_LOCALE,
+        0,
+        await webUrl(request),
+        storefrontReadScope(request),
+      );
       if (!shard) return reply.callNotFound();
       // The page's language and direction are the request's (F-622).
       const locale = await resolveRequestLocale(request);

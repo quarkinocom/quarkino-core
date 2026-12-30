@@ -54,7 +54,7 @@ describe("the reminder worker runs a unit's own job by its name", () => {
     expect(mockQueues.notificationReminderQueue.add).not.toHaveBeenCalled();
   });
 
-  it("finds commerce's six jobs in commerce's manifest, none in the kernel's", () => {
+  it("finds commerce's seven jobs in commerce's manifest, none in the kernel's", () => {
     const all = selectModules("all");
     const jobsOf = (id: string) =>
       all.units.find((unit) => unit.id === id)!.jobs.map((job) => `${job.queue}/${job.name}`);
@@ -62,6 +62,7 @@ describe("the reminder worker runs a unit's own job by its name", () => {
     expect(jobsOf("commerce").sort()).toEqual([
       "notification-reminder/campaign-edges",
       "notification-reminder/claim-sla",
+      "notification-reminder/invoice-overdue",
       "notification-reminder/price-sample",
       "notification-reminder/product-rankings",
       "notification-reminder/unit-offers",
@@ -69,7 +70,13 @@ describe("the reminder worker runs a unit's own job by its name", () => {
     ]);
     installJobHandlers(all.units, all.disabled);
     const commerce = all.units.find((unit) => unit.id === "commerce")!;
-    for (const name of ["price-sample", "product-rankings", "watchlist-alerts", "claim-sla"]) {
+    for (const name of [
+      "price-sample",
+      "product-rankings",
+      "watchlist-alerts",
+      "claim-sla",
+      "invoice-overdue",
+    ]) {
       expect(jobHandlerFor("notification-reminder", name), name).toBe(
         commerce.jobs.find((job) => job.name === name),
       );

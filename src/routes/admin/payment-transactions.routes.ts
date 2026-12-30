@@ -156,7 +156,8 @@ export default function adminPaymentTransactionRoutes(fastify: FastifyInstance) 
           "The uploaded receipt, as a download. It is a private asset and this is the only " +
           "door to it: the operator must be able to review THIS payment (`payments:review`, " +
           "or `orders.create` for an order's). A payment with no uploaded receipt, and one " +
-          "whose file did not pass the scan, is 404.",
+          "whose file did not pass the scan, is 404. Audited; when that record cannot be written, " +
+          "503 and none of the file.",
         security: [secured],
         params: transactionIdParamsSchema,
         response: {
@@ -164,6 +165,7 @@ export default function adminPaymentTransactionRoutes(fastify: FastifyInstance) 
           401: errorRef,
           403: errorRef,
           404: errorRef,
+          503: errorRef,
         },
       },
     },

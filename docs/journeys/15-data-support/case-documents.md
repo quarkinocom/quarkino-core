@@ -94,6 +94,7 @@ flowchart LR
 
 | What is different                                                   | Answer                                                                                | What the officer sees            | What next                                                |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------- | -------------------------------------------------------- |
+| The audit row of a download cannot be written                       | 503 `case.document_not_recorded`; no byte                                             | "Could not be recorded"          | Ask for a new token: that one is spent                   |
 | Holds `cases.view` but not `cases.edit`                             | Mint 403; view allowed, decide 403                                                    | Can read the case, not the paper | A grant, or a colleague                                  |
 | Another organisation's case                                         | 404 `case.document_not_found`                                                         | —                                | —                                                        |
 | The document is of another case than the address says               | 404, and the ticket is **not** spent                                                  | —                                | Correct the address                                      |

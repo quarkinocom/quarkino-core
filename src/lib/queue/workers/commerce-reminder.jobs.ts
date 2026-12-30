@@ -7,6 +7,7 @@ import { tellCampaignEdges } from "../../../repositories/catalog/campaign.reposi
 import { stateUnitOfferChanges } from "../../../services/inventory/unit-offer-changes.service.js";
 import { sweepWatchlistAlerts } from "../../../services/catalog/price-alert.service.js";
 import { sweepClaimSla } from "../../../services/order/claim/claim-sla.service.js";
+import { sweepOverdueInvoices } from "../../../services/invoice/outstanding.service.js";
 import { WATCHLIST_ALERT_INTERVAL_MS } from "../../../config/constants.js";
 
 /**
@@ -87,6 +88,15 @@ export const COMMERCE_REMINDER_JOBS: readonly JobHandler[] = [
     run: async () => {
       const report = await sweepClaimSla();
       if (report.alerted > 0) logger.info({ ...report }, "claim SLA sweep fired");
+    },
+  },
+  // The buyer of an invoice on terms, once it is past its due date and unpaid.
+  {
+    queue: QueueName.NotificationReminder,
+    name: "invoice-overdue",
+    run: async () => {
+      const report = await sweepOverdueInvoices();
+      if (report.notified > 0) logger.info({ ...report }, "overdue invoices told");
     },
   },
 ];

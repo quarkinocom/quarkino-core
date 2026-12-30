@@ -142,11 +142,12 @@ writes to them.
 
 **If, and else.**
 
-| What is different             | Answer                         | What the operator sees                      | What they can do next           |
-| ----------------------------- | ------------------------------ | ------------------------------------------- | ------------------------------- |
-| Somebody phones to be removed | —                              | The row, by its address                     | Open it and take them off (J6)  |
-| A tenant's operator           | 403 `newsletter.instance_only` | Nothing: the subscribers are the instance's | Ask an operator of the instance |
-| A very long list              | 200                            | One long answer, written at once            | Filter by date                  |
+| What is different                 | Answer                               | What the operator sees                      | What they can do next           |
+| --------------------------------- | ------------------------------------ | ------------------------------------------- | ------------------------------- |
+| It cannot be recorded who took it | 503 `transfer.download_not_recorded` | No file                                     | Try again                       |
+| Somebody phones to be removed     | —                                    | The row, by its address                     | Open it and take them off (J6)  |
+| A tenant's operator               | 403 `newsletter.instance_only`       | Nothing: the subscribers are the instance's | Ask an operator of the instance |
+| A very long list                  | 200                                  | One long answer, written at once            | Filter by date                  |
 
 **What else changes.** The export is audited with its filters and the number of rows; the list is not.
 

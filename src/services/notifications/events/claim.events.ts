@@ -61,7 +61,9 @@ export const claimEvents: NotificationEventDefinition[] = [
     description: "Reminds a buyer on payment terms that an invoice has passed its due date.",
     audience: { user: true },
     group: "money",
-    channels: ["EMAIL_SMTP"],
+    channels: ["EMAIL_SMTP", "sms"],
+    routedOffByDefault: ["sms"],
+    smsForm: "pattern",
     variables: ["documentNumber", "orderNumber", "formattedTotal", "dueDate", "ageDays"],
     defaults: {
       subject: "Invoice {{documentNumber}} is now due",
@@ -69,6 +71,12 @@ export const claimEvents: NotificationEventDefinition[] = [
         "<p>Invoice <strong>{{documentNumber}}</strong> for {{formattedTotal}} fell due on " +
         "{{dueDate}}, {{ageDays}} day(s) ago.</p><p>If you have already sent it, thank you — " +
         "this crossed with your payment.</p>",
+    },
+    defaultsByKind: {
+      sms: {
+        subject: "Invoice {{documentNumber}} is now due",
+        body: "{{siteName}}: invoice {{documentNumber}} for {{formattedTotal}} fell due on {{dueDate}}. If you have already paid it, thank you.",
+      },
     },
   }),
   defineNotificationEvent({

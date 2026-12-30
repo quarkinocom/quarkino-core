@@ -678,6 +678,26 @@ describe("POST /admin/cases/{id}/documents/{docId}/download-token — minting th
     expectError(await patch(H, `/admin/cases/${kase.id}/status`, { status: "submitted" }), 403);
   });
 
+  it("🔴 a document whose opening cannot be recorded is not sent to an operator; a new token opens it", async () => {
+    const staff = await officer();
+    const cust = await customer();
+    const kase = await aCase(cust.id);
+    const docId = await aDocument(cust, kase.id);
+    const open = async () => {
+      const grant = await post(staff.H, `${docUrl(kase.id, docId)}/download-token`);
+      return `${docUrl(kase.id, docId)}/download?token=${grant.json().token}`;
+    };
+    const url = await open();
+    const lost = vi
+      .spyOn(prisma.auditLog, "create")
+      .mockRejectedValueOnce(new Error("the row is lost"));
+    const res = await get(staff.H, url);
+    lost.mockRestore();
+    expect(expectError(res, 503).key).toBe("case.document_not_recorded");
+    expect(res.headers["content-disposition"]).toBeUndefined();
+    expect((await get(staff.H, await open())).statusCode).toBe(200);
+  });
+
   it("🔴 F-562 — an infected document is refused BEFORE the token is spent and no download row is written", async () => {
     const staff = await officer();
     const cust = await customer();

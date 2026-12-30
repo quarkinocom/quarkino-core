@@ -4,6 +4,8 @@ export const faCase: Readonly<Record<string, string>> = {
   "case.case_not_found": "پرونده پیدا نشد.",
   "case.the_case_is_already_in_that": "پرونده از قبل در همان وضعیت است.",
   "case.the_assignee_must_be_an_admin": "مسئول باید مدیری باشد که بتواند پرونده‌ها را مدیریت کند.",
+  "case.document_not_recorded":
+    "این سند از آنِ یک شخص است و باز شدن آن ثبت نشد، بنابراین باز نشد. کمی بعد دوباره آن را باز کنید.",
   "case.document_not_found": "سند پیدا نشد.",
   "case.only_a_pending_document_can_be": "فقط یک سند در انتظار را می‌توان حذف کرد.",
   "case.download_token_invalid": "توکن دانلود نامعتبر است.",

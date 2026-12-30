@@ -78,3 +78,6 @@ six routes in both directions rather than leaving it as an impression.
 | S3  | unauth      | 401 — no cookie                                                |
 | S4  | forbidden   | 403 — an admin without `notifications:manage`                  |
 | S5  | list 🔴     | 200 — twelve rows, twelve back, no envelope (#920)             |
+
+The inbox channel the system made is named in the reader's language until somebody renames it, and saving that phrase
+renames nothing (`test/endpoint/admin/notification-inbox-name.test.ts`).

@@ -17,6 +17,8 @@ export const faMedia: Readonly<Record<string, string>> = {
   "storage.location_name_taken":
     "محل ذخیره‌سازی‌ای به نام «{name}» از قبل در پنل پیکربندی شده است.",
   "storage.location_not_found": "محل ذخیره‌سازی‌ای با این نام پیکربندی نشده است.",
+  "storage.location_keeps_copies":
+    "«{name}» پیش‌تر محل نسخهٔ آینه بوده و هنوز نسخه‌هایی از فایل‌ها دارد. تا این محل هست، هر فایلی که حذف شود از آنجا هم حذف می‌شود؛ پس از برداشتن آن، نسخهٔ فایل‌هایی که بعداً حذف شوند، از جمله فایل‌های کسی که اطلاعاتش پاک شده، همان‌جا می‌ماند. ابتدا آن را نزد ارائه‌دهندهٔ ذخیره‌سازی خالی کنید، سپس تأیید کنید.",
   "storage.location_holds_objects":
     "فایل‌هایی در «{name}» ذخیره شده‌اند؛ پس باکت و نشانی آن تغییر نمی‌کند و حذف نمی‌شود. ابتدا فایل‌ها را با مهاجرت ذخیره‌سازی منتقل کنید.",
   "storage.location_receives_private_files":
@@ -71,6 +73,8 @@ export const faMedia: Readonly<Record<string, string>> = {
   "media.private_on_public_location":
     "این فایل خصوصی است و محل ذخیره‌سازی «{location}» به‌صورت عمومی خواندنی است: هر کسی که نشانی فایل را داشته باشد، بدون ورود به حساب آن را می‌خواند. این سیاست بارگذاری را به محلی خصوصی بفرستید یا باکت را خصوصی اعلام کنید.",
   "media.media_variant_not_found": "نسخهٔ رسانه پیدا نشد.",
+  "media.refusal_page_title": "این فایل باز نشد",
+  "media.refusal_page_try_again": "تلاش دوباره",
   "media.private_link_invalid": "این پیوند معتبر نیست یا منقضی شده است. پیوند تازه‌ای بخواهید.",
   "media.private_link_case_document": "سند پرونده از خود پرونده و با پیوند یک‌بارمصرف باز می‌شود.",
   "media.private_link_opened_elsewhere": "این فایل از رکوردی که به آن تعلق دارد باز می‌شود.",

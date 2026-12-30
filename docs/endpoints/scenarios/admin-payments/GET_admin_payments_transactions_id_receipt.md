@@ -22,11 +22,12 @@ The receipt is stored `PRIVATE` (M81 T81.8 AC6), so no public URL answers for it
 it as a download to the operator whose desk the payment is at, with the same per-payment decision as
 confirm and reject.
 
-| #   | Given / When                                                         | Then                                              | Class              |
-| --- | -------------------------------------------------------------------- | ------------------------------------------------- | ------------------ |
-| S1  | 🔴 AC6: a holder of `payments:review`, a claimed payment with a file | 200, the bytes, `content-disposition: attachment` | happy              |
-| S2  | 🔴 an operator without the right; an anonymous caller                | 403; 401                                          | forbidden + unauth |
-| S3  | a payment with no uploaded receipt; an unknown id                    | 404                                               | notfound           |
+| #   | Given / When                                                         | Then                                                                 | Class              |
+| --- | -------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------ |
+| S1  | 🔴 AC6: a holder of `payments:review`, a claimed payment with a file | 200, the bytes, `content-disposition: attachment`                    | happy              |
+| S2  | 🔴 an operator without the right; an anonymous caller                | 403; 401                                                             | forbidden + unauth |
+| S3  | a payment with no uploaded receipt; an unknown id                    | 404                                                                  | notfound           |
+| S4  | 🔴 the audit row cannot be written                                   | 503 `payments.receipt_not_recorded`, no byte; the next read opens it | failure            |
 
 **Not applicable:** `list`, `locale`, `round-trip` (a read), `feature-gate` (the operator's ledger
 is there whether or not the payer-facing routes are switched on).

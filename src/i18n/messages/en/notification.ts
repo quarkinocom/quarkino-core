@@ -26,7 +26,7 @@ export const enNotification: Readonly<Record<string, string>> = {
   "notification.test_no_template":
     "No template is written for this event on this channel, so there is nothing to render.",
   "notification.test_no_chat_identity":
-    "You have no identity at the messenger this channel speaks to, so there is nobody to send the test to.",
+    "This channel sends to people's own accounts at its messenger, and yours is not linked, so there is nowhere to send you a test. The panel has no page for linking one: the bot or app added to this instance for that messenger does it.",
   "notification.buttons_not_supported_for_kind":
     "A {kind} message carries no buttons. Buttons belong to a chat message.",
   "notification.kind_word.email": "email",

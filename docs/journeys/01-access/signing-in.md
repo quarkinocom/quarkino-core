@@ -170,7 +170,8 @@ language, and the acceptances with address, device and version.
 | The wallet could not be made                            | 200 all the same                                                         | Nothing                   | It is made on first read                          |
 | The welcome message could not be sent                   | 200 all the same                                                         | Nothing                   | Nothing                                           |
 
-**What else changes.** Notice `account.welcome`, once per account. Account record and acceptances in
+**What else changes.** Notice `account.welcome`, once per account, by text where the account has a phone alone and an operator
+switched that route on (#356). Account record and acceptances in
 one write.
 
 **Order and time.** Documents are asked before the code is spent; eligibility after. The account
@@ -216,7 +217,8 @@ exists from the first 200 even if the person closes the page.
 `bad_password`, `locked`, `expired`, `risk_challenged`, `twofa_required`, or success). A failure is also
 counted for abuse control, except `twofa_required` and `risk_challenged`, which are not wrong answers. Notice
 `auth.suspicious_sign_in`, at most one per account, signal set and hour; `auth.new_device` on a new
-browser [src/services/security/login-attempt.service.ts].
+browser; by text, where the account has a phone alone and an operator switched that route on, at most once a day, because
+the browser names itself and could be a new one every time (#356) [src/services/security/login-attempt.service.ts].
 
 **Order and time.** Lockout, then puzzle, then eligibility, then password, then expiry, then suspicion,
 then second step. Counting is per identifier **and** address: another address is not locked. An IPv6 client

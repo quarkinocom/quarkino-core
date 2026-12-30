@@ -960,14 +960,14 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**185 bundles · 1092 endpoints · 7 lanes.**
+**185 bundles · 1093 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
 | ----------------------- | -------- | ------- | --------- |
 | L1 public-read          | 1, 3     | 9       | 55        |
 | L2 storefront-commerce  | 1, 2, 3  | 13      | 66        |
-| L3 identity             | 2, 3     | 10      | 60        |
+| L3 identity             | 2, 3     | 10      | 61        |
 | L4 member-services      | 2, 3     | 8       | 38        |
 | L5 content-back-office  | 3        | 24      | 152       |
 | L6 commerce-back-office | 3        | 55      | 339       |
@@ -1999,7 +1999,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 164 bundles, 929 endpoints
+## Phase 3 bundles — 164 bundles, 930 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -7052,7 +7052,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L3 identity · 4 endpoints. Every one already has a scenario document.
+**Current state:** Phase 3 · lane L3 identity · 5 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -7063,6 +7063,7 @@ passes because a fixture happens to be present is worse than no scenario.
 - [ ] `POST /me/profile/email`
 - [ ] `DELETE /me/profile/email`
 - [ ] `DELETE /me/profile/phone`
+- [ ] `POST /me/profile/phone/code`
 - [ ] `POST /me/profile/phone/confirm`
 
 **Acceptance Criteria (AC):**

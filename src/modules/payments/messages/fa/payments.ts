@@ -16,6 +16,8 @@ export const faPayments: Readonly<Record<string, string>> = {
   "payments.payment_not_found": "پرداخت پیدا نشد.",
   "payments.not_awaiting_receipt": "این پرداخت در انتظار رسید نیست.",
   "payments.not_cancellable": "این پرداخت دیگر قابل لغو نیست.",
+  "payments.receipt_not_recorded":
+    "این رسید را پرداخت‌کننده فرستاده است و باز شدن آن ثبت نشد، بنابراین باز نشد. کمی بعد دوباره تلاش کنید.",
   "payments.receipt_not_found": "این پرداخت رسیدی ندارد.",
   "payments.reject_reason_required":
     "دلیلی بین ۱ تا ۳۰۰ نویسه بنویسید: به پرداخت‌کننده نشان داده می‌شود.",

@@ -18,6 +18,8 @@ export const enForm: Readonly<Record<string, string>> = {
   "form.contact_required": "An email address or a phone number is required to submit this form.",
   "form.reply_needs_an_email":
     "This submission gave a phone number and no email address, so a reply cannot be emailed. Call or message the sender instead.",
+  "form.submission_file_not_recorded":
+    "This file was sent by a person, and opening it could not be recorded, so it was not opened. Try again in a moment.",
   "form.submission_file_not_found": "Submission file not found.",
   "form.submission_not_found": "Submission not found.",
   "form.field_not_found": "Field not found.",

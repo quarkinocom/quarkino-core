@@ -1,3 +1,4 @@
+import { nameAsked } from "./channel-name.js";
 import type { NotificationChannel } from "../../generated/prisma/client.js";
 import { logger } from "../../lib/logger.js";
 import {
@@ -593,11 +594,14 @@ export async function createChannelForAdmin(input: CreateChannelInput): Promise<
 
 export async function updateChannelForAdmin(
   id: string,
-  input: UpdateChannelInput,
+  { ...input }: UpdateChannelInput,
+  /** The language of the form that is saved (`nameAsked`). */
+  locale: string,
 ): Promise<ChannelDTO> {
   const existing = await findChannelById(id);
   if (!existing)
     throw new NotFoundError({ messageKey: "notification.notification_channel_not_found" });
+  if (input.name !== undefined) input.name = nameAsked(existing, input.name, locale);
 
   if (input.name && input.name !== existing.name) {
     const clash = await findChannelByName(input.name);

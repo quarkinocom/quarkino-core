@@ -67,6 +67,13 @@ const STORAGE_WRITES: Record<string, { disposition: Disposition; why: string }> 
       "the bytes only if the object is gone; an upload that then fails leaves a journaled key " +
       "the reconciliation settles.",
   },
+  "src/services/media/svg-reclean.service.ts::recleanStoredSvgs": {
+    disposition: "content-addressed-retry",
+    why:
+      "It writes the cleaned SVG over the object its row already names, so no object is ever left " +
+      "without a row. Stopped between the bytes and the row, the row keeps the old size and " +
+      "checksum, which only find duplicates.",
+  },
   "src/services/storage/storage-admin.service.ts::testLocation": {
     disposition: "cleans-up",
     why:

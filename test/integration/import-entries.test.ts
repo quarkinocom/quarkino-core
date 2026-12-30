@@ -976,4 +976,36 @@ describe("#1130 — a price the editor would refuse is refused by the import, on
       expect.objectContaining({ column: "field:price_cents", key: "price.not_a_number" }),
     ]);
   });
+
+  it("🔴 refuses a tax class that is not there or is retired, unless the entry has it (#356)", async () => {
+    const who = await operator(["content:manage"]);
+    await typeWith("product", [{ key: "tax_class", type: "TEXT" }]);
+    await prisma.taxClass.createMany({
+      data: [
+        { key: "books", name: "Books", kind: "STANDARD" },
+        { key: "old", name: "Old", kind: "STANDARD", isActive: false },
+      ],
+    });
+    const imported = async (slug: string, taxClass: string) =>
+      (
+        await runImport(
+          await csvFor(who, [row("product", slug, { tax_class: taxClass })], "product"),
+          who,
+          "product",
+        )
+      ).applied;
+    for (const [taxClass, key] of [
+      ["nothing", "tax.class_not_found"],
+      ["old", "tax.class_inactive"],
+    ] as const) {
+      const applied = await imported(`with-${taxClass}`, taxClass);
+      expect(applied.counts, taxClass).toMatchObject({ created: 0, failed: 1 });
+      expect(applied.failures[0]?.errors).toEqual([
+        { column: "field:tax_class", key, value: taxClass },
+      ]);
+    }
+    expect((await imported("novel", "books")).counts).toMatchObject({ created: 1, failed: 0 });
+    await prisma.taxClass.update({ where: { key: "books" }, data: { isActive: false } });
+    expect((await imported("novel", "books")).counts).toMatchObject({ failed: 0 });
+  });
 });

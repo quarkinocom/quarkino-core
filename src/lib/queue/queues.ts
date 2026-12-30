@@ -336,6 +336,15 @@ export async function scheduleClaimSlaSweep(everyMs: number): Promise<void> {
   );
 }
 
+/** Install the hourly sweep of invoices that have fallen due — idempotent. On the reminder queue, as `claim-sla` is. */
+export async function scheduleInvoiceOverdueSweep(everyMs: number): Promise<void> {
+  await notificationReminderQueue.upsertJobScheduler(
+    "invoice-overdue",
+    { every: everyMs },
+    { name: "invoice-overdue" },
+  );
+}
+
 /**
  * Install the wallet's sweep of expired holds (M80 T80.3) — idempotent. On the
  * reminder queue, whose worker runs it through the wallet's handler, so the

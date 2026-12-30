@@ -60,14 +60,17 @@ describe("content's sitemap decorator (#1146, #1319)", () => {
     expect(sitemapRegenerationPending()).toBe(true);
   });
 
-  it("asks for nothing on another key, or on an organisation's override of the address", async () => {
-    // The stored documents are built from the instance's address alone: an
-    // override changes none of them, and it did not ask before either.
+  it("asks for nothing on another key", async () => {
     const { call, inner } = wrapped();
     await call({ key: "seo_default_title", level: "instance" });
-    await call({ key: STOREFRONT_URL_KEY, level: "organization" });
-    expect(inner).toHaveLength(2);
+    expect(inner).toHaveLength(1);
     expect(sitemapRegenerationPending()).toBe(false);
+  });
+
+  it("asks on an organisation's own address: its pages leave the instance's sitemap (#356)", async () => {
+    const { call } = wrapped();
+    await call({ key: STOREFRONT_URL_KEY, level: "organization" });
+    expect(sitemapRegenerationPending()).toBe(true);
   });
 });
 

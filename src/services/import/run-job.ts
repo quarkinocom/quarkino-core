@@ -232,6 +232,8 @@ export interface ImportOutcome {
   abortedWithoutWriting: boolean;
   skips: ApplyResult["skips"];
   skipCounts: ApplyResult["skipCounts"];
+  kept: ApplyResult["kept"];
+  keptCounts: ApplyResult["keptCounts"];
   /** Only on a best-effort run that was stopped: the rows after the last one counted were not tried. */
   cancelled?: true;
 }
@@ -280,6 +282,8 @@ export async function applyClaimedJob(
       abortedWithoutWriting: result.abortedWithoutWriting,
       skips: result.skips,
       skipCounts: result.skipCounts,
+      kept: result.kept,
+      keptCounts: result.keptCounts,
       ...(result.cancelled ? { cancelled: true as const } : {}),
     };
     await prisma.transferJob.update({

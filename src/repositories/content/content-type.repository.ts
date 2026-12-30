@@ -292,8 +292,11 @@ export function mergeContentTypeSale(
     /** The `updatedAt` the caller read; judged under the lock when given. */
     expectedUpdatedAt?: string;
   },
+  /** What must still hold of the values, asked and kept inside the write. */
+  before?: (tx: Prisma.TransactionClient) => Promise<void>,
 ): Promise<ContentTypeWithFields | "stale" | null> {
   return prisma.$transaction(async (tx) => {
+    await before?.(tx);
     const locked = await lockContentTypeConfig(tx, id);
     if (!locked) return null;
     if (change.expectedUpdatedAt && change.expectedUpdatedAt !== locked.updatedAt.toISOString()) {

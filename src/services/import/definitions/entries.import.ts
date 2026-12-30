@@ -15,6 +15,7 @@ import {
 import { referenceEdgesFrom } from "../../content/reference.service.js";
 import { collectDesiredTermIds, termIdsOwnedByFields } from "../../taxonomy/entry-term.service.js";
 import { replaceEdgesForEntry } from "../../../repositories/content/entry-reference.repository.js";
+import { importedTaxClassProblem } from "../../content/entry-admin.service.js";
 import { defineImporter } from "../define.js";
 import type { ImportCellError, ImportRunContext, ImportValue, MatchResult } from "../types.js";
 import { localeOrDefault } from "../../i18n/locale-settings.js";
@@ -274,6 +275,9 @@ async function resolveFieldValues(
   return { data, errors };
 }
 
+/** The key a product pins its tax class under (M29 T29.6). */
+const TAX_CLASS_FIELD = "tax_class";
+
 /** Everything this row would change, decided once and used by both phases. */
 interface RowPlan {
   type: LoadedType;
@@ -375,6 +379,15 @@ async function planRow(
       });
     }
     return { plan: null, errors };
+  }
+  // And the editor's tax class rule (#356): a class that is there, and is not
+  // retired unless the entry already names it. Read under the lock a delete of
+  // the class waits for, held until the rows are committed.
+  const taxClass = outcome.values[TAX_CLASS_FIELD];
+  const problem = await importedTaxClassProblem(context.tx, taxClass, stored[TAX_CLASS_FIELD]);
+  if (problem) {
+    const column = `${FIELD_PREFIX}${TAX_CLASS_FIELD}`;
+    return { plan: null, errors: [{ column, key: problem, value: String(taxClass) }] };
   }
 
   return {

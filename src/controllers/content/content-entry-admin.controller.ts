@@ -98,7 +98,7 @@ export async function getEntries(
     .code(200)
     .send(
       await listEntriesForAdmin(
-        await withLabelFilter(request.query, "entries", admin.id),
+        await withLabelFilter(request.query, "entries"),
         scope,
         viewerForAdmin(admin),
       ),

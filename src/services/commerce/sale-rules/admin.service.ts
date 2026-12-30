@@ -9,11 +9,17 @@ import { hasCapability, type CapabilitySet } from "../../authz/capabilities.js";
 import { getFeatureStates } from "../../features/feature-flags.service.js";
 import { resolveMessage } from "../../../i18n/message-catalog.js";
 import { bustSaleRulesCache } from "../../../lib/cache/sale-rules-cache.js";
-import { ConflictError, ForbiddenError, NotFoundError } from "../../../utils/app-error.js";
+import {
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from "../../../utils/app-error.js";
 import { loadSaleOptions } from "./options-port.js";
 import { forReader, resolveSaleRules, type SaleRuleSource } from "./resolve.js";
 import { allSalePanels, describeSalePanels, visibleSalePanels } from "./registry.js";
 import { validateSaleValues } from "./validate.js";
+import { holdTaxClassFor } from "../tax/tax.service.js";
 import type { SalePanelContext, SalePanelDescriptor, SaleValue } from "./types.js";
 import { assertSpeaksForTheInstance, type OrgReach } from "../../authz/org-reach.js";
 
@@ -37,6 +43,13 @@ const SALE_RULES_ARE_THE_INSTANCES = "sale_rules.rules_are_the_instances";
  * Everything reader-dependent (capabilities, redaction, locale) is applied here,
  * never inside the cached rule bundle — the cache always holds the full truth.
  */
+
+/** What the form says of an option that is not there, for a class deleted since it was checked. */
+const taxClassGone = () =>
+  new ValidationError(
+    { tax_class: "sale_rules.field_invalid_option" },
+    { messageKey: "validation.failed" },
+  );
 
 export interface SaleRulesActor {
   capabilities: CapabilitySet;
@@ -230,12 +243,17 @@ export async function saveSaleRulesForAdmin(
   // Only the `sale` section is written, merged into what the row holds now and
   // under the row's lock, with the token judged there too (F-177): a config save
   // that landed since the read above is neither lost nor undone.
-  const updated = await mergeContentTypeSale(type.id, {
-    ...(body.enabled !== undefined ? { enabled: body.enabled } : {}),
-    values: Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== null)),
-    unset,
-    ...(body.updatedAt ? { expectedUpdatedAt: body.updatedAt } : {}),
-  });
+  const updated = await mergeContentTypeSale(
+    type.id,
+    {
+      ...(body.enabled !== undefined ? { enabled: body.enabled } : {}),
+      values: Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== null)),
+      unset,
+      ...(body.updatedAt ? { expectedUpdatedAt: body.updatedAt } : {}),
+    },
+    // The class is a key no foreign key guards, so the write holds it (#356).
+    (tx) => holdTaxClassFor(tx, patch.tax_class, taxClassGone),
+  );
   if (updated === "stale") throw new ConflictError({ messageKey: "sale_rules.stale_write" });
   if (updated === null) throw new NotFoundError({ messageKey: "content.type_not_found" });
   await bustSaleRulesCache(updated.key);

@@ -26,7 +26,7 @@ import { getNotFoundPath } from "./not-found.service.js";
 import { resolveAdminActors } from "../actor/actor.js";
 import { bustRedirects } from "../../lib/cache/redirect-cache.js";
 import { MAX_CHAIN_DEPTH } from "./redirect-resolver.js";
-import { addressSubjectOf } from "./address-rules.js";
+import { addressSubjectOf, nameAddressSubjects } from "./address-rules.js";
 import {
   assertExactRedirectSource,
   assertRedirectPatternRule,
@@ -522,10 +522,14 @@ async function withActors<
   T extends { createdById: string | null; matchKind: string; sourcePath: string },
 >(rows: T[]) {
   const actors = await resolveAdminActors(rows.map((row) => row.createdById));
-  return rows.map((row) => ({
+  // Whose old addresses the rule covers (#304); null for every other rule.
+  const subjects = rows.map((row) =>
+    row.matchKind === "address" ? addressSubjectOf(row.sourcePath) : null,
+  );
+  const named = await nameAddressSubjects(subjects.filter((one) => one !== null));
+  return rows.map((row, index) => ({
     ...row,
-    // Whose old addresses the rule covers (#304); null for every other rule.
-    appliesTo: row.matchKind === "address" ? addressSubjectOf(row.sourcePath) : null,
+    appliesTo: subjects[index] ? named(subjects[index]) : null,
     actor: row.createdById ? (actors.get(row.createdById) ?? null) : null,
   }));
 }

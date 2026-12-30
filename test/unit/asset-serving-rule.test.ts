@@ -80,6 +80,10 @@ const EXEMPT: Record<string, string> = {
     "building — they go to `sharp` and back to storage — so there is no audience for a verdict " +
     "to protect. An infected original is not made safer by refusing to resize it, and refusing " +
     "would leave the library permanently half-rebuilt on any instance that ever had one.",
+  "services/media/svg-reclean.service.ts":
+    "reads a stored SVG to clean it and writes the result to the same place (`quarkino media " +
+    "clean-svg`). The bytes go to the sanitizer and back to storage, never to a caller; a withheld " +
+    "file is cleaned as well, and stays withheld.",
   "services/media/scan/scan.service.ts":
     "reads the object in order to ASK the question this rule answers. It is the one file that " +
     "must reach the bytes before a verdict exists — consulting the rule here would be a scanner " +

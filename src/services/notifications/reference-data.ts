@@ -347,8 +347,8 @@ export function faTemplates(siteName: string): FaTemplate[] {
       eventKey: "account.phone_change_confirm",
       channelKind: "sms",
       audience: "USER",
-      subject: "شمارهٔ تلفن جدید {{siteName}} خود را تأیید کنید",
-      body: "کد تأیید شمارهٔ جدید شما در {{siteName}}: {{code}}",
+      subject: "شمارهٔ تلفن خود را در {{siteName}} تأیید کنید",
+      body: "کد تأیید شمارهٔ تلفن شما در {{siteName}}: {{code}}",
     },
     {
       eventKey: "account.data_export_ready",
@@ -611,6 +611,27 @@ const FA_ORDER_AND_STOCK_NOTICES: ReadonlyArray<readonly [string, FaCopy, FaCopy
       body: "{{siteName}}: وجه سفارش {{orderNumber}} شما بازگردانده شد.",
     },
     { subject: "وجه سفارش {{orderNumber}} بازگشت", body: "وجه این سفارش بازگردانده شد." },
+  ],
+  [
+    "invoice.overdue",
+    {
+      subject: "سررسید فاکتور {{documentNumber}} گذشته است",
+      body: "{{siteName}}: سررسید فاکتور {{documentNumber}} به مبلغ {{formattedTotal}}، {{dueDate}} بود. اگر آن را پرداخته‌اید، سپاسگزاریم.",
+    },
+  ],
+  [
+    "account.welcome",
+    {
+      subject: "به {{siteName}} خوش آمدید",
+      body: "{{siteName}}: خوش آمدید. حساب شما آماده است.",
+    },
+  ],
+  [
+    "auth.new_device",
+    {
+      subject: "ورود از یک دستگاه جدید",
+      body: "{{siteName}}: یک دستگاه جدید وارد حساب شما شد. زمان: {{at}}. شما نبودید؟ نشست‌های دیگر را پایان دهید و با ما تماس بگیرید.",
+    },
   ],
   [
     "claim.raised",
@@ -952,7 +973,8 @@ export const defaultNotificationChannel = defineReferenceData({
   store: channelStore,
 });
 
-const INBOX_CHANNEL = "In-app inbox";
+/** The name of the channel the system makes for the inbox, until an operator renames it. */
+export const INBOX_CHANNEL = "In-app inbox";
 
 /**
  * The inbox needs no credentials, and without a channel of it every message

@@ -25,6 +25,18 @@ export const CHANGE_FREQUENCIES = [
 
 export type ChangeFrequency = (typeof CHANGE_FREQUENCIES)[number];
 
+/** Whose sitemap is being built. */
+export interface SitemapSite {
+  /** The organisation whose storefront it is; null for the instance's, served without a key. */
+  readonly organizationId: string | null;
+  /**
+   * For the instance's: the organisations that have an address of their own. What
+   * belongs to them is listed there, because the protocol wants every URL of a
+   * sitemap on its own host (https://www.sitemaps.org/protocol.html).
+   */
+  readonly elsewhere: readonly string[];
+}
+
 /** One URL, as a contributor yields it. */
 export interface SitemapUrl {
   /** The path on this site, always beginning with `/`. Absolute URLs are refused. */
@@ -97,6 +109,12 @@ export interface SitemapContributor {
   readonly enabled?: () => Promise<boolean>;
   /** The group the HTML sitemap files this contributor's URLs under by default. */
   readonly group: string;
-  /** Every public URL this source has. */
-  readonly urls: () => Promise<SitemapUrl[]>;
+  /**
+   * Whether `urls` narrows to the site it is handed. A source that does not say
+   * so is asked for the instance's sitemap alone: listed for an organisation it
+   * was never narrowed to, it would print another one's addresses there.
+   */
+  readonly perSite?: boolean;
+  /** Every public URL this source has on this site. */
+  readonly urls: (site: SitemapSite) => Promise<SitemapUrl[]>;
 }

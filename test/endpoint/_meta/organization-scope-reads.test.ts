@@ -297,6 +297,9 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "it looks for the products of ALL organisations that pin a tax class, to refuse deleting a class " +
     "the whole instance shares. Narrowed to the acting organisation it would let a delete through " +
     "while another organisation's product still names the class.",
+  "src/repositories/media/svg-asset.repository.ts → listStoredSvgs":
+    "the operator's command that cleans every stored SVG again (`quarkino media clean-svg`): it acts " +
+    "for the instance, from its shell, and a file left out because of whose it is would go on being served.",
   "src/repositories/media/asset.repository.ts → updateAssetAt":
     "a conditional write (#158 C) on an asset the caller has already read through the scoped " +
     "`getMedia`; the read after it is of the row just written, by id, to hand it back.",
@@ -694,13 +697,29 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "reads the account that owns the basket the reminder being sent names, by id, to write to " +
     "it (#1330); the reminder is the bound.",
   "contributors.ts → urls":
-    "the PUBLIC sitemap (M47 T47.4a). There is one sitemap, at one address, and a crawler asks " +
-    "the SITE rather than a tenant — so the document has to contain every organisation's " +
-    "published pages or those pages are unreachable by search. There is also no acting " +
-    "organisation to narrow BY: generation is a background job triggered by a content change, " +
-    "not a request. What keeps this safe is that the read is already narrowed by PUBLICATION " +
-    "— published, not deleted, routable type — and then passed through the single exclusion " +
-    "predicate, which is where restriction is decided for both formats at once.",
+    "the PUBLIC sitemap (M47 T47.4a). Narrowed by `rowsOf(site)`, which this rule does not read: " +
+    "an organisation's own document lists its rows alone, and the instance's, asked for without a " +
+    "storefront key, every row but those of an organisation with an address of its own (F-420). " +
+    "Beyond that the read is narrowed by PUBLICATION — published, not deleted, routable type — " +
+    "and passed through the single exclusion predicate, where restriction is decided.",
+  "store.ts → findShard":
+    "takes the organisation whose document it is and filters by it; null reads the instance's " +
+    "table, which holds no organisation's. The caller passes the storefront key's organisation.",
+  "store.ts → hasShardsOf":
+    "takes the organisation whose document it is and filters by it; null reads the instance's " +
+    "table, which holds no organisation's. The caller passes the storefront key's organisation.",
+  "store.ts → listXmlShards":
+    "takes the organisation whose document it is and filters by it; null reads the instance's " +
+    "table, which holds no organisation's. The caller passes the storefront key's organisation.",
+  "store.ts → dropOtherShards":
+    "takes the organisation whose document it is and filters by it; null reads the instance's " +
+    "table, which holds no organisation's. The caller passes the storefront key's organisation.",
+  "store.ts → organizationsWithShards":
+    "the ids of the organisations whose stored sitemap the regeneration rebuilds. A background " +
+    "job, so no organisation is acting, and it reads the id column alone.",
+  "store.ts → oldestShardBuiltAt":
+    "when the oldest sitemap document of any organisation was built, so that the schedule knows " +
+    "whether something opened since; a time, handed to no caller.",
 
   // --- M65 T65.2: the PUBLIC canonical answer --------------------------------
   //

@@ -54,3 +54,6 @@ exclusion scenarios on `GET /seo/sitemap`), `ratelimit` (the public tier's).
 
 `getSitemapShard`'s on-demand build disabled → S2 red. Anchor asserted unique; restored with
 `git checkout --` on the explicit path.
+
+**Per storefront (F-420).** With a storefront's key the document is that organisation's own, at its address; without one
+it leaves out the pages of an organisation that has an address of its own. `test/endpoint/public/seo-two-shops.test.ts`.

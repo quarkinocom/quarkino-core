@@ -972,6 +972,7 @@ No entries yet.
 | `ContentType`                | content    |
 | `ContentTypeField`           | content    |
 | `SitemapShard`               | content    |
+| `OrganizationSitemapShard`   | content    |
 | `VisitorSalt`                | content    |
 | `Redirect`                   | content    |
 | `NotFoundPath`               | content    |
@@ -1056,6 +1057,7 @@ No entries yet.
 | `NumberVoid`                 | commerce   |
 | `LegalDocument`              | commerce   |
 | `LegalDocumentLine`          | commerce   |
+| `InvoiceOverdueNotice`       | commerce   |
 | `LegalDocumentRender`        | commerce   |
 | `Claim`                      | commerce   |
 | `ClaimItem`                  | commerce   |

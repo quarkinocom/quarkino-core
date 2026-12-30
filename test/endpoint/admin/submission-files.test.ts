@@ -204,6 +204,20 @@ describe("GET /admin/submissions/{id}/files/{assetId} — F-222: the operator op
     );
   });
 
+  it("🔴 a download that cannot be recorded sends none of the file, and the next one opens", async () => {
+    const { lead, asset } = await seededLead("org_root");
+    const url = `/admin/submissions/${lead.id}/files/${asset.id}`;
+    const operator = await asAdminWithCapability(app, ["submissions:manage"]);
+    const lost = vi
+      .spyOn(prisma.auditLog, "create")
+      .mockRejectedValueOnce(new Error("the row is lost"));
+    const res = await get(url, operator.cookie);
+    lost.mockRestore();
+    expect(expectError(res, 503).key).toBe("form.submission_file_not_recorded");
+    expect(res.headers["content-disposition"]).toBeUndefined();
+    expect((await get(url, operator.cookie)).statusCode).toBe(200);
+  });
+
   it("🔒 an operator without the leads permission and an anonymous caller are refused", async () => {
     const { lead, asset } = await seededLead("org_root");
     const url = `/admin/submissions/${lead.id}/files/${asset.id}`;

@@ -9,11 +9,19 @@ export const accountEvents: NotificationEventDefinition[] = [
     audience: { user: true },
     group: "account_updates",
     transactional: true,
-    channels: ["EMAIL_SMTP"],
+    channels: ["EMAIL_SMTP", "sms"],
+    routedOffByDefault: ["sms"],
+    smsForm: "pattern",
     variables: ["firstName"],
     defaults: {
       subject: "Welcome to {{siteName}}",
       body: "<p>{{greeting}}</p><p>Welcome to {{siteName}}. Your account is ready.</p>",
+    },
+    defaultsByKind: {
+      sms: {
+        subject: "Welcome to {{siteName}}",
+        body: "{{siteName}}: welcome. Your account is ready.",
+      },
     },
   }),
   defineNotificationEvent({
@@ -360,9 +368,10 @@ export const accountEvents: NotificationEventDefinition[] = [
   }),
   defineNotificationEvent({
     key: "account.phone_change_confirm",
-    label: "Confirm a new phone number",
+    label: "Confirm a phone number",
     description:
-      "Sent to the NEW number with the code that completes a phone change (#1086). A code rather " +
+      "Sent to the number being confirmed, a new one or the account's own not yet confirmed, with " +
+      "the code that completes it (#1086). The words are true of both. A code rather " +
       "than a link because it travels by SMS and a person types it back, and the only event in " +
       "the account group that is not email: proving somebody can read mail at an address says " +
       "nothing about whether they hold a phone, so this one has to go over the channel it is " +
@@ -376,10 +385,10 @@ export const accountEvents: NotificationEventDefinition[] = [
     smsForm: "pattern",
     variables: ["firstName", "code", "expiresAt"],
     defaults: {
-      subject: "Confirm your new {{siteName}} phone number",
+      subject: "Confirm your {{siteName}} phone number",
       body:
         "{{code}} is your {{siteName}} phone confirmation code. It expires shortly. " +
-        "If you did not ask to change your number, ignore this message.",
+        "If you did not ask for it, ignore this message.",
     },
   }),
   defineNotificationEvent({

@@ -425,7 +425,12 @@ export const testEventBodySchema = {
   additionalProperties: false,
   properties: {
     channelKind: { type: "string", enum: CHANNEL_KINDS },
-    audience: { type: "string", enum: ["USER", "ADMIN"] },
+    audience: {
+      type: "string",
+      enum: ["USER", "ADMIN", "BOTH"],
+      description:
+        "`USER` and `ADMIN` find a route for `BOTH` where that audience has none of its own.",
+    },
   },
 } as const;
 

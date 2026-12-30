@@ -1,6 +1,7 @@
 import { isKnownLocale, knownLocaleCodes } from "../../i18n/locales.js";
 import { currencyDefaults } from "../../lib/money/currency-defaults.js";
 import { DEFAULT_REFERENCE_CONTEXT, type ReferenceContext } from "../reference/define.js";
+import { isEmailShaped } from "../../utils/email.js";
 
 /**
  * What bootstrap is given (D71.5), and the one place it is checked (M71 T71.6).
@@ -81,8 +82,6 @@ export class BootstrapInputError extends Error {
   }
 }
 
-/** The shape every address the core accepts has; the first sign-in proves the rest. */
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** RFC 5321's limit on a forward path. */
 const EMAIL_MAX = 254;
 const SITE_NAME_MAX = 120;
@@ -105,7 +104,7 @@ function password(value: string | undefined): string | null {
 
 function emailProblem(address: string): string | null {
   if (address.length > EMAIL_MAX) return `is longer than ${EMAIL_MAX} characters`;
-  return EMAIL.test(address) ? null : `"${address}" is not an e-mail address`;
+  return isEmailShaped(address) ? null : `"${address}" is not an e-mail address`;
 }
 
 /** Check every input and normalise it, or throw one error naming each problem. */

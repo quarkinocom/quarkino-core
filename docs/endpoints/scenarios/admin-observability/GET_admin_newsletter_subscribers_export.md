@@ -120,3 +120,4 @@ would be changed.
 | S4d | validation   | 400 — `page`, `pageSize`: an export is the whole filtered set (#1127)                                 |
 | S5  | forbidden    | 403 — an admin without `newsletter:manage`                                                            |
 | S6  | unauth       | 401 — no cookie                                                                                       |
+| S7  | audit 🔴     | 503 `transfer.download_not_recorded` — no file when the audit row cannot be written                   |

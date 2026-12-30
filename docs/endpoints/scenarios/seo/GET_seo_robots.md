@@ -63,3 +63,6 @@ definition — robots is a file crawlers fetch anonymously), `notfound`, `list`,
 
 The exclusion predicate's `robots_disallow` loop disabled → S3 red. Anchor asserted unique; restored
 with `git checkout --` on the explicit path.
+
+**Per storefront (F-420).** With a storefront's key: the organisation's own sitemap address and rules, the instance's where it
+set none. `test/endpoint/public/seo-two-shops.test.ts`.

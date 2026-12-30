@@ -49,6 +49,7 @@ import { isUniqueViolationOn } from "../../database/unique-violation.js";
 import { bustContentPagesForEntry } from "../../modules/content/public/pages.js";
 import { listDateContext } from "../settings/report-settings.js";
 import { localeOrDefault } from "../i18n/locale-settings.js";
+import { isEmailShaped } from "../../utils/email.js";
 
 /**
  * The customer authoring lifecycle for UGC (M24 T24.3): post a comment/review
@@ -89,8 +90,6 @@ const IDENTITY_COLUMN: Partial<Record<UgcFieldKey, keyof CreateUgcInput>> = {
   company: "authorCompany",
   country: "authorCountry",
 };
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** How far back an identical body from the same author counts as a duplicate. */
 const DUPLICATE_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -198,7 +197,7 @@ function buildIdentity(plan: UgcCollectionPlan, input: CreateUgcInput) {
       if (field.requirement === "required") errors[field.key] = "validation.required";
       continue;
     }
-    if (field.key === "email" && !EMAIL_RE.test(value)) {
+    if (field.key === "email" && !isEmailShaped(value)) {
       errors.email = "ugc.email_malformed";
       continue;
     }

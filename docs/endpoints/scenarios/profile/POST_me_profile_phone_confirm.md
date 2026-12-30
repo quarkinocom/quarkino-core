@@ -7,7 +7,7 @@ dependsOn:
   - PATCH /me/profile
 settings: []
 i18n: n/a
-notes: "🔴 The only write in the tree that sets `User.phoneVerifiedAt` — pinned by test/endpoint/_meta/verification-stamps.test.ts."
+notes: "🔴 Sets `User.phoneVerifiedAt` from a code sent to the number — pinned by test/endpoint/_meta/verification-stamps.test.ts."
 perf:
   notBenchable: "a code is single-use by design — after the first request every other one measures the 422"
 ---
@@ -20,7 +20,8 @@ perf:
 
 ## Where the request half is, and why it is not here
 
-There is no `POST /me/profile/phone` beside this. `PATCH /me/profile` has always accepted a `phone`
+`POST /me/profile/phone/code` asks for a code to the number the account already has, and this confirms that one too
+(`changed`; `unavailable` when the number was replaced meanwhile). For a NEW number there is no request beside this. `PATCH /me/profile` has always accepted a `phone`
 and still does; what changed in #1086 is what the property MEANS — it opens a pending change rather
 than writing the column. Giving the request its own endpoint would have meant removing `phone` from
 that body, which is breaking, and breaking in the worst way available: an existing client would

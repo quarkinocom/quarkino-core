@@ -47,7 +47,7 @@ export async function getAdminCases(
   // unparseable date rather than quietly ignoring it (#544, #558, #560). It
   // also replaces the hand-rolled clamp this used to carry.
   const dateContext = q.dateCalendar !== undefined ? await listDateContext() : undefined;
-  const narrowed = await withLabelFilter(q, "cases", request.adminUser!.id);
+  const narrowed = await withLabelFilter(q, "cases");
   const { where, orderBy, page } = caseListContract.resolve(narrowed, dateContext);
   const result = await listCasesForAdminView({
     organizationId: request.adminUser!.organization.id,
@@ -234,11 +234,7 @@ export async function getPendingCaseDocuments(
   reply: FastifyReply,
 ) {
   const page = resolvePage(request.query);
-  const { labelledIds } = await withLabelFilter(
-    request.query,
-    "case_documents",
-    request.adminUser!.id,
-  );
+  const { labelledIds } = await withLabelFilter(request.query, "case_documents");
   const result = await listPendingDocumentsForAdminView(
     adminAccess(request.adminUser!, "cases.list"),
     page,

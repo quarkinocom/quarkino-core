@@ -11,9 +11,9 @@ A key marked `field` arrives in `error.details.fieldKeys`, under the path of the
 refuses; one marked `key, field` arrives in either. One with no mark is an `error.key` only.
 A field whose value was refused with a sentence and no key answers `validation.invalid`.
 
-2010 keys, 1726 of them in `error.key`.
+2017 keys, 1733 of them in `error.key`.
 
-## kernel (856)
+## kernel (860)
 
 | Key                                                  | Status   | Code                                      | In         |
 | ---------------------------------------------------- | -------- | ----------------------------------------- | ---------- |
@@ -31,10 +31,12 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `account.merge_blocked`                              | 409      | `CONFLICT`                                |            |
 | `account.merge_reason_required`                      | 400      | `BAD_REQUEST`                             |            |
 | `account.merge_refused`                              | 403      | `FORBIDDEN`                               |            |
+| `account.phone_already_verified`                     | 409      | `CONFLICT`                                |            |
 | `account.phone_changed_too_often`                    | 429      | `RATE_LIMITED`                            |            |
 | `account.phone_code_invalid`                         | 422      | `VALIDATION_FAILED`                       | key, field |
 | `account.phone_in_use`                               | 409      | `CONFLICT`                                |            |
 | `account.phone_invalid`                              | 400, 422 | `BAD_REQUEST`, `VALIDATION_FAILED`        | key, field |
+| `account.phone_not_set`                              | 422      | `VALIDATION_FAILED`                       | key, field |
 | `account.phone_override_is_the_instances`            | 403      | `FORBIDDEN`                               |            |
 | `account.phone_override_not_your_own`                | 403      | `FORBIDDEN`                               |            |
 | `account.phone_required`                             | 422      | `VALIDATION_FAILED`                       | key, field |
@@ -681,6 +683,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `storage.location_holds_objects`                     | 409      | `CONFLICT`                                |            |
 | `storage.location_in_migration`                      | 409      | `CONFLICT`                                |            |
 | `storage.location_in_use`                            | 409      | `CONFLICT`                                |            |
+| `storage.location_keeps_copies`                      | 409      | `CONFLICT`                                |            |
 | `storage.location_name_invalid`                      | 400      | `BAD_REQUEST`                             |            |
 | `storage.location_name_taken`                        | 409      | `CONFLICT`                                |            |
 | `storage.location_not_found`                         | 404      | `NOT_FOUND`                               |            |
@@ -722,6 +725,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `transfer.destination.in_use`                        | 400      | `BAD_REQUEST`                             |            |
 | `transfer.destination.not_found`                     | 404      | `NOT_FOUND`                               |            |
 | `transfer.download_expired`                          | 404      | `NOT_FOUND`                               |            |
+| `transfer.download_not_recorded`                     | 503      | `SERVICE_UNAVAILABLE`                     |            |
 | `transfer.download_refused`                          | 403      | `FORBIDDEN`                               |            |
 | `transfer.export.entries.type_required`              | 400      | `BAD_REQUEST`                             |            |
 | `transfer.export.entries.unknown_type`               | 400      | `BAD_REQUEST`                             |            |
@@ -1818,7 +1822,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `term.too_many`                                        | 400      | `BAD_REQUEST`                      |            |
 | `term.unknown`                                         | 400      | `BAD_REQUEST`                      |            |
 
-## engagement (74)
+## engagement (76)
 
 | Key                                             | Status   | Code                      | In         |
 | ----------------------------------------------- | -------- | ------------------------- | ---------- |
@@ -1826,6 +1830,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `case.case_form_not_available`                  | 409      | `CONFLICT`                |            |
 | `case.case_not_found`                           | 404      | `NOT_FOUND`               |            |
 | `case.document_not_found`                       | 404      | `NOT_FOUND`               |            |
+| `case.document_not_recorded`                    | 503      | `SERVICE_UNAVAILABLE`     |            |
 | `case.download_link_expired`                    | 403      | `FORBIDDEN`               |            |
 | `case.download_link_network_bound`              | 403      | `FORBIDDEN`               |            |
 | `case.download_link_used`                       | 410      | `GONE`                    |            |
@@ -1858,6 +1863,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `form.questions_are_the_instances`              | 403      | `FORBIDDEN`               |            |
 | `form.reply_needs_an_email`                     | 409      | `CONFLICT`                |            |
 | `form.submission_file_not_found`                | 404      | `NOT_FOUND`               |            |
+| `form.submission_file_not_recorded`             | 503      | `SERVICE_UNAVAILABLE`     |            |
 | `form.submission_not_found`                     | 404      | `NOT_FOUND`               |            |
 | `form.this_form_has_no_such_file`               | 400      | `BAD_REQUEST`             |            |
 | `form.uploaded_file_not_found`                  | 422      | `VALIDATION_FAILED`       | field      |
@@ -1973,7 +1979,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `helpdesk.widget_origin_invalid`       | 422    | `VALIDATION_FAILED`   | field      |
 | `helpdesk.widget_revoked`              | 409    | `CONFLICT`            |            |
 
-## payments (34)
+## payments (35)
 
 | Key                                      | Status        | Code                                                    | In         |
 | ---------------------------------------- | ------------- | ------------------------------------------------------- | ---------- |
@@ -2009,6 +2015,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `payments.payable_not_found`             | 404           | `NOT_FOUND`                                             |            |
 | `payments.payment_not_found`             | 404           | `NOT_FOUND`                                             |            |
 | `payments.receipt_not_found`             | 404           | `NOT_FOUND`                                             |            |
+| `payments.receipt_not_recorded`          | 503           | `SERVICE_UNAVAILABLE`                                   |            |
 | `payments.reject_reason_required`        | 422           | `VALIDATION_FAILED`                                     | key, field |
 | `payments.return_url_not_allowed`        | 422           | `VALIDATION_FAILED`                                     | key, field |
 

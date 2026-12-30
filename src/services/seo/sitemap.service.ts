@@ -1,4 +1,4 @@
-import { resolveSettingValues } from "../settings/setting-resolution.js";
+import { resolveSettingValues, type OrganizationContext } from "../settings/setting-resolution.js";
 import { sitemapIndexPath, sitemapUrlOn } from "./sitemap/paths.js";
 
 /**
@@ -47,13 +47,17 @@ export interface SitemapData {
  * - The stored page holds PATHS. The base is joined here, so changing the
  *   instance's storefront address needs no rebuild.
  */
-export async function buildSitemap(webUrl: string, page = 1): Promise<SitemapData> {
-  const stored = await getSitemapShard("json", NO_LOCALE, page - 1, webUrl);
+export async function buildSitemap(
+  webUrl: string,
+  page = 1,
+  organizationId: string | null = null,
+): Promise<SitemapData> {
+  const stored = await getSitemapShard("json", NO_LOCALE, page - 1, webUrl, organizationId);
   // Past the last page. An empty page that still states the total is the answer
   // a client paging to the end expects, and it costs one more stored read
   // rather than a walk — `getSitemapShard` refuses to build for a format that
   // already has pages.
-  const first = stored ?? (await getSitemapShard("json", NO_LOCALE, 0, webUrl));
+  const first = stored ?? (await getSitemapShard("json", NO_LOCALE, 0, webUrl, organizationId));
   const body: SitemapJsonPage = first
     ? (JSON.parse(first.body) as SitemapJsonPage)
     : { total: 0, urls: [] };
@@ -92,11 +96,12 @@ export interface RobotsData {
   sitemapUrl: string;
 }
 
-export async function buildRobots(webUrl: string): Promise<RobotsData> {
-  // One query, resolved (#731). Both keys are instance-only by name —
-  // robots.txt is one file served by one site — so this is the classification
-  // deciding rather than the reader.
-  const values = await resolveSettingValues([ROBOTS_ALLOW_KEY, ROBOTS_DISALLOW_KEY]);
+export async function buildRobots(
+  webUrl: string,
+  organization: OrganizationContext | null = null,
+): Promise<RobotsData> {
+  // The storefront's own rules, and the instance's where it set none.
+  const values = await resolveSettingValues([ROBOTS_ALLOW_KEY, ROBOTS_DISALLOW_KEY], organization);
   const disallow = values.get(ROBOTS_DISALLOW_KEY);
   const disallowList = disallow != null ? parsePaths(disallow) : DEFAULT_DISALLOW;
   return {

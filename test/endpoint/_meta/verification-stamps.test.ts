@@ -80,6 +80,13 @@ const STAMPS: Record<string, Row> = {
       "The number and the stamp land in one statement together with the clearing of the pending " +
       "state, so there is no moment at which a number is committed unproved.",
   },
+  stampPhoneVerified: {
+    proof: "round-trip",
+    reason:
+      "The present number, proved by a code `POST /me/profile/phone/code` sent to it. It runs once " +
+      "`confirmPhoneChange` has found the caller's row by the hash of that code, inside its window, " +
+      "and the number is a condition of the write: one replaced meanwhile is not stamped.",
+  },
   attachVerifiedPhoneToUser: {
     proof: "provider",
     reason:
@@ -228,6 +235,8 @@ describe("a verification stamp names the proof it consumed (#1086)", () => {
     // moment: a code sent to the number came back. The list is closed and the
     // proof is asserted of each, so the operator's button is still refused here.
     //
+    // `stampPhoneVerified` is a code to the number the account already has.
+    //
     // M81 T81.11 added ONE writer that is not a round trip, by the milestone's
     // own acceptance criterion (AC7): a number an identity provider vouches
     // for. It is named here, alone, so that the rule for every other writer is
@@ -240,6 +249,7 @@ describe("a verification stamp names the proof it consumed (#1086)", () => {
       "attachVerifiedPhoneToUser",
       "createUserByPhone",
       "recordSuccessfulPhoneLogin",
+      "stampPhoneVerified",
     ]);
     const VOUCHED_BY_A_PROVIDER = ["attachVerifiedPhoneToUser"];
     expect(

@@ -1,4 +1,6 @@
 import { randomBytes } from "node:crypto";
+import { prisma } from "../../database/prisma.js";
+import type { Prisma } from "../../generated/prisma/client.js";
 import {
   createMethod,
   createRate,
@@ -54,7 +56,7 @@ import {
 } from "../../models/shipping/shipping.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
-import { taxClassExists } from "../commerce/tax/tax.service.js";
+import { holdTaxClassFor, taxClassExists } from "../commerce/tax/tax.service.js";
 import { listTaxClasses } from "../../repositories/commerce/tax.repository.js";
 import { getDefaultCurrency, isActiveCurrency } from "../currency/currency.service.js";
 import { findInstanceAsset, findInstanceForm } from "../organization/instance-references.js";
@@ -230,6 +232,15 @@ export async function deleteShippingZone(id: string) {
 
 // --- methods ---------------------------------------------------------------
 
+const taxClassGone = () =>
+  new ValidationError(
+    // Not `tax.class_not_found`, which interpolates a `{key}` that a
+    // field-level message has no params to supply — the entry path's own
+    // refusal prints the placeholder literally.
+    { taxClassKey: "shipping.tax_class_not_found" },
+    { messageKey: "validation.failed" },
+  );
+
 /**
  * 🔴 A shipping method's tax class must NAME one (#904).
  *
@@ -250,14 +261,19 @@ export async function deleteShippingZone(id: string) {
 async function assertTaxClassKnown(taxClassKey: string | null | undefined): Promise<void> {
   if (typeof taxClassKey !== "string" || taxClassKey.trim() === "") return;
   if (!(await taxClassExists(taxClassKey))) {
-    throw new ValidationError(
-      // Not `tax.class_not_found`, which interpolates a `{key}` that a
-      // field-level message has no params to supply — the entry path's own
-      // refusal prints the placeholder literally.
-      { taxClassKey: "shipping.tax_class_not_found" },
-      { messageKey: "validation.failed" },
-    );
+    throw taxClassGone();
   }
+}
+
+/** The write in one transaction with the hold on its class: one deleted since the check is refused too. */
+function withTaxClassHeld<T>(
+  taxClassKey: string | null | undefined,
+  write: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  return prisma.$transaction(async (tx) => {
+    await holdTaxClassFor(tx, taxClassKey, taxClassGone);
+    return write(tx);
+  });
 }
 
 /**
@@ -434,7 +450,9 @@ export async function createShippingMethod(data: MethodData & { key: string; tit
     throw new ConflictError({ messageKey: "shipping.method_key_exists" });
   }
   try {
-    const [method] = await withMethodOffers([await createMethod(data)]);
+    const [method] = await withMethodOffers([
+      await withTaxClassHeld(data.taxClassKey, (tx) => createMethod(tx, data)),
+    ]);
     // The same shape all three method surfaces answer with — a client should not
     // have to know which door a method came through. After a validated write it
     // is true, and saying so costs one indexed lookup on a rare admin write.
@@ -456,7 +474,9 @@ export async function updateShippingMethod(id: string, data: MethodData) {
   await assertTaxClassKnown(data.taxClassKey);
   await assertReferencesResolve(data);
   try {
-    const [method] = await withMethodOffers([await updateMethod(id, data)]);
+    const [method] = await withMethodOffers([
+      await withTaxClassHeld(data.taxClassKey, (tx) => updateMethod(tx, id, data)),
+    ]);
     // 🔴 Computed, not assumed true. An update that does not MENTION
     // `taxClassKey` leaves an unresolvable stored one exactly where it was, so
     // the flag is about the row rather than about this request.

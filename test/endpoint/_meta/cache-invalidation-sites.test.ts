@@ -203,6 +203,8 @@ const SILENT_WRITES: Readonly<Record<string, string>> = {
     "rewrites an asset's `variants`; a menu's cached icon is the asset's id in a URL, which the media route resolves on each read",
   "src/services/media/regeneration.service.ts::runRegenerationJob":
     "the job around `regeneratePolicyRenditions`, and silent for its reason",
+  "src/services/media/svg-reclean.service.ts::recordBytes":
+    "writes the size and checksum of an SVG cleaned in its place; a menu's cached icon is the asset's id in a URL, and its bytes are read from storage by the media route",
   "src/services/media/scan/scan.service.ts::recordVerdict":
     "writes the scan's verdict; an infected asset is withheld by the media route on each read, and a menu's cached icon is only the URL that route answers",
   "src/services/media/scan/scan.service.ts::scanAsset":

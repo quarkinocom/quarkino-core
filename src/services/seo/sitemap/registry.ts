@@ -8,7 +8,8 @@ import {
 import { canonicalPathOf } from "../canonical-url.js";
 import { patternPathOf } from "../composed-address.js";
 import type { Prisma } from "../../../generated/prisma/client.js";
-import type { SitemapContributor } from "./types.js";
+import { rowsOf } from "./site.js";
+import type { SitemapContributor, SitemapSite } from "./types.js";
 
 /**
  * The sitemap contributor registry (M47 T47.4a).
@@ -108,6 +109,7 @@ export async function enabledSitemapContributors(): Promise<SitemapContributor[]
  */
 export async function routableTypesWithoutContributor(
   publishedPaths: ReadonlySet<string>,
+  site: SitemapSite = { organizationId: null, elsewhere: [] },
 ): Promise<string[]> {
   // One sample published entry per routable type. If the assembled sitemap does
   // not contain even that one URL, nothing is covering the type.
@@ -120,6 +122,7 @@ export async function routableTypesWithoutContributor(
         // One the document would list: a gated sample is absent on purpose, and
         // its type would be reported uncovered (#336).
         where: {
+          ...rowsOf(site),
           status: "PUBLISHED",
           deletedAt: null,
           visibleToRoleIds: { isEmpty: true },

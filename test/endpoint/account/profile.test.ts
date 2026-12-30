@@ -121,6 +121,7 @@ const PROFILE_KEYS = [
   "pendingPhone",
   "pendingPhoneExpiresAt",
   "phone",
+  "phoneVerified",
   "preferredLocale",
   "twoFactor",
 ];

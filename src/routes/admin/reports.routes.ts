@@ -268,6 +268,7 @@ export default function adminReportRoutes(fastify: FastifyInstance) {
           // A `from` after `to` (#134).
           422: errorRef,
           429: errorRef,
+          503: errorRef,
         },
       },
     },

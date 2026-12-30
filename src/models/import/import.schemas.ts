@@ -143,8 +143,8 @@ const previewRowSchema = namedSchema("ImportPreviewRow", {
         },
       },
     },
-    // Why a skipped row is skipped, when its importer says: a message-catalogue
-    // key the client localizes, and the column it concerns.
+    // Why a row is skipped, or what a written one left alone, when its importer
+    // says: a message-catalogue key the client localizes, and the column it concerns.
     reason: skipReasonSchema,
   },
 } as const);
@@ -318,6 +318,24 @@ export const applyImportResponseSchema = {
       description: "How many rows were skipped for each reason key, whole.",
       additionalProperties: { type: "integer" },
     },
+    kept: {
+      type: "array",
+      description:
+        "Rows that were written and left something of the record alone, such as an address the " +
+        "customer changed: listed and counted (`keptCounts`) as `skips` are.",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["rowNumber", "action", "key", "column"],
+        properties: {
+          rowNumber: { type: "integer" },
+          action: { type: "string", enum: ["create", "update"] },
+          key: { type: "string" },
+          column: { type: "string" },
+        },
+      },
+    },
+    keptCounts: { type: "object", additionalProperties: { type: "integer" } },
     cancelled: {
       type: "boolean",
       description:

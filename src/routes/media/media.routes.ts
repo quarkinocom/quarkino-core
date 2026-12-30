@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { refusalAsPage } from "../../controllers/media/refusal-page.js";
 import { streamAsset, streamPrivateAsset } from "../../controllers/media/media.controller.js";
 import {
   mediaProxyParamsSchema,
@@ -57,6 +58,7 @@ export default function mediaRoutes(fastify: FastifyInstance) {
   fastify.get<{ Params: { token: string } }>(
     "/private/:token",
     {
+      onSend: refusalAsPage,
       schema: {
         tags: ["media"],
         summary: "Download a private file through a signed, short-lived link",
@@ -65,7 +67,9 @@ export default function mediaRoutes(fastify: FastifyInstance) {
           "The link is minted by `POST /admin/media/{id}/private-link` and is the whole " +
           "credential: no session is asked for. Never cached; audited in the minter's name, and a " +
           "file a person sent is answered 503 when that record cannot be written. " +
-          "Every failure, an expired, altered or foreign link included, is the same 404.",
+          "Every failure, an expired, altered or foreign link included, is the same 404. A browser " +
+          "that asks for `text/html` gets a refusal as a small page in its language, with the same " +
+          "status; every other caller the usual envelope.",
         params: privateLinkParamsSchema,
         response: {
           200: fileResponse(ANY_MEDIA, "The file's bytes, under its own type."),

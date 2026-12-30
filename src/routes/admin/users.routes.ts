@@ -140,6 +140,7 @@ export default function adminUserRoutes(fastify: FastifyInstance) {
           400: errorRef,
           401: errorRef,
           403: errorRef,
+          503: errorRef,
         },
       },
     },

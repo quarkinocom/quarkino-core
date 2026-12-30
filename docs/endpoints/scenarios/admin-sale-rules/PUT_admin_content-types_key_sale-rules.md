@@ -36,12 +36,13 @@ This document covers the round-trip and the status classes the endpoint owes on 
 
 ## Scenarios
 
-| #   | Class       | Scenario                                                                                        | Expect                                                                                                                                                      |
-| --- | ----------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | 200         | save a value                                                                                    | 200, and the form reads it back                                                                                                                             |
-| 2   | 404         | a content type that does not exist                                                              | 404                                                                                                                                                         |
-| 3   | 401         | no cookie                                                                                       | 401                                                                                                                                                         |
-| 4   | `forbidden` | An operator of another organisation (a tenant) who holds the permission, writing the sale rules | 403 `FORBIDDEN`, key `sale_rules.rules_are_the_instances`; every row is unchanged. Acting in the root, or holding the permission with `:all_orgs`, succeeds |
+| #   | Class       | Scenario                                                                                                                | Expect                                                                                                                                                      |
+| --- | ----------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | 200         | save a value                                                                                                            | 200, and the form reads it back                                                                                                                             |
+| 2   | 404         | a content type that does not exist                                                                                      | 404                                                                                                                                                         |
+| 3   | 401         | no cookie                                                                                                               | 401                                                                                                                                                         |
+| 4   | `forbidden` | An operator of another organisation (a tenant) who holds the permission, writing the sale rules                         | 403 `FORBIDDEN`, key `sale_rules.rules_are_the_instances`; every row is unchanged. Acting in the root, or holding the permission with `:all_orgs`, succeeds |
+| 5   | 422         | 🔴 the tax class it names is deleted while the rules are saved (in `test/endpoint/admin/tax-class-delete-race.test.ts`) | 422 on `tax_class`; the type names no class that is gone                                                                                                    |
 
 ## Switching the shop on or off is recorded (#7: F-043)
 

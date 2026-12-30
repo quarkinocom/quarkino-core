@@ -12,7 +12,7 @@ notes: "A flat paginated list of the vocabularies themselves — the tree lives 
 
 # GET /admin/taxonomies/ — scenarios
 
-**Labels (F-230).** `?label=<key>` keeps only the records carrying that label, inside what the operator could already see; a label that does not exist, or is kept for other operators, matches nothing.
+**Labels (F-230).** `?label=<key>` keeps only the records carrying that label, inside what the operator could already see; a label that does not exist matches nothing, and one kept for other operators narrows as any other does (#356).
 
 - **Auth:** admin · **Permission:** `taxonomy.list` (expanded from `taxonomy:manage`)
 - **Depends on:** `POST /admin/taxonomies/`

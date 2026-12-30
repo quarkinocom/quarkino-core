@@ -284,6 +284,7 @@ describe("admin tax & sales reports (T29.19)", () => {
     const audits = await prisma.auditLog.findMany({ where: { targetId: job!.id } });
     expect(audits.map((a) => a.action).sort()).toEqual([
       "transfer.completed",
+      "transfer.downloaded",
       "transfer.requested",
     ]);
   });

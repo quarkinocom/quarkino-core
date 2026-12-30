@@ -43,13 +43,14 @@ worker's own function, so it is the path that dropped the token.
 
 ## Scenarios
 
-| #   | Given / When                                                  | Then                                                                                                       | Class     |
-| --- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | --------- |
-| S1  | 🔴 A panel export built by the worker, collected by its owner | 200, the file as an attachment with `Cache-Control: private, no-store`, and one `TransferDownloaded` entry | happy     |
-| S2  | 🔴 The same job asked for by another operator                 | 404, byte-identical to an id that never existed, while its owner gets 200 in the same test                 | ownership |
-| S3  | The owner's job while still queued                            | 403 `transfer.download_refused`, not "expired": a queued job has no expiry yet                             | forbidden |
-| S4  | The owner's job after its `expiresAt`                         | 404 `transfer.download_expired`                                                                            | notfound  |
-| S5  | No session; a signed-in customer                              | 401; 403                                                                                                   | unauth    |
+| #   | Given / When                                                                 | Then                                                                                                       | Class     |
+| --- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | --------- |
+| S1  | 🔴 A panel export built by the worker, collected by its owner                | 200, the file as an attachment with `Cache-Control: private, no-store`, and one `TransferDownloaded` entry | happy     |
+| S2  | 🔴 The same job asked for by another operator                                | 404, byte-identical to an id that never existed, while its owner gets 200 in the same test                 | ownership |
+| S3  | The owner's job while still queued                                           | 403 `transfer.download_refused`, not "expired": a queued job has no expiry yet                             | forbidden |
+| S4  | The owner's job after its `expiresAt`                                        | 404 `transfer.download_expired`                                                                            | notfound  |
+| S5  | No session; a signed-in customer                                             | 401; 403                                                                                                   | unauth    |
+| S6  | 🔴 the audit row cannot be written; the file has personal columns, then none | 503 `transfer.download_not_recorded`, no byte; 200                                                         | failure   |
 
 **Not applicable.** `validation` — one path parameter and no body. `conflict` — a read; collecting
 twice is two disclosures, each audited, as on the token route. `feature-gate` — not behind a flag.

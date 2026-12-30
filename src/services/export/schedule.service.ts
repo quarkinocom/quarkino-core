@@ -35,7 +35,7 @@ import {
   resolveExportReason,
   resolveExportScope,
 } from "./gate.js";
-import { requestExport, requireExporter, runExport } from "./export.service.js";
+import { recordCollection, requestExport, requireExporter, runExport } from "./export.service.js";
 import { resolveExportFilters } from "./filters.js";
 import { getExporter, mayExportPersonal } from "./registry.js";
 import {
@@ -641,6 +641,7 @@ export async function fireExportSchedule(
       dueAt: run.dueAt,
       extension: schedule.format.toLowerCase(),
     });
+    await recordCollection(built, creator.id);
     const object = await (storage ?? storageForTarget(built.storageTarget)).getObject(
       built.objectKey,
     );

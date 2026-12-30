@@ -69,6 +69,10 @@ const EXEMPT: Readonly<Record<string, string>> = {
     "through the schema. #992, asserted behaviourally in `entry-derivation.test.ts`. The " +
     "inverse guard (#1095) does not reason about request schemas, which is why this stays a " +
     "row rather than a finding.",
+  "GET /:id/documents/:docId/download 503":
+    "`redeemDownloadToken` throws it for an operator alone (`actor.isCaseAdmin`), whose route " +
+    "declares it; this is the applicant's route, and a person opening their own paper is served " +
+    "when the audit row is lost.",
 };
 
 const key = (verb: string, url: string, code: string) => `${verb} ${url} ${code}`;

@@ -142,7 +142,8 @@ describe("every endpoint is in a rate-limit tier", () => {
     // caller already owns and is deliberately unmetered.
     // 23 → 24. #79 adds `POST /admin/orders/{id}/payments/excess-refund`, which
     // sends money back as the refund beside it does.
-    expect(Object.keys(METERED_ENDPOINTS).length, "the metered list changed size").toBe(24);
+    // 24 → 25. `POST /me/profile/phone/code` sends an SMS to the account's own number.
+    expect(Object.keys(METERED_ENDPOINTS).length, "the metered list changed size").toBe(25);
   });
 
   it("🔒 the endpoints that move money are metered, by name", () => {

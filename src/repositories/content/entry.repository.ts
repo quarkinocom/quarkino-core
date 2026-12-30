@@ -97,6 +97,12 @@ function toScalarWrite(data: EntryScalarData) {
   };
 }
 
+/**
+ * What a service checks inside the write's own transaction, before the write: a
+ * check whose answer another request may change, held until this one commits.
+ */
+export type BeforeEntryWrite = (tx: Prisma.TransactionClient) => Promise<void>;
+
 export function createEntry(
   data: EntryScalarData & {
     contentTypeId: string;
@@ -119,9 +125,10 @@ export function createEntry(
      */
     organizationId: string;
   },
+  before?: BeforeEntryWrite,
 ): Promise<EntryWithComposition> {
-  return prisma.entry
-    .create({
+  const write = (client: Pick<Prisma.TransactionClient, "entry">) =>
+    client.entry.create({
       data: {
         // The acting organisation, threaded from the request (T33.4b) — this is
         // the model where content tenancy is the point, so it takes the real value
@@ -154,16 +161,22 @@ export function createEntry(
           : {}),
       },
       include: entryDetailInclude,
-    })
-    .then((entry) => {
-      // M47 T47.2a AC5 — a content type may opt into a short link per entry.
-      // Fire-and-forget and never awaited: a convenience must not be able to
-      // make CREATING AN ENTRY fail, and the minting itself swallows its own
-      // errors for the same reason.
-      void mintShortLinkForEntry(entry);
-      requestSitemapRegeneration();
-      return entry;
     });
+  const written = before
+    ? prisma.$transaction(async (tx) => {
+        await before(tx);
+        return write(tx);
+      })
+    : write(prisma);
+  return written.then((entry) => {
+    // M47 T47.2a AC5 — a content type may opt into a short link per entry.
+    // Fire-and-forget and never awaited: a convenience must not be able to
+    // make CREATING AN ENTRY fail, and the minting itself swallows its own
+    // errors for the same reason.
+    void mintShortLinkForEntry(entry);
+    requestSitemapRegeneration();
+    return entry;
+  });
 }
 
 // --- sisterhood + url-key (M28 T28.3) ---------------------------------------
@@ -392,10 +405,12 @@ export async function updateEntry(
      * is never on a live row, and a save that is refused leaves the page up.
      */
     offline?: boolean;
+    before?: BeforeEntryWrite;
   } = {},
 ): Promise<EntryWithComposition> {
   let pathMoved = false;
   const after = await prisma.$transaction(async (tx) => {
+    await opts.before?.(tx);
     if (expected) {
       await claimed(
         tx.entry.updateMany({

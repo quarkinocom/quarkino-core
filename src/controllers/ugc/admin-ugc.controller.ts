@@ -42,7 +42,7 @@ export async function listUgc(
   const q = request.query;
   const page = Math.max(q.page ?? 1, 1);
   const take = Math.min(Math.max(q.pageSize ?? 20, 1), 100);
-  const { labelledIds } = await withLabelFilter(q, "ugc", request.adminUser!.id);
+  const { labelledIds } = await withLabelFilter(q, "ugc");
   const result = await listUgcForAdmin({
     organizationId: request.adminUser!.organization.id,
     status: q.status,

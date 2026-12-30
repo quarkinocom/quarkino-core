@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { isScanningEnabled } from "../../services/media/scan/scan.service.js";
 import { labelsVisibleOn, withLabelFilter } from "../../services/labels/label.service.js";
 import { toAssetDto } from "../../models/media/media-view.js";
 import {
@@ -102,7 +103,7 @@ export async function getMediaList(
   // between the schema and the service — the schema advertised a filter the
   // runtime ignored, which is the shape #544 exists to remove and the one a
   // schema-level rule cannot see.
-  const query = await withLabelFilter(request.query, "media", request.adminUser!.id);
+  const query = await withLabelFilter(request.query, "media");
   const result = await listMedia({
     ...query,
     organizationId: request.adminUser!.organization.id,
@@ -115,6 +116,7 @@ export async function getMediaList(
     page: result.page,
     pageSize: result.pageSize,
     ...(result.totalBytes === undefined ? {} : { totalBytes: result.totalBytes }),
+    scanningEnabled: await isScanningEnabled(),
   });
 }
 

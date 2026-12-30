@@ -1104,6 +1104,24 @@ describe("GET /admin/exports/jobs/{id}/download — a file the worker built can 
     expect(collected, "each collection is a disclosure of its own").toBe(1);
   });
 
+  it("🔴 a file with personal columns is not sent while the collection cannot be recorded", async () => {
+    const { cookie } = await asAdminWithCapability(app, ["orders:manage"]);
+    await paidOrder("O-251", ROOT_ORGANIZATION_ID);
+    const jobId = await builtByTheWorker(cookie);
+    for (const includesPersonal of [true, false]) {
+      await prisma.transferJob.update({ where: { id: jobId }, data: { includesPersonal } });
+      const lost = vi
+        .spyOn(prisma.auditLog, "create")
+        .mockRejectedValueOnce(new Error("the row is lost"));
+      const res = await collect(cookie, jobId);
+      lost.mockRestore();
+      expect(res.body.includes("O-251")).toBe(!includesPersonal);
+      if (includesPersonal) {
+        expect(expectError(res, 503).key).toBe("transfer.download_not_recorded");
+      }
+    }
+  });
+
   it("🔴 is the requester's alone: another operator's job is the 404 an unknown id gets", async () => {
     const owner = await asAdminWithCapability(app, ["orders:manage"]);
     const stranger = await asAdminWithCapability(app, ["orders:manage"]);

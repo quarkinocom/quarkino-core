@@ -1,4 +1,3 @@
-import { prisma } from "../../../database/prisma.js";
 import { sitemapShardPath, sitemapUrlOn } from "./paths.js";
 import { logger } from "../../../lib/logger.js";
 import { assembleSitemapUrls, byLocale, disallowedPaths, shardUrls } from "./assemble.js";
@@ -11,6 +10,18 @@ import {
 import { routableTypesWithoutContributor } from "./registry.js";
 import { NO_LOCALE } from "./locale.js";
 import { getStorefrontUrl } from "../../settings/storefront-url.js";
+import { settingsOf, siteOf } from "./site.js";
+import {
+  dropOtherShards,
+  findShard,
+  hasShardsOf,
+  listXmlShards,
+  oldestShardBuiltAt,
+  organizationsWithShards,
+  shardName,
+  storeShard,
+  type SitemapFormat,
+} from "./store.js";
 
 /**
  * The materialised sitemap (M47 T47.4a, decision D47.1).
@@ -31,7 +42,7 @@ import { getStorefrontUrl } from "../../settings/storefront-url.js";
  * slow machine (AC8).
  */
 
-export type SitemapFormat = "xml" | "html" | "json";
+export type { SitemapFormat } from "./store.js";
 
 export { NO_LOCALE } from "./locale.js";
 
@@ -92,13 +103,7 @@ export function requestSitemapRegeneration(): void {
 }
 
 /** When the stored documents were last built, or null for an empty store. */
-export async function sitemapBuiltAt(): Promise<Date | null> {
-  const oldest = await prisma.sitemapShard.findFirst({
-    orderBy: { builtAt: "asc" },
-    select: { builtAt: true },
-  });
-  return oldest?.builtAt ?? null;
-}
+export const sitemapBuiltAt = oldestShardBuiltAt;
 
 /** Run the pending rebuild now rather than at the end of the window. */
 export async function flushSitemapRegeneration(): Promise<void> {
@@ -120,7 +125,26 @@ export interface RegenerationReport {
 }
 
 /**
- * Rebuild every stored document, in all three formats.
+ * Rebuild every stored document: the instance's, and every organisation's own
+ * that a storefront has asked for. One nobody asks for is not built, and is
+ * built whole the first time somebody does.
+ */
+export async function regenerateSitemap(webUrl?: string): Promise<RegenerationReport> {
+  rebuildCount += 1;
+  const report = await regenerateSite(null, webUrl);
+  for (const organizationId of await organizationsWithShards()) {
+    try {
+      await regenerateSite(organizationId);
+    } catch (error) {
+      // One organisation deleted in the meantime does not leave the next one stale.
+      logger.error({ err: error, organizationId }, "an organisation's sitemap was not regenerated");
+    }
+  }
+  return report;
+}
+
+/**
+ * Rebuild one site's documents, in all three formats.
  *
  * All three are built from ONE assembled set in ONE pass. That is not an
  * optimisation — it is what makes "they contain the same URLs" a structural
@@ -128,22 +152,32 @@ export interface RegenerationReport {
  * joined them in #1139; until then it was assembled per request, and it was the
  * one surface that could disagree with the other two.
  */
-export async function regenerateSitemap(webUrl?: string): Promise<RegenerationReport> {
+async function regenerateSite(
+  organizationId: string | null,
+  webUrl?: string,
+): Promise<RegenerationReport> {
   const startedAt = Date.now();
-  rebuildCount += 1;
-  const address = await addressFor(webUrl);
-
-  const rules = await disallowedPaths();
-  const assembled = await assembleSitemapUrls(rules);
+  const site = await siteOf(organizationId);
+  const address = await addressFor(organizationId, webUrl);
+  const assembled = await assembleSitemapUrls(await disallowedPaths(settingsOf(site)), site);
 
   const written = new Set<string>();
-  let shardTotal = 0;
+  const store = async (
+    format: SitemapFormat,
+    locale: string,
+    shardIndex: number,
+    body: string,
+    urlCount: number,
+  ) => {
+    const key = { format, locale, shardIndex };
+    await storeShard(organizationId, key, body, urlCount);
+    written.add(shardName(key));
+  };
 
+  let shardTotal = 0;
   for (const [locale, urls] of byLocale(assembled.urls)) {
-    const shards = shardUrls(urls);
-    for (const [index, shard] of shards.entries()) {
-      await storeShard("xml", locale, index, renderSitemapXml(address, shard), shard.length);
-      written.add(`xml:${locale}:${index}`);
+    for (const [index, shard] of shardUrls(urls).entries()) {
+      await store("xml", locale, index, renderSitemapXml(address, shard), shard.length);
       shardTotal += 1;
     }
   }
@@ -152,14 +186,13 @@ export async function regenerateSitemap(webUrl?: string): Promise<RegenerationRe
   // and a person paging through shards of a sitemap is not a thing anybody
   // does. It is built from the same `assembled.urls`, which is the whole of
   // AC1.
-  await storeShard(
+  await store(
     "html",
     NO_LOCALE,
     0,
     renderSitemapHtml(address, assembled.urls),
     assembled.urls.length,
   );
-  written.add(`html:${NO_LOCALE}:0`);
 
   // The storefront's JSON data, from the same `assembled.urls` and in the same
   // pass (#1139). It used to assemble per request — 594 ms p95, growing with
@@ -167,27 +200,24 @@ export async function regenerateSitemap(webUrl?: string): Promise<RegenerationRe
   // the protocol's own 50,000 rather than at a caller's page size: this is the
   // data a storefront renders ITS sitemap from, and a file over the cap is
   // rejected wholesale.
-  const pages = shardUrls(assembled.urls);
-  for (const [index, page] of pages.entries()) {
-    await storeShard(
+  for (const [index, page] of shardUrls(assembled.urls).entries()) {
+    await store(
       "json",
       NO_LOCALE,
       index,
       renderSitemapJson(page, assembled.urls.length),
       page.length,
     );
-    written.add(`json:${NO_LOCALE}:${index}`);
   }
 
   // Shards of a locale or an index that no longer exists. Removed rather than
   // left: a stale shard is a document the index no longer references and a
   // crawler may still hold the URL of.
-  await prisma.sitemapShard.deleteMany({
-    where: { id: { in: await staleShardIds(written) } },
-  });
+  await dropOtherShards(organizationId, written);
 
   const publishedPaths = new Set(assembled.urls.map((u) => u.path));
-  const uncoveredTypes = await routableTypesWithoutContributor(publishedPaths);
+  const uncoveredTypes =
+    organizationId === null ? await routableTypesWithoutContributor(publishedPaths, site) : [];
   if (uncoveredTypes.length > 0) {
     // AC3's anti-silence line. It is a WARNING and not a throw: a type missing
     // from the sitemap is a problem, and refusing to build the sitemap over it
@@ -206,7 +236,7 @@ export async function regenerateSitemap(webUrl?: string): Promise<RegenerationRe
     uncoveredTypes,
     durationMs: Date.now() - startedAt,
   };
-  logger.info(report, "sitemap regenerated");
+  logger.info({ ...report, organizationId }, "sitemap regenerated");
   return report;
 }
 
@@ -221,30 +251,8 @@ export async function regenerateSitemap(webUrl?: string): Promise<RegenerationRe
  * (https://www.sitemaps.org/protocol.html). No caller means the instance's own
  * address, never a relative document.
  */
-async function addressFor(webUrl?: string): Promise<string> {
-  return webUrl ?? (await getStorefrontUrl());
-}
-
-async function staleShardIds(keep: ReadonlySet<string>): Promise<string[]> {
-  const all = await prisma.sitemapShard.findMany({
-    select: { id: true, format: true, locale: true, shardIndex: true },
-  });
-  return all.filter((s) => !keep.has(`${s.format}:${s.locale}:${s.shardIndex}`)).map((s) => s.id);
-}
-
-/** Upsert, never delete-then-insert: the latter has a window with no sitemap. */
-async function storeShard(
-  format: SitemapFormat,
-  locale: string,
-  shardIndex: number,
-  body: string,
-  urlCount: number,
-): Promise<void> {
-  await prisma.sitemapShard.upsert({
-    where: { format_locale_shardIndex: { format, locale, shardIndex } },
-    create: { format, locale, shardIndex, body, urlCount, builtAt: new Date() },
-    update: { body, urlCount, builtAt: new Date() },
-  });
+async function addressFor(organizationId: string | null, webUrl?: string): Promise<string> {
+  return webUrl ?? (await getStorefrontUrl(settingsOf({ organizationId })));
 }
 
 /**
@@ -260,10 +268,11 @@ export async function getSitemapShard(
   locale: string,
   shardIndex: number,
   webUrl?: string,
+  /** The storefront's organisation, or null for the instance's document. */
+  organizationId: string | null = null,
 ): Promise<{ body: string; builtAt: Date; urlCount: number } | null> {
-  const stored = await prisma.sitemapShard.findUnique({
-    where: { format_locale_shardIndex: { format, locale, shardIndex } },
-  });
+  const key = { format, locale, shardIndex };
+  const stored = await findShard(organizationId, key);
   if (stored) return { body: stored.body, builtAt: stored.builtAt, urlCount: stored.urlCount };
 
   // A miss on a format that HAS shards is a document that does not exist, not
@@ -273,21 +282,19 @@ export async function getSitemapShard(
   // walking `sitemap-en-7.xml`, a client asking for page 9 — a full walk of the
   // content tree, per request, which is exactly the budget this file exists to
   // keep (#1139).
-  const populated = await prisma.sitemapShard.findFirst({
-    where: { format },
-    select: { id: true },
-  });
-  if (populated) return null;
+  if (await hasShardsOf(organizationId, format)) return null;
 
   // An empty store is a cold instance, and a cold instance gets ALL of it
   // (F-418). Storing the one shard that was asked for left the store "not
   // empty", so the index then listed that part alone and the other locales
   // answered 404 until the debounced job ran.
-  await regenerateSitemap(webUrl);
-  const filled = await prisma.sitemapShard.findUnique({
-    where: { format_locale_shardIndex: { format, locale, shardIndex } },
-  });
-  logger.info({ format, locale, shardIndex }, "built the sitemap on demand: the store was empty");
+  if (organizationId === null) await regenerateSitemap(webUrl);
+  else await regenerateSite(organizationId, webUrl);
+  const filled = await findShard(organizationId, key);
+  logger.info(
+    { format, locale, shardIndex, organizationId },
+    "built the sitemap on demand: the store was empty",
+  );
   return filled ? { body: filled.body, builtAt: filled.builtAt, urlCount: filled.urlCount } : null;
 }
 
@@ -298,23 +305,19 @@ export async function getSitemapShard(
  * exist — an index promising a file the server 404s is worse than no index,
  * because a crawler records the failure against the site.
  */
-export async function getSitemapIndex(webUrl?: string): Promise<string> {
-  const address = await addressFor(webUrl);
-  let shards = await prisma.sitemapShard.findMany({
-    where: { format: "xml" },
-    select: { locale: true, shardIndex: true, builtAt: true },
-    orderBy: [{ locale: "asc" }, { shardIndex: "asc" }],
-  });
+export async function getSitemapIndex(
+  webUrl?: string,
+  organizationId: string | null = null,
+): Promise<string> {
+  const address = await addressFor(organizationId, webUrl);
+  let shards = await listXmlShards(organizationId);
 
   // Nothing stored at all — a cold instance. Build once so the index is real
   // rather than empty; an empty index tells a crawler the site has no pages.
   if (shards.length === 0) {
-    await regenerateSitemap(address);
-    shards = await prisma.sitemapShard.findMany({
-      where: { format: "xml" },
-      select: { locale: true, shardIndex: true, builtAt: true },
-      orderBy: [{ locale: "asc" }, { shardIndex: "asc" }],
-    });
+    if (organizationId === null) await regenerateSitemap(address);
+    else await regenerateSite(organizationId, address);
+    shards = await listXmlShards(organizationId);
   }
 
   return renderSitemapIndexXml(

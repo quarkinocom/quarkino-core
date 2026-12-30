@@ -132,27 +132,54 @@ export function countRatesForClass(taxClassId: string) {
   return prisma.taxRate.count({ where: { taxClassId } });
 }
 
-/** Delete a class that is not the default, and say whether it was there. */
-export function deleteTaxClassUnlessDefault(id: string): Promise<boolean> {
-  return deleteIfPresent(prisma.taxClass, { id, isDefault: false });
+/**
+ * Hold a class for the rest of the caller's transaction: the lock a foreign key
+ * would take. A product and a shipping method keep the class's KEY in a column
+ * no key can guard, so what they write takes it by hand, and a delete waits for
+ * them or they find the class gone. False where there is no such class.
+ */
+export async function holdTaxClass(tx: Prisma.TransactionClient, key: string): Promise<boolean> {
+  const rows = await tx.$queryRaw<unknown[]>`
+    SELECT 1 FROM "tax_classes" WHERE "key" = ${key} FOR KEY SHARE`;
+  return rows.length > 0;
+}
+
+/**
+ * Delete a class that is not the default, and say whether it was there.
+ *
+ * `assertUnused` runs under the class's own lock, so whoever is saving with it
+ * ({@link holdTaxClass}) has committed and is counted, or waits for the delete.
+ */
+export function deleteTaxClassUnlessDefault(
+  id: string,
+  assertUnused: (tx: Prisma.TransactionClient) => Promise<void>,
+): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT 1 FROM "tax_classes" WHERE "id" = ${id} FOR UPDATE`;
+    await assertUnused(tx);
+    return deleteIfPresent(tx.taxClass, { id, isDefault: false });
+  });
 }
 
 /**
  * What names a class by its key, as counts: its rates, the shipping methods that charge
  * their fee under it, the products (entries) that pin it, and the content types whose
  * sale config names it. A product and a method hold the KEY, not the id, so no foreign
- * key protects the class from a delete; this is what does. A product in the trash
+ * key protects the class from a delete; this does, under the lock `holdTaxClass` waits on. A product in the trash
  * is counted apart: it comes back with the key it had, and restored without its
  * class it could not be sold (#356).
  */
-export async function countTaxClassUses(taxClass: { id: string; key: string }) {
+export async function countTaxClassUses(
+  tx: Prisma.TransactionClient,
+  taxClass: { id: string; key: string },
+) {
   const naming = { data: { path: ["tax_class"], equals: taxClass.key } };
   const [rates, shippingMethods, products, trashedProducts, typeConfigs] = await Promise.all([
-    prisma.taxRate.count({ where: { taxClassId: taxClass.id } }),
-    prisma.shippingMethod.count({ where: { taxClassKey: taxClass.key } }),
-    prisma.entry.count({ where: { deletedAt: null, ...naming } }),
-    prisma.entry.count({ where: { deletedAt: { not: null }, ...naming } }),
-    prisma.contentType.findMany({ select: { config: true } }),
+    tx.taxRate.count({ where: { taxClassId: taxClass.id } }),
+    tx.shippingMethod.count({ where: { taxClassKey: taxClass.key } }),
+    tx.entry.count({ where: { deletedAt: null, ...naming } }),
+    tx.entry.count({ where: { deletedAt: { not: null }, ...naming } }),
+    tx.contentType.findMany({ select: { config: true } }),
   ]);
   return {
     rates,

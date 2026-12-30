@@ -7,6 +7,8 @@ export const enMedia: Readonly<Record<string, string>> = {
   "media.file_required": "A file is required.",
   "media.media_not_found": "Media not found.",
   "media.media_variant_not_found": "Media variant not found.",
+  "media.refusal_page_title": "This file was not opened",
+  "media.refusal_page_try_again": "Try again",
   "media.private_link_invalid": "This link is not valid, or has expired. Ask for a new one.",
   "media.private_link_case_document":
     "A case document is opened from its case, with a single-use link.",
@@ -34,6 +36,8 @@ export const enMedia: Readonly<Record<string, string>> = {
   "storage.location_name_taken":
     'A storage location named "{name}" is already configured in the panel.',
   "storage.location_not_found": "No storage location of that name is configured.",
+  "storage.location_keeps_copies":
+    '"{name}" was the mirror and still holds copies. Every file deleted here is deleted there too, and that ends when the location is removed: copies of files deleted later, an erased person\'s among them, would stay in it. Empty it at your storage provider, then confirm.',
   "storage.location_holds_objects":
     'Files are stored at "{name}", so its bucket and endpoint cannot change and it cannot be removed. Move the files with a storage migration first.',
   "storage.location_receives_private_files":

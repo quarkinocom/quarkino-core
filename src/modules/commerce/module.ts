@@ -2,6 +2,7 @@ import { QueueName } from "../../lib/queue/queue-names.js";
 import {
   CAMPAIGN_EDGES_INTERVAL_MS,
   CLAIM_SLA_INTERVAL_MS,
+  INVOICE_OVERDUE_INTERVAL_MS,
   COMMERCE_OPS_ALERT_INTERVAL_MS,
   INVOICE_RENDER_SWEEP_INTERVAL_MS,
   ORDER_AUTO_TRANSITION_INTERVAL_MS,
@@ -18,6 +19,7 @@ import {
   scheduleCampaignEdges,
   scheduleClaimSlaSweep,
   scheduleCommerceOpsAlerts,
+  scheduleInvoiceOverdueSweep,
   scheduleInvoiceRenderSweep,
   scheduleOrderAutoTransitions,
   scheduleOrderCloseSweep,
@@ -289,6 +291,13 @@ export const commerceModule = defineModule({
       alwaysRuns:
         "a return already raised is owed an answer whether or not the shop takes new orders, " +
         "so its ageing alarm runs with checkout off, as it always has.",
+    },
+    {
+      key: "invoice-overdue",
+      queue: QueueName.NotificationReminder,
+      install: () => scheduleInvoiceOverdueSweep(INVOICE_OVERDUE_INTERVAL_MS),
+      alwaysRuns:
+        "an invoice already issued on terms falls due whether or not the shop takes new orders.",
     },
     // #1278 — every minute, on the stock clock's queue. How a restock reaches
     // the back-in-stock waitlist.

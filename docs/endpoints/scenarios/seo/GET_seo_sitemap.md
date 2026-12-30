@@ -119,3 +119,6 @@ Anchors asserted unique, restored with `git checkout --` on the explicit path:
 - `buildSitemap` put back on `assembleSitemapUrls()` → S6 red (the assembly count moves);
 - the JSON store dropped from the regeneration pass → S7 red (the entry never arrives);
 - the miss path allowed to build for a populated format → S8 red (the probe walks the tree).
+
+**Per storefront (F-420).** With a storefront's key the document is that organisation's own, at its address; without one
+it leaves out the pages of an organisation that has an address of its own. `test/endpoint/public/seo-two-shops.test.ts`.

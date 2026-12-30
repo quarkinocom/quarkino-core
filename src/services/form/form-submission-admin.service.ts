@@ -24,7 +24,7 @@ import {
 } from "../../repositories/media/asset.repository.js";
 import { isServableToAuthorised } from "../media/scan/resolution.js";
 import { AuditAction, recordAudit } from "../audit/audit.service.js";
-import { ConflictError, NotFoundError } from "../../utils/app-error.js";
+import { ConflictError, NotFoundError, ServiceUnavailableError } from "../../utils/app-error.js";
 import { submissionListContract } from "../../models/form/form-submission.schemas.js";
 import { pageMeta } from "../../utils/pagination.js";
 import { resolveAdminActors, unknownActor, type ActorRef } from "../actor/actor.js";
@@ -230,13 +230,18 @@ export async function openSubmissionFile(
   if (!asset || !isServableToAuthorised(asset)) {
     throw new NotFoundError({ messageKey: "form.submission_file_not_found" });
   }
-  await recordAudit({
-    actorId,
-    action: AuditAction.FormSubmissionFileDownloaded,
-    targetType: "form_submission",
-    targetId: id,
-    metadata: { assetId },
-  });
+  // A file a person sent is not opened off the record: no row, no bytes.
+  await recordAudit(
+    {
+      actorId,
+      action: AuditAction.FormSubmissionFileDownloaded,
+      targetType: "form_submission",
+      targetId: id,
+      metadata: { assetId },
+    },
+    undefined,
+    () => new ServiceUnavailableError({ messageKey: "form.submission_file_not_recorded" }),
+  );
   return asset;
 }
 

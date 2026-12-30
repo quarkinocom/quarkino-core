@@ -89,6 +89,12 @@
       "codes": ["FORBIDDEN"]
     },
     {
+      "key": "account.phone_already_verified",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "account.phone_changed_too_often",
       "unit": "kernel",
       "statuses": [429],
@@ -112,6 +118,13 @@
       "unit": "kernel",
       "statuses": [400, 422],
       "codes": ["BAD_REQUEST", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "account.phone_not_set",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
       "in": ["key", "field"]
     },
     {
@@ -1271,6 +1284,12 @@
       "unit": "engagement",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "case.document_not_recorded",
+      "unit": "engagement",
+      "statuses": [503],
+      "codes": ["SERVICE_UNAVAILABLE"]
     },
     {
       "key": "case.download_link_expired",
@@ -4769,6 +4788,12 @@
       "unit": "engagement",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "form.submission_file_not_recorded",
+      "unit": "engagement",
+      "statuses": [503],
+      "codes": ["SERVICE_UNAVAILABLE"]
     },
     {
       "key": "form.submission_not_found",
@@ -8800,6 +8825,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "payments.receipt_not_recorded",
+      "unit": "payments",
+      "statuses": [503],
+      "codes": ["SERVICE_UNAVAILABLE"]
+    },
+    {
       "key": "payments.reject_reason_required",
       "unit": "payments",
       "statuses": [422],
@@ -10760,6 +10791,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "storage.location_keeps_copies",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "storage.location_name_invalid",
       "unit": "kernel",
       "statuses": [400],
@@ -11354,6 +11391,12 @@
       "unit": "kernel",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "transfer.download_not_recorded",
+      "unit": "kernel",
+      "statuses": [503],
+      "codes": ["SERVICE_UNAVAILABLE"]
     },
     {
       "key": "transfer.download_refused",

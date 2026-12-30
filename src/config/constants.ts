@@ -353,6 +353,9 @@ export const NOTIFICATION_REMINDER_INTERVAL_MS = 5 * 60_000;
  */
 export const CLAIM_SLA_INTERVAL_MS = 5 * 60_000;
 
+/** How often buyers of invoices that have fallen due are told. Terms are whole days, so an hour is soon. */
+export const INVOICE_OVERDUE_INTERVAL_MS = 60 * 60 * 1000;
+
 /**
  * How often the wallet gives back holds whose time is up (M80 T80.3). A hold's
  * lifetime is set in minutes (`wallet_hold_max_age_minutes`), so a person waits
