@@ -211,7 +211,8 @@ Labels, descriptions and `groups` (the headings, in order) come in the request's
 
 **Nav** `people.roles`. Roles, their capabilities, and how many accounts hold each (`userCount`); which accounts is not
 answered, and an account's own page shows its roles and until when (a grant may end). `level` ranks
-them; a system role is marked. `permissions/explain` is a good "why can't they?" tool here. A system
+them; a system role is marked. Show a role by `label` and edit `name` (the same for `localizedDescription` and `description`),
+on an account's page and in the explanation too. `permissions/explain` is a good "why can't they?" tool here. A system
 role's name and description are editable, its `level`, `sortOrder` and grants are not (409
 `role.system_role_edit_would_be_undone`): disable those controls. A role still held is deleted with
 `reassignTo`, which moves its members and the open invitations to it in the same step (#260); each moved grant keeps its end date and a lapsed

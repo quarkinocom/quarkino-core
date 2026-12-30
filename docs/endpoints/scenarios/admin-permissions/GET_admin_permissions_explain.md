@@ -22,6 +22,7 @@ notes: "🔴 Asking about somebody else is documented as additionally requiring 
 | S2  | validation         | `users:manage` | 400 — `permission` is required                                            |
 | S3  | forbidden          | bare admin     | 403                                                                       |
 | S4  | unauth             | guest          | 401                                                                       |
+| S5  | i18n               | `users:manage` | each role's `label` and `labelKey` as `GET /admin/roles` says them        |
 
 ## S1 extends AC 3 to the verb the existing matrix omits
 

@@ -24,6 +24,7 @@ notes: "The one read on this surface that deliberately does NOT filter by expiry
 | S3  | forbidden | bare admin     | 403                                                                                 |
 | S4  | unauth    | guest          | 401                                                                                 |
 | S5  | notfound  | `users:manage` | 404 on an erased account (`deletedAt` set), as on one that never existed (F-027)    |
+| S6  | i18n      | `users:manage` | each role's `label` and `labelKey` as `GET /admin/roles` says them                  |
 
 ## 🔴 S1 — the deliberate exemption, asserted so it stays deliberate
 
