@@ -1579,7 +1579,6 @@ No entries yet.
 | `account.passkey.remove`                      | kernel |
 | `user.phone_change`                           | kernel |
 | `order.payment_returned`                      | kernel |
-| `order.excess_refunded`                       | kernel |
 | `automation_provider.create`                  | kernel |
 | `automation_provider.update`                  | kernel |
 | `automation_provider.delete`                  | kernel |
@@ -1700,6 +1699,7 @@ No entries yet.
 | `export_schedule.retarget`                    | kernel |
 | `newsletter_subscriber.unsubscribe`           | kernel |
 | `media.rescan`                                | kernel |
+| `order.excess_refunded`                       | kernel |
 
 ## `clientScopes`
 

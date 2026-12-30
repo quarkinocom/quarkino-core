@@ -718,6 +718,41 @@
                   "null"
                 ]
               },
+              "failure": {
+                "properties": {
+                  "reason": {
+                    "type": "string"
+                  },
+                  "reasonKey": {
+                    "enum": [
+                      "declined",
+                      "abandoned",
+                      "expired",
+                      "no_answer",
+                      "under_review",
+                      "refused_by_shop",
+                      "not_started",
+                      "withdrawn"
+                    ],
+                    "type": "string"
+                  },
+                  "rejectionReason": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "reasonKey",
+                  "reason",
+                  "rejectionReason"
+                ],
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
               "method": {
                 "properties": {
                   "key": {
@@ -756,7 +791,8 @@
               "trackingCode",
               "method",
               "failedAt",
-              "cancelledAt"
+              "cancelledAt",
+              "failure"
             ],
             "type": [
               "object",
@@ -4357,6 +4393,7 @@
             "type": "string"
           },
           "invoiceNumber": {
+            "description": "The number of the order's invoice, set exactly when `GET /me/orders/{id}/invoice` answers it (paid, and the invoice issued); null until then. Show the invoice's link by this and never by the order's status: when an invoice is issued is the shop's workflow's to say.",
             "type": [
               "string",
               "null"
@@ -4375,6 +4412,41 @@
                 "format": "date-time",
                 "type": [
                   "string",
+                  "null"
+                ]
+              },
+              "failure": {
+                "properties": {
+                  "reason": {
+                    "type": "string"
+                  },
+                  "reasonKey": {
+                    "enum": [
+                      "declined",
+                      "abandoned",
+                      "expired",
+                      "no_answer",
+                      "under_review",
+                      "refused_by_shop",
+                      "not_started",
+                      "withdrawn"
+                    ],
+                    "type": "string"
+                  },
+                  "rejectionReason": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "reasonKey",
+                  "reason",
+                  "rejectionReason"
+                ],
+                "type": [
+                  "object",
                   "null"
                 ]
               },
@@ -4416,7 +4488,8 @@
               "trackingCode",
               "method",
               "failedAt",
-              "cancelledAt"
+              "cancelledAt",
+              "failure"
             ],
             "type": [
               "object",
@@ -4534,7 +4607,103 @@
             "type": "array"
           },
           "shipTo": {
-            "$ref": "#/components/schemas/OrderAddress"
+            "additionalProperties": false,
+            "properties": {
+              "address1": {
+                "type": "string"
+              },
+              "address2": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "city": {
+                "type": "string"
+              },
+              "cityName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "company": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "countryCode": {
+                "type": "string"
+              },
+              "divisionId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "firstName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "lastName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "latitude": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "longitude": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "phone": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "province": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "provinceName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "secondPhone": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "zip": {
+                "type": "string"
+              }
+            },
+            "type": [
+              "object",
+              "null"
+            ]
           },
           "shippingCents": {
             "maximum": 2147483647,
@@ -10825,6 +10994,41 @@
                   "null"
                 ]
               },
+              "failure": {
+                "properties": {
+                  "reason": {
+                    "type": "string"
+                  },
+                  "reasonKey": {
+                    "enum": [
+                      "declined",
+                      "abandoned",
+                      "expired",
+                      "no_answer",
+                      "under_review",
+                      "refused_by_shop",
+                      "not_started",
+                      "withdrawn"
+                    ],
+                    "type": "string"
+                  },
+                  "rejectionReason": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "reasonKey",
+                  "reason",
+                  "rejectionReason"
+                ],
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
               "method": {
                 "properties": {
                   "key": {
@@ -10863,7 +11067,8 @@
               "trackingCode",
               "method",
               "failedAt",
-              "cancelledAt"
+              "cancelledAt",
+              "failure"
             ],
             "type": [
               "object",
@@ -153275,7 +153480,7 @@
     },
     "/checkout/": {
       "post": {
-        "description": "Requires a valid shipping option and (for home delivery) an address, plus accepted consent. A guest without `checkout_guest_enabled` → 403; an empty cart or missing address/consent → 400; a piece no longer available → 409.",
+        "description": "Requires a valid shipping option and (for home delivery) an address, plus accepted consent. A guest without `checkout_guest_enabled` → 403; an empty cart or missing address/consent → 400; a piece no longer available → 409. Two checkouts of one basket at once: 409 `checkout.in_progress` to one, with `details.orderId` and `orderNumber` of the order the other placed; absent while it is not placed yet, and then in that request's own 201 or in the buyer's orders.",
         "operationId": "placeOrder",
         "parameters": [
           {
@@ -153365,6 +153570,14 @@
                       },
                       "firstName": {
                         "maxLength": 100,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "label": {
+                        "description": "What the buyer calls the address (`label` of `GET /me/addresses`, such as \"Home\"): kept with the order and answered in its `shipTo` to its buyer alone. An address the shop corrects later has none.",
+                        "maxLength": 50,
                         "type": [
                           "string",
                           "null"
@@ -153816,7 +154029,7 @@
     },
     "/checkout/preview": {
       "post": {
-        "description": "The body `POST /checkout/` takes, without `consentAccepted`. The basket is priced as checkout prices it, the courier and the tax at the given address included, with the same refusals; nothing is placed, held or redeemed, and an earlier unpaid order is left as it is. With `useWallet`, `wallet` says how much the balance would apply and how much it lacks. Send `expectedTotalMinor` back with `POST /checkout/`.",
+        "description": "The body `POST /checkout/` takes, without `consentAccepted`. The basket is priced as checkout prices it, the courier and the tax at the given address included, with the same refusals; nothing is placed, held or redeemed, and an earlier unpaid order is left as it is. With `useWallet`, `wallet` says how much the balance would apply and how much it lacks. Send `money.totalMinor` back as `expectedTotalMinor` with `POST /checkout/`: the total before store credit, whether or not `useWallet` is sent, and never `payableMinor`.",
         "operationId": "previewOrder",
         "parameters": [
           {
@@ -153897,6 +154110,14 @@
                       },
                       "firstName": {
                         "maxLength": 100,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "label": {
+                        "description": "What the buyer calls the address (`label` of `GET /me/addresses`, such as \"Home\"): kept with the order and answered in its `shipTo` to its buyer alone. An address the shop corrects later has none.",
+                        "maxLength": 50,
                         "type": [
                           "string",
                           "null"
@@ -154209,7 +154430,7 @@
     },
     "/checkout/return/{providerKey}": {
       "get": {
-        "description": "Where a redirect gateway sends the customer's browser back. The query parameters are NOT trusted: the provider makes its own server-to-server verify call and only the gateway's answer settles the attempt. Idempotent — a double-click or a browser Back settles nothing a second time. An unknown or forged authority is indistinguishable from a cancelled payment. A gateway that did not answer is 502: nothing is settled, and the payment is asked about again on a schedule.",
+        "description": "Where a redirect gateway sends the customer's browser back. The query parameters are NOT trusted: the provider makes its own server-to-server verify call and only the gateway's answer settles the attempt. Idempotent — a double-click or a browser Back settles nothing a second time. An unknown or forged authority is indistinguishable from a cancelled payment. A gateway that did not answer is 502: nothing is settled, and the payment is asked about again on a schedule. Answers 200 JSON, `status` `confirmed`, `failed` or `cancelled`, and sends the browser nowhere; the return that sends the payer on to `returnUrl` is `GET /payments/return/{providerKey}`.",
         "operationId": "returnFromPaymentGateway",
         "parameters": [
           {
@@ -154769,7 +154990,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "returnUrl": {
-                    "description": "The page the payer returns to after a redirect gateway, on an origin the organisation allows (its storefront address, or one listed in `storefront_return_origins`); `payment` and `status` are set on it. Another origin: 422 `payments.return_url_not_allowed`, and no attempt is started. Absent: the storefront's result page.",
+                    "description": "The page the payer returns to after a redirect gateway, on an origin the organisation allows (its storefront address, or one listed in `storefront_return_origins`). The browser arrives there with `payment`, the attempt's id, and `status` (`paid`, `failed`, `cancelled` or `pending`: the gateway has not answered yet), set over any of the same name; the page's other parameters stay. `status` can be typed by anybody: read `GET /me/payments/{id}` with `payment`, whose `payable` names the order or the deposit. A return that names no attempt of this shop goes to the storefront's result page with `status` alone. Another origin: 422 `payments.return_url_not_allowed`, and no attempt is started. Absent: the storefront's result page.",
                     "maxLength": 2048,
                     "minLength": 1,
                     "type": "string"
@@ -173175,7 +173396,7 @@
                     "type": "object"
                   },
                   "returnUrl": {
-                    "description": "The page the payer returns to after a redirect gateway, on an origin the organisation allows (its storefront address, or one listed in `storefront_return_origins`); `payment` and `status` are set on it. Another origin: 422 `payments.return_url_not_allowed`, and no attempt is started. Absent: the storefront's result page.",
+                    "description": "The page the payer returns to after a redirect gateway, on an origin the organisation allows (its storefront address, or one listed in `storefront_return_origins`). The browser arrives there with `payment`, the attempt's id, and `status` (`paid`, `failed`, `cancelled` or `pending`: the gateway has not answered yet), set over any of the same name; the page's other parameters stay. `status` can be typed by anybody: read `GET /me/payments/{id}` with `payment`, whose `payable` names the order or the deposit. A return that names no attempt of this shop goes to the storefront's result page with `status` alone. Another origin: 422 `payments.return_url_not_allowed`, and no attempt is started. Absent: the storefront's result page.",
                     "maxLength": 2048,
                     "minLength": 1,
                     "type": "string"
@@ -181285,7 +181506,7 @@
                     "type": "string"
                   },
                   "returnUrl": {
-                    "description": "The page the payer returns to after a redirect gateway, on an origin the organisation allows (its storefront address, or one listed in `storefront_return_origins`); `payment` and `status` are set on it. Another origin: 422 `payments.return_url_not_allowed`, and no attempt is started. Absent: the storefront's result page.",
+                    "description": "The page the payer returns to after a redirect gateway, on an origin the organisation allows (its storefront address, or one listed in `storefront_return_origins`). The browser arrives there with `payment`, the attempt's id, and `status` (`paid`, `failed`, `cancelled` or `pending`: the gateway has not answered yet), set over any of the same name; the page's other parameters stay. `status` can be typed by anybody: read `GET /me/payments/{id}` with `payment`, whose `payable` names the order or the deposit. A return that names no attempt of this shop goes to the storefront's result page with `status` alone. Another origin: 422 `payments.return_url_not_allowed`, and no attempt is started. Absent: the storefront's result page.",
                     "maxLength": 2048,
                     "minLength": 1,
                     "type": "string"

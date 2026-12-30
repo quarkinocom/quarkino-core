@@ -38,18 +38,14 @@ export const faPaymentDescriptors: Readonly<Record<string, string>> = {
     "برای تأیید این پرداخت به بانک دسترسی نبود؛ پرداخت بسته شد و یک کارشناس آن را بررسی می‌کند.",
   "payment.failure.declined":
     "بانک این پرداخت را نپذیرفت. می‌توانید دوباره امتحان کنید یا روش دیگری انتخاب کنید.",
-  "payment.failure.abandoned":
-    "پرداخت پیش از کامل شدن لغو شد.",
+  "payment.failure.abandoned": "پرداخت پیش از کامل شدن لغو شد.",
   "payment.failure.expired":
     "پرداخت به‌موقع کامل نشد. اگر مبلغی از حساب شما کسر شده باشد، بانک آن را بازمی‌گرداند.",
   "payment.failure.no_answer":
     "برای تأیید این پرداخت به بانک دسترسی نبود و فروشگاه آن را بررسی می‌کند.",
   "payment.failure.under_review":
     "فروشگاه باید این پرداخت را بررسی کند. لطفاً پیش از خبر فروشگاه دوباره پرداخت نکنید.",
-  "payment.failure.refused_by_shop":
-    "فروشگاه رسید پرداخت را نپذیرفت.",
-  "payment.failure.not_started":
-    "صفحهٔ پرداخت باز نشد و مبلغی کسر نشد. لطفاً دوباره امتحان کنید.",
-  "payment.failure.withdrawn":
-    "این پرداخت بسته شد، چون سفارش یا مبلغ قابل پرداخت تغییر کرد.",
+  "payment.failure.refused_by_shop": "فروشگاه رسید پرداخت را نپذیرفت.",
+  "payment.failure.not_started": "صفحهٔ پرداخت باز نشد و مبلغی کسر نشد. لطفاً دوباره امتحان کنید.",
+  "payment.failure.withdrawn": "این پرداخت بسته شد، چون سفارش یا مبلغ قابل پرداخت تغییر کرد.",
 };
