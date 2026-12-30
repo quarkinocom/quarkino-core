@@ -3,6 +3,7 @@ import {
   paginationMetaProperties,
   paginationQueryProperties,
 } from "../common.schemas.js";
+import { MESSAGE_OVERRIDE_MAX_LENGTH } from "../../services/i18n/message-override-rules.js";
 import { namedSchema } from "../named-schema.js";
 
 /**
@@ -71,9 +72,9 @@ export const setMessageOverrideBodySchema = {
     message: {
       type: "string",
       minLength: 1,
-      maxLength: 2000,
+      maxLength: MESSAGE_OVERRIDE_MAX_LENGTH,
       description:
-        "The replacement text. Trimmed, then held to at most 1,000 characters, to the `en` " +
+        "The replacement text, at most 1,000 characters, trimmed. Held to the `en` " +
         "base's placeholders exactly, and to no markup unless the base has it.",
     },
   },
