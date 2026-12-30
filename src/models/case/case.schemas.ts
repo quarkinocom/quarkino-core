@@ -356,6 +356,39 @@ export const caseDocumentListSchema = {
 } as const;
 
 /** A short-lived download URL for one document. */
+/**
+ * What redeems the token {@link caseDownloadTokenSchema} carries. Not `required`:
+ * a request without it is refused by the controller, with a key that names the
+ * token and not with a validation error.
+ */
+export const caseDocumentDownloadQuerySchema = {
+  type: "object",
+  // What this route was sent beside the token was never refused.
+  additionalProperties: true,
+  properties: {
+    token: {
+      type: "string",
+      description:
+        "The `token` the download-token operation of this document answered. Needed: without one " +
+        "the answer is 400 `case.download_token_required`.",
+    },
+  },
+} as const;
+
+/** Which document of the checklist an upload is. */
+export const caseDocumentUploadQuerySchema = {
+  type: "object",
+  additionalProperties: true,
+  properties: {
+    type: {
+      type: "string",
+      description:
+        "Which paper it is: the `type` of an entry of the case's checklist, such as `identity`. " +
+        "`other` when it is left out.",
+    },
+  },
+} as const;
+
 export const caseDownloadTokenSchema = {
   type: "object",
   required: ["token", "expiresInSeconds"],
