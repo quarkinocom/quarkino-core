@@ -15,6 +15,7 @@ import { resolveOrderState } from "./workflow/workflow.service.js";
 import { DRAFT_STATE_KEY } from "./order-desk.service.js";
 import { getOrderBackdateMaxDays } from "../commerce/commerce-settings.js";
 import { PRODUCT_TYPE_KEY } from "../catalog/catalog-read.service.js";
+import { amountForReader } from "../currency/format-amount.js";
 
 /**
  * Money that arrived somewhere other than the gateway (M39 T39.5c, T39.5d).
@@ -261,7 +262,10 @@ export async function recordOrderPayment(
   if (input.amountCents > owed) {
     throw new ValidationError(
       { amountCents: "order_desk.payment_exceeds_owed" },
-      { messageKey: "order_desk.payment_exceeds_owed", params: { owed } },
+      {
+        messageKey: "order_desk.payment_exceeds_owed",
+        params: { owed: await amountForReader(owed, order.currency) },
+      },
     );
   }
 
@@ -310,7 +314,10 @@ export async function recordOrderPayment(
     if (input.amountCents > owedNow) {
       throw new ValidationError(
         { amountCents: "order_desk.payment_exceeds_owed" },
-        { messageKey: "order_desk.payment_exceeds_owed", params: { owed: owedNow } },
+        {
+          messageKey: "order_desk.payment_exceeds_owed",
+          params: { owed: await amountForReader(owedNow, order.currency) },
+        },
       );
     }
     // A part payment that a colleague's has just made the last one.

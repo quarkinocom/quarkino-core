@@ -32,7 +32,7 @@ export const faWallet: Readonly<Record<string, string>> = {
   "wallet.top_up_product_unsellable":
     "بستهٔ شارژ فقط وقتی فعال می‌شود که در یک فروشگاهِ متصل یا با یک روش پرداختِ در دسترس فروخته شود.",
   "wallet.top_up_store_incomplete": "فروشگاه هم ارائه‌دهنده می‌خواهد و هم شناسهٔ محصول.",
-  "wallet.top_up_price_below_minimum": "قیمت از حداقلِ {minimum} برای {currency} کمتر است.",
+  "wallet.top_up_price_below_minimum": "قیمت از حداقلِ {minimum} کمتر است.",
   "wallet.top_up_method_unavailable": "این بستهٔ شارژ با روش پرداخت خریدنی نیست.",
   "wallet.top_up_method_required": "برای خرید این بستهٔ شارژ یک روش پرداخت انتخاب کنید.",
   "wallet.receipt_provider_unavailable": "فروشگاهی که بتواند این خرید را تأیید کند متصل نیست.",

@@ -52,6 +52,7 @@ import {
 } from "./wallet-deposit.service.js";
 import { walletTopUpProductTranslatable } from "./wallet.translatables.js";
 import { notifyWalletBalanceChange } from "./wallet-notify.js";
+import { amountForReader } from "../currency/format-amount.js";
 
 /**
  * Topping a wallet up (M80 T80.5): what it may be bought as, and how a purchase
@@ -213,7 +214,10 @@ async function assertPriceAtFloor(priceMinor: number, priceCurrencyCode: string)
       { priceMinor: "wallet.top_up_price_below_minimum" },
       {
         messageKey: "wallet.top_up_price_below_minimum",
-        params: { minimum: floor, currency: priceCurrencyCode },
+        params: {
+          minimum: await amountForReader(floor, priceCurrencyCode),
+          currency: priceCurrencyCode,
+        },
       },
     );
   }

@@ -111,6 +111,7 @@ import {
   RateLimitedError,
   ValidationError,
 } from "../../utils/app-error.js";
+import { amountForReader } from "../currency/format-amount.js";
 
 /**
  * The order desk (M39 T39.1b) — where an operator builds an order for someone
@@ -1830,7 +1831,7 @@ export async function addFreeLine(
   }
 
   await assertTaxClassApplies(order, input.taxClassKey);
-  const overriddenBy = await assertWithinFreeLineBounds(input, actor);
+  const overriddenBy = await assertWithinFreeLineBounds(input, order.currency, actor);
 
   const line = {
     origin: LINE_ORIGIN.free,
@@ -1932,6 +1933,7 @@ async function assertTaxClassApplies(order: OrderWithDetail, taxClassKey: string
  */
 async function assertWithinFreeLineBounds(
   input: FreeLineInput,
+  currencyCode: string,
   actor: { adminUserId: string; capabilities: CapabilitySet },
 ): Promise<string | null> {
   const bounds = await getFreeLineBounds(PRODUCT_TYPE_KEY);
@@ -1956,7 +1958,10 @@ async function assertWithinFreeLineBounds(
       { unitPriceCents: "order_desk.free_line_over_bound" },
       {
         messageKey: "order_desk.free_line_over_bound",
-        params: { maxUnit: bounds.maxUnitCents, maxTotal: bounds.maxTotalCents },
+        params: {
+          maxUnit: await amountForReader(bounds.maxUnitCents, currencyCode),
+          maxTotal: await amountForReader(bounds.maxTotalCents, currencyCode),
+        },
       },
     );
   }

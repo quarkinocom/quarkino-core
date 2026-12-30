@@ -1,5 +1,5 @@
 import type { Prisma } from "../../../generated/prisma/client.js";
-import { formatAmountForMessage } from "../../currency/format-amount.js";
+import { amountForReader, formatAmountForMessage } from "../../currency/format-amount.js";
 import { ConflictError } from "../../../utils/app-error.js";
 import { logger } from "../../../lib/logger.js";
 import { appendOrderEvent, orderInclude } from "../../../repositories/order/order.repository.js";
@@ -135,7 +135,7 @@ define({
       return {
         ok: false,
         reasonKey: "order.refund_return_by_hand_first",
-        reasonParams: { amount: heldMinor },
+        reasonParams: { amount: await amountForReader(heldMinor, ctx.order.currency) },
       };
     }
     if (

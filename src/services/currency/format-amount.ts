@@ -1,4 +1,6 @@
 import { Money } from "../../lib/money/money.js";
+import { currentRequestLocale } from "../../lib/request-context.js";
+import { getDefaultLocale } from "../i18n/locale-settings.js";
 import { findCurrency } from "./currency.service.js";
 
 /**
@@ -25,4 +27,17 @@ export async function formatPlainAmount(
     minorUnit: 2,
   };
   return Money.of(amountMinor, currency).toDecimalString();
+}
+
+/**
+ * An amount in a refusal, as its reader reads it: the currency's symbol on its own side, in the digits
+ * of the language the request is answered in (the instance's, outside one). A bare number said neither
+ * which money it was nor where its decimals are.
+ */
+export async function amountForReader(amountMinor: number, currencyCode: string): Promise<string> {
+  const code = currencyCode.toUpperCase();
+  const currency = (await findCurrency(code)) ?? { code, minorUnit: 2, symbol: `${code} ` };
+  return Money.of(amountMinor, currency).format(
+    currentRequestLocale() ?? (await getDefaultLocale()),
+  );
 }
