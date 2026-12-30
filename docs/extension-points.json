@@ -169,6 +169,13 @@
       "since": "1.0.0"
     },
     {
+      "id": "content.entry.readOffers",
+      "kind": "decoratable",
+      "owner": "content",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
       "id": "content.entry.readVariants",
       "kind": "decoratable",
       "owner": "content",

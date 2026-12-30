@@ -18,9 +18,10 @@ notes: "Titles only, folded as the grid's search folds: the grid's cards and bou
 
 ## What it is for
 
-The shop's search box, while a person types. It answers `{collections, brands, products}`: the
+The shop's search box, while a person types. It answers `{collections, brands, products, total}`: the
 published collections and brands whose title holds the query, each by title, and the newest
 products whose title holds it. Each list holds `limit` at most (1 to 10, five when omitted).
+`total` is how many products the grid's `search` finds for the same words, for "all N results".
 
 ## Titles, and why not the grid's whole search
 
@@ -36,8 +37,10 @@ another, Persian and Arabic-Indic digits, marks, spaces, ZWNJ and punctuation. "
 "کیف چرمی".
 
 The products are the grid's cards, through the grid's own query, so a suggestion is gated, priced
-and narrowed to the shop as the card the person lands on, newest first as the grid's default. It
-skips the grid's `COUNT(*)`, which a box of five never shows. The collections and brands are read
+and narrowed to the shop as the card the person lands on, newest first as the grid's default. The page
+itself is read without the grid's `COUNT(*)`; `total` is that count, once, over the grid's own search
+(title, reference and tagline), so it is the number the results page shows and may be more than the
+titles that hold the words. The collections and brands are read
 as their own small sets first (materialised), and the title compared for them alone.
 
 A query of one or two letters is answered, as on the grid, by a scan without the index, and carries
@@ -53,6 +56,9 @@ product), 411 ms without the count and with the collections read first, 181 ms o
 (the median of five runs) with the title compared as Postgres keeps it (#297) and the cards reading
 what they show (#334). Inside the tier's 50 ms.
 
+`total` adds one statement, the count, run beside the others: 2 ms in the database over 5 000 products
+that all match, against the 70 ms that had it left out before the text was stored folded (#297).
+
 ## 🔒 Who may see a suggested collection or brand
 
 Only one every visitor may read: published, not a template, not limited to a role, not behind an
@@ -61,15 +67,16 @@ suggestion that sends a guest to a refusal. Its page is still there for the memb
 
 | #   | Given / When                                                                                                                                                                                                        | Then                                                                                                                                                          | Class        |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| S1  | a Persian collection and product, an English lamp, a draft; `q` typed with Arabic letters, then `L`, then nothing like anything                                                                                     | the collection and the published product, the cards equal to the grid's for the same search; `L` finds the lamp; nothing: all three empty                     | `happy`      |
+| S1  | a Persian collection and product, an English lamp, a draft; `q` typed with Arabic letters, then `L`, then nothing like anything                                                                                     | the collection and the published product, the cards equal to the grid's for the same search; `L` finds the lamp; nothing: all three empty, `total` 0          | `happy`      |
 | S2  | seven lamps and seven lamp collections; no limit, then `limit=2`                                                                                                                                                    | five of each; two of each, the collections by title                                                                                                           | `happy`      |
 | S3  | 🔒 collections behind an entitlement, limited to a role, a draft, and an open one                                                                                                                                   | only the open one                                                                                                                                             | `ownership`  |
 | S4  | no `q`, an empty `q`, `limit=0`, `limit=11`, an unknown parameter                                                                                                                                                   | 400 each                                                                                                                                                      | `validation` |
 | S5  | a one-letter query on a catalogue estimated past the cap; then three letters                                                                                                                                        | 400 `BAD_REQUEST` naming the bound; three letters answer                                                                                                      | `validation` |
 | S6  | a guest                                                                                                                                                                                                             | `public, max-age=60`, varying on the credential, as the grid                                                                                                  | `happy`      |
-| S7  | a lamp and a lamp collection; the queries one keystroke runs                                                                                                                                                        | no `COUNT`; the collections read first, materialised; every match on the title, the stored text's first part, and none folded again                           | `happy`      |
+| S7  | a lamp and a lamp collection; the queries one keystroke runs                                                                                                                                                        | one `COUNT`; the collections read first, materialised; every match on the title, the stored text's first part, and none folded again                          | `happy`      |
 | S8  | a lamp whose tagline holds `walnut`; a title with a vertical bar in it; a Persian title queried in Arabic letters with the space dropped; the fixture's brand by name                                               | the grid's search finds `walnut`, the box does not, by six letters or by two; the word after the bar is found; the bag is suggested; the brand is in `brands` | `happy`      |
 | S9  | 🔒 entries in early access, behind an entitlement, after a lapsed member's term, of another organisation's members and for a role; a guest, an outsider, three kinds of member (#336); a collection in early access | the products the reader's pages open; the collection is not named                                                                                             | pii          |
+| S10 | three lamps and a shade whose tagline says lamp; `limit=2`                                                                                                                                                          | two products, `total` 4, as the grid's `total` for the same search; 0 where nothing matches                                                                   | `happy`      |
 
 **Not applicable:** `round-trip` (read-only), `unauth` and `forbidden` (public), `notfound` (takes no
 id), `conflict`, `feature-gate` (the catalogue's switch, as the grid), `pii` (collections, brands and

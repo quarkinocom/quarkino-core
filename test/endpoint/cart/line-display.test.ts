@@ -20,6 +20,7 @@ interface Line {
   productId: string;
   image: { url: string; alt?: string } | null;
   path: string;
+  maxPerOrder: number | null;
   variant?: {
     productUnitId: string;
     options: { key: string; label: string; value: string; valueLabel: string }[];
@@ -207,6 +208,45 @@ describe("GET /cart/ — a line's picture, address and option words", () => {
       path: "/coat",
       variant: { options: [{ key: "size", label: "اندازه", value: "l", valueLabel: "l" }] },
     });
+  });
+
+  it("200 — 🔴 the picture, the address and the cap cost one statement beside the money", async () => {
+    const cookie = await cartFx.openGuestCart(app);
+    for (const slug of ["lamp", "vase"]) {
+      const { id } = await cartFx.makeProduct(slug, 1000);
+      await withPicture(id);
+      await add(cookie, id);
+    }
+    await read(cookie);
+    const { displayCartLines } = await import("../../../src/services/cart/cart-line-display.js");
+    const shown = cartOf(await read(cookie)).lines;
+    let lines: unknown[] = [];
+    const cost = await countQueries(async () => {
+      lines = await displayCartLines(shown as never, "en", "");
+    });
+    expect(lines).toHaveLength(2);
+    expect(cost).toBe(1);
+  });
+
+  it("200 — `maxPerOrder` is the unit's cap: a variant's, a plain product's own, and null for none", async () => {
+    await cartFx.productType();
+    await sizeField();
+    const capped = await sized("shirt", "m");
+    const plain = await cartFx.makeProduct("lamp", 1000);
+    const free = await cartFx.makeProduct("vase", 1000);
+    const cookie = await cartFx.openGuestCart(app);
+    await add(cookie, capped.productId, capped.unitId);
+    await add(cookie, plain.id);
+    await add(cookie, free.id);
+    await prisma.productUnit.update({ where: { id: capped.unitId }, data: { maxPerOrder: 3 } });
+    const { translationGroupId } = await prisma.entry.findUniqueOrThrow({
+      where: { id: plain.id },
+    });
+    await prisma.productUnit.updateMany({
+      where: { translationGroupId },
+      data: { maxPerOrder: 20 },
+    });
+    expect(cartOf(await read(cookie)).lines.map((line) => line.maxPerOrder)).toEqual([3, 20, null]);
   });
 
   it("200 — 🔴 six lines cost the statements one does", async () => {

@@ -19,7 +19,7 @@ import {
 } from "../../services/seo/sitemap/contributors.js";
 import { entryEvents } from "../../services/notifications/events/content.events.js";
 import { ENTRY_BEFORE_PUBLISH } from "./public/filter-points.js";
-import { ENTRY_AFTER_SAVE, ENTRY_VARIANTS_READ } from "./public/entry-points.js";
+import { ENTRY_AFTER_SAVE, ENTRY_OFFERS_READ, ENTRY_VARIANTS_READ } from "./public/entry-points.js";
 import { SEARCH_PROVIDERS, SEARCH_RUN } from "./public/search.js";
 import { postgresSearch } from "../../services/search/search.service.js";
 import { redirectsAndBrokenLinks } from "../../services/seo/not-found.decorator.js";
@@ -68,7 +68,7 @@ export const CONTENT_DOMAIN = {
   ],
   strategySlots: [SEARCH_PROVIDERS],
   strategies: [postgresSearch],
-  decoratables: [SEARCH_RUN, ENTRY_AFTER_SAVE, ENTRY_VARIANTS_READ],
+  decoratables: [SEARCH_RUN, ENTRY_AFTER_SAVE, ENTRY_VARIANTS_READ, ENTRY_OFFERS_READ],
   // M76 T76.2: a moved page is redirected, and a broken link collected, where
   // the kernel would answer 404; and (#1319) the stored sitemap is rebuilt when
   // the instance's storefront address changes, which the kernel's settings

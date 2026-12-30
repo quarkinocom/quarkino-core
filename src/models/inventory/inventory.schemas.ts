@@ -3,6 +3,7 @@
 import { InventoryItemState } from "../../generated/prisma/enums.js";
 import { openResponse } from "../common.schemas.js";
 import { assetSchema } from "../media/media.schemas.js";
+import { productImageSchema } from "../catalog/catalog-public.schemas.js";
 import { namedSchema } from "../named-schema.js";
 
 /** What a stock reason is called to a reader (#212). */
@@ -659,11 +660,34 @@ export const ownWaitlistResponseSchema = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["productUnitId", "title", "email", "joinedAt", "notifiedAt"],
+        required: [
+          "productUnitId",
+          "title",
+          "productId",
+          "slug",
+          "path",
+          "image",
+          "email",
+          "joinedAt",
+          "notifiedAt",
+        ],
         properties: {
           productUnitId: { type: "string" },
           /** The product's title; null where its product is gone. */
           title: { type: ["string", "null"] },
+          productId: {
+            type: ["string", "null"],
+            description:
+              "The product, as `GET /catalog/products?ids=` takes it. Null, with `slug`, `path` " +
+              "and `image`, where the product is gone, unpublished or not this account's to read.",
+          },
+          slug: { type: ["string", "null"] },
+          path: {
+            type: ["string", "null"],
+            description: "The product's address on the site, as the sitemap states it.",
+          },
+          /** The picture the product's card shows; null where it has none, too. */
+          image: productImageSchema,
           /** The address it will be written to; null where the account has none. */
           email: { type: ["string", "null"] },
           joinedAt: { type: "string", format: "date-time" },

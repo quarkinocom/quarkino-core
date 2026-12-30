@@ -92,6 +92,7 @@ const lineSchema = {
     "availability",
     "image",
     "path",
+    "maxPerOrder",
   ],
   properties: {
     productId: { type: "string" },
@@ -107,6 +108,12 @@ const lineSchema = {
     lineKey: { type: "string" },
     /** How many (#246). 1 for a single piece; more only for a counted unit. */
     quantity: { type: "integer", minimum: 1 },
+    maxPerOrder: {
+      type: ["integer", "null"],
+      description:
+        "The most one order may take of what this line is for, null where the shop set no cap. " +
+        "More of it is refused with `cart.max_per_order`.",
+    },
     /** `unitPriceMinor × quantity`, the number every basket total sums. */
     lineTotalMinor: { type: "integer" },
     /**

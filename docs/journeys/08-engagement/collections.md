@@ -129,7 +129,8 @@ touched. The site's call answers 404.
 1. `GET /collections/start-here?page=1&pageSize=20` with the reader's language → the collection (`key`,
    `title`; the editor's `purpose` is not published) and items: `ordinal`, and an entry
    `{id, title, slug, locale, typeKey, path, image}` (`path` its address as the
-   sitemap states it; `image` the picture its card shows as an asset, else its social image, or null), a term `{id, name, slug, taxonomyKey}`, or a person
+   sitemap states it; `image` the picture its card shows as an asset, else its social image, or null; a product also
+   carries `price`, `priceFrom`, `pricesVary` and `availability`, its card's, in the shop's currency), a term `{id, name, slug, taxonomyKey}`, or a person
    `{id, displayName, avatarUrl, deleted}`; `total`.
 
 **Result.** Only what this reader may see, numbered 1, 2, 3 without gaps, with a total that counts the

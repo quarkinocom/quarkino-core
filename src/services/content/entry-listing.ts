@@ -25,7 +25,7 @@ export const LISTED_ENTRY_SELECT = {
   path: true,
   data: true,
   contentTypeId: true,
-  contentType: { select: { key: true } },
+  contentType: { select: { key: true, config: true } },
 } as const;
 
 export type ListedEntryRow = Prisma.EntryGetPayload<{ select: typeof LISTED_ENTRY_SELECT }>;
@@ -46,7 +46,7 @@ function pictureIdsOf(entry: ListedEntryRow): string[] {
 
 /**
  * Each entry's {@link ListedEntry}, by its id. The reads are per answer: one
- * for the pictures of each organisation in it, and the addresses' two.
+ * for the pictures of each organisation in it, and one for the addresses where a type composes them.
  */
 export async function listedEntriesOf(
   entries: readonly ListedEntryRow[],

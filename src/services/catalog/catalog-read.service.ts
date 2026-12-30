@@ -9,12 +9,16 @@ import { firstImage, toProductCard, type ProductCard, type ProductImage } from "
 import { PRODUCT_TYPE_KEY } from "./product-type-key.js";
 import { getDefaultLocale } from "../i18n/locale-settings.js";
 import {
+  GUEST_GATE,
   entryReaderGate,
   getPublishedEntry,
   listPublishedEntries,
 } from "../content/content-read.service.js";
 import { featuredAssetId } from "../../modules/content/public/readers.js";
-import { findPublishedEntrySummaries } from "../../repositories/content/entry.repository.js";
+import {
+  findPublishedEntrySummaries,
+  findReadableParents,
+} from "../../repositories/content/entry.repository.js";
 import { findCardFields } from "../../modules/content/public/content-types.js";
 import { findPresentAssetIds } from "../../repositories/media/asset.repository.js";
 import { mediaPath } from "../../lib/storage/keys.js";
@@ -54,12 +58,14 @@ export { PRODUCT_TYPE_KEY };
 export async function productImagesOf(
   rows: readonly { id: string; data: unknown }[],
   baseUrl = "",
+  /** Which of the featured assets exist, where the caller's own read said so. */
+  known?: ReadonlySet<string>,
 ): Promise<Map<string, ProductImage | null>> {
   const dataOf = (row: { data: unknown }) => (row.data ?? {}) as Record<string, unknown>;
   const ids = [
     ...new Set(rows.map((r) => featuredAssetId(dataOf(r))).filter((id): id is string => !!id)),
   ];
-  const present = await findPresentAssetIds(ids);
+  const present = known ?? (await findPresentAssetIds(ids));
   return new Map(
     rows.map((row) => {
       const data = dataOf(row);
@@ -73,6 +79,15 @@ export async function productImagesOf(
     }),
   );
 }
+
+/** The featured assets these rows were read with, for {@link productImagesOf}. */
+export const picturedIn = (rows: readonly { data: unknown; pictured: boolean }[]) =>
+  new Set(
+    rows.flatMap((row) => {
+      const id = row.pictured ? featuredAssetId(row.data) : null;
+      return id ? [id] : [];
+    }),
+  );
 
 export async function listProductCards(
   input: ProductSearchInput,
@@ -117,7 +132,7 @@ export async function productCardsByIds(
 
 /**
  * The newest products whose TITLE holds the query, as cards, with no count:
- * what the search box shows. The grid's read and the grid's cards (gated,
+ * what the search box shows (its `total` is the grid's, counted beside it). The grid's read and the grid's cards (gated,
  * priced, narrowed to the shop), with two differences a keystroke needs: the
  * match is the title alone, not the grid's `search` over the title, reference
  * and tagline, and there is no `COUNT(*)` over every match, which a box of
@@ -312,6 +327,8 @@ export interface CollectionCard {
   title: string;
   cover: ProductImage | null;
   excerpt: string | null;
+  /** The collection it is filed under, while visitors may read it; null at the root. */
+  parentId: string | null;
 }
 
 export interface BrandCard {
@@ -346,6 +363,10 @@ export async function listCollections(
     null,
     storefront,
   );
+  const parents = await findReadableParents(
+    entries.map((entry) => entry.id),
+    GUEST_GATE.sql("e"),
+  );
   return {
     collections: entries.map((e) => ({
       id: e.id,
@@ -353,6 +374,7 @@ export async function listCollections(
       title: e.title,
       cover: image(e.fields.cover),
       excerpt: text(e.fields.excerpt),
+      parentId: parents.get(e.id) ?? null,
     })),
     total,
     page,

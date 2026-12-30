@@ -32,6 +32,7 @@ import { CART_LINE_VALIDATE, PRICE_ADJUST } from "./public/filter-points.js";
 import { LINE_KINDS } from "./public/line-kinds.js";
 import { COMMERCE_TRANSLATABLES } from "../../services/commerce/commerce.translatables.js";
 import { unitsFollowTheEntry } from "../../services/inventory/entry-availability.decorator.js";
+import { offersOnCuratedLists } from "../../services/catalog/entry-offers.decorator.js";
 import { variantsOnTheProductPage } from "../../services/catalog/variant-read.js";
 import { COMMERCE_WALLET_ENTRY_KINDS } from "../../services/commerce/wallet-entry-kinds.js";
 import { conversionFeeFromSaleRules } from "../../services/commerce/wallet-conversion-fee.decorator.js";
@@ -138,6 +139,7 @@ export const COMMERCE_DOMAIN = {
   decorators: [
     unitsFollowTheEntry,
     variantsOnTheProductPage,
+    offersOnCuratedLists,
     conversionFeeFromSaleRules,
     ordersTakeUnrecordedGatewayEvents,
     guestOrdersFollowTheAddress,

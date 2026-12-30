@@ -60,6 +60,13 @@ export interface PublicEntry {
    */
   price: PublicEntryPrice | null;
   /**
+   * The price to show as "from", and whether the variants on sale have more than
+   * one, as the product's card says them. Absent where `price` is not resolved
+   * or null: an article's page is what it was.
+   */
+  priceFrom?: PublicEntryPrice;
+  pricesVary?: boolean;
+  /**
    * The season this piece is on sale in (M55 T55.8 AC5).
    *
    * ABSENT means NOT RESOLVED — a listing does not spend the query, and

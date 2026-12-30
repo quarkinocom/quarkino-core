@@ -12107,3 +12107,26 @@ Every redirect gateway (`refundSupported: false`), and one that is not installed
 | `POST /checkout/preview`                                                                             | description | `expectedTotalMinor` is `money.totalMinor`, the total before store credit, with `useWallet` or without; `payableMinor` in its place is 409 `checkout.price_changed`. Nothing changed.                                                                                                                                                                                           |
 | `POST /checkout/`, `POST /checkout/preview`                                                          | additive    | `address.label` (up to 50 characters): the buyer's own name for the address, as their address book has it. Kept with the order; an unknown key was 400.                                                                                                                                                                                                                         |
 | `GET /me/orders/`, `GET /me/orders/{id}`, `POST /orders/lookup`                                      | additive    | `shipTo.label`, when the checkout sent one. No operator's read carries it, and an address the desk corrects has none. An order placed before has none.                                                                                                                                                                                                                          |
+
+### What a storefront draws without a second read (BG-020, 032, 082, 083, 085, 090, 091, 093)
+
+| Operation                                                             | Change   | Detail                                                                                                                      |
+| --------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------- |
+| every answer with a cart                                              | additive | `maxPerOrder` on a line: the most one order may take of it, null for no cap.                                                |
+| `GET /me/waitlist`                                                    | additive | `productId`, `slug`, `path` and `image` on a row; null where the product is gone, unpublished or not the account's to read. |
+| `GET /catalog/suggest`                                                | additive | `total`: how many products the list's `search` finds for the same words.                                                    |
+| `GET /catalog/collections`                                            | additive | `parentId`: the collection it is filed under, null at the root and where visitors may not read the parent.                  |
+| `GET /catalog/products/{slug}`, `GET /content/{typeKey}/{slug}`       | additive | `priceFrom` and `pricesVary`, as the product's card says them; absent where `price` is null.                                |
+| `GET /collections/{key}`                                              | additive | `price`, `priceFrom`, `pricesVary` and `availability` on a product, its card's, in the shop's currency.                     |
+| `GET /me/saved-articles`, `GET /cart/shipping-quote`, `GET /me/inbox` | text     | What `type` takes; that `freeShipping` is absent and never null; what `kind` and `data` of a notice hold.                   |
+
+### Structured data states the addresses the sitemap does
+
+`seo` of every public read of an entry.
+
+| What                        | Change  | Detail                                                                                                                                                           |
+| --------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| addresses in `seo.jsonLd`   | meaning | A product's, its offers', an article's and each step's of the trail follow a path pattern and composed addresses. They were `/{slug}`, a page that is not there. |
+| the first step of the trail | meaning | "Home" in the reader's language.                                                                                                                                 |
+| a price in `IRT`            | meaning | Told as `IRR`, ten times the amount: a toman has no ISO 4217 code. `price` and every other amount stay in tomans.                                                |
+| `seo.metaDescription`       | meaning | Where nobody wrote one, taken from a text field of more than one word alone. A choice's value, a date or a link was taken too.                                   |

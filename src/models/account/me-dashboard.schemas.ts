@@ -63,7 +63,9 @@ export const savedArticleListSchema = {
           slug: { type: "string" },
           type: {
             type: "string",
-            description: "The content type's key: `typeKey`, by its older name.",
+            description:
+              "The content type's key: `typeKey`, by its older name. `product` for a product; the " +
+              "others are the types the instance defines (`article`, `page`, ...), so not a closed list.",
           },
           typeKey: { type: "string" },
           /** Its address on the site, as its canonical and the sitemap state it. */

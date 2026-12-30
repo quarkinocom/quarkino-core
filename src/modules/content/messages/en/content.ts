@@ -2,6 +2,8 @@
 export const enContent: Readonly<Record<string, string>> = {
   "content.sort_with_search":
     "Search results are ordered by relevance and cannot be sorted another way. Clear the search or the sort.",
+  // The first step of a page's trail, in its structured data.
+  "content.breadcrumb_home": "Home",
   // ── content types / fields (shared "not found" / conflict) ─────────────
   "content.type_not_found": "Content type not found.",
   "content.field_not_attached": "That field is not attached to this content type.",

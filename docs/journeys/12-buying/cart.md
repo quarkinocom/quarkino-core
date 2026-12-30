@@ -46,7 +46,7 @@ flowchart TD
 1. The header asks `GET /cart/` to show a number. That read makes a cart and a cookie. 200 with no lines.
 2. They choose a size. The page knows the variant's `id`.
 3. "Add to basket" → `POST /cart/lines` with `productId` and, for a product sold by variant, `productUnitId` → 201 with the basket. `quantity` is one when left out; more than one is for counted goods (J7). Each line answers its `lineKey`, its `quantity` and `lineTotalMinor`.
-4. The basket page reads `GET /cart/` again: lines with title, `image` (the picture the product's card shows, null where it has none), `path` (the product's address), the size in the reader's words (`variant.options`: `label` and `valueLabel`), price, the total, tax as the shop's own place would charge it (no address is known yet; the tax block is null when nothing is charged), `requiresShipping`, codes, and three lists of what the server changed by itself: `removed`, `repriced`, `couponsDropped`.
+4. The basket page reads `GET /cart/` again: lines with title, `image` (the picture the product's card shows, null where it has none), `path` (the product's address), `maxPerOrder` (the most one order may take of it, null for no cap: stop the stepper there), the size in the reader's words (`variant.options`: `label` and `valueLabel`), price, the total, tax as the shop's own place would charge it (no address is known yet; the tax block is null when nothing is charged), `requiresShipping`, codes, and three lists of what the server changed by itself: `removed`, `repriced`, `couponsDropped`.
 5. They take one out → `DELETE /cart/lines/{productId}`; with `?productUnitId=` only that size, without it every line of the product. 200 with the basket.
 
 **Result.** A line with the price it was added at. Nothing is kept off the shelf: another buyer can still take the piece.
@@ -203,7 +203,7 @@ destination is typed, or taken from a saved address ([address book](../02-people
 4. The page lists `offers` (need an address) and `pickup`, each with its `methodId`, `methodKey`,
    fee, `approximate` with `rateUsedAt` when converted, what it requires, its `formSlug` and its
    `window` of bookable days; the buyer picks one and the checkout sends it ([checkout](checkout.md)).
-   A method with a "free over X" rule also carries `freeShipping{thresholdMinor, remainingMinor}`:
+   A method with a "free over X" rule also carries `freeShipping{thresholdMinor, remainingMinor}` (the key is absent for any other, never null):
    the page says "100.00 more for free delivery", and `remainingMinor` is 0 once the basket is there.
 
 **Result.** Nothing in the basket changes. The buyer has the fee the checkout will charge for that

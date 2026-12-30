@@ -80,7 +80,8 @@ count}`, each category before those below it, in the operator's order. A categor
    letter. While they type, the box asks → `GET /catalog/suggest?q=<typed>&limit=5` and opens a dropdown: the
    collections and the brands whose name holds it (`id`, `slug`, `title`, by title) and the newest products whose
    title holds it, as the grid's cards. Titles only, folded as the grid's search folds: a word in a product's
-   tagline is found when they press enter, not suggested. One or two letters carry the grid's bound. A collection
+   tagline is found when they press enter, not suggested. `total` is what the grid will
+   say on enter ("all 24 results"), so it may be more than the titles shown. One or two letters carry the grid's bound. A collection
    or brand only some people may read is never offered.
 6. They sort → `sort=newest|price_asc|price_desc|featured|best_selling|popular`, and page → `page=2`.
    `best_selling` is the units sold in paid orders over the last `best_selling_window_days` (90 unless the shop says
@@ -168,7 +169,12 @@ this read.
    the reader's language and values, each value saying `available` and holding its own pictures) and `variants`
    (each with `id`, `code`, `options`, `price`, `availability` and its own `saleWindow`: draw a size whose window is not
    `open` as closed, with its day, before it is chosen; an option value is `available` only where a variant with it is in
-   stock and in season). A product without variants has neither key.
+   stock and in season). A product without variants has neither key. `priceFrom` and `pricesVary` are the card's, for
+   "from 80": absent, both, where nothing is priced. The search-engine data (`seo.jsonLd`) states the addresses the
+   sitemap does, calls the first step of the trail "Home" in the reader's language, and tells a price in tomans in
+   rials (`IRR`, ten times the amount), since a toman has no ISO 4217 code; `price` stays in tomans. Where nobody wrote
+   a description, `seo.metaDescription` is a text field of more than one word, never a stock code or a choice's value such as
+   `in_stock`; with none, the site's default.
 2. The page draws one price and one button, or a chooser, from this single answer. `saleWindow` says whether the
    product may be bought today: `{open: true}`, or `{open: false}` with `reason` `not_yet` or `ended` and the day.
 
@@ -261,7 +267,9 @@ it costs what J2 costs.
 
 **Where they are.** An edit chosen by the shop: "For the summer".
 
-1. `GET /catalog/collections` → a page of `{id, slug, title, cover, excerpt}`.
+1. `GET /catalog/collections` → a page of `{id, slug, title, cover, excerpt, parentId}`; `parentId` is the `id` of
+   the collection it is filed under, null at the root or where visitors may not read the parent. A shop that keeps its
+   tree in a field of its own reads that field on the collection instead.
 2. `GET /catalog/collections/{slug}`, with `currency` if chosen → the collection's entry and a page of its products.
    For a collection page with filters and a sort, the page goes to J1 with `collectionId=<id from the list>` instead.
 

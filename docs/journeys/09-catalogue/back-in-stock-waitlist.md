@@ -129,7 +129,9 @@ of the site that calls it.
 **Where they are.** Their account page.
 
 1. `GET /me/waitlist` → `200 {items}`: the account's open requests, newest first, at most 200, each with
-   `productUnitId`, the product's `title` (null where it is gone), the `email` it will be written to (null for an account
+   `productUnitId`, the product's `title` (null where it is gone), what draws it (`productId`, `slug`,
+   `path`, and `image`, its card's picture; the first three null where the product is gone, unpublished or not theirs to
+   read), the `email` it will be written to (null for an account
    with none), `joinedAt` and `notifiedAt`.
 2. "Stop" on one → `DELETE /me/waitlist/{productUnitId}` → `204`: every open request of the account for that unit,
    whatever address it holds, is left.

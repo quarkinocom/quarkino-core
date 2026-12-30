@@ -8,7 +8,12 @@ import { withComposedPaths } from "./composed-address.js";
  * however many there are.
  */
 export async function entryPathsOf(
-  rows: readonly (CanonicalSubject & { id: string; path: string; contentTypeId: string })[],
+  rows: readonly (CanonicalSubject & {
+    id: string;
+    path: string;
+    contentTypeId: string;
+    contentType?: { key: string; config?: unknown };
+  })[],
 ): Promise<Map<string, string>> {
   const composed = await withComposedPaths(rows);
   return new Map(

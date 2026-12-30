@@ -946,6 +946,27 @@ describe("GET /catalog/collections — the edits", () => {
   });
 });
 
+describe("GET /catalog/collections — the tree", () => {
+  it("S27b 200 — `parentId` is the collection it is filed under, null at the root and under a draft", async () => {
+    const root = await publishedCollection(ids, "nuts");
+    const child = await publishedCollection(ids, "almonds");
+    const hidden = await publishedCollection(ids, "seasonal");
+    const orphan = await publishedCollection(ids, "summer");
+    for (const [id, parentId] of [
+      [child.id, root.id],
+      [orphan.id, hidden.id],
+    ] as const) {
+      await prisma.entry.update({ where: { id }, data: { parentId } });
+    }
+    await prisma.entry.update({ where: { id: hidden.id }, data: { status: "DRAFT" } });
+    const { collections } = (await get("/catalog/collections")).json() as {
+      collections: { slug: string; parentId: string | null }[];
+    };
+    const parents = Object.fromEntries(collections.map((one) => [one.slug, one.parentId]));
+    expect(parents).toMatchObject({ nuts: null, almonds: root.id, summer: null });
+  });
+});
+
 describe("GET /catalog/collections/{slug} — one edit and its pieces", () => {
   it("S28 200 — the collection, with paging metadata", async () => {
     await publishedCollection(ids, "spring-edit", "The Spring Edit");

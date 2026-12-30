@@ -181,6 +181,20 @@ export async function searchProducts(
   return { rows, total, page, pageSize };
 }
 
+/** How many products `?search=` finds this reader: the list's own `total`, with no row read. */
+export async function countSearched(
+  search: string,
+  userId: string | null,
+  storefront: string | null,
+): Promise<number> {
+  return countProducts({
+    ...pickFilters({ search }),
+    readable: (await entryReaderGate(userId)).sql("entries"),
+    storefront,
+    locale: await getDefaultLocale(),
+  });
+}
+
 /** One of the product type's own facet fields, with its counts (#1286). */
 export interface AttributeFacet {
   key: string;

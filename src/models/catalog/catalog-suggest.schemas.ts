@@ -49,7 +49,7 @@ const suggestedEntrySchema = {
 
 export const suggestResponseSchema = {
   type: "object",
-  required: ["collections", "brands", "products"],
+  required: ["collections", "brands", "products", "total"],
   additionalProperties: false,
   properties: {
     collections: {
@@ -76,6 +76,13 @@ export const suggestResponseSchema = {
         "The newest products whose title holds the query, as the product list's cards: gated, " +
         "priced and narrowed to the shop as the grid is. The title alone, not the list's " +
         "`search`, which also reads the reference and the tagline.",
+    },
+    total: {
+      type: "integer",
+      minimum: 0,
+      description:
+        "How many products `GET /catalog/products?search=` finds for the same words: what the box's " +
+        "“all results” leads to. It may be more than the titles holding them.",
     },
   },
 } as const;

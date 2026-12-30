@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 /**
- * Two calls content makes about an entry, which commerce wraps (M79):
+ * Calls content makes about an entry, which commerce wraps (M79):
  * `content.entry.afterSave`, where a product's units follow an availability
  * edited by hand, and `content.entry.readVariants`, where a product's page is
- * given its variants. Content's repository called commerce's unit repository,
+ * given its variants; and `content.entry.readOffers`, where the products on a
+ * curated list are given their price. Content's repository called commerce's unit repository,
  * and its page read commerce's variant read; each now calls its own point and
  * names neither. Held with commerce composed and without it.
  */
@@ -17,11 +18,13 @@ const { runInComposition } = await import("../../src/modules/composed.js");
 const { FIRST_PARTY_UNITS } = await import("../../src/modules/first-party-units.js");
 const { decorated } = await import("../../src/services/decoration/registry.js");
 const { assertDecoratorCallsInner } = await import("../../src/services/decoration/contract.js");
-const { ENTRY_AFTER_SAVE, ENTRY_VARIANTS_READ } =
+const { ENTRY_AFTER_SAVE, ENTRY_OFFERS_READ, ENTRY_VARIANTS_READ } =
   await import("../../src/modules/content/public/entry-points.js");
 const { unitsFollowTheEntry } =
   await import("../../src/services/inventory/entry-availability.decorator.js");
 const { variantsOnTheProductPage } = await import("../../src/services/catalog/variant-read.js");
+const { offersOnCuratedLists } =
+  await import("../../src/services/catalog/entry-offers.decorator.js");
 const { updateEntry } = await import("../../src/repositories/content/entry.repository.js");
 const { ensureImplicitUnit } =
   await import("../../src/repositories/catalog/product-unit.repository.js");
@@ -134,5 +137,47 @@ describe("content.entry.readVariants (M79)", () => {
     expect(await variantsOnTheProductPage.decorate(async () => answered)(query)).toBe(answered);
     // An entry with no variant on sale has none: the page is left without the keys.
     expect(await variantsOnTheProductPage.decorate(async () => null)(query)).toBeNull();
+  });
+});
+
+describe("content.entry.readOffers", () => {
+  it("is content's, and commerce's prices wrap it only where commerce is composed", () => {
+    const withCommerce = compose("content", "commerce");
+    expect(withCommerce.slot("decoratables").owned).toContainEqual({
+      owner: "content",
+      entry: ENTRY_OFFERS_READ,
+    });
+    expect(wrappers(withCommerce, ENTRY_OFFERS_READ.id)).toEqual([
+      "commerce:commerce.product-offers",
+    ]);
+    expect(wrappers(compose("content"), ENTRY_OFFERS_READ.id)).toEqual([]);
+  });
+
+  it("commerce's decorator calls content's part, keeps what it answered, and adds the products alone", async () => {
+    const { id } = await aProduct();
+    await prisma.entry.update({
+      where: { id },
+      data: { status: "PUBLISHED", publishedAt: new Date() },
+    });
+    const said = { price: null, priceFrom: null, pricesVary: false, availability: "elsewhere" };
+    const query = {
+      entries: [
+        { id, typeKey: "product" },
+        { id: "answered", typeKey: "product" },
+        { id: "an-article", typeKey: "article" },
+      ],
+      userId: null,
+      locale: "en",
+    };
+    const inner = async () => new Map([["answered", said]]);
+    const offers = await runInComposition(compose("content", "commerce"), () =>
+      offersOnCuratedLists.decorate(inner)(query),
+    );
+    expect([...offers.keys()].sort()).toEqual(["answered", id].sort());
+    expect(offers.get("answered")).toBe(said);
+    await assertDecoratorCallsInner(offersOnCuratedLists, {
+      args: [{ ...query, entries: [] }],
+      returns: new Map(),
+    });
   });
 });

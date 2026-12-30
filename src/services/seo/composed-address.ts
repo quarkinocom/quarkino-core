@@ -36,6 +36,33 @@ export function patternPathOf(type: { key: string; config: unknown }, slug: stri
   return pattern ? normalisePath(typePathOf(pattern, type.key, slug)) : null;
 }
 
+/** The content types of these rows, read where any row came without its own. */
+async function typesOf(
+  rows: readonly { contentTypeId: string; contentType?: { key: string; config?: unknown } }[],
+): Promise<{ id: string; key: string; config: unknown }[]> {
+  const known = new Map(
+    rows.flatMap((row) =>
+      row.contentType && "config" in row.contentType
+        ? [
+            [
+              row.contentTypeId,
+              {
+                id: row.contentTypeId,
+                key: row.contentType.key,
+                config: row.contentType.config,
+              },
+            ] as const,
+          ]
+        : [],
+    ),
+  );
+  if (rows.every((row) => known.has(row.contentTypeId))) return [...known.values()];
+  return prisma.contentType.findMany({
+    where: { id: { in: [...new Set(rows.map((row) => row.contentTypeId))] } },
+    select: { id: true, key: true, config: true },
+  });
+}
+
 /**
  * The composed address of entries whose type composes its URLs (F-419).
  *
@@ -51,15 +78,18 @@ export function patternPathOf(type: { key: string; config: unknown }, slug: stri
  * ancestors, which keeps `/{slug}` (`composedPath([], slug)` is that anyway).
  */
 export async function withComposedPaths<
-  T extends { id: string; slug: string; path: string; contentTypeId: string },
+  T extends {
+    id: string;
+    slug: string;
+    path: string;
+    contentTypeId: string;
+    /** The row's type, where the caller read its config with the row: then it is not read again. */
+    contentType?: { key: string; config?: unknown };
+  },
 >(rows: readonly T[]): Promise<(T & { composedPath: string | null })[]> {
   if (rows.length === 0) return [];
 
-  const typeIds = [...new Set(rows.map((row) => row.contentTypeId))];
-  const types = await prisma.contentType.findMany({
-    where: { id: { in: typeIds } },
-    select: { id: true, key: true, config: true },
-  });
+  const types = await typesOf(rows);
   // A type's own path pattern is the other producer of an address: a pattern
   // and composed URLs are refused together on write, so a type has one.
   const patterned = new Map(

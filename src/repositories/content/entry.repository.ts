@@ -1350,6 +1350,54 @@ export async function findPublishedEntrySummaries(
   `);
 }
 
+/**
+ * The parent of each of these entries, by its id, where a reader may open the
+ * parent: `readable` is their gate over it, named `e`. A draft parent is left out,
+ * as a reference to a draft is.
+ */
+export async function findReadableParents(
+  ids: readonly string[],
+  readable: Prisma.Sql,
+): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const rows = await prisma.$queryRaw<{ childId: string; parentId: string }[]>(Prisma.sql`
+    SELECT child.id AS "childId", e.id AS "parentId"
+    FROM entries child JOIN entries e ON e.id = child.parent_id
+    WHERE child.id = ANY(${[...ids]}::text[])
+      AND e.deleted_at IS NULL AND e.status = 'PUBLISHED' AND e.is_template = false
+      AND ${sqlFor(PUBLIC_VIEWER, Prisma.raw('e."visible_to_role_ids"'))}
+      AND ${readable}
+  `);
+  return new Map(rows.map((row) => [row.childId, row.parentId]));
+}
+
+/** A summary, and what its target's address on the site is made of. */
+export interface AddressedEntrySummary extends PublicEntrySummary {
+  path: string;
+  seo: Prisma.JsonValue | null;
+  contentTypeId: string;
+  config: Prisma.JsonValue | null;
+}
+
+/** {@link findPublishedEntrySummaries}, for an answer that states where the targets live. */
+export async function findAddressedEntrySummaries(
+  ids: string[],
+  readable: Prisma.Sql,
+): Promise<AddressedEntrySummary[]> {
+  if (ids.length === 0) {
+    return [];
+  }
+  return prisma.$queryRaw<AddressedEntrySummary[]>(Prisma.sql`
+    SELECT e.id, ct.key AS type, e.slug, e.title, e.path, e.seo,
+           e.content_type_id AS "contentTypeId", ct.config
+    FROM entries e JOIN content_types ct ON ct.id = e.content_type_id
+    WHERE e.id = ANY(${ids}::text[])
+      AND e.deleted_at IS NULL AND e.status = 'PUBLISHED' AND e.is_template = false
+      AND ${sqlFor(PUBLIC_VIEWER, Prisma.raw('e."visible_to_role_ids"'))}
+      AND ${readable}
+  `);
+}
+
 export interface IndexableEntryRow {
   slug: string;
   updatedAt: Date;
