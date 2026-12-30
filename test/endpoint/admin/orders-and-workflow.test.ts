@@ -305,7 +305,7 @@ describe("PUT /admin/order-workflow/states — adding a rung to the ladder", () 
     expect(
       String(envelope.message),
       "the refusal must name the state whose flags no longer add up",
-    ).toMatch(/The state "/);
+    ).toMatch(/^The state “[^”]+” says that its orders are paid, but the move “[^”]+”/);
   });
 
   it("S4b a state read and written back verbatim is a no-op", async () => {
@@ -466,7 +466,10 @@ describe("PUT /admin/order-workflow/transitions — declaring a move that may be
       allowAdmin: true,
     });
     const envelope = expectError(res, 422, "VALIDATION_FAILED");
-    expect(String(envelope.message)).toContain("REFUNDED");
+    expect(envelope.key).toBe("order_workflow.unbacked_meaning");
+    expect(String(envelope.message)).toMatch(
+      /“Refunded” .*“Order refunded”.*Refunds the settled payment/,
+    );
     // And it refused rather than half-applying.
     expect((await transitionNamed("refund")).effectKeys).toEqual(existing.effectKeys);
   });

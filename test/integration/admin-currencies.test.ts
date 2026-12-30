@@ -180,7 +180,8 @@ describe("admin currencies (M29 T29.5)", () => {
 
       const res = await patch("USD", { isActive: false });
       expect(res.statusCode).toBe(409);
-      expect(res.json().error.message).toContain("contentType:product");
+      expect(res.json().error.details.uses).toEqual([{ use: "contentType", count: 1 }]);
+      expect(res.json().error.message).toContain("the sale settings of 1 content type(s)");
     });
 
     it("refuses to deactivate the default currency", async () => {

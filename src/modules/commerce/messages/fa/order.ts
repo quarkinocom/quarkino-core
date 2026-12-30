@@ -53,8 +53,18 @@ export const faOrder: Readonly<Record<string, string>> = {
   "order_workflow.invalid_graph": "این گردش‌کار منسجم نیست.",
   "order_workflow.invalid_key": "«{key}» کلید معتبری نیست (حروف کوچک، رقم و زیرخط).",
   "order_workflow.invalid_category": "این جزو دسته‌های وضعیت موجود نیست.",
-  "order_workflow.unbacked_meaning":
-    "وضعیت «{state}» چیزی را وعده می‌دهد که هیچ گامی در مسیر ورود به آن انجام نمی‌دهد. اثر لازم را به مسیر ورود اضافه کنید یا آن وعده را از وضعیت بردارید.",
+  "order_workflow.unbacked_meaning": "وضعیت {state} می‌گوید سفارش‌هایش {promise} است، اما {reason}",
+  "order_workflow_word.promise.paid": "پرداخت‌شده",
+  "order_workflow_word.promise.refunded": "بازپرداخت‌شده",
+  "order_workflow_word.effect_word.mark_paid": "ثبت تسویه روی سفارش (وضعیت پرداخت و زمان پرداخت)",
+  "order_workflow_word.effect_word.refund_payment":
+    "بازپرداخت مبلغ تسویه‌شده در درگاه، پیش از هر نوشتنی",
+  "order_workflow_word.unbacked_move":
+    "جابه‌جایی {move} به آن، اثر «{effect}» را ندارد. این اثر را به آن جابه‌جایی اضافه کنید یا وضعیت را تغییر دهید.",
+  "order_workflow_word.unbacked_start":
+    "همهٔ سفارش‌ها از همین وضعیت آغاز می‌شوند، پس اثر «{effect}» هرگز اجرا نمی‌شود. وضعیت را تغییر دهید یا سفارش‌ها را از وضعیت دیگری آغاز کنید.",
+  "order_workflow_word.unbacked_entry":
+    "سفارش می‌تواند مستقیم در آن ساخته شود، پس اثر «{effect}» هرگز اجرا نمی‌شود. وضعیت را تغییر دهید یا سفارشی را مستقیم در آن نسازید.",
   "order_workflow.unknown_effect": "اثر ناشناختهٔ گردش‌کار: {key}.",
   "order_workflow.unknown_event":
     "رویداد اعلان ناشناخته در «{key}»: این سامانه رویدادی به نام «{event}» نمی‌فرستد.",

@@ -112,7 +112,7 @@ const refusal = (res: Awaited<ReturnType<typeof giveBack>>) => [
 const sent = () =>
   gateway.refund.mock.calls.map(([call]) => (call as { amountMinor: number }).amountMinor);
 
-describe("what an edit left above the total", () => {
+describe("POST /admin/orders/{id}/payments/excess-refund — what an edit left above the total", () => {
   it("🔴 S1 goes back through the gateway, and the order stays paid", async () => {
     const id = await paid([card()]);
     expect(await take(id, "Bag")).toEqual({

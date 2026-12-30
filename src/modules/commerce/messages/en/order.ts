@@ -57,7 +57,19 @@ export const enOrder: Readonly<Record<string, string>> = {
     '"{key}" is not a valid key (lower-case letters, digits and underscores).',
   "order_workflow.invalid_category": "That is not one of the available state categories.",
   "order_workflow.unbacked_meaning":
-    "The state “{state}” promises something that nothing on the way into it does. Add the missing effect to the way in, or take the promise off the state.",
+    "The state {state} says that its orders are {promise}, but {reason}",
+  "order_workflow_word.promise.paid": "paid",
+  "order_workflow_word.promise.refunded": "refunded",
+  "order_workflow_word.effect_word.mark_paid":
+    "Records the settlement on the order (payment status + paid-at)",
+  "order_workflow_word.effect_word.refund_payment":
+    "Refunds the settled payment at its gateway, before anything is written",
+  "order_workflow_word.unbacked_move":
+    "the move {move} into it lacks the effect “{effect}”. Add that effect to the move, or change the state.",
+  "order_workflow_word.unbacked_start":
+    "every order starts in it, so the effect “{effect}” never runs. Change the state, or start orders in another one.",
+  "order_workflow_word.unbacked_entry":
+    "orders can be created directly in it, so the effect “{effect}” never runs. Change the state, or do not create orders in it.",
   "order_workflow.unknown_effect": "Unknown workflow effect: {key}.",
   "order_workflow.unknown_event":
     'Unknown notification event in "{key}": this instance sends no event "{event}".',

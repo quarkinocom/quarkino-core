@@ -45,6 +45,7 @@ const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../helpers/db.js");
 const { loadOrderWorkflow, unbackedMeanings } =
   await import("../../src/services/order/workflow/workflow.service.js");
+const { listOrderEffects } = await import("../../src/services/order/workflow/effect-registry.js");
 const { transitionOrder } = await import("../../src/services/order/workflow/transition.service.js");
 
 let app: FastifyInstance;
@@ -69,6 +70,21 @@ const H = () => ({ cookie: adminCookie });
 const SYSTEM = { kind: "system", reason: "test" } as const;
 const put = (path: string, payload: Record<string, unknown>) =>
   app.inject({ method: "PUT", url: `/admin/order-workflow/${path}`, headers: H(), payload });
+/** What the move editor's picker shows for an effect (`effects[].description`), without its full stop. */
+const inTheForm = (key: string) =>
+  listOrderEffects()
+    .find((effect) => effect.key === key)!
+    .description.replace(/\.$/, "");
+/** The refusal's sentence, in the words of the form, and its raw keys beside it (#362). */
+const unbacked = (res: { json: () => { error: Record<string, never> } }) => {
+  const error = res.json().error as unknown as {
+    key: string;
+    message: string;
+    details: { fieldParams: { states: Record<string, string> } };
+  };
+  expect(error.key).toBe("order_workflow.unbacked_meaning");
+  return { said: error.message, raw: error.details.fieldParams.states };
+};
 const message = (res: { json: () => Record<string, never> }) =>
   JSON.stringify(res.json().error ?? res.json());
 
@@ -155,11 +171,18 @@ describe("a claim nothing backs is refused (#700 AC1)", () => {
     // The state, the flag that made the demand, and the effect that would
     // satisfy it — because "invalid workflow" tells an owner to go and read
     // their whole graph.
-    const body = message(res);
-    expect(body).toContain("paid_by_assertion");
-    expect(body).toContain("paid: true");
-    expect(body).toContain("effect.mark_paid");
-    expect(body).toContain("declare_paid");
+    const { said, raw } = unbacked(res);
+    expect(raw).toMatchObject({
+      state: "paid_by_assertion",
+      demand: "paid: true",
+      effectKey: "effect.mark_paid",
+      via: "declare_paid",
+    });
+    expect(said).toBe(
+      "The state “Paid, apparently” says that its orders are paid, but the move “Declare it paid” " +
+        `into it lacks the effect “${inTheForm("effect.mark_paid")}”. Add that effect to the move, ` +
+        "or change the state.",
+    );
   });
 
   it("refuses a REFUNDED state entered without the refund that makes it true", async () => {
@@ -185,10 +208,14 @@ describe("a claim nothing backs is refused (#700 AC1)", () => {
     });
 
     expect(res.statusCode).toBe(422);
-    const body = message(res);
-    expect(body).toContain("refunded_by_assertion");
-    expect(body).toContain("REFUNDED");
-    expect(body).toContain("pre.refund_payment");
+    const { said, raw } = unbacked(res);
+    expect(raw).toMatchObject({
+      state: "refunded_by_assertion",
+      demand: 'category: "REFUNDED"',
+      effectKey: "pre.refund_payment",
+    });
+    expect(said).toContain("“Refunded, apparently” says that its orders are refunded");
+    expect(said).toContain(`the effect “${inTheForm("pre.refund_payment")}”`);
   });
 
   it("🔒 refuses REMOVING the last backing effect, not only adding an unbacked state", async () => {
@@ -206,9 +233,10 @@ describe("a claim nothing backs is refused (#700 AC1)", () => {
     });
 
     expect(res.statusCode).toBe(422);
-    const body = message(res);
-    expect(body).toContain("effect.mark_paid");
-    expect(body).toContain("settle_payment");
+    const { said, raw } = unbacked(res);
+    expect(raw).toMatchObject({ effectKey: "effect.mark_paid", via: "settle_payment" });
+    expect(said).toContain("the move “Payment received”");
+    expect(said).toContain(inTheForm("effect.mark_paid"));
   });
 
   it("🔒 refuses a paid state orders are created DIRECTLY into", async () => {
@@ -226,7 +254,10 @@ describe("a claim nothing backs is refused (#700 AC1)", () => {
     });
 
     expect(res.statusCode).toBe(422);
-    expect(message(res)).toContain("paid_on_arrival");
+    const { said, raw } = unbacked(res);
+    expect(raw.state).toBe("paid_on_arrival");
+    expect(said).toContain("“Paid on arrival”");
+    expect(said).toContain("orders can be created directly in it");
   });
 });
 

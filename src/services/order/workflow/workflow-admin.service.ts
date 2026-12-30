@@ -12,7 +12,13 @@ import {
 import { CAPABILITIES } from "../../authz/capabilities.js";
 import { FALLBACK_LOCALE } from "../../../i18n/locales.js";
 import { resolveMessage } from "../../../i18n/message-catalog.js";
-import { ConflictError, NotFoundError, ValidationError } from "../../../utils/app-error.js";
+import {
+  ConflictError,
+  NotFoundError,
+  ValidationError,
+  type MessageTerm,
+} from "../../../utils/app-error.js";
+import { unknownSettingTerm } from "../../commerce/rule-words.js";
 import { classifyEffectKeys, listOrderEffects } from "./effect-registry.js";
 import { currentComposition } from "../../../modules/composed.js";
 import { storedKeyFindings } from "./stored-keys.js";
@@ -22,6 +28,7 @@ import {
   loadOrderWorkflow,
   validateWorkflowGraph,
   unbackedMeanings,
+  type UnbackedMeaning,
   type WorkflowProblem,
 } from "./workflow.service.js";
 import type { OrderStateCategory } from "../../../generated/prisma/enums.js";
@@ -117,6 +124,29 @@ function assertKey(key: string, field: string): void {
   }
 }
 
+/** What the refusal says of a claim nothing backs: the names and the words the form shows (#362). */
+function unbackedWords(
+  found: UnbackedMeaning,
+  states: OrderStateShape[],
+  transitions: ResolvedOrderTransition[],
+): { state: MessageTerm; promise: MessageTerm; reason: MessageTerm } {
+  const state = states.find(({ key }) => key === found.state);
+  const move = transitions.find(({ key }) => key === found.via);
+  const refund = found.effectKey === "pre.refund_payment";
+  const effect = `order_workflow_word.effect_word.${refund ? "refund_payment" : "mark_paid"}`;
+  const reason = move ? "unbacked_move" : state?.isInitial ? "unbacked_start" : "unbacked_entry";
+  return {
+    state: state?.nameKey
+      ? { key: "validation.setting_named", terms: { name: state.nameKey } }
+      : unknownSettingTerm(state?.name ?? found.state),
+    promise: `order_workflow_word.promise.${refund ? "refunded" : "paid"}`,
+    reason: {
+      key: `order_workflow_word.${reason}`,
+      terms: { effect, ...(move ? { move: unknownSettingTerm(move.label) } : {}) },
+    },
+  };
+}
+
 /**
  * Refuse a graph that no longer holds together, naming the offending piece.
  *
@@ -154,16 +184,21 @@ async function assertGraphCoherent(
   const unbacked = unbackedMeanings(states, transitions);
   if (unbacked.length > 0) {
     const first = unbacked[0]!;
+    const words = unbackedWords(first, states, transitions);
     throw new ValidationError(
       { states: "order_workflow.unbacked_meaning" },
       {
         messageKey: "order_workflow.unbacked_meaning",
-        params: {
-          state: first.state,
-          demand: first.demand,
-          effectKey: first.effectKey,
-          via: first.via,
+        // The raw keys, for a client: the sentence says the names (#362).
+        fieldParams: {
+          states: {
+            state: first.state,
+            demand: first.demand,
+            effectKey: first.effectKey,
+            via: first.via,
+          },
         },
+        terms: { state: words.state, promise: words.promise, reason: words.reason },
       },
     );
   }

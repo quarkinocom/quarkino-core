@@ -521,9 +521,9 @@ describe("DELETE /admin/spec-forms/{id} — three rules at once, and the one tha
     });
     expectError(back, 400, "BAD_REQUEST");
     expect(
-      back.json().error.message,
+      back.json().error.key,
       "the refusal must be about the missing form, not a stale id",
-    ).not.toMatch(/disabled(Group|Key)Ids/);
+    ).not.toMatch(/^spec\.disabled_(group|key)_unknown$/);
   });
 });
 

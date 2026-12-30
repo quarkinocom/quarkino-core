@@ -178,9 +178,9 @@ describe("placements and entries are different questions (AC 4)", () => {
 describe("what the number implies (AC 3)", () => {
   it("says in its own description that a used type cannot be deleted", () => {
     const def = getReport(KEY)!;
-    // The reader meets `Restrict` where they meet the number, not in a schema
-    // file they will never open.
-    expect(def.description).toMatch(/Restrict/);
+    // The reader meets the refusal where they meet the number, in their own words
+    // and not the schema's (#362).
+    expect(def.description).toMatch(/The database refuses it/);
     expect(def.description).toMatch(/cannot be deleted/);
     expect(def.columns.map((c) => c.key)).toContain("deletable");
   });
