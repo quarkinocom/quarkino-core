@@ -65,4 +65,12 @@ export const faWallet: Readonly<Record<string, string>> = {
   "wallet.kind.deposit_reversal": "برگشت شارژ",
   "wallet.kind.account_merge_out": "انتقال به حساب ادغام‌شده",
   "wallet.kind.account_merge_in": "انتقال از حساب ادغام‌شده",
+  // The words the system itself writes as an entry's reason, one for each
+  // sentence of WALLET_ENTRY_REASON (`src/modules/wallet/public/entry-reasons.ts`).
+  "wallet.entry_reason.top_up": "شارژ کیف پول",
+  "wallet.entry_reason.top_up_refunded": "بازپرداخت شارژ",
+  "wallet.entry_reason.transfer": "انتقال بین کیف پول‌ها",
+  "wallet.entry_reason.conversion": "تبدیل ارز بین کیف پول‌ها",
+  "wallet.entry_reason.account_merge": "ادغام حساب‌ها",
+  "wallet.entry_reason.checkout": "پرداخت هنگام تسویه‌حساب",
 };

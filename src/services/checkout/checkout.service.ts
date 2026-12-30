@@ -52,7 +52,7 @@ import {
 import { checkedAddressExtras } from "../account/address-extras.js";
 import { assertPlaceNamed, fillFromPlace } from "../geo/address-division.js";
 import { isFeatureEnabled } from "../features/feature-flags.service.js";
-import { walletApi } from "../../modules/wallet/public/index.js";
+import { WALLET_ENTRY_REASON, walletApi } from "../../modules/wallet/public/index.js";
 import { findOrderById } from "../../repositories/order/order.repository.js";
 import { resolveCheckoutWallet, WALLET_FEATURE } from "../../modules/wallet/public/index.js";
 import { settleOrderWithNothingToPay } from "../order/order-payment-settlement.service.js";
@@ -670,7 +670,7 @@ async function placePricedOrder(
             amountMinor: walletAppliedCents,
             kind: "order_payment",
             reference: { type: "cart", id: cart.id },
-            reason: "checkout",
+            reason: WALLET_ENTRY_REASON.checkout,
             // Idempotent per cart: a retried checkout reuses the same hold rather
             // than blocking the balance twice.
             idempotencyKey: await cartHoldKey(cart.id),

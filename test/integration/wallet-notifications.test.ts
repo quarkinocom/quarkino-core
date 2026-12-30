@@ -146,4 +146,32 @@ describe("wallet balance notifications (T29.18)", () => {
     expect(events).toContain("wallet.debited");
     expect(events).toContain("wallet.credited");
   });
+
+  it("🔴 the message's reason is in the customer's language, and an operator's words as written", async () => {
+    const { user, wallet: from } = await customerWallet("reader@x.com", 20000);
+    await prisma.user.update({ where: { id: user.id }, data: { locale: "fa" } });
+    const to = await walletRepo.ensureWallet({
+      ownerUserId: user.id,
+      currencyCode: "EUR",
+      code: "second-eur",
+      title: "Savings",
+    });
+    await transferBetweenWalletsForCustomer(user.id, {
+      fromWalletId: from.id,
+      toWalletId: to.id,
+      amountMinor: 8000,
+    });
+    await adminAdjustWallet({
+      walletId: from.id,
+      direction: "CREDIT",
+      amountMinor: 100,
+      reason: "wallet transfer",
+      adminId: await staff(),
+    });
+    expect(notifyMock.notify.mock.calls.map((c) => c[1].reason)).toEqual([
+      "انتقال بین کیف پول‌ها",
+      "انتقال بین کیف پول‌ها",
+      "wallet transfer",
+    ]);
+  });
 });

@@ -409,6 +409,7 @@ export async function adminAdjustWallet(
       amountMinor: input.amountMinor,
       balanceMinor: adjustment.balanceMinor,
       currencyCode: wallet.currencyCode,
+      kind: "ADMIN_ADJUST",
       reason: input.reason.trim(),
     });
 

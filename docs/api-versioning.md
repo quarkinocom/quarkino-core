@@ -12155,3 +12155,15 @@ Every redirect gateway (`refundSupported: false`), and one that is not installed
 
 The number is opaque, as before: a client that cuts it into parts breaks. It stays half of a guest's proof, so it is
 random (`node:crypto`) and never a count. The trade-off is that two numbers no longer say which order came first.
+
+### A wallet entry's reason is told in the reader's language
+
+| Operation                                                                                                 | Change  | Detail                                                                                                                                                                                                                                                                                                                             |
+| --------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /me/wallets/{id}`, `GET /me/wallets/{id}/entries`, `GET /me/wallets/{id}/entries/{entryId}`          | meaning | `reason` is the catalogue's sentence (`wallet.entry_reason.*`) in the reader's language where the system wrote it: a top-up, a refunded one, a transfer, a conversion, an account merge, a checkout. It was the English of the ledger's row (`wallet top-up`, `checkout`) for everybody. Entries written before read the same way. |
+| `GET /admin/wallets/{id}`, `GET /admin/wallets/{id}/entries`, `GET /admin/wallets/{id}/entries/{entryId}` | meaning | The same, in the operator's language.                                                                                                                                                                                                                                                                                              |
+| the messages `wallet.credited` and `wallet.debited`                                                       | meaning | The same for their `reason` variable, in the recipient's language. The default texts do not use it.                                                                                                                                                                                                                                |
+
+An operator's reason for an adjustment, and any reason a module writes that is not on the list, is answered as it was
+written. The English changed too (`checkout` is now "Paid at checkout"): a client that compared the text compares
+`kind` instead. The ledger's rows are not rewritten.

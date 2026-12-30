@@ -8,6 +8,7 @@ import type {
 } from "../../generated/prisma/client.js";
 import { WalletEntryKind } from "../../generated/prisma/client.js";
 import { walletEntryKind } from "../../modules/wallet/public/entry-kinds.js";
+import { WALLET_ENTRY_REASON } from "../../modules/wallet/public/entry-reasons.js";
 import { WALLET_ENTRY_APPENDED, WALLET_HOLD_EXPIRED } from "../../modules/wallet/public/events.js";
 import { emit } from "../../services/events/emit.js";
 import {
@@ -862,7 +863,11 @@ export async function moveBalanceForMergeInTx(
 
   const amountMinor = await settledUnderLock(tx, from);
   if (amountMinor <= 0) return { amountMinor: 0 };
-  const shared = { amountMinor, transferId: input.mergeKey, reason: "account merge" };
+  const shared = {
+    amountMinor,
+    transferId: input.mergeKey,
+    reason: WALLET_ENTRY_REASON.accountMerge,
+  };
   await appendEntryLocked(tx, {
     ...shared,
     walletId: from.id,

@@ -310,6 +310,13 @@ exclusive, both instants. A `kind` nobody declares is refused (`wallet.unknown_k
 answered with an empty page. The summary's totals are those of the entries the list answers for the
 same range.
 
+**An entry's `reason` is told in the reader's language where the words are the system's own** (a
+top-up, a refunded one, a transfer, a conversion, an account merge, a checkout), here and in
+`GET /me/wallets/{id}`, at both doors. The ledger keeps the English words it was written with and is
+never rewritten: `WALLET_ENTRY_REASON` (`src/modules/wallet/public/entry-reasons.ts`) is the closed
+list of them, each with its message, and `tellEntryReason` reads one. An operator's reason, and any
+other a module writes, is answered as it was written.
+
 ## The contract for another module (`walletApi`, experimental since 2.0.0)
 
 A module that is not the wallet adds to a balance and takes from it through one object,

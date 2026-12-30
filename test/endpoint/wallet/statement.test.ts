@@ -418,7 +418,7 @@ describe("GET /me/wallets/{id}/entries/{entryId} — one entry in full", () => {
       amountMinor: 400,
       balanceAfterMinor: 600,
       reference: { type: "order", id: "ord-9" },
-      reason: "checkout",
+      reason: "Paid at checkout",
     });
   });
 
@@ -623,5 +623,97 @@ describe("GET /me/wallets/{id} — what is spendable, with money held (T80.4 AC6
       heldMinor: 1_200,
       availableMinor: 3_800,
     });
+  });
+});
+
+describe("an entry's reason, in the reader's language", () => {
+  /** What the ledger holds for each movement the system made: rows written before are these. */
+  const SYSTEM = [
+    ["CREDIT", 9_000, "DEPOSIT", "wallet top-up", "شارژ کیف پول", "Wallet top-up"],
+    ["DEBIT", 100, "DEPOSIT_REVERSAL", "top-up refunded", "بازپرداخت شارژ", "Top-up refunded"],
+    [
+      "DEBIT",
+      200,
+      "TRANSFER",
+      "wallet transfer",
+      "انتقال بین کیف پول‌ها",
+      "Transfer between wallets",
+    ],
+    [
+      "DEBIT",
+      300,
+      "TRANSFER",
+      "wallet conversion",
+      "تبدیل ارز بین کیف پول‌ها",
+      "Conversion between wallets",
+    ],
+    ["CREDIT", 400, "ACCOUNT_MERGE_IN", "account merge", "ادغام حساب‌ها", "Accounts merged"],
+    ["DEBIT", 500, "ORDER_PAYMENT", "checkout", "پرداخت هنگام تسویه‌حساب", "Paid at checkout"],
+  ] as const;
+
+  async function statement() {
+    const customer = await makeCustomer(app, "reasons@example.com");
+    const wallet = await provisionWallet(app, customer);
+    for (const [direction, amountMinor, kind, reason] of SYSTEM) {
+      await walletRepo.appendEntry({ walletId: wallet.id, direction, amountMinor, kind, reason });
+    }
+    // An operator's own words, one of which the system uses too.
+    for (const words of ["Sorry for the delay", "wallet transfer"]) {
+      const res = await creditWallet(app, admin.cookie, wallet.id, 50, words);
+      expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+    }
+    return { customer, wallet };
+  }
+  const reasonsAt = async (cookie: string, url: string, locale: string) => {
+    const res = await app.inject({
+      method: "GET",
+      url,
+      headers: { cookie, "accept-language": locale },
+    });
+    expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+    const body = res.json() as { items?: EntryDto[]; entries?: EntryDto[] };
+    return (body.items ?? body.entries ?? []).map((entry) => entry.reason).toReversed();
+  };
+
+  it("🔴 the system's words are told in Persian or English, at both doors; a person's are theirs", async () => {
+    const { customer, wallet } = await statement();
+    const persian = [...SYSTEM.map((row) => row[4]), "Sorry for the delay", "wallet transfer"];
+    const english = [...SYSTEM.map((row) => row[5]), "Sorry for the delay", "wallet transfer"];
+    for (const [cookie, base] of [
+      [customer.cookie, `/me/wallets/${wallet.id}`],
+      [admin.cookie, `/admin/wallets/${wallet.id}`],
+    ] as const) {
+      for (const url of [base, `${base}/entries`]) {
+        expect(await reasonsAt(cookie, url, "fa"), url).toEqual(persian);
+        expect(await reasonsAt(cookie, url, "en"), url).toEqual(english);
+      }
+    }
+    // The ledger is not rewritten: it keeps the words it was given.
+    const rows = await prisma.walletLedgerEntry.findMany({
+      where: { walletId: wallet.id },
+      orderBy: { code: "asc" },
+    });
+    expect(rows.slice(0, SYSTEM.length).map((row) => row.reason)).toEqual(
+      SYSTEM.map((row) => row[3]),
+    );
+  });
+
+  it("one entry tells its reason as the list does, at both doors", async () => {
+    const { customer, wallet } = await statement();
+    const topUp = await prisma.walletLedgerEntry.findFirstOrThrow({
+      where: { walletId: wallet.id, kindKey: "DEPOSIT" },
+    });
+    for (const [cookie, door] of [
+      [customer.cookie, "me"],
+      [admin.cookie, "admin"],
+    ] as const) {
+      const res = await app.inject({
+        method: "GET",
+        url: `/${door}/wallets/${wallet.id}/entries/${topUp.id}`,
+        headers: { cookie, "accept-language": "fa" },
+      });
+      expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+      expect((res.json() as { entry: EntryDto }).entry.reason).toBe("شارژ کیف پول");
+    }
   });
 });

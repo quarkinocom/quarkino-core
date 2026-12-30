@@ -1155,7 +1155,8 @@ balance is its own capability and is audited. Deposits (experimental) and top-up
 exists answers 200 with it (201 is a new one). `isDefault: true` takes the place of the owner's default in that
 currency (#348): say so before it is sent. A code of another currency is 409 `wallet.code_taken_other_currency`. A customer's
 wallets list is empty until one is made. A ledger entry about an order has `reference.label`, the
-order's number, beside its `type` and `id`: show the number and link it to the order.
+order's number, beside its `type` and `id`: show the number and link it to the order. An entry's `reason` is ready to
+show: the system's own words come in the operator's language, a person's as they wrote them. Never match on its text; `kind` says what the entry is.
 `GET /admin/wallets/` without `userId` browses every wallet, each
 with its owner in `user`. `GET /admin/wallet/deposits/count` is the deposits' number for the list's filters
 (experimental). A deposit's `reversedMinor` is what was taken back of it; `refundReportedAt` says when the refund of the whole payment was

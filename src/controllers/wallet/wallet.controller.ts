@@ -21,6 +21,7 @@ import {
   type StatementReader,
 } from "../../services/wallet/wallet-statement.service.js";
 import { entryKindOf, type WalletSummary } from "../../repositories/wallet/wallet.repository.js";
+import { tellEntryReason } from "../../modules/wallet/public/entry-reasons.js";
 import type { WalletDirection } from "../../generated/prisma/client.js";
 import type { PageRequest } from "../../utils/pagination.js";
 import { ValidationError } from "../../utils/app-error.js";
@@ -91,7 +92,7 @@ function detailToDto(detail: WalletDetail, locale: string) {
       direction: e.direction,
       amountMinor: e.amountMinor,
       kind: entryKindOf(e),
-      reason: e.reason,
+      reason: tellEntryReason({ kind: entryKindOf(e), reason: e.reason }, locale),
       orderId: e.orderId,
       referenceType: e.referenceType,
       referenceId: e.referenceId,
@@ -322,6 +323,7 @@ export async function getMyWalletEntries(request: EntriesRequest, reply: Fastify
     { userId: request.user.userId },
     request.params.id,
     request.query,
+    await resolveRequestLocale(request),
   );
   return reply.header("cache-control", "no-store").send(page);
 }
@@ -332,6 +334,7 @@ export async function getMyWalletEntry(request: EntryRequest, reply: FastifyRepl
     { userId: request.user.userId },
     request.params.id,
     request.params.entryId,
+    await resolveRequestLocale(request),
   );
   return reply.header("cache-control", "no-store").send({ entry });
 }
@@ -348,13 +351,23 @@ export async function getMyWalletSummary(request: SummaryRequest, reply: Fastify
 
 /** GET /admin/wallets/:id/entries — any wallet's statement, for staff. */
 export async function adminGetWalletEntries(request: EntriesRequest, reply: FastifyReply) {
-  const page = await listStatementEntries(STAFF, request.params.id, request.query);
+  const page = await listStatementEntries(
+    STAFF,
+    request.params.id,
+    request.query,
+    await resolveRequestLocale(request),
+  );
   return reply.header("cache-control", "no-store").send(page);
 }
 
 /** GET /admin/wallets/:id/entries/:entryId — one entry of any wallet, for staff. */
 export async function adminGetWalletEntry(request: EntryRequest, reply: FastifyReply) {
-  const entry = await getStatementEntry(STAFF, request.params.id, request.params.entryId);
+  const entry = await getStatementEntry(
+    STAFF,
+    request.params.id,
+    request.params.entryId,
+    await resolveRequestLocale(request),
+  );
   return reply.header("cache-control", "no-store").send({ entry });
 }
 

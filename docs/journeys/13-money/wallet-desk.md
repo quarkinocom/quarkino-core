@@ -36,6 +36,7 @@ flowchart TD
 1. `GET /admin/wallets/?userId=…` → their wallets with balance, held, available, drift. Without `userId`: every wallet of the instance, each with whose it is (`user`), for a desk that browses; only an operator who speaks for the instance, others are refused 403 `wallet.instance_only`. If they had none the list is empty: a staff read makes no wallet (F-536); the customer's own `GET /me/wallets` still makes the default one.
 2. `GET /admin/wallets/{id}` → numbers and the latest entries.
 3. `GET /admin/wallets/{id}/summary?from&to` for the month, `GET /admin/wallets/{id}/entries?kind=…`, and `GET /admin/wallets/{id}/entries/{entryId}` for the line: which order, which operator.
+   Its `reason` is in the operator's language where the system wrote it, and as typed where a colleague did.
 4. They read the entry's code to the customer, who sees the same code in [their own history](own-wallets.md).
 
 **Result.** Found, or shown to be absent.

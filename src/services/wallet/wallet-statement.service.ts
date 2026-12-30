@@ -1,5 +1,6 @@
 import type { Wallet, WalletLedgerEntry } from "../../generated/prisma/client.js";
 import { storedKind, walletEntryKind } from "../../modules/wallet/public/entry-kinds.js";
+import { tellEntryReason } from "../../modules/wallet/public/entry-reasons.js";
 import {
   entryKindOf,
   findWalletById,
@@ -45,6 +46,7 @@ export interface StatementEntry {
   createdAt: string;
   /** `label` is how a person names the record (an order's number), where its kind can say. */
   reference: { type: string; id: string; label?: string } | null;
+  /** The system's own words in the reader's language, a person's as they wrote them. */
   reason: string | null;
 }
 
@@ -105,7 +107,8 @@ async function referenceLabelsOf(entries: readonly WalletLedgerEntry[]): Promise
 function toEntry(
   wallet: Wallet,
   entry: WalletLedgerEntry,
-  labels: ReferenceLabels = new Map(),
+  labels: ReferenceLabels,
+  locale: string,
 ): StatementEntry {
   const label =
     entry.referenceType && entry.referenceId
@@ -128,7 +131,7 @@ function toEntry(
             ...(label !== undefined ? { label } : {}),
           }
         : null,
-    reason: entry.reason,
+    reason: tellEntryReason({ kind: entryKindOf(entry), reason: entry.reason }, locale),
   };
 }
 
@@ -162,7 +165,8 @@ function kindOf(kind: string | undefined): string | undefined {
 export async function listStatementEntries(
   reader: StatementReader,
   walletId: string,
-  query: StatementQuery = {},
+  query: StatementQuery,
+  locale: string,
 ): Promise<CursorPage<StatementEntry>> {
   const wallet = await readableWallet(reader, walletId);
   const kind = kindOf(query.kind);
@@ -178,18 +182,19 @@ export async function listStatementEntries(
     id: entry.id,
   }));
   const labels = await referenceLabelsOf(page.items);
-  return { ...page, items: page.items.map((entry) => toEntry(wallet, entry, labels)) };
+  return { ...page, items: page.items.map((entry) => toEntry(wallet, entry, labels, locale)) };
 }
 
 export async function getStatementEntry(
   reader: StatementReader,
   walletId: string,
   entryId: string,
+  locale: string,
 ): Promise<StatementEntry> {
   const wallet = await readableWallet(reader, walletId);
   const entry = await findWalletEntry(wallet.id, entryId);
   if (!entry) throw new NotFoundError({ messageKey: "wallet.entry_not_found" });
-  return toEntry(wallet, entry, await referenceLabelsOf([entry]));
+  return toEntry(wallet, entry, await referenceLabelsOf([entry]), locale);
 }
 
 export async function getStatementSummary(
