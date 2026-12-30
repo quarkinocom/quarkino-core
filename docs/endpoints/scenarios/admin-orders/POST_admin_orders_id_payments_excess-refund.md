@@ -35,5 +35,7 @@ it: `POST …/payments/returns`. Nor is a charge of a gateway that gives nothing
 | S8  | nothing above the total; an unknown order                 | 409; 404                                                                                                             | notfound           |
 | S9  | 🔒 without the right; of another organisation; no session | 403; 404; 401 ×2                                                                                                     | forbidden + unauth |
 | S10 | 🔴 the gateway never answers                              | **502** `order_payment.refund_unanswered`; then 409 `refund_resolution.attempt_unanswered`, and nothing more is sent | conflict           |
+| S11 | 🔴 pressed while the first is still at the gateway        | 409 `refund_resolution.attempt_in_flight`; sent once                                                                 | conflict           |
+| S12 | 🔴 a shipped order; one refunded; one cancelled           | 201; 409 `order_payment.no_excess_held` for the other two                                                            | conflict           |
 
 **Not applicable:** `list`, `feature-gate`, `validation` (no body), `locale`, `pii`, `ratelimit`.

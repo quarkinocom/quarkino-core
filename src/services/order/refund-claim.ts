@@ -784,7 +784,8 @@ async function answerAttempt(
  * against the broken implementation too.
  *
  * Returns the claim that was paid, or null when there was nothing to refund.
- * Throws whatever the gateway threw, with what it refused released first: a
+ * Throws what the person who pressed is told ({@link refusalForOperator}), the
+ * gateway's own error as its cause, with what it refused released first: a
  * refund that failed at its first charge leaves the order exactly as it found it,
  * one that failed later leaves counted what the charges before it gave back, and
  * in both the caller's transition never happens.

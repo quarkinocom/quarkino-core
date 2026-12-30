@@ -187,8 +187,51 @@ describe("what an edit left above the total", () => {
       refundableCents: 400,
       gatewayRefundableCents: 0,
     });
-    expect((await giveBack(id)).statusCode).toBe(409);
+    expect(refusal(await giveBack(id))).toEqual([409, "order_payment.no_excess_held"]);
     expect(sent()).toEqual([]);
+    // Nor can the desk write it down: only money taken by hand is given back by hand.
+    const byHand = await app.inject({
+      method: "POST",
+      url: `/admin/orders/${id}/payments/returns`,
+      headers: { cookie },
+      payload: { amountCents: 400, method: "cash", reason: "Given back in cash." },
+    });
+    expect(refusal(byHand)).toEqual([422, "order_payment.return_exceeds_held"]);
+  });
+
+  it("🔴 S11 pressed while another refund of the order is at the gateway: it says so", async () => {
+    const id = await paid([card()]);
+    await take(id, "Bag");
+    let answer!: () => void;
+    gateway.refund.mockImplementationOnce(
+      () => new Promise((resolve) => (answer = () => resolve({ kind: "none" }))),
+    );
+    const first = giveBack(id);
+    await vi.waitFor(() => expect(sent()).toEqual([400]));
+    const second = await giveBack(id);
+    answer();
+    expect(refusal(second)).toEqual([409, "refund_resolution.attempt_in_flight"]);
+    expect((await first).statusCode).toBe(201);
+    expect(sent()).toEqual([400]);
+  });
+
+  it("🔴 S12 no state refuses it: a shipped order gives back; one refunded or cancelled holds nothing", async () => {
+    const shipped = await paid([card()]);
+    await take(shipped, "Bag");
+    await prisma.order.update({ where: { id: shipped }, data: { stateKey: "shipped" } });
+    expect((await giveBack(shipped)).statusCode).toBe(201);
+    for (const status of ["refunded", "cancelled"]) {
+      const id = await paid([card()]);
+      await take(id, "Bag");
+      const moved = await app.inject({
+        method: "PATCH",
+        url: `/admin/orders/${id}/status`,
+        headers: { cookie },
+        payload: { status, reason: "Asked by phone" },
+      });
+      expect(moved.statusCode, moved.body).toBe(200);
+      expect(refusal(await giveBack(id)), status).toEqual([409, "order_payment.no_excess_held"]);
+    }
   });
 
   it("🔴 S6 raised again afterwards, the order owes what went back", async () => {
