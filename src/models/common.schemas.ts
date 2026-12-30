@@ -473,7 +473,7 @@ export const RETURN_URL_DESCRIPTION =
  * What a report and an exporter declare their filters in, and a dashboard widget
  * its settings, as the catalogues answer it: a small JSON Schema, each filter with its words (backlog 1474).
  */
-export const declaredFilterSchema = {
+export const declaredFilterSchema = namedSchema("DeclaredFilters", {
   ...openResponse(OPEN_REASON.jsonSchema),
   properties: {
     type: { type: "string" },
@@ -513,4 +513,4 @@ export const declaredFilterSchema = {
     required: { type: "array", items: { type: "string" } },
     additionalProperties: { type: "boolean" },
   },
-} as const;
+} as const);

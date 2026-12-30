@@ -47,6 +47,9 @@ const REQUEST_SCHEMA = /(?:Body|Query|Querystring|Params)\w*Schema$/;
  * an exemption from a MISCLASSIFICATION belongs in `NOT_A_LIST` instead.
  */
 const EXEMPT: Readonly<Record<string, string>> = {
+  declaredFilterSchema:
+    "what ONE report, exporter or widget declares its filters in, a small JSON Schema (#20): the arrays " +
+    "inside it are `required`, its own names, and a filter's `options`, a closed list in code.",
   requesterTicketSchema:
     "one ticket as its requester reads it (#340), with the `followUps` opened from it: each its id and " +
     "number, a handful at most, since each is a new ticket the requester wrote after this one closed.",

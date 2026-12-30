@@ -5080,6 +5080,88 @@
         ],
         "type": "object"
       },
+      "DeclaredFilters": {
+        "additionalProperties": true,
+        "description": "Open by design — a JSON Schema document — its keywords are JSON Schema's, not this API's",
+        "properties": {
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "properties": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "description": "Open by design — a JSON Schema document — its keywords are JSON Schema's, not this API's",
+              "properties": {
+                "description": {
+                  "description": "In the request's language.",
+                  "type": "string"
+                },
+                "descriptionKey": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "label": {
+                  "description": "In the request's language (backlog 1474).",
+                  "type": "string"
+                },
+                "labelKey": {
+                  "description": "The message `label` came from; null when it is a literal.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "options": {
+                  "description": "The values to choose from, where the filter has a known list; absent otherwise. `enum`, where there is one, is what a request is held to.",
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "labelKey": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "value": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "label",
+                      "labelKey"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "label",
+                "labelKey"
+              ],
+              "type": "object"
+            },
+            "description": "One entry for each filter, by the name a request sends it under.",
+            "type": "object"
+          },
+          "required": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "DeliverySlot": {
         "properties": {
           "capacity": {
@@ -38239,86 +38321,7 @@
                             "type": "string"
                           },
                           "configSchema": {
-                            "additionalProperties": true,
-                            "description": "Open by design — a JSON Schema document — its keywords are JSON Schema's, not this API's",
-                            "properties": {
-                              "additionalProperties": {
-                                "type": "boolean"
-                              },
-                              "properties": {
-                                "additionalProperties": {
-                                  "additionalProperties": true,
-                                  "description": "Open by design — a JSON Schema document — its keywords are JSON Schema's, not this API's",
-                                  "properties": {
-                                    "description": {
-                                      "description": "In the request's language.",
-                                      "type": "string"
-                                    },
-                                    "descriptionKey": {
-                                      "type": [
-                                        "string",
-                                        "null"
-                                      ]
-                                    },
-                                    "label": {
-                                      "description": "In the request's language (backlog 1474).",
-                                      "type": "string"
-                                    },
-                                    "labelKey": {
-                                      "description": "The message `label` came from; null when it is a literal.",
-                                      "type": [
-                                        "string",
-                                        "null"
-                                      ]
-                                    },
-                                    "options": {
-                                      "description": "The values to choose from, where the filter has a known list; absent otherwise. `enum`, where there is one, is what a request is held to.",
-                                      "items": {
-                                        "additionalProperties": false,
-                                        "properties": {
-                                          "label": {
-                                            "type": "string"
-                                          },
-                                          "labelKey": {
-                                            "type": [
-                                              "string",
-                                              "null"
-                                            ]
-                                          },
-                                          "value": {
-                                            "type": "string"
-                                          }
-                                        },
-                                        "required": [
-                                          "value",
-                                          "label",
-                                          "labelKey"
-                                        ],
-                                        "type": "object"
-                                      },
-                                      "type": "array"
-                                    }
-                                  },
-                                  "required": [
-                                    "label",
-                                    "labelKey"
-                                  ],
-                                  "type": "object"
-                                },
-                                "description": "One entry for each filter, by the name a request sends it under.",
-                                "type": "object"
-                              },
-                              "required": {
-                                "items": {
-                                  "type": "string"
-                                },
-                                "type": "array"
-                              },
-                              "type": {
-                                "type": "string"
-                              }
-                            },
-                            "type": "object"
+                            "$ref": "#/components/schemas/DeclaredFilters"
                           },
                           "configurable": {
                             "type": "boolean"
@@ -52188,86 +52191,7 @@
                             ]
                           },
                           "filterSchema": {
-                            "additionalProperties": true,
-                            "description": "Open by design — a JSON Schema document — its keywords are JSON Schema's, not this API's",
-                            "properties": {
-                              "additionalProperties": {
-                                "type": "boolean"
-                              },
-                              "properties": {
-                                "additionalProperties": {
-                                  "additionalProperties": true,
-                                  "description": "Open by design — a JSON Schema document — its keywords are JSON Schema's, not this API's",
-                                  "properties": {
-                                    "description": {
-                                      "description": "In the request's language.",
-                                      "type": "string"
-                                    },
-                                    "descriptionKey": {
-                                      "type": [
-                                        "string",
-                                        "null"
-                                      ]
-                                    },
-                                    "label": {
-                                      "description": "In the request's language (backlog 1474).",
-                                      "type": "string"
-                                    },
-                                    "labelKey": {
-                                      "description": "The message `label` came from; null when it is a literal.",
-                                      "type": [
-                                        "string",
-                                        "null"
-                                      ]
-                                    },
-                                    "options": {
-                                      "description": "The values to choose from, where the filter has a known list; absent otherwise. `enum`, where there is one, is what a request is held to.",
-                                      "items": {
-                                        "additionalProperties": false,
-                                        "properties": {
-                                          "label": {
-                                            "type": "string"
-                                          },
-                                          "labelKey": {
-                                            "type": [
-                                              "string",
-                                              "null"
-                                            ]
-                                          },
-                                          "value": {
-                                            "type": "string"
-                                          }
-                                        },
-                                        "required": [
-                                          "value",
-                                          "label",
-                                          "labelKey"
-                                        ],
-                                        "type": "object"
-                                      },
-                                      "type": "array"
-                                    }
-                                  },
-                                  "required": [
-                                    "label",
-                                    "labelKey"
-                                  ],
-                                  "type": "object"
-                                },
-                                "description": "One entry for each filter, by the name a request sends it under.",
-                                "type": "object"
-                              },
-                              "required": {
-                                "items": {
-                                  "type": "string"
-                                },
-                                "type": "array"
-                              },
-                              "type": {
-                                "type": "string"
-                              }
-                            },
-                            "type": "object"
+                            "$ref": "#/components/schemas/DeclaredFilters"
                           },
                           "formats": {
                             "items": {
@@ -112920,86 +112844,7 @@
                             ]
                           },
                           "filterSchema": {
-                            "additionalProperties": true,
-                            "description": "Open by design — a JSON Schema document — its keywords are JSON Schema's, not this API's",
-                            "properties": {
-                              "additionalProperties": {
-                                "type": "boolean"
-                              },
-                              "properties": {
-                                "additionalProperties": {
-                                  "additionalProperties": true,
-                                  "description": "Open by design — a JSON Schema document — its keywords are JSON Schema's, not this API's",
-                                  "properties": {
-                                    "description": {
-                                      "description": "In the request's language.",
-                                      "type": "string"
-                                    },
-                                    "descriptionKey": {
-                                      "type": [
-                                        "string",
-                                        "null"
-                                      ]
-                                    },
-                                    "label": {
-                                      "description": "In the request's language (backlog 1474).",
-                                      "type": "string"
-                                    },
-                                    "labelKey": {
-                                      "description": "The message `label` came from; null when it is a literal.",
-                                      "type": [
-                                        "string",
-                                        "null"
-                                      ]
-                                    },
-                                    "options": {
-                                      "description": "The values to choose from, where the filter has a known list; absent otherwise. `enum`, where there is one, is what a request is held to.",
-                                      "items": {
-                                        "additionalProperties": false,
-                                        "properties": {
-                                          "label": {
-                                            "type": "string"
-                                          },
-                                          "labelKey": {
-                                            "type": [
-                                              "string",
-                                              "null"
-                                            ]
-                                          },
-                                          "value": {
-                                            "type": "string"
-                                          }
-                                        },
-                                        "required": [
-                                          "value",
-                                          "label",
-                                          "labelKey"
-                                        ],
-                                        "type": "object"
-                                      },
-                                      "type": "array"
-                                    }
-                                  },
-                                  "required": [
-                                    "label",
-                                    "labelKey"
-                                  ],
-                                  "type": "object"
-                                },
-                                "description": "One entry for each filter, by the name a request sends it under.",
-                                "type": "object"
-                              },
-                              "required": {
-                                "items": {
-                                  "type": "string"
-                                },
-                                "type": "array"
-                              },
-                              "type": {
-                                "type": "string"
-                              }
-                            },
-                            "type": "object"
+                            "$ref": "#/components/schemas/DeclaredFilters"
                           },
                           "granularities": {
                             "items": {
