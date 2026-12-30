@@ -11833,3 +11833,9 @@ Without the key, and on an instance with one organisation, both answer as before
 | `GET /seo/sitemap`, `/seo/sitemap.xml`, `/seo/sitemap-{locale}-{index}.xml`, `/seo/sitemap.html` | meaning  | With `x-storefront-key`, the organisation's own pages at its own address. Without it, the instance's, less the pages of an organisation whose `storefront_url` is an address of its own. |
 | `GET /seo/robots`                                                                                | meaning  | With the key, that organisation's sitemap address and its own rules, the instance's for the one it has not set.                                                                          |
 | the settings of an organisation                                                                  | additive | `robots_allow` and `robots_disallow` may be set for one organisation.                                                                                                                    |
+
+### The buyer of an overdue invoice is told
+
+| What              | Change    | Detail                                                                                                                                                                                                                            |
+| ----------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `invoice.overdue` | behaviour | Sent, once for each invoice on terms, within the hour after its due date while its order is neither paid nor cancelled. It was never sent. Nothing for an invoice that fell due before the upgrade. No answer of the API changes. |

@@ -16,10 +16,10 @@ import { notify } from "../notifications/notify.js";
  *
  * ## The overdue notification fires once
  *
- * Deduped per document by the job id, so a sweep that runs every hour does not
- * send an hourly reminder. The dedupe lives in the queue rather than in a
- * "reminded_at" column, for the same reason as above: there is no column to
- * write.
+ * The sweep runs every hour and tells each invoice's buyer once: a row in
+ * `invoice_overdue_notices` says it was done. A table and not a column, for the
+ * same reason as above: there is no column to write. An invoice that fell due
+ * before the sweep was scheduled has its row from the migration.
  */
 
 export interface OutstandingInvoice {
@@ -48,6 +48,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  */
 export async function listOutstandingInvoices(
   asOf: Date = new Date(),
+  /** The ones whose buyer has not been told, for the sweep. */
+  options: { untoldOnly?: boolean } = {},
 ): Promise<OutstandingInvoice[]> {
   const rows = await prisma.legalDocument.findMany({
     where: {
@@ -55,7 +57,9 @@ export async function listOutstandingInvoices(
       dueAt: { lt: asOf },
       // An order that never settled. `PAID` and `REFUNDED` are both closed as
       // far as "is anybody still owing us this" goes.
-      order: { paymentStatus: { notIn: ["PAID", "REFUNDED"] } },
+      // Nor is anything owed for an order that was cancelled before it was paid.
+      order: { paymentStatus: { notIn: ["PAID", "REFUNDED"] }, cancelledAt: null },
+      ...(options.untoldOnly ? { overdueNotice: null } : {}),
     },
     select: {
       id: true,
@@ -107,7 +111,7 @@ export interface OverdueSweepResult {
  * a second time to everybody it has already emailed.
  */
 export async function sweepOverdueInvoices(asOf: Date = new Date()): Promise<OverdueSweepResult> {
-  const outstanding = await listOutstandingInvoices(asOf);
+  const outstanding = await listOutstandingInvoices(asOf, { untoldOnly: true });
   const onTerms = outstanding.filter(
     (invoice) => invoice.dueAt.getTime() > invoice.issuedAt.getTime(),
   );
@@ -129,11 +133,17 @@ export async function sweepOverdueInvoices(asOf: Date = new Date()): Promise<Ove
         user: contact,
         // A phone with no text route leaves no row, or the hourly sweep would add one each time.
         addressesByKind: true,
-        // Once per document, ever. The dedupe is in the job id because an
-        // immutable document has nowhere to record that it was reminded about.
+        // For a sweep that stopped between the message and the row below, and
+        // for two that run at once: the delivery is not written twice.
         dedupeKey: `invoice.overdue-${invoice.id}`,
       },
     );
+    // Also where every route is off and nothing went out: switching one on later
+    // starts with what falls due from then on, and not with a backlog.
+    await prisma.invoiceOverdueNotice.createMany({
+      data: [{ documentId: invoice.id }],
+      skipDuplicates: true,
+    });
     notified += 1;
   }
 

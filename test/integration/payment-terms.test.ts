@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const notifyMock = vi.hoisted(() => ({ notify: vi.fn() }));
@@ -190,14 +191,55 @@ describe("payment terms on an invoice (M40 T40.2f)", () => {
     const call = notifyMock.notify.mock.calls[0]!;
     expect(call[0]).toBe("invoice.overdue");
     expect(call[1]).toMatchObject({ formattedTotal: "EUR 122.00" });
-    // Once per DOCUMENT, ever. The dedupe is in the job id because an immutable
-    // document has nowhere to record that it was reminded about.
+    // Once per DOCUMENT, ever: the key covers a sweep that stopped half way, and
+    // the row in `invoice_overdue_notices` every one after it.
     expect(call[2]).toMatchObject({ dedupeKey: `invoice.overdue-${documentId}` });
 
     notifyMock.notify.mockClear();
-    await sweepOverdueInvoices(asOf);
-    const second = notifyMock.notify.mock.calls[0]!;
-    expect(second[2]).toMatchObject({ dedupeKey: `invoice.overdue-${documentId}` });
+    expect((await sweepOverdueInvoices(asOf)).notified).toBe(0);
+    expect(notifyMock.notify).not.toHaveBeenCalled();
+    // Still owed, and still in the list of what is.
+    expect(await listOutstandingInvoices(asOf)).toHaveLength(1);
+  });
+
+  it("🔴 a message that could not be handed over is tried again by the next sweep", async () => {
+    const { orderId } = await issued("ORD-T033", 30, new Date(Date.UTC(2026, 0, 10)));
+    await prisma.order.update({ where: { id: orderId }, data: { paymentStatus: "PENDING" } });
+    const asOf = new Date(Date.UTC(2026, 5, 1));
+    notifyMock.notify.mockRejectedValueOnce(new Error("the queue is away"));
+    await expect(sweepOverdueInvoices(asOf)).rejects.toThrow("the queue is away");
+    expect((await sweepOverdueInvoices(asOf)).notified).toBe(1);
+  });
+
+  it("🔴 tells nobody of an order that was cancelled before it was paid", async () => {
+    const { orderId } = await issued("ORD-T034", 30, new Date(Date.UTC(2026, 0, 10)));
+    await prisma.order.update({
+      where: { id: orderId },
+      data: { paymentStatus: "PENDING", cancelledAt: new Date(Date.UTC(2026, 0, 12)) },
+    });
+    const asOf = new Date(Date.UTC(2026, 5, 1));
+    expect((await sweepOverdueInvoices(asOf)).notified).toBe(0);
+    expect(await listOutstandingInvoices(asOf)).toEqual([]);
+  });
+
+  it("🔴 the upgrade counts what fell due before it as told, and nothing else", async () => {
+    const day = 24 * 60 * 60 * 1000;
+    const past = await issued("ORD-T035", 30, new Date(Date.now() - 60 * day));
+    const next = await issued("ORD-T036", 30, new Date(Date.now() - 29 * day));
+    for (const { orderId } of [past, next]) {
+      await prisma.order.update({ where: { id: orderId }, data: { paymentStatus: "PENDING" } });
+    }
+    const sql = readFileSync(
+      "prisma/migrations/20270301090300_invoice_overdue_notices/migration.sql",
+      "utf8",
+    );
+    await prisma.$executeRawUnsafe(sql.slice(sql.indexOf("INSERT INTO")));
+
+    expect((await sweepOverdueInvoices()).notified).toBe(0);
+    const later = new Date(Date.now() + 2 * day);
+    expect((await sweepOverdueInvoices(later)).notified).toBe(1);
+    const told = notifyMock.notify.mock.calls.map(([, , options]) => options.dedupeKey);
+    expect(told).toEqual([`invoice.overdue-${next.documentId}`]);
   });
 
   it("🔴 reminds a buyer with a phone alone at the phone, and one with both by email alone (#356)", async () => {

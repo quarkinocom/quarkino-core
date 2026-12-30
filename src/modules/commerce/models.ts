@@ -1281,6 +1281,18 @@ export const COMMERCE_MODELS: readonly ModelDeclaration[] = Object.freeze([
     exportSection: "orders",
   }),
   defineModel({
+    model: "InvoiceOverdueNotice",
+    scope: scoped("LegalDocument"),
+    personalData: {
+      holds: "none",
+      because:
+        "an invoice's id and the time its buyer was told that it is overdue; no address and no text.",
+    },
+    retention: retained(
+      "kept as long as its invoice: without it the buyer would be told a second time.",
+    ),
+  }),
+  defineModel({
     model: "LegalDocumentRender",
     scope: scoped("LegalDocument"),
     personalData: {
