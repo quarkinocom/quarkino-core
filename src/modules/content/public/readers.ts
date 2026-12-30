@@ -14,3 +14,9 @@ export {
   type EntryReader,
   type EntryReaderGate,
 } from "../../../services/content/content-read.service.js";
+/** An entry of any type as a list shows it: its type, its address and its picture. */
+export {
+  LISTED_ENTRY_SELECT,
+  listedEntriesOf,
+  type ListedEntryRow,
+} from "../../../services/content/entry-listing.js";

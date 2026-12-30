@@ -11721,3 +11721,10 @@ labels it.
 | ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `GET /collections/{key}` | behaviour | An entry's `image` is the picture its card shows (`featured_image`), else its social image, else null (was: the social image alone, so a product with a picture answered null). A picture is still an asset: a product whose only picture is an old address typed into `product_media` answers its social image or null. |
 | `GET /collections/{key}` | behaviour | `path` is the address the canonical and the sitemap state: a type's path pattern and composed addresses count, and a declared path is normalised (was: `/{slug}` for both, and the declared path as typed).                                                                                                              |
+
+### The saved list by content type, with a picture and an address
+
+| Operation                | Change   | Detail                                                                                                                                                                            |
+| ------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /me/saved-articles` | additive | `type`, a content type's key: only the saved entries of that type, and `total` counts them alone. A key no type has answers 200 with an empty list, as `GET /search?types=` does. |
+| `GET /me/saved-articles` | additive | Each item has `typeKey` (the same as `type`, which stays), `path` and `image`, by the rules of `GET /collections/{key}`.                                                          |

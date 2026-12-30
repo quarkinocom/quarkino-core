@@ -295,10 +295,13 @@ describe("GET /me/saved-articles — what I kept", () => {
     expect(body.articles).toHaveLength(1);
     expect(Object.keys(body.articles[0]).sort()).toEqual([
       "entryId",
+      "image",
+      "path",
       "savedAt",
       "slug",
       "title",
       "type",
+      "typeKey",
     ]);
     expect(body.articles[0]).toMatchObject({ entryId: entry.id, title: "How to apply" });
   });

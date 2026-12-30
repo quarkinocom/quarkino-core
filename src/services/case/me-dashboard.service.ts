@@ -15,6 +15,7 @@ import { BadRequestError } from "../../utils/app-error.js";
 import { PUBLIC_VIEWER, whereFor } from "../authz/visibility.js";
 import {
   entryReaderGate,
+  listedEntriesOf,
   listPublishedEntries,
   type EntryReaderGate,
 } from "../../modules/content/public/readers.js";
@@ -79,7 +80,9 @@ export async function markFeedRead(
 
 export async function listSavedArticlesForUser(
   userId: string,
-  opts: { page?: number; pageSize?: number } = {},
+  opts: { page?: number; pageSize?: number; type?: string } = {},
+  /** The origin the pictures' addresses are made absolute against. */
+  baseUrl = "",
 ) {
   const page = opts.page && opts.page > 0 ? Math.floor(opts.page) : 1;
   const pageSize = Math.min(
@@ -91,16 +94,23 @@ export async function listSavedArticlesForUser(
     listSavedArticles(userId, gate.sql("e"), {
       skip: (page - 1) * pageSize,
       take: pageSize,
+      typeKey: opts.type,
     }),
-    countReadableSaved(userId, gate),
+    countReadableSaved(userId, gate, opts.type),
   ]);
+  const listed = await listedEntriesOf(
+    rows.map((row) => row.entry),
+    baseUrl,
+  );
   // Nothing is dropped here: the gate's SQL holds its date rules too (#265), so
   // a page is full while there are rows for it and `total` counts the same ones.
   const articles = rows.map((r) => ({
     entryId: r.entryId,
     title: r.entry.title,
     slug: r.entry.slug,
+    // `type` is the older name of `typeKey`, kept for the clients that read it.
     type: r.entry.contentType.key,
+    ...listed.get(r.entryId)!,
     savedAt: r.createdAt.toISOString(),
   }));
   return { articles, total, page, pageSize };
@@ -120,9 +130,13 @@ export async function saveArticleForUser(userId: string, entryId: string): Promi
 }
 
 /** The saved list's own count: only what the person may still read (F-055). */
-async function countReadableSaved(userId: string, held?: EntryReaderGate): Promise<number> {
+async function countReadableSaved(
+  userId: string,
+  held?: EntryReaderGate,
+  typeKey?: string,
+): Promise<number> {
   const gate = held ?? (await entryReaderGate(userId));
-  return countSavedArticles(userId, gate.sql("e"));
+  return countSavedArticles(userId, gate.sql("e"), typeKey);
 }
 
 export async function removeSavedArticleForUser(userId: string, entryId: string): Promise<void> {
