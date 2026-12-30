@@ -1,6 +1,6 @@
 import { assertMayActOnOrder } from "./order-access.js";
 import { findOrderById } from "../../repositories/order/order.repository.js";
-import { wasSettled } from "../order/money-by-hand.js";
+import { owedMinorOf, wasSettled, type HeldFigures } from "../order/money-by-hand.js";
 import { takesPayment } from "../order/order-balance.js";
 import { openAtAGateway, paymentAttemptsOf, withdrawAttempt } from "../order/open-attempts.js";
 import { readOrderRulesSnapshot } from "../order/order-rules-snapshot.js";
@@ -131,7 +131,7 @@ export async function startPaymentForOrder(
     const open = provider.resume
       ? await findPaymentTransactionByProviderRef(order.paymentIntentId)
       : null;
-    const owedNow = order.totalCents - order.walletAppliedCents - order.paidCents;
+    const owedNow = await owedMinorOf(order);
     if (open && open.status === "PENDING" && open.amountMinor !== owedNow) {
       // Withdrawn at the gateway FIRST: closing it only in the ledger left the
       // old secret live, and a gateway's word reopens a closed attempt, so the
@@ -162,7 +162,7 @@ export async function startPaymentForOrder(
   // reaches here as PENDING; a zero remainder is therefore a defensive guard.
   // Less what has already ARRIVED (M39 T39.5d): a deposit taken at the desk
   // means the card is charged for the balance, not for the whole order again.
-  const payableCents = order.totalCents - order.walletAppliedCents - order.paidCents;
+  const payableCents = await owedMinorOf(order);
   if (payableCents <= 0) {
     throw new ConflictError({ messageKey: "checkout.order_not_payable" });
   }
@@ -254,13 +254,10 @@ export async function startPaymentForOrder(
  * by somebody else, and is joined under its own number. One for another amount
  * is withdrawn, as for an order not paid yet (F-106).
  */
-async function balanceAttempt(order: {
-  id: string;
-  totalCents: number;
-  walletAppliedCents: number;
-  paidCents: number;
-}): Promise<{ resumed: PaymentSession | null; attemptNo: number }> {
-  const owedNow = order.totalCents - order.walletAppliedCents - order.paidCents;
+async function balanceAttempt(
+  order: HeldFigures,
+): Promise<{ resumed: PaymentSession | null; attemptNo: number }> {
+  const owedNow = await owedMinorOf(order);
   const attempts = await paymentAttemptsOf(order.id);
   const next = { resumed: null, attemptNo: attempts.length };
   let answer: { resumed: PaymentSession | null; attemptNo: number } = next;

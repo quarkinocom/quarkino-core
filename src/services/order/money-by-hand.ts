@@ -114,6 +114,33 @@ export const wasSettled = (order: { paymentStatus: string; paidAt: Date | null }
   order.paymentStatus === "PAID" ||
   (order.paymentStatus === "PARTIALLY_PAID" && order.paidAt !== null);
 
+/**
+ * What an order still owes: its total, less what store credit covers and what
+ * has been received. The one answer of the desk, a payment link, the customer's
+ * own payment and a transfer, so none refuses what another would take.
+ *
+ * Received is the larger of two figures. The order's own (`paidCents`) keeps a
+ * refund made as a favour from being asked back by an edit (#79). What the
+ * ledger says is held counts money a request wrote there and died before the
+ * order said so (#255), less what a gateway gave back, which has no row of its
+ * own: read without that, a part refund hid a balance that was owed.
+ */
+export async function owedMinorOf(
+  order: HeldFigures,
+  db: Prisma.TransactionClient = prisma,
+): Promise<number> {
+  const received = await receivedMinorOf(order, db);
+  return Math.max(0, order.totalCents - order.walletAppliedCents - received);
+}
+
+/** What {@link owedMinorOf} takes off: what counts as received for the order. */
+export async function receivedMinorOf(
+  order: HeldFigures,
+  db: Prisma.TransactionClient = prisma,
+): Promise<number> {
+  return Math.max(order.paidCents, await heldMinorOf(order, db));
+}
+
 /** The order names a gateway's charge, and the ledger has never heard of it. */
 async function ownChargeIsUnrecorded(
   order: Pick<HeldFigures, "paymentIntentId">,

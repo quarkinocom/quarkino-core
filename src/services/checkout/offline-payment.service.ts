@@ -14,7 +14,7 @@ import {
   settlePaymentByProviderRef,
 } from "../../modules/payments/public/index.js";
 import { takesPayment } from "../order/order-balance.js";
-import { wasSettled } from "../order/money-by-hand.js";
+import { owedMinorOf, wasSettled } from "../order/money-by-hand.js";
 import { paymentAttemptsOf } from "../order/open-attempts.js";
 import type { PaymentTransaction } from "../../generated/prisma/client.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
@@ -123,7 +123,7 @@ export async function startOfflinePaymentForOrder(
   }
 
   // Offline covers whatever store credit did not (parity with the card path).
-  const payableCents = order.totalCents - order.walletAppliedCents - order.paidCents;
+  const payableCents = await owedMinorOf(order);
   if (payableCents <= 0) throw new ConflictError({ messageKey: "checkout.order_not_payable" });
 
   // One attempt for what the order owes, recorded through the offline provider

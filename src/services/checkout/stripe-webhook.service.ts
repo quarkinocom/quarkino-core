@@ -73,7 +73,7 @@ async function onPaymentSucceeded(event: UnrecordedGatewayEvent): Promise<boolea
   if (!order) return false;
   if (order.paymentStatus === "PAID") return true; // already settled (idempotent)
 
-  const owed = orderAmountDue(order);
+  const owed = await orderAmountDue(order);
   // The charge that settled it, told again after an edit left it owing (#79).
   const settled = wasSettled(order);
   if (settled && event.providerRef === order.paymentIntentId) return true;

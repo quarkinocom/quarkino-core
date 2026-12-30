@@ -4,7 +4,7 @@ import { prisma } from "../../database/prisma.js";
 import { appendOrderEvent } from "../../repositories/order/order.repository.js";
 import { captureChange } from "../history/capture.js";
 import { DRAFT_STATE_KEY } from "./draft-state.js";
-import { isGatewayPayment, wasSettled } from "./money-by-hand.js";
+import { isGatewayPayment, receivedMinorOf, wasSettled } from "./money-by-hand.js";
 import { resolveOrderState } from "./workflow/workflow.service.js";
 
 /**
@@ -79,7 +79,11 @@ export async function applyToBalance(
   if (order?.paymentStatus !== "PARTIALLY_PAID" || !wasSettled(order)) return false;
   if (await isPastItsBalance(order)) return false;
 
-  const paidCents = order.paidCents + payment.amountMinor;
+  // The payment is on the ledger already, in this transaction.
+  const paidCents = Math.max(
+    order.paidCents + payment.amountMinor,
+    await receivedMinorOf(order, tx),
+  );
   const square = paidCents >= order.totalCents - order.walletAppliedCents;
   const names =
     payment.providerRef !== null &&

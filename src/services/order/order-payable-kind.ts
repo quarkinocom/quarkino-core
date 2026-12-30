@@ -13,7 +13,7 @@ import {
 } from "../../repositories/order/order.repository.js";
 import { mayActOnOrder } from "../checkout/order-access.js";
 import { reportsChanged } from "../reports/invalidation.js";
-import { wasSettled } from "./money-by-hand.js";
+import { owedMinorOf, wasSettled, type HeldFigures } from "./money-by-hand.js";
 import { applyToBalance, takesPayment, wasAppliedToBalance } from "./order-balance.js";
 import { readOrderRulesSnapshot, readTaxBreakdown } from "./order-rules-snapshot.js";
 import {
@@ -89,14 +89,11 @@ const operatorOf = (actor: PaymentActor) => (actor.kind === "operator" ? actor :
  * order's FROZEN rules. One definition, read by the kind when a payment starts
  * and by the shop when a gateway confirms a payment the ledger never recorded.
  */
-export function orderAmountDue(
-  order: Pick<
-    OrderWithDetail,
-    "totalCents" | "walletAppliedCents" | "paidCents" | "rulesSnapshot" | "currency"
-  >,
-): { amountMinor: number; currencyCode: string } {
+export async function orderAmountDue(
+  order: HeldFigures & Pick<OrderWithDetail, "rulesSnapshot" | "currency">,
+): Promise<{ amountMinor: number; currencyCode: string }> {
   return {
-    amountMinor: order.totalCents - order.walletAppliedCents - order.paidCents,
+    amountMinor: await owedMinorOf(order),
     currencyCode: readOrderRulesSnapshot(order.rulesSnapshot)?.currency.code ?? order.currency,
   };
 }
@@ -109,7 +106,7 @@ export const orderPayableKind = definePayableKind({
     const order = await findOrderById(orderId);
     if (!order) return null;
     if (!(await takesPayment(order))) return null;
-    const { amountMinor } = orderAmountDue(order);
+    const { amountMinor, currencyCode } = await orderAmountDue(order);
     if (amountMinor <= 0) return null;
 
     // Everything the gateway is told comes from the order's FROZEN rules, not
@@ -127,7 +124,7 @@ export const orderPayableKind = definePayableKind({
     }
     return {
       amountMinor,
-      currencyCode: orderAmountDue(order).currencyCode,
+      currencyCode,
       userId: order.userId,
       organizationId: order.organizationId,
       description: `Order ${order.orderNumber}`,

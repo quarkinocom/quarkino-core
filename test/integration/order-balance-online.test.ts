@@ -386,6 +386,51 @@ describe("paying the balance", () => {
     expect(await figures(id)).toMatchObject({ paymentStatus: "PAID", paidCents: 1290 });
   });
 
+  it("🔴 after a part refund and an edit down then up, the desk, a link, a transfer and the customer ask the same", async () => {
+    await prisma.paymentMethod.create({
+      data: { key: "bank", title: "Bank", providerKey: "offline", isOffline: true, enabled: true },
+    });
+    const record = (id: string, amountCents: number) =>
+      app.inject({
+        method: "POST",
+        url: `/admin/orders/${id}/payments`,
+        headers: { ...H, "idempotency-key": randomUUID() },
+        payload: { amountCents, method: "cash" },
+      });
+    const { id } = await owing(100);
+    await charged(await pay(id)); // 1,100 at the gateway, for 1,100
+    await refundOrderPayment(id, 200, { key: "refund:claim:part" });
+    const extra = await prisma.orderLine.findFirstOrThrow({
+      where: { orderId: id, title: "Extra" },
+    });
+    const removed = await app.inject({
+      method: "DELETE",
+      url: `/admin/orders/${id}/lines/${extra.id}`,
+      headers: H,
+    });
+    expect(removed.statusCode, removed.body).toBe(200);
+    await add(id, 150);
+    // It costs 1,150 and is square at 1,000: 900 is held, 100 more was a favour.
+    const owed = 150;
+    expect((await row(id)).totalCents).toBe(1150);
+    expect((await mint(id)).json()).toMatchObject({ link: { amountCents: owed } });
+    expect(intents.get(await pay(id))!.amountCents).toBe(owed);
+    const transfer = await app.inject({
+      ...elsewhere(),
+      method: "POST",
+      url: `/checkout/${id}/offline-payment`,
+      headers: { cookie: `cart_token=${GUEST}` },
+      payload: { paymentMethodKey: "bank" },
+    });
+    expect(transfer.json()).toMatchObject({ payment: { amountMinor: owed } });
+    expect((await record(id, owed + 1)).json().error).toMatchObject({
+      key: "order_desk.payment_exceeds_owed",
+    });
+    const paid = await record(id, owed);
+    expect(paid.statusCode, paid.body).toBe(201);
+    expect(await figures(id)).toMatchObject({ paymentStatus: "PAID", paidCents: 1150 });
+  });
+
   it("🔒 another organisation's operator mints no link for it", async () => {
     const { id } = await owing();
     const org = (name: string) =>
