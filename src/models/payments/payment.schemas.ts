@@ -5,6 +5,7 @@
  */
 
 import { cursorPageSchema, cursorQueryProperties } from "../../utils/cursor.js";
+import { namedSchema } from "../named-schema.js";
 
 const STATUSES = ["PENDING", "CLAIMED", "CONFIRMED", "FAILED", "CANCELLED"] as const;
 
@@ -103,7 +104,7 @@ export const startPaymentResponseSchema = {
 } as const;
 
 /** One payment as its payer reads it: no bank reference and no gateway id. */
-const paymentRecordSchema = {
+const paymentRecordSchema = namedSchema("CustomerPayment", {
   type: "object",
   required: [
     "transactionId",
@@ -139,7 +140,7 @@ const paymentRecordSchema = {
     cancelledAt: { type: ["string", "null"], format: "date-time" },
   },
   additionalProperties: false,
-} as const;
+} as const);
 
 export const paymentRecordResponseSchema = {
   type: "object",

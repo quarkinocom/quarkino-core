@@ -8,6 +8,7 @@
  */
 import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
+import { namedSchema } from "../named-schema.js";
 
 /** What the list can be sorted and searched by. */
 export const departmentListContract = defineListContract({
@@ -33,7 +34,7 @@ const localeMapSchema = (maxLength: number) =>
 const nameMap = localeMapSchema(120);
 const descriptionMap = localeMapSchema(2000);
 
-const departmentSchema = {
+const departmentSchema = namedSchema("Department", {
   type: "object",
   additionalProperties: false,
   properties: {
@@ -76,9 +77,9 @@ const departmentSchema = {
     "createdAt",
     "updatedAt",
   ],
-} as const;
+} as const);
 
-const memberSchema = {
+const memberSchema = namedSchema("DepartmentMember", {
   type: "object",
   additionalProperties: false,
   properties: {
@@ -119,7 +120,7 @@ const memberSchema = {
     "createdAt",
     "updatedAt",
   ],
-} as const;
+} as const);
 
 export const departmentIdParamsSchema = {
   type: "object",

@@ -1,3 +1,5 @@
+import { namedSchema } from "./named-schema.js";
+
 /**
  * Shared OpenAPI/JSON-Schema pieces referenced across routes so the generated
  * docs have clean, reusable components instead of duplicated inline shapes.
@@ -383,7 +385,7 @@ export const paginationMetaProperties = {
 } as const;
 
 /** A variant's own sale window (#266), on the product's page and on a card alike. */
-export const variantSaleWindowSchema = {
+export const variantSaleWindowSchema = namedSchema("SaleWindow", {
   type: "object",
   required: ["open"],
   description:
@@ -403,7 +405,7 @@ export const variantSaleWindowSchema = {
         "it was on sale for `ended`.",
     },
   },
-} as const;
+} as const);
 
 /**
  * The map pin and the second number an address body may carry (#66), on every

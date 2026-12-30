@@ -8,6 +8,7 @@ import {
 import { fieldConditionSchema } from "../fields/condition.schema.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { namedSchema } from "../named-schema.js";
 
 /**
  * The field-set contract (M58 T58.4, #193).
@@ -17,7 +18,7 @@ import { REPORT_CALENDARS } from "../../services/reports/period.js";
  * into definitions, so anything the schema lets through is written into every
  * definition that names the set and read back by every consumer of one.
  */
-const memberSchema = {
+const memberSchema = namedSchema("FieldSetMember", {
   type: "object",
   additionalProperties: false,
   required: ["key", "label", "type"],
@@ -35,7 +36,7 @@ const memberSchema = {
      */
     visibleWhen: fieldConditionSchema,
   },
-} as const;
+} as const);
 
 export const fieldSetKeyPattern = "^[a-z][a-z0-9_]*$";
 
@@ -74,7 +75,7 @@ export const updateFieldSetBodySchema = {
   },
 } as const;
 
-const fieldSetSchema = {
+const fieldSetSchema = namedSchema("FieldSet", {
   type: "object",
   properties: {
     id: { type: "string" },
@@ -86,7 +87,7 @@ const fieldSetSchema = {
     /** How many definitions have applied it — what an operator needs before editing. */
     usedBy: { type: "integer" },
   },
-} as const;
+} as const);
 
 export const fieldSetResponseSchema = {
   type: "object",

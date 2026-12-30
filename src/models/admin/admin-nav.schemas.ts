@@ -1,3 +1,5 @@
+import { namedSchema } from "../named-schema.js";
+
 /**
  * OpenAPI/validation schemas for the admin navigation endpoint (M21 T21.1).
  * Response props not listed here are stripped by Fastify's serializer, so the
@@ -78,7 +80,7 @@ const hiddenItemSchema = {
   additionalProperties: false,
 } as const;
 
-export const navigationResponseSchema = {
+export const navigationResponseSchema = namedSchema("AdminNavigation", {
   type: "object",
   required: ["groups", "quickCreate"],
   properties: {
@@ -100,7 +102,7 @@ export const navigationResponseSchema = {
         "already stands in this order; an arranging screen edits this and sends it back.",
     },
   },
-} as const;
+} as const);
 
 /**
  * Per-admin preference save (T21.2). All entries are nav **item** keys except

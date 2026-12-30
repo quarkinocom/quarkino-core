@@ -430,7 +430,7 @@ describe("sharedSchemas (T76.2)", () => {
     ).toThrow(/"Order" is contributed to sharedSchemas twice: by "commerce" and by "points_twin"/);
   });
 
-  it("lists in an app without a module the components the published spec lists, in its order", async () => {
+  it("lists in an app without a module every shared schema, and the named shapes of its own operations, in the published order", async () => {
     const app = await buildApp({ modules: [bare] });
     try {
       await app.ready();
@@ -438,9 +438,19 @@ describe("sharedSchemas (T76.2)", () => {
       const published = JSON.parse(readFileSync("docs/endpoints/openapi.json", "utf8")) as {
         components: { schemas: Record<string, unknown> };
       };
-      expect(Object.keys(live.components.schemas)).toEqual(
-        Object.keys(published.components.schemas),
+      const listed = Object.keys(live.components.schemas);
+      expect(listed).toEqual(
+        Object.keys(published.components.schemas).filter((name) => listed.includes(name)),
       );
+      // A route may name a shared schema whatever is composed (`Price#`), so
+      // each is there; a `namedSchema` is there with an operation that has it.
+      expect(listed).toEqual(
+        expect.arrayContaining(
+          sharedSchemasOf(composeSelection(selectModules("all"), undefined)).map(({ $id }) => $id),
+        ),
+      );
+      expect(listed).toContain("AdminProfile");
+      expect(listed).not.toContain("Coupon");
       // And the validator resolves a module's component as the spec names it.
       const validate = app.validatorCompiler!({
         schema: { $ref: "Price#" },

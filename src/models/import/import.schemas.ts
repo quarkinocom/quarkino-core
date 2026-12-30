@@ -1,4 +1,5 @@
 import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
+import { namedSchema } from "../named-schema.js";
 
 /**
  * AJV schemas for the import endpoints (M42 T42.2e).
@@ -120,7 +121,7 @@ const skipReasonSchema = {
   },
 } as const;
 
-const previewRowSchema = {
+const previewRowSchema = namedSchema("ImportPreviewRow", {
   type: "object",
   additionalProperties: false,
   properties: {
@@ -146,7 +147,7 @@ const previewRowSchema = {
     // key the client localizes, and the column it concerns.
     reason: skipReasonSchema,
   },
-} as const;
+} as const);
 
 /**
  * What a buyer is charged in one context, before or after the file (M57 T57.9,

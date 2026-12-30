@@ -5,6 +5,7 @@ import {
   twoFactorStatusSchema,
 } from "../security/security.schemas.js";
 import { CAPABILITIES } from "../../services/authz/capabilities.js";
+import { namedSchema } from "../named-schema.js";
 
 export const adminLoginBodySchema = {
   type: "object",
@@ -20,7 +21,7 @@ export const adminLoginBodySchema = {
   additionalProperties: false,
 } as const;
 
-export const adminProfileSchema = {
+export const adminProfileSchema = namedSchema("AdminProfile", {
   type: "object",
   properties: {
     id: { type: "string", examples: ["clx1a2b3c4d5e6f7g8h9"] },
@@ -61,7 +62,7 @@ export const adminProfileSchema = {
     },
     pendingEmailExpiresAt: { type: ["string", "null"], format: "date-time", examples: [null] },
   },
-} as const;
+} as const);
 
 /**
  * Self-service credential change. `newPassword` requires `currentPassword`

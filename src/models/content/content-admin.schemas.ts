@@ -10,6 +10,7 @@ import { REPORT_CALENDARS } from "../../utils/calendars.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { fieldComputationRef, fieldConditionSchema } from "../fields/condition.schema.js";
 import { TYPE_KEY_PATTERN } from "./type-key.js";
+import { namedSchema } from "../named-schema.js";
 const CONTENT_FIELD_TYPES = [
   "TEXT",
   "TEXTAREA",
@@ -115,7 +116,7 @@ export const updateContentFieldBodySchema = {
   },
 } as const;
 
-const contentFieldSchema = {
+const contentFieldSchema = namedSchema("ContentField", {
   type: "object",
   properties: {
     id: { type: "string" },
@@ -131,7 +132,7 @@ const contentFieldSchema = {
     maxLength: { type: ["integer", "null"] },
     isActive: { type: "boolean" },
   },
-} as const;
+} as const);
 
 export const contentFieldResponseSchema = {
   type: "object",
@@ -273,7 +274,7 @@ export const updateContentTypeBodySchema = {
   },
 } as const;
 
-const contentTypeFieldSchema = {
+const contentTypeFieldSchema = namedSchema("ContentTypeField", {
   type: "object",
   properties: {
     id: { type: "string" },
@@ -297,9 +298,9 @@ const contentTypeFieldSchema = {
     minLength: { type: ["integer", "null"] },
     maxLength: { type: ["integer", "null"] },
   },
-} as const;
+} as const);
 
-const contentTypeSchema = {
+const contentTypeSchema = namedSchema("ContentType", {
   type: "object",
   properties: {
     id: { type: "string" },
@@ -317,7 +318,7 @@ const contentTypeSchema = {
     /** Moves with the type's own settings, its sale rules included (#95). */
     version: recordVersionSchema,
   },
-} as const;
+} as const);
 
 export const contentTypeResponseSchema = {
   type: "object",

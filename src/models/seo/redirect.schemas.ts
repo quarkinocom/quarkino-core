@@ -1,10 +1,11 @@
 import { actorSchema } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { namedSchema } from "../named-schema.js";
 
 /** JSON schemas for the admin redirect API (M47 T47.1b). */
 
-export const redirectResponseSchema = {
+export const redirectResponseSchema = namedSchema("Redirect", {
   type: "object",
   required: ["id", "sourcePath", "target", "targetKind", "statusCode", "enabled", "provenance"],
   properties: {
@@ -61,7 +62,7 @@ export const redirectResponseSchema = {
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
   },
-} as const;
+} as const);
 
 /**
  * What the redirect list can be sorted and bounded by.

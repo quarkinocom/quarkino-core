@@ -11707,3 +11707,29 @@ five-star review would otherwise outrank a product a hundred people saved.
 | `POST /admin/exports` (`people.customers`)                       | additive              | Thirteen columns of the default address, from `addressFirstName` to `addressLongitude`, behind `users.personal.export`.                                                                                                                                                                                                                                           |
 | `POST /admin/imports/people.customers` and its preview and apply | additive, new refusal | Takes the same columns, each optional, so an older file is read as before. A filled one is judged as `/me/addresses` judges it and refused by its cell. An address an import made is updated and never doubled. One the customer made or changed since is kept: the row is skipped with `transfer.import.customer.address_kept`, or writes its other cells alone. |
 | `GET /admin/imports`                                             | additive              | The thirteen columns in the importer's list.                                                                                                                                                                                                                                                                                                                      |
+
+### The resources have names in the document (#20, 1465 A5)
+
+| Surface                                  | Change | Detail                                                                                                                                                                                |
+| ---------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `components.schemas`                     | names  | 35 → 168. New are the resources and envelopes that several answers carry: `Broadcast`, `Coupon`, `ShippingMethod`, `OrderDraft`, `MembershipPlan`, `HelpdeskConversation`, `Address`… |
+| every operation that carries one of them | names  | Says `$ref` where it wrote the shape out.                                                                                                                                             |
+
+**The types of a generated client change their names; the shapes do not.** What was `GetAdminCouponsResponse["coupons"][number]`
+is also `Coupon`. No answer and no validation differs: the names are put on the finished document, and the schemas a
+route validates and serialises with are the same objects (`src/models/named-schema.ts`, `src/plugins/openapi-named.ts`).
+`npx tsx scripts/openapi/same-shapes.ts --base v1.0.0-rc.5` resolves every `$ref` in both documents and finds them equal,
+operation by operation, descriptions included; `spec:diff` reports no change.
+
+**From 1.0.0 a name is contract**, because a client's code imports it. `spec:diff` resolves references and does not see a
+renamed component, so check that yourself. A resource that repeats without a name fails
+`test/contract/named-schemas.test.ts`.
+
+**How others do it.** `fastify-type-provider-zod` names a schema by an `id` in a registry and lifts it into the components
+in `transformObject` ([README](https://github.com/turkerdev/fastify-type-provider-zod)); this is the same for plain JSON
+Schema. `@fastify/swagger`'s own way, `addSchema` and a `$ref` in the route, stays for a schema that contains itself: it
+would have put a `$ref` in every route and every serializer. A name belongs to the schema object that was given it, so two
+shapes that are only equal today keep apart.
+
+The document is 6.2 MB on disk, from 8.2 (3.1 from 3.6 served). An app starts as fast as before; the first request for the
+document takes about 0.1 s longer.

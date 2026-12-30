@@ -9,6 +9,7 @@ import {
 import { defineListContract } from "../../utils/list-query.js";
 import { paginationQueryProperties } from "../common.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { namedSchema } from "../named-schema.js";
 
 /** What the spec forms list can be sorted and bounded by (#544 T544.4). */
 export const specFormListContract = defineListContract({
@@ -101,7 +102,7 @@ const keyConfigSchema = {
   },
 } as const;
 
-const specKeySchema = {
+const specKeySchema = namedSchema("SpecKey", {
   type: "object",
   required: ["id", "key", "label", "type", "options", "config", "sortOrder", "isActive"],
   properties: {
@@ -116,9 +117,9 @@ const specKeySchema = {
     sortOrder: { type: "integer" },
     isActive: { type: "boolean" },
   },
-} as const;
+} as const);
 
-const specGroupSchema = {
+const specGroupSchema = namedSchema("SpecGroup", {
   type: "object",
   required: ["id", "name", "sortOrder", "isActive", "keys"],
   properties: {
@@ -129,7 +130,7 @@ const specGroupSchema = {
     isActive: { type: "boolean" },
     keys: { type: "array", items: specKeySchema },
   },
-} as const;
+} as const);
 
 const specFormSummarySchema = {
   type: "object",

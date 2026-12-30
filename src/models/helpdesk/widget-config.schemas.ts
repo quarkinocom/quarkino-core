@@ -1,3 +1,5 @@
+import { namedSchema } from "../named-schema.js";
+
 /**
  * A widget's `config`: its appearance, its texts and its pre-chat form
  * (#183 D2, livechat-technical §2.3). Closed at every level
@@ -35,7 +37,7 @@ const labelMap = {
   additionalProperties: text(120),
 } as const;
 
-const textsOfOneLocale = {
+const textsOfOneLocale = namedSchema("HelpdeskWidgetTexts", {
   type: "object",
   additionalProperties: false,
   properties: {
@@ -46,14 +48,14 @@ const textsOfOneLocale = {
     inputPlaceholder: text(120),
     privacyNotice: text(1000),
   },
-} as const;
+} as const);
 
 /** What kind of answer a pre-chat field takes. */
 export const PRE_CHAT_FIELD_TYPES = ["text", "email", "phone", "select", "department"] as const;
 /** The most fields one pre-chat form asks. */
 export const PRE_CHAT_FIELDS_MAX = 10;
 
-const preChatField = {
+const preChatField = namedSchema("HelpdeskPreChatField", {
   type: "object",
   additionalProperties: false,
   required: ["key", "type"],
@@ -88,9 +90,9 @@ const preChatField = {
       },
     },
   },
-} as const;
+} as const);
 
-export const widgetConfigSchema = {
+export const widgetConfigSchema = namedSchema("HelpdeskWidgetConfig", {
   type: "object",
   additionalProperties: false,
   description:
@@ -98,7 +100,7 @@ export const widgetConfigSchema = {
     "optional; the widget fills what is missing with its defaults, and a locale with no texts " +
     "falls back to the default locale's.",
   properties: {
-    appearance: {
+    appearance: namedSchema("HelpdeskWidgetAppearance", {
       type: "object",
       additionalProperties: false,
       properties: {
@@ -109,7 +111,7 @@ export const widgetConfigSchema = {
         offsetX: { type: "integer", minimum: 0, maximum: 200 },
         offsetY: { type: "integer", minimum: 0, maximum: 200 },
       },
-    },
+    }),
     texts: {
       type: "object",
       maxProperties: 30,
@@ -138,7 +140,7 @@ export const widgetConfigSchema = {
       },
     },
   },
-} as const;
+} as const);
 
 export interface PreChatFieldConfig {
   key: string;

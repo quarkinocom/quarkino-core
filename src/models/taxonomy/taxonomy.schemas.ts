@@ -4,6 +4,7 @@ import { openResponse, paginationMetaProperties } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { paginationQueryProperties } from "../common.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { namedSchema } from "../named-schema.js";
 
 /** What the taxonomies list can be sorted and bounded by (#544 T544.4). */
 export const taxonomyListContract = defineListContract({
@@ -130,7 +131,7 @@ export const termParamsSchema = {
 
 // --- response shapes -------------------------------------------------------
 
-const taxonomySummarySchema = {
+const taxonomySummarySchema = namedSchema("Taxonomy", {
   type: "object",
   required: ["id", "key", "name", "hierarchical", "contentTypeKeys", "isActive", "pathPattern"],
   properties: {
@@ -149,7 +150,7 @@ const taxonomySummarySchema = {
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
   },
-} as const;
+} as const);
 
 /** A term's free metadata (#1096): an operator attaches it, a storefront reads it back. */
 const termMetadataSchema = openResponse(

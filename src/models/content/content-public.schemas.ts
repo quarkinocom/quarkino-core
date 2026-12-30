@@ -8,6 +8,7 @@ import {
 import { priceSchema } from "../commerce/price.schemas.js";
 import { assetSchema } from "../media/media.schemas.js";
 import { TYPE_KEY_PATTERN } from "./type-key.js";
+import { namedSchema } from "../named-schema.js";
 
 /** A published entry's, or block's, resolved field values (#1096). */
 const authoredFields = openResponse(OPEN_REASON.authoredContent);
@@ -715,7 +716,7 @@ export const specSheetKeySchema = {
   },
 } as const;
 
-export const specSheetSchema = {
+export const specSheetSchema = namedSchema("SpecSheet", {
   type: "object",
   required: ["formKey", "name", "description", "groups"],
   properties: {
@@ -740,7 +741,7 @@ export const specSheetSchema = {
       },
     },
   },
-} as const;
+} as const);
 
 /** The comparison matrix — `SpecComparison` in `spec-compare.service.ts`. */
 export const specComparisonSchema = {

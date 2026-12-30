@@ -7,6 +7,7 @@ import {
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 import { defineListContract, SEARCH_MAX_CHARS } from "../../utils/list-query.js";
 import { adminUnitSchema, reasonLabelProperties } from "./inventory.schemas.js";
+import { namedSchema } from "../named-schema.js";
 
 /** Stock across products, and the count of it (D5 of #1470). */
 
@@ -183,7 +184,7 @@ export const stocktakeListQuerySchema = {
   },
 } as const;
 
-const stocktakeSchema = {
+const stocktakeSchema = namedSchema("Stocktake", {
   type: "object",
   additionalProperties: false,
   required: [
@@ -220,7 +221,7 @@ const stocktakeSchema = {
     /** How many lines the close wrote a movement for; 0 while it is open. */
     linesAdjusted: { type: "integer" },
   },
-} as const;
+} as const);
 
 export const stocktakeResponseSchema = {
   type: "object",

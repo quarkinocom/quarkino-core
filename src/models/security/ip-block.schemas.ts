@@ -1,10 +1,11 @@
 import { actorSchema } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { namedSchema } from "../named-schema.js";
 
 /** JSON schemas for the admin block list (M47 T47.3d). */
 
-export const ipBlockResponseSchema = {
+export const ipBlockResponseSchema = namedSchema("IpBlock", {
   type: "object",
   required: ["id", "action", "reason", "createdByKind", "offenceCount", "expiresAt"],
   properties: {
@@ -38,7 +39,7 @@ export const ipBlockResponseSchema = {
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
   },
-} as const;
+} as const);
 
 /**
  * What the block list can be sorted and bounded by.

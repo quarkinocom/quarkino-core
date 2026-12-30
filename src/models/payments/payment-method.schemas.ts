@@ -7,6 +7,7 @@ import {
 } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { namedSchema } from "../named-schema.js";
 
 /** What the payment methods list can be sorted and bounded by (#544 T544.4). */
 export const paymentMethodListContract = defineListContract({
@@ -18,7 +19,7 @@ export const paymentMethodListContract = defineListContract({
   search: ["key", "title"],
 });
 
-const paymentMethodSchema = {
+const paymentMethodSchema = namedSchema("PaymentMethod", {
   type: "object",
   required: ["id", "key", "title", "providerKey", "enabled", "configured", "missingFields"],
   properties: {
@@ -53,7 +54,7 @@ const paymentMethodSchema = {
     updatedAt: { type: "string", format: "date-time" },
     deletedAt: { type: ["string", "null"] },
   },
-} as const;
+} as const);
 
 export const paymentMethodResponseSchema = {
   type: "object",

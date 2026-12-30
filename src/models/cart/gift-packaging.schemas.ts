@@ -1,3 +1,5 @@
+import { namedSchema } from "../named-schema.js";
+
 /** The shop's gift packaging options, as an operator manages them. */
 
 const priceSchema = {
@@ -10,7 +12,7 @@ const priceSchema = {
   additionalProperties: false,
 } as const;
 
-export const giftPackagingOptionSchema = {
+export const giftPackagingOptionSchema = namedSchema("GiftPackagingOption", {
   type: "object",
   required: [
     "id",
@@ -41,7 +43,7 @@ export const giftPackagingOptionSchema = {
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
   },
-} as const;
+} as const);
 
 export const giftPackagingListResponseSchema = {
   type: "object",

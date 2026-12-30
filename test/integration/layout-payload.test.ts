@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { giveSystemRole } from "../helpers/actors.js";
 import type { FastifyInstance } from "fastify";
+import { resolved, type OpenApiFile } from "../../scripts/openapi/lib.js";
 
 const mockQueues = vi.hoisted(() => ({
   transactionalEmailQueue: { add: vi.fn() },
@@ -264,9 +265,13 @@ describe("the composed page payload", () => {
       paths: Record<string, Record<string, { responses: Record<string, unknown> }>>;
     };
     const ok = spec.paths["/content/{typeKey}/{slug}/page"]!.get!.responses["200"] as {
-      content: { "application/json": { schema: { properties: { layout: unknown } } } };
+      content: { "application/json": { schema: object } };
     };
-    const layout = JSON.stringify(ok.content["application/json"].schema.properties.layout);
+    const page = resolved(
+      ok.content["application/json"].schema as never,
+      (spec as unknown as OpenApiFile).components.schemas,
+    ) as { properties: { layout: unknown } };
+    const layout = JSON.stringify(page.properties.layout);
     expect(layout).toContain("shape");
     expect(layout).toContain("width");
     // The one thing a description has to carry: a width is not an absolute.

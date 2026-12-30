@@ -1,4 +1,5 @@
 import { paginationMetaProperties, paginationQuerySchema } from "../common.schemas.js";
+import { namedSchema } from "../named-schema.js";
 
 /**
  * The glossary's admin surface (M61 T61.2, #452).
@@ -18,7 +19,7 @@ const targetsSchema = {
     "the source term unchanged.",
 } as const;
 
-export const glossaryTermSchema = {
+export const glossaryTermSchema = namedSchema("GlossaryTerm", {
   type: "object",
   required: ["id", "term", "targets", "updatedAt"],
   additionalProperties: false,
@@ -28,7 +29,7 @@ export const glossaryTermSchema = {
     targets: targetsSchema,
     updatedAt: { type: "string", format: "date-time" },
   },
-} as const;
+} as const);
 
 export const glossaryListQuerySchema = paginationQuerySchema;
 

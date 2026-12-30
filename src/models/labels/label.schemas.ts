@@ -1,6 +1,7 @@
 import { LABEL_OWNER_TYPES } from "../../services/labels/label-owner.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { namedSchema } from "../named-schema.js";
 
 /** JSON schemas for the admin labels API (M37 T37.4a). */
 
@@ -100,7 +101,7 @@ export const createLabelBodySchema = {
   additionalProperties: false,
 } as const;
 
-export const labelResponseSchema = labelSchema;
+export const labelResponseSchema = namedSchema("Label", labelSchema);
 
 /** The rename (#133): the name and its translations, and nothing else of the label. */
 export const updateLabelBodySchema = {
@@ -157,7 +158,7 @@ export const labelsOnRecordResponseSchema = {
   properties: {
     labels: {
       type: "array",
-      items: {
+      items: namedSchema("RecordLabel", {
         type: "object",
         required: ["key", "name"],
         properties: {
@@ -170,7 +171,7 @@ export const labelsOnRecordResponseSchema = {
           /** Whether the caller may apply it; on the read of a record's labels (#133). */
           canApply: { type: "boolean" },
         },
-      },
+      }),
     },
   },
 } as const;

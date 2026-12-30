@@ -24,6 +24,7 @@ import {
   PHONE_PROOF_ORDER_LINE_FIELDS,
   pickFields,
 } from "./customer-order.fields.js";
+import { namedSchema } from "../named-schema.js";
 
 /**
  * What the customer's order reads add to a line (the storefront's order page):
@@ -961,7 +962,7 @@ export const draftOrderPriceLockBodySchema = {
 } as const;
 
 /** A draft, with the codes the request took off it because they no longer apply (F-117). */
-export const draftOrderResponseSchema = {
+export const draftOrderResponseSchema = namedSchema("OrderDraft", {
   type: "object",
   required: ["order", "couponsDropped", "problems"],
   properties: {
@@ -991,7 +992,7 @@ export const draftOrderResponseSchema = {
       },
     },
   },
-} as const;
+} as const);
 
 export const draftOrderAdjustmentBodySchema = {
   type: "object",

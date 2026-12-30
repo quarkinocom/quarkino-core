@@ -4,6 +4,7 @@ import { labelFilterQueryProperty } from "../labels/label.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { actorSchema, openValue } from "../common.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { namedSchema } from "../named-schema.js";
 
 export { slugParamsSchema };
 
@@ -110,7 +111,7 @@ export const submissionListResponseSchema = {
   },
 } as const;
 
-const submissionValueSchema = {
+const submissionValueSchema = namedSchema("FormSubmissionValue", {
   type: "object",
   properties: {
     key: { type: "string" },
@@ -120,7 +121,7 @@ const submissionValueSchema = {
     // it through as-is, and marked so the document says so (#1096).
     value: openValue("an answer's type follows its field's type — text, a number, a list"),
     // Only on a FILE answer (F-222): what the file is and where an operator opens it.
-    file: {
+    file: namedSchema("FormSubmissionFile", {
       type: ["object", "null"],
       properties: {
         assetId: { type: "string" },
@@ -130,9 +131,9 @@ const submissionValueSchema = {
         downloadUrl: { type: "string" },
         scan: assetScanSchema,
       },
-    },
+    }),
   },
-} as const;
+} as const);
 
 export const submissionFileParamsSchema = {
   type: "object",
@@ -163,7 +164,7 @@ const submissionReplySchema = {
   },
 } as const;
 
-const submissionDetailSchema = {
+const submissionDetailSchema = namedSchema("FormSubmission", {
   type: "object",
   properties: {
     id: { type: "string" },
@@ -184,7 +185,7 @@ const submissionDetailSchema = {
     createdAt: { type: "string" },
     replies: { type: "array", items: submissionReplySchema },
   },
-} as const;
+} as const);
 
 export const submissionDetailResponseSchema = {
   type: "object",

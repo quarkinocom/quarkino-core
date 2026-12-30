@@ -4,6 +4,7 @@ import { CHANNEL_KINDS } from "../../services/notifications/channels/kinds.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { paginationQueryProperties } from "../common.schemas.js";
 import { NOTIFICATION_GROUP_KEYS } from "../../services/notifications/events/groups.js";
+import { namedSchema } from "../named-schema.js";
 
 /** What the notification events list can be sorted and bounded by (#544 T544.4). */
 export const notificationEventListContract = defineListContract({
@@ -114,7 +115,7 @@ const maskedConfigSchema = openResponse(
 /** The declared config schema, so an admin form is generated rather than authored. */
 const configFieldsSchema = {
   type: "array",
-  items: {
+  items: namedSchema("NotificationChannelConfigField", {
     type: "object",
     properties: {
       name: { type: "string" },
@@ -160,7 +161,7 @@ const configFieldsSchema = {
       // it without the secret again is refused, so a form asks for both.
       scopesSecret: { type: "boolean" },
     },
-  },
+  }),
 } as const;
 
 /** A channel's circuit-breaker state and recent success rate (T41.2c). */
@@ -201,7 +202,7 @@ const deliveryHealthSchema = {
   },
 } as const;
 
-export const channelResponseSchema = {
+export const channelResponseSchema = namedSchema("NotificationChannel", {
   type: "object",
   required: ["id", "name", "type", "kind", "isActive", "isDefault", "config"],
   properties: {
@@ -231,7 +232,7 @@ export const channelResponseSchema = {
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
   },
-} as const;
+} as const);
 
 export const channelListResponseSchema = {
   type: "object",
@@ -303,7 +304,7 @@ const eventChannelSchema = {
 } as const;
 
 /** One template variable as the panel shows it (#155). */
-export const variableInfoSchema = {
+export const variableInfoSchema = namedSchema("NotificationVariable", {
   type: "object",
   required: ["name", "labelKey", "example"],
   properties: {
@@ -317,9 +318,9 @@ export const variableInfoSchema = {
       description: "What a value looks like; null where no honest example exists.",
     },
   },
-} as const;
+} as const);
 
-export const eventResponseSchema = {
+export const eventResponseSchema = namedSchema("NotificationEvent", {
   type: "object",
   required: [
     "key",
@@ -359,7 +360,7 @@ export const eventResponseSchema = {
     variableInfo: { type: "array", items: variableInfoSchema },
     channels: { type: "array", items: eventChannelSchema },
   },
-} as const;
+} as const);
 
 /**
  * One group and its events (M51 T51.1b, #344 AC3).
@@ -528,7 +529,7 @@ export const audienceQuerySchema = {
   additionalProperties: false,
 } as const;
 
-export const templateResponseSchema = {
+export const templateResponseSchema = namedSchema("NotificationTemplate", {
   type: "object",
   required: [
     "eventKey",
@@ -564,7 +565,7 @@ export const templateResponseSchema = {
     // The same variables, in the same order, each with its label key and an example (#155).
     variableInfo: { type: "array", items: variableInfoSchema },
   },
-} as const;
+} as const);
 
 export const saveTemplateBodySchema = {
   type: "object",

@@ -5,6 +5,7 @@
  */
 
 import { cursorPageSchema, cursorQueryProperties } from "../../utils/cursor.js";
+import { namedSchema } from "../named-schema.js";
 
 const NAME = { type: "string", maxLength: 31, pattern: "^[a-z][a-z0-9_]{0,30}$" } as const;
 const URL_FIELD = { type: "string", minLength: 8, maxLength: 512 } as const;
@@ -16,7 +17,7 @@ export const storageLocationNameParamsSchema = {
   properties: { name: { type: "string", maxLength: 64 } },
 } as const;
 
-export const storageLocationSchema = {
+export const storageLocationSchema = namedSchema("StorageLocation", {
   type: "object",
   additionalProperties: false,
   required: [
@@ -64,7 +65,7 @@ export const storageLocationSchema = {
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
   },
-} as const;
+} as const);
 
 export const storageLocationResponseSchema = {
   type: "object",
@@ -159,7 +160,7 @@ export const setPrivateLocationBodySchema = {
 const MIGRATION_STATUS = ["QUEUED", "RUNNING", "COMPLETED", "FAILED", "CANCELLED"] as const;
 
 /** One migration between two locations (#158 C), as the panel reads its progress. */
-export const storageMigrationSchema = {
+export const storageMigrationSchema = namedSchema("StorageMigration", {
   type: "object",
   additionalProperties: false,
   required: [
@@ -236,7 +237,7 @@ export const storageMigrationSchema = {
     sourceDeletedAt: { type: ["string", "null"], format: "date-time" },
     sourceObjectsDeleted: { type: "integer" },
   },
-} as const;
+} as const);
 
 const countsSchema = {
   type: "object",
@@ -244,7 +245,7 @@ const countsSchema = {
   description: "Stored objects per kind, by table: assets, upload_grants, transfer_jobs, ...",
 } as const;
 
-export const storageStatusResponseSchema = {
+export const storageStatusResponseSchema = namedSchema("StorageStatus", {
   type: "object",
   additionalProperties: false,
   required: [
@@ -284,7 +285,7 @@ export const storageStatusResponseSchema = {
     },
     locations: {
       type: "array",
-      items: {
+      items: namedSchema("StorageLocationStatus", {
         type: "object",
         additionalProperties: false,
         required: ["name", "source", "kind", "isPublic", "reachable", "objects", "uploadPolicies"],
@@ -315,7 +316,7 @@ export const storageStatusResponseSchema = {
             },
           },
         },
-      },
+      }),
     },
     unrecorded: {
       ...countsSchema,
@@ -326,7 +327,7 @@ export const storageStatusResponseSchema = {
       description: "The latest migration between locations; null when none was ever asked for.",
     },
   },
-} as const;
+} as const);
 
 export const storageMigrationResponseSchema = {
   type: "object",

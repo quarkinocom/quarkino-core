@@ -11,6 +11,7 @@ import {
   chatSettingsBodyProperties,
   chatSettingsResponseProperties,
 } from "./chat-routing.schemas.js";
+import { namedSchema } from "../named-schema.js";
 
 /** What an operator declares (`HelpdeskAgentProfile.status`). */
 export const AGENT_STATUSES = ["ONLINE", "AWAY", "OFFLINE"] as const;
@@ -45,7 +46,7 @@ const localeMap = {
   description: "Locale → label, as the department names itself.",
 } as const;
 
-const agentSchema = {
+const agentSchema = namedSchema("HelpdeskAgent", {
   type: "object",
   additionalProperties: false,
   properties: {
@@ -132,7 +133,7 @@ const agentSchema = {
     "departments",
     "chat",
   ],
-} as const;
+} as const);
 
 export const agentResponseSchema = {
   type: "object",
@@ -164,7 +165,7 @@ export const departmentSettingsResponseSchema = {
   type: "object",
   additionalProperties: false,
   properties: {
-    settings: {
+    settings: namedSchema("HelpdeskDepartmentSettings", {
       type: "object",
       additionalProperties: false,
       properties: {
@@ -187,7 +188,7 @@ export const departmentSettingsResponseSchema = {
         "maxConcurrentChats",
         "updatedAt",
       ],
-    },
+    }),
     strategies: {
       type: "array",
       description:

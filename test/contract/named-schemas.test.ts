@@ -1,6 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import {
+  repeatedAnswerShapes,
+  type OpenApiFile,
+  type Repeated,
+} from "../../scripts/openapi/lib.js";
 import { REPO_ROOT } from "../endpoint/_meta/org-scope-predicates.js";
 
 /**
@@ -103,7 +108,7 @@ const NAMED: readonly {
   },
 ];
 
-/** Every `$ref` below a node, as the component name it points at. */
+/** Every component a node names, directly or through one it names (an order in an `OrderDraft`). */
 function refsIn(node: unknown, found = new Set<string>()): Set<string> {
   if (Array.isArray(node)) {
     for (const item of node) refsIn(item, found);
@@ -111,7 +116,10 @@ function refsIn(node: unknown, found = new Set<string>()): Set<string> {
     for (const [key, value] of Object.entries(node)) {
       if (key === "$ref" && typeof value === "string") {
         const match = /^#\/components\/schemas\/(.+)$/.exec(value);
-        if (match) found.add(match[1]!);
+        if (match && !found.has(match[1]!)) {
+          found.add(match[1]!);
+          refsIn(document.components.schemas[match[1]!], found);
+        }
       } else refsIn(value, found);
     }
   }
@@ -156,5 +164,63 @@ describe("the panel's named schemas (#20, 1465 A5)", () => {
       expect(schema.type, component).toBe("object");
       expect(Object.keys((schema.properties ?? {}) as Json).length, component).toBeGreaterThan(3);
     }
+  });
+});
+
+/**
+ * Shapes that repeat and stay written out, each with why. Found by where the first copy is.
+ */
+const INLINE_ON_PURPOSE: readonly { at: string; why: string }[] = [
+  {
+    at: "GET /content/{typeKey}/{slug}/comments",
+    why: "a reply inside a reply, to a bounded depth (`nestedPublicItem`): each level is a shape of its own, and a name would have to count them",
+  },
+];
+
+/**
+ * A shape is a resource, not a detail, when three answers carry it and it is
+ * larger than a label with a key, or when its copies alone are 2 kB.
+ */
+const isResource = ({ at, bytes }: Repeated) =>
+  (at.length >= 3 && bytes >= 500) || (at.length - 1) * bytes >= 2000;
+
+describe("a repeated resource has a name (#20, 1465 A5)", () => {
+  const repeated = repeatedAnswerShapes(document as unknown as OpenApiFile).filter(isResource);
+  const excused = (shape: Repeated) =>
+    INLINE_ON_PURPOSE.find((entry) => shape.at[0]!.startsWith(`${entry.at} `));
+
+  it("🔴 no resource is written out again in several answers", () => {
+    expect(
+      repeated
+        .filter((shape) => !excused(shape))
+        .map(
+          (shape) =>
+            `{ ${shape.properties.slice(0, 8).join(", ")}${shape.properties.length > 8 ? ", …" : ""} } ` +
+            `is written out ${shape.at.length} times, first in ${shape.at[0]}`,
+        ),
+      "a generated client gets a separate type for each copy: give the schema its name where it is " +
+        'defined, `namedSchema("Name", { … })` (src/models/named-schema.ts), and run `npm run gen:inventory`',
+    ).toEqual([]);
+  });
+
+  it("every exception still repeats", () => {
+    const used = new Set(repeated.map(excused));
+    expect(INLINE_ON_PURPOSE.filter((entry) => !used.has(entry))).toEqual([]);
+  });
+
+  it("reads a real population, and sees a copy that is planted", () => {
+    expect(Object.keys(document.components.schemas).length).toBeGreaterThan(150);
+    const shape = {
+      type: "object",
+      properties: Object.fromEntries(
+        Array.from({ length: 20 }, (_, i) => [`property${i}`, { type: "string" }]),
+      ),
+    };
+    const answer = { responses: { 200: { content: { "application/json": { schema: shape } } } } };
+    const planted = {
+      paths: { "/a": { get: answer }, "/b": { get: answer }, "/c": { get: answer } },
+      components: { schemas: {} },
+    } as unknown as OpenApiFile;
+    expect(repeatedAnswerShapes(planted).filter(isResource)).toHaveLength(1);
   });
 });

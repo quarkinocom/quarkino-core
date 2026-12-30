@@ -1,3 +1,5 @@
+import { namedSchema } from "../named-schema.js";
+
 /**
  * A team's live-chat settings (#183 D5, `livechat-technical.md` §4.2, §4.4):
  * the fields `PUT /admin/helpdesk/departments/{id}/settings` takes beside the
@@ -21,7 +23,7 @@ const INTERVAL = {
 
 const INTERVALS = { type: "array", maxItems: 12, items: INTERVAL } as const;
 
-const WEEKLY = {
+const WEEKLY = namedSchema("HelpdeskWeeklyHours", {
   type: "object",
   additionalProperties: false,
   description: "Each open weekday's intervals; a weekday not named is closed.",
@@ -34,7 +36,7 @@ const WEEKLY = {
     fri: INTERVALS,
     sat: INTERVALS,
   },
-} as const;
+} as const);
 
 const HOLIDAY = {
   type: "object",
@@ -58,7 +60,7 @@ const HOLIDAY = {
 const OFFICE_HOURS_TEXT =
   "When the team takes live chats: weekly hours in an IANA time zone, and dates that differ. Outside them a new chat is an offline message (a ticket, or a chat queued for later, as the widget says). A chat already waiting when they close is still served by whoever is there.";
 
-export const officeHoursSchema = {
+export const officeHoursSchema = namedSchema("HelpdeskOfficeHours", {
   type: "object",
   additionalProperties: false,
   properties: {
@@ -67,7 +69,7 @@ export const officeHoursSchema = {
     holidays: { type: "array", maxItems: 366, items: HOLIDAY },
   },
   required: ["timeZone", "weekly"],
-} as const;
+} as const);
 
 /** The three fields, as the body takes them: absent keeps what is stored, null clears it. */
 export const chatSettingsBodyProperties = {

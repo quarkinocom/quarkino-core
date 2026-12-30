@@ -1,6 +1,7 @@
 import { errorRef, paginationMetaProperties } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { namedSchema } from "../named-schema.js";
 
 /** JSON schemas for the admin membership-plan API (M48 T48.1a). */
 
@@ -43,7 +44,7 @@ export const createPlanCategoryBodySchema = {
  * correct for THEM. Copying a number onto the plan here would be the first of
  * the precedent's parallel-payment-path mistakes (T48.1c AC3).
  */
-export const planResponseSchema = {
+export const planResponseSchema = namedSchema("MembershipPlan", {
   type: "object",
   required: [
     "id",
@@ -84,7 +85,7 @@ export const planResponseSchema = {
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
   },
-} as const;
+} as const);
 
 /**
  * What the plan endpoints actually SEND.
@@ -229,7 +230,7 @@ export const entitlementListResponseSchema = {
 export { errorRef };
 
 /** The customer's own view of a membership they hold (M48 T48.1b AC4). */
-export const subscriptionResponseSchema = {
+export const subscriptionResponseSchema = namedSchema("MembershipSubscription", {
   type: "object",
   required: ["id", "planId", "planKey", "status", "inGrace", "startsAt", "source"],
   properties: {
@@ -266,7 +267,7 @@ export const subscriptionResponseSchema = {
      */
     renewals: {
       type: "array",
-      items: {
+      items: namedSchema("MembershipRenewal", {
         type: "object",
         required: [
           "cycleNumber",
@@ -293,7 +294,7 @@ export const subscriptionResponseSchema = {
           },
           attempts: {
             type: "array",
-            items: {
+            items: namedSchema("MembershipRenewalAttempt", {
               type: "object",
               required: ["attemptNumber", "outcome", "attemptedAt"],
               properties: {
@@ -312,13 +313,13 @@ export const subscriptionResponseSchema = {
                 attemptedAt: { type: "string", format: "date-time" },
                 answeredAt: { type: ["string", "null"], format: "date-time" },
               },
-            },
+            }),
           },
         },
-      },
+      }),
     },
   },
-} as const;
+} as const);
 
 export const subscriptionListResponseSchema = {
   type: "object",

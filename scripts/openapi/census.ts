@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import { canonical, type Json } from "./lib.js";
 
 /**
  * `npx tsx scripts/openapi/census.ts [--file <path>] [--top <n>]` (#1133).
@@ -28,8 +29,6 @@ import { parseArgs } from "node:util";
  * Reads a file and prints. It does not boot the app.
  */
 
-type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
-
 const { values } = parseArgs({
   options: {
     file: { type: "string", default: "docs/endpoints/openapi.json" },
@@ -39,17 +38,6 @@ const { values } = parseArgs({
 });
 
 const MIN_PROPERTIES = 3;
-
-function canonical(value: Json): string {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
-  if (value !== null && typeof value === "object") {
-    return `{${Object.keys(value)
-      .sort()
-      .map((key) => `${JSON.stringify(key)}:${canonical(value[key]!)}`)
-      .join(",")}}`;
-  }
-  return JSON.stringify(value);
-}
 
 function isShape(value: Json): value is { [key: string]: Json } {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return false;

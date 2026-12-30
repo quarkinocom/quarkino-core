@@ -1,3 +1,5 @@
+import { namedSchema } from "../named-schema.js";
+
 /** Request/response schemas for VAT ids and customer tax profiles (M29 T29.8). */
 
 export const vatIdValidateBodySchema = {
@@ -34,7 +36,7 @@ export const vatIdValidateResponseSchema = {
 export const customerTaxProfileResponseSchema = {
   type: "object",
   properties: {
-    profile: {
+    profile: namedSchema("TaxProfile", {
       type: "object",
       properties: {
         isBusiness: { type: "boolean" },
@@ -60,7 +62,7 @@ export const customerTaxProfileResponseSchema = {
         exemptionNote: { type: ["string", "null"] },
       },
       required: ["isBusiness", "vatId", "vatIdConfirmed", "taxExempt"],
-    },
+    }),
   },
   required: ["profile"],
 } as const;

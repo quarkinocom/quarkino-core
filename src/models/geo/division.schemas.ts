@@ -2,6 +2,7 @@ import { paginationMetaProperties, paginationQueryProperties } from "../common.s
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { DIVISION_LEVELS } from "../../services/geo/division-validation.js";
+import { namedSchema } from "../named-schema.js";
 
 /**
  * The admin division surface's request and response shapes (M54 T54.4).
@@ -181,7 +182,7 @@ const displayNameSchema = {
     "the list, the search and the single read.",
 } as const;
 
-const divisionSchema = {
+const divisionSchema = namedSchema("Division", {
   type: "object",
   required: ["id", "name", "level", "parentId", "path", "depth", "sortOrder", "isActive"],
   properties: {
@@ -214,7 +215,7 @@ const divisionSchema = {
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
   },
-} as const;
+} as const);
 
 /** One ancestor, as a breadcrumb reads it: enough to disambiguate, no more. */
 const ancestorSchema = {
@@ -228,7 +229,7 @@ const ancestorSchema = {
   },
 } as const;
 
-const divisionWithAncestorsSchema = {
+const divisionWithAncestorsSchema = namedSchema("DivisionWithAncestors", {
   type: "object",
   required: [...divisionSchema.required, "ancestors"],
   properties: {
@@ -236,7 +237,7 @@ const divisionWithAncestorsSchema = {
     // AC 4: "Springfield" alone is not an answer.
     ancestors: { type: "array", items: ancestorSchema },
   },
-} as const;
+} as const);
 
 export const divisionListResponseSchema = {
   type: "object",

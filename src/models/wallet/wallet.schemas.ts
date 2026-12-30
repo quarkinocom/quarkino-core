@@ -7,6 +7,7 @@ import {
 import { defineListContract } from "../../utils/list-query.js";
 import { cursorPageSchema, cursorQueryProperties } from "../../utils/cursor.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { namedSchema } from "../named-schema.js";
 
 /** What the wallets list can be sorted and bounded by (#544 T544.4). */
 export const walletListContract = defineListContract({
@@ -319,7 +320,7 @@ export const walletEntryParamsSchema = {
   },
 } as const;
 
-const statementEntrySchema = {
+const statementEntrySchema = namedSchema("WalletEntry", {
   type: "object",
   required: [
     "id",
@@ -363,7 +364,7 @@ const statementEntrySchema = {
     },
     reason: { type: ["string", "null"] },
   },
-} as const;
+} as const);
 
 /**
  * A page of the statement: `items`, `nextCursor`, `limit` (T80.7's convention).

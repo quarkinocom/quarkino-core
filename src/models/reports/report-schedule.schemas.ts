@@ -7,6 +7,7 @@ import {
   paginationMetaProperties,
   paginationQueryProperties,
 } from "../common.schemas.js";
+import { namedSchema } from "../named-schema.js";
 
 /**
  * AJV schemas for scheduled report delivery (M43 T43.3c).
@@ -41,7 +42,7 @@ const CADENCES = ["DAILY", "WEEKLY", "MONTHLY"] as const;
  * its definition). A report that declares none accepts no rule at all: a band
  * on a figure nobody chose is a rule that quietly evaluates nothing.
  */
-const anomalyRuleSchema = {
+const anomalyRuleSchema = namedSchema("ReportAnomalyRule", {
   type: ["object", "null"],
   additionalProperties: false,
   required: ["metric", "comparison", "band", "reAlert"],
@@ -87,7 +88,7 @@ const anomalyRuleSchema = {
         "is worse than never having existed.",
     },
   },
-} as const;
+} as const);
 
 const scheduleBodyProperties = {
   name: { type: "string", minLength: 1, maxLength: 120 },
@@ -195,7 +196,7 @@ export const reportScheduleIdParamsSchema = {
   properties: { id: { type: "string" } },
 } as const;
 
-const scheduleSchema = {
+const scheduleSchema = namedSchema("ReportSchedule", {
   type: "object",
   additionalProperties: false,
   properties: {
@@ -249,7 +250,7 @@ const scheduleSchema = {
       },
     },
   },
-} as const;
+} as const);
 
 export const reportScheduleResponseSchema = {
   type: "object",

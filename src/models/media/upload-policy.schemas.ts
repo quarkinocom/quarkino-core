@@ -1,6 +1,7 @@
 import { paginationMetaProperties } from "../common.schemas.js";
 import { ascendingListQueryProperties } from "../list.schemas.js";
 import { POLICY_KINDS } from "../../services/media/upload-policy.js";
+import { namedSchema } from "../named-schema.js";
 
 /**
  * Request/response schemas for upload policies (M36 T36.1d).
@@ -46,7 +47,7 @@ const kindMaxBytesSchema = {
 
 const renditionSetSchema = {
   type: "object",
-  additionalProperties: {
+  additionalProperties: namedSchema("RenditionSpec", {
     type: "object",
     additionalProperties: false,
     properties: {
@@ -70,7 +71,7 @@ const renditionSetSchema = {
       },
       fromVideoAtSec: { type: "integer", minimum: 0, maximum: 3600 },
     },
-  },
+  }),
 } as const;
 
 const writableProperties = {
@@ -120,7 +121,7 @@ export const updateUploadPolicyBodySchema = {
   properties: writableProperties,
 } as const;
 
-export const uploadPolicySchema = {
+export const uploadPolicySchema = namedSchema("UploadPolicy", {
   type: "object",
   properties: {
     id: { type: "string" },
@@ -150,7 +151,7 @@ export const uploadPolicySchema = {
     createdAt: { type: "string" },
     updatedAt: { type: "string" },
   },
-} as const;
+} as const);
 
 /** The single read: with how the last rebuild of its renditions stands (#349). */
 export const uploadPolicyReadResponseSchema = {

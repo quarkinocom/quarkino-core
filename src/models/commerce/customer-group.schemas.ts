@@ -3,6 +3,7 @@
 import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
 import { defineListContract, windowSituations } from "../../utils/list-query.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { namedSchema } from "../named-schema.js";
 
 /** What the customer groups list can be sorted and bounded by (#544 T544.4). */
 export const customerGroupListContract = defineListContract({
@@ -37,7 +38,7 @@ export const customerGroupListQuerySchema = {
   properties: { ...customerGroupListContract.queryProperties, ...paginationQueryProperties },
 } as const;
 
-const groupSchema = {
+const groupSchema = namedSchema("CustomerGroup", {
   type: "object",
   properties: {
     id: { type: "string" },
@@ -54,7 +55,7 @@ const groupSchema = {
     },
   },
   required: ["id", "key", "name", "isDefault", "taxExempt", "priceDisplayMode"],
-} as const;
+} as const);
 
 /**
  * The PAGINATED group list — `GET /admin/commerce/groups` only.

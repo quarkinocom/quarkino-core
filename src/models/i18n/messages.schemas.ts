@@ -3,6 +3,7 @@ import {
   paginationMetaProperties,
   paginationQueryProperties,
 } from "../common.schemas.js";
+import { namedSchema } from "../named-schema.js";
 
 /**
  * The message override surface's shapes (#20 D14, ADR D-012 C): the catalogue
@@ -135,7 +136,7 @@ const messageSchema = {
   },
 } as const;
 
-export const messageResponseSchema = messageSchema;
+export const messageResponseSchema = namedSchema("SystemMessage", messageSchema);
 
 export const listMessagesResponseSchema = {
   type: "object",

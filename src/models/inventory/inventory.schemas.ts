@@ -3,6 +3,7 @@
 import { InventoryItemState } from "../../generated/prisma/enums.js";
 import { openResponse } from "../common.schemas.js";
 import { assetSchema } from "../media/media.schemas.js";
+import { namedSchema } from "../named-schema.js";
 
 /** What a stock reason is called to a reader (#212). */
 export const reasonLabelProperties = {
@@ -14,7 +15,7 @@ export const reasonLabelProperties = {
   labelKey: { type: ["string", "null"], description: "Null for a word of the operator's own." },
 } as const;
 
-const reasonSchema = {
+const reasonSchema = namedSchema("InventoryReason", {
   type: "object",
   properties: {
     id: { type: "string" },
@@ -27,7 +28,7 @@ const reasonSchema = {
     sortOrder: { type: "integer" },
   },
   required: ["id", "kind", "key", "name", "label", "labelKey", "isSystem", "isActive", "sortOrder"],
-} as const;
+} as const);
 
 /**
  * Deliberately NOT paginated (#531).

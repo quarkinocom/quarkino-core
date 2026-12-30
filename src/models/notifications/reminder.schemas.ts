@@ -5,6 +5,7 @@ import {
 } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { namedSchema } from "../named-schema.js";
 
 /** The admin surface of the scheduled reminders (#1333). */
 
@@ -20,7 +21,7 @@ export const REMINDER_OFFSET_MAX_MINUTES = 365 * 24 * 60;
 /** The most occurrences one reminder may claim per scan, per offset. */
 export const REMINDER_BATCH_LIMIT_MAX = 1000;
 
-const reminderSchema = {
+const reminderSchema = namedSchema("NotificationReminder", {
   type: "object",
   additionalProperties: false,
   required: [
@@ -62,7 +63,7 @@ const reminderSchema = {
     batchLimit: { type: "integer" },
     updatedAt: { type: "string", format: "date-time" },
   },
-} as const;
+} as const);
 
 export const reminderListResponseSchema = {
   type: "object",

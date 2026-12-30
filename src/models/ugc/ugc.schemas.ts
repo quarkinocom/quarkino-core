@@ -2,6 +2,7 @@ import { defineListContract } from "../../utils/list-query.js";
 import { actorSchema, paginationMetaProperties } from "../common.schemas.js";
 import { UGC_FIELD_KEYS, UGC_MAX_NESTING_DEPTH } from "../content/content-relations.config.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { namedSchema } from "../named-schema.js";
 
 /** What the the caller's own posts list can be sorted and bounded by (#544 T544.4). */
 export const ownUgcListContract = defineListContract({
@@ -149,7 +150,10 @@ const ownUgcPostProps = {
   editedAt: { type: ["string", "null"] },
 } as const;
 
-export const ownUgcPostSchema = { type: "object", properties: ownUgcPostProps } as const;
+export const ownUgcPostSchema = namedSchema("OwnUgcPost", {
+  type: "object",
+  properties: ownUgcPostProps,
+} as const);
 
 export const myUgcListSchema = {
   type: "object",
@@ -205,10 +209,10 @@ const adminUgcPostProps = {
   editedAt: { type: ["string", "null"] },
 } as const;
 
-export const adminUgcPostSchema = {
+export const adminUgcPostSchema = namedSchema("AdminUgcPost", {
   type: "object",
   properties: adminUgcPostProps,
-} as const;
+} as const);
 
 /** The queue item — the summary plus the entry title, resolved per page. */
 export const adminUgcListSchema = {

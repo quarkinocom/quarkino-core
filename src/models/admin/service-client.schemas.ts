@@ -9,6 +9,7 @@
 import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 import { defineListContract } from "../../utils/list-query.js";
+import { namedSchema } from "../named-schema.js";
 
 /** A key that works at `now`: not revoked, not past its end. */
 export const liveKeyWhere = (now: Date) => ({
@@ -47,7 +48,7 @@ export const SERVICE_CLIENT_MAX_RATE = 60_000;
 /** A slug: what logs and audit entries name the client by. */
 const clientKeyPattern = "^[a-z0-9][a-z0-9_-]{1,62}$";
 
-const serviceClientKeySchema = {
+const serviceClientKeySchema = namedSchema("ServiceClientKey", {
   type: "object",
   additionalProperties: false,
   properties: {
@@ -74,7 +75,7 @@ const serviceClientKeySchema = {
     createdAt: { type: "string", format: "date-time" },
   },
   required: ["id", "prefix", "label", "state", "expiresAt", "revokedAt", "lastUsedAt", "createdAt"],
-} as const;
+} as const);
 
 const serviceClientProperties = {
   id: { type: "string" },
@@ -118,7 +119,7 @@ const serviceClientSummarySchema = {
 } as const;
 
 /** A client with every key it has had, newest first, each by its prefix. */
-const serviceClientSchema = {
+const serviceClientSchema = namedSchema("ServiceClient", {
   type: "object",
   additionalProperties: false,
   properties: {
@@ -126,7 +127,7 @@ const serviceClientSchema = {
     keys: { type: "array", items: serviceClientKeySchema },
   },
   required: [...serviceClientRequired, "keys"],
-} as const;
+} as const);
 
 const clientScopeSchema = {
   type: "object",

@@ -11,6 +11,7 @@ import { paginationMetaProperties, paginationQueryProperties } from "../common.s
 import { defineListContract } from "../../utils/list-query.js";
 import { actorSchema } from "../common.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { namedSchema } from "../named-schema.js";
 
 /** What the organisations list can be sorted and bounded by (#544 T544.4). */
 export const organizationListContract = defineListContract({
@@ -353,7 +354,7 @@ export const invitationParamsSchema = {
 // Storefront keys (#1106)
 // ---------------------------------------------------------------------------
 
-const storefrontKeySchema = {
+const storefrontKeySchema = namedSchema("StorefrontKey", {
   type: "object",
   additionalProperties: false,
   properties: {
@@ -370,7 +371,7 @@ const storefrontKeySchema = {
     revokedAt: { type: ["string", "null"], format: "date-time" },
   },
   required: ["id", "key", "label", "status", "createdAt", "revokedAt"],
-} as const;
+} as const);
 
 export const storefrontKeyListQuerySchema = {
   type: "object",

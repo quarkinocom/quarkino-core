@@ -1,6 +1,7 @@
 import { defineListContract } from "../../utils/list-query.js";
 import { labelFilterQueryProperty } from "../labels/label.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { namedSchema } from "../named-schema.js";
 /**
  * JSON schemas for the media admin API + the public /media proxy. The response
  * shapes mirror {@link import("./media-view.js").AssetDto}.
@@ -27,7 +28,7 @@ const assetVariantSchema = {
 } as const;
 
 /** What the virus scanner said of a file (#349), on the admin API only. */
-export const assetScanSchema = {
+export const assetScanSchema = namedSchema("AssetScan", {
   type: "object",
   required: ["status", "scannedAt", "detail"],
   additionalProperties: false,
@@ -47,7 +48,7 @@ export const assetScanSchema = {
     },
   },
   description: "What the virus scanner said of the file. Admin answers only.",
-} as const;
+} as const);
 
 /**
  * A media asset: the `Asset` component (#1133). Every media read, upload and

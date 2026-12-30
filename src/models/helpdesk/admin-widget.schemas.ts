@@ -15,6 +15,7 @@ import {
 } from "../../services/helpdesk/chat/widget-origins.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { widgetConfigSchema } from "./widget-config.schemas.js";
+import { namedSchema } from "../named-schema.js";
 
 /** What the list can be sorted, bounded and searched by. */
 export const widgetListContract = defineListContract({
@@ -73,7 +74,7 @@ const offlineModeSchema = {
   description: "What a message becomes with nobody online: a ticket, or a chat left in the queue.",
 } as const;
 
-const widgetSchema = {
+const widgetSchema = namedSchema("HelpdeskWidget", {
   type: "object",
   additionalProperties: false,
   properties: {
@@ -124,7 +125,7 @@ const widgetSchema = {
     "createdAt",
     "updatedAt",
   ],
-} as const;
+} as const);
 
 export const widgetParamsSchema = {
   type: "object",
