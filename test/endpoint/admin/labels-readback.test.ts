@@ -284,8 +284,8 @@ describe.each(SURFACES)(
   },
 );
 
-describe("GET /admin/entries/{id} — F-230: a label kept for other operators stays hidden", () => {
-  it("🔒 does not show it, and its filter matches nothing, to an operator who may not use it", async () => {
+describe("GET /admin/entries/{id} — #356: a label kept for other operators is shown, flagged", () => {
+  it("🔴 shows it with `canApply: false`, as the records read does, and its filter finds the record", async () => {
     const operator = await asAdmin(app);
     const colleague = await prisma.user.create({
       data: { email: `c-${unique()}@x.test`, role: "ADMIN" },
@@ -301,13 +301,25 @@ describe("GET /admin/entries/{id} — F-230: a label kept for other operators st
     const H = { cookie: operator.cookie };
 
     const detail = await app.inject({ method: "GET", url: `/admin/entries/${entry}`, headers: H });
-    expect(detail.json().labels).toEqual([]);
+    expect(detail.json().labels).toEqual([
+      expect.objectContaining({ key: kept.key, name: "Kept", canApply: false }),
+    ]);
+    // The same chips whichever call draws them, and nobody told whose the label is.
+    const read = await app.inject({
+      method: "GET",
+      url: `/admin/labels/records/entries/${entry}`,
+      headers: H,
+    });
+    const chips = (body: { labels: { key: string; canApply: boolean }[] }) =>
+      body.labels.map(({ key, canApply }) => ({ key, canApply }));
+    expect(chips(detail.json())).toEqual(chips(read.json()));
+    expect(detail.body).not.toContain(colleague.id);
     const filtered = await app.inject({
       method: "GET",
       url: `/admin/entries/?label=${kept.key}`,
       headers: H,
     });
-    expect(filtered.json().total).toBe(0);
+    expect(filtered.json().total).toBe(1);
   });
 });
 

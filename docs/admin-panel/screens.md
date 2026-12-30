@@ -100,7 +100,7 @@ say so, rather than "empty". A restore asks what an edit asks: 403, or 409
 - **Labels.** `GET /admin/labels/records/{ownerType}/{ownerId}` lists a record's labels with
   `displayName` (the caller's language) and `canApply`; a record's detail and the lists of users, orders,
   entries, submissions, coupons, taxonomies, media, forms, spec forms, cases and posts carry `labels` and
-  take `?label=<key>`. A picker for one kind of record (a bulk action too) asks `GET /admin/labels/?ownerType=orders`;
+  take `?label=<key>`; a detail's carry `canApply` too, so draw the cross only where it is true. A picker for one kind of record (a bulk action too) asks `GET /admin/labels/?ownerType=orders`;
   `ownerTypes` in the answer lists the kinds. `GET /admin/labels/` lists every label, also one kept for other operators
   (`canApply: false`): show it, disabled, since applying it is 403 `label.not_yours_to_use`.
   Who may use a label (`/admin/labels/{id}/operators`) is the instance's to see and set: 403

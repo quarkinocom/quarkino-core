@@ -102,7 +102,7 @@ export async function getMediaList(
   // between the schema and the service — the schema advertised a filter the
   // runtime ignored, which is the shape #544 exists to remove and the one a
   // schema-level rule cannot see.
-  const query = await withLabelFilter(request.query, "media", request.adminUser!.id);
+  const query = await withLabelFilter(request.query, "media");
   const result = await listMedia({
     ...query,
     organizationId: request.adminUser!.organization.id,

@@ -11737,3 +11737,14 @@ The method and the lists' starting point are DOMPurify's
 | Operation                   | Change   | Detail                                                                                                                                                                                                      |
 | --------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /admin/storage/status` | additive | `configured` on each location. False where only rows, a rule or a setting name it. `source` keeps its two values, so nothing that reads it changes; it says nothing of a location with `configured: false`. |
+
+### A label kept for others is shown on a record's detail (#356)
+
+| Operation                                                                                                            | Change            | Detail                                                                                                                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| admin details of users, orders, entries, submissions, coupons, taxonomies, media, forms, spec forms, cases and posts | meaning, additive | `labels` holds every label on the record, one kept for other operators too, and each has `canApply`. It used to leave that one out, while `GET /admin/labels/records/{ownerType}/{ownerId}` showed it. |
+| the admin lists of the same kinds, `GET /admin/cases/documents`                                                      | meaning           | `?label=` of a label kept for other operators finds its records; it matched nothing.                                                                                                                   |
+
+Putting it on and taking it off are refused as before. The restriction is on use: the list of labels has named it since #133.
+GitHub too asks for access to apply and dismiss a label, not a second one to read it on an issue
+([managing labels](https://docs.github.com/en/issues/using-labels-and-milestones-to-track-work/managing-labels)).

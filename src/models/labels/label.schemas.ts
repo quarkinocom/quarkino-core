@@ -167,7 +167,7 @@ export const labelsOnRecordResponseSchema = {
           assignedAt: { type: "string", format: "date-time" },
           /** The name in the caller's language; on the read of a record's labels (#133). */
           displayName: { type: "string" },
-          /** Whether the caller may apply it; on the read of a record's labels (#133). */
+          /** Whether the caller may apply it; on the read of a record's labels (#133) and on a detail (#356). */
           canApply: { type: "boolean" },
         },
       },
@@ -210,7 +210,7 @@ export const labelOperatorsResponseSchema = {
 
 /**
  * The labels on a record, as an admin detail carries them (F-230): the same
- * chips the label writes answer with, for the labels this operator may see.
+ * chips the label writes answer with, each with whether this operator may use it (#356).
  */
 export const labelsOnDetailProperty = labelsOnRecordResponseSchema.properties.labels;
 
@@ -220,7 +220,7 @@ export const labelFilterQueryProperty = {
   minLength: 1,
   maxLength: 100,
   description:
-    "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+    "Only the records carrying the label with this key. A label that does not exist matches nothing; one kept for other operators narrows as any other.",
 } as const;
 
 /** A detail's response schema, with the record's labels beside the record. */

@@ -77,7 +77,7 @@ export async function getUsers(
     .code(200)
     .send(
       await listUsersForAdmin(
-        await withLabelFilter(request.query, "users", request.adminUser!.id),
+        await withLabelFilter(request.query, "users"),
         summaryReader(request),
       ),
     );
@@ -91,9 +91,7 @@ export async function getUsersExport(
 ) {
   // The list's own filters, parsed the list's own way (F-285): a button must not
   // export a different set from the one on the screen.
-  const { csv, rowCount } = await exportUsersCsv(
-    await withLabelFilter(request.query, "users", request.adminUser!.id),
-  );
+  const { csv, rowCount } = await exportUsersCsv(await withLabelFilter(request.query, "users"));
   // 🔴 Recorded BEFORE the file is sent (#814).
   //
   // Every write on this controller left an audit row, and so did one read —

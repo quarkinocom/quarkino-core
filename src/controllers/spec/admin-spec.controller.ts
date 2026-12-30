@@ -68,7 +68,7 @@ export async function getSpecForms(
   request: FastifyRequest<{ Querystring: PageRequest & { label?: string } }>,
   reply: FastifyReply,
 ) {
-  const query = await withLabelFilter(request.query, "specs", request.adminUser!.id);
+  const query = await withLabelFilter(request.query, "specs");
   return reply.code(200).send(await listSpecFormsForAdmin(query));
 }
 

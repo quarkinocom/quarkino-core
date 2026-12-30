@@ -86,7 +86,7 @@ export async function getSubmissions(
   request: FastifyRequest<{ Querystring: ListSubmissionsQuery }>,
   reply: FastifyReply,
 ) {
-  const query = await withLabelFilter(request.query, "submissions", request.adminUser!.id);
+  const query = await withLabelFilter(request.query, "submissions");
   return reply
     .code(200)
     .send(await listSubmissionsForAdmin(query, request.adminUser!.organization.id));

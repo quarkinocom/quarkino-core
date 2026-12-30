@@ -93,7 +93,7 @@ export async function getForms(
   request: FastifyRequest<{ Querystring: PageRequest & { label?: string } }>,
   reply: FastifyReply,
 ) {
-  const query = await withLabelFilter(request.query, "forms", request.adminUser!.id);
+  const query = await withLabelFilter(request.query, "forms");
   return reply.code(200).send(await listAllForms(query, request.adminUser!.organization.id));
 }
 
