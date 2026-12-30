@@ -1,3 +1,4 @@
+import { assertMoneyFits } from "../../lib/money/amount-ceiling.js";
 import { heldMinorOf, wasSettled } from "./money-by-hand.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { Money } from "../../lib/money/money.js";
@@ -132,10 +133,13 @@ function recomposeWithoutRules(
     vatCents > 0 && weights.some((weight) => weight > 0)
       ? Money.of(vatCents, currency).allocate(weights)
       : [];
+  const totalCents = onTop ? base + vatCents : base;
+  // As `computeOrderMoney` asks of an order with rules: 422, not the column's 500.
+  for (const amount of [subtotalCents, totalCents]) assertMoneyFits(amount);
   return {
     subtotalCents,
     discountCents,
-    totalCents: onTop ? base + vatCents : base,
+    totalCents,
     netCents: onTop ? base : base - vatCents,
     vatCents,
     breakdown: old.map((component, index) => ({

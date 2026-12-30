@@ -1,3 +1,4 @@
+import { MONEY_AMOUNT_MAX } from "../../lib/money/amount-ceiling.js";
 import { namedSchema } from "../named-schema.js";
 
 /** The shop's gift packaging options, as an operator manages them. */
@@ -7,7 +8,7 @@ const priceSchema = {
   required: ["currencyCode", "amountMinor"],
   properties: {
     currencyCode: { type: "string", pattern: "^[A-Z]{3}$", maxLength: 3 },
-    amountMinor: { type: "integer", minimum: 0, maximum: 100_000_000 },
+    amountMinor: { type: "integer", minimum: 0, maximum: MONEY_AMOUNT_MAX },
   },
   additionalProperties: false,
 } as const;

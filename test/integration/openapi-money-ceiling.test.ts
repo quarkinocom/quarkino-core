@@ -91,7 +91,6 @@ describe("the document says where money stops (#86)", () => {
     expect(above.map(({ name, schema }) => [name, schema.maximum])).toEqual([
       ["unitPriceMinor", 10_000_000_000],
     ]);
-    expect(all.filter(({ schema }) => schema.maximum === 100_000_000).length).toBeGreaterThan(0);
     expect(all.filter(({ schema }) => schema.maximum === MONEY_AMOUNT_MAX).length).toBeGreaterThan(
       200,
     );
