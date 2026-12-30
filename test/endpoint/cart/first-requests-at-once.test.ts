@@ -10,21 +10,9 @@ vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
+const { untilBlocked } = await import("../../helpers/db-locks.js");
 const cartFx = await import("./_fixtures.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../../src/services/organization/constants.js");
-
-/** Waits until `count` sessions of this database wait on a lock: the state, not a time. */
-async function untilBlocked(count: number) {
-  await vi.waitFor(
-    async () => {
-      const [row] = await prisma.$queryRaw<{ n: number }[]>`
-        SELECT COUNT(*)::int AS n FROM pg_stat_activity
-         WHERE datname = current_database() AND wait_event_type = 'Lock'`;
-      expect(row!.n).toBeGreaterThanOrEqual(count);
-    },
-    { timeout: 10_000, interval: 20 },
-  );
-}
 
 /**
  * A page opens with several requests at once, and each of them may be the

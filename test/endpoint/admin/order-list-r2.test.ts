@@ -70,3 +70,26 @@ describe("GET /admin/orders — F-517: ?ownerId is the customer, open to whoever
     expectError(colleague, 403);
   });
 });
+
+describe("an operator's search for an order's number (#364)", () => {
+  it("🔴 finds it typed on a Persian or an Arabic keyboard, in the list and in the panel's search", async () => {
+    const order = await orderFor(null);
+    await orderFor(null);
+    await prisma.featureFlag.updateMany({ where: { key: "checkout" }, data: { enabled: true } });
+    const support = await asAdminWithCapability(app, ["orders:manage"]);
+    const get = async (url: string) => {
+      const res = await app.inject({ method: "GET", url, headers: { cookie: support.cookie } });
+      expect([res.statusCode, res.body]).toEqual([200, res.body]);
+      return res.json();
+    };
+    for (const zero of [0x06f0, 0x0660]) {
+      const typed = order.orderNumber.replace(/\d/g, (d) => String.fromCharCode(zero + Number(d)));
+      const listed = await get(`/admin/orders?q=${encodeURIComponent(` ${typed} `)}`);
+      expect(listed.orders.map((o: { id: string }) => o.id)).toEqual([order.id]);
+      const found = await get(`/admin/search?q=${encodeURIComponent(typed)}`);
+      expect(JSON.stringify(found)).toContain(order.id);
+    }
+    // Marks a right-to-left text leaves behind are no number, and match nothing.
+    expect((await get(`/admin/orders?q=${encodeURIComponent("\u200f")}`)).orders).toEqual([]);
+  });
+});

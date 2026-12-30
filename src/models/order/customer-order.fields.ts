@@ -62,8 +62,7 @@ export const CUSTOMER_ORDER_FIELDS = [
  * its own, beside the customer's, never the customer's with fields deleted.
  *
  * 🔒 A phone proves less than an email. It is printed on the parcel label
- * beside the order number, and order numbers run in sequence, so whoever holds
- * the label, or guesses a neighbour's number, holds the pair. This answer says
+ * beside the order number, so whoever holds the label holds the pair. This answer says
  * where the parcel is and what is in it, and nothing a label does not already
  * show: no address, no email, no money (no price or total, on the order or on
  * a line), no invoice, no payment, no code or credit used, no consent record,

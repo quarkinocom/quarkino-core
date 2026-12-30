@@ -166,6 +166,7 @@ const READ_KEYS: [string, string, string, unknown][] = [
   [verification.SERIAL_VERIFICATION_ENABLED_KEY, "commerce", "BOOLEAN", false],
   [verification.SERIAL_VERIFICATION_FIELDS_KEY, "commerce", "TEXT", ""],
   [reports.REPORT_SOURCE_KEY, "commerce", "SELECT", "orders"],
+  [site.ORDER_NUMBER_FORMAT_KEY, "commerce", "SELECT", site.DEFAULT_ORDER_NUMBER_FORMAT],
   [site.ORDER_NUMBER_PREFIX_KEY, "commerce", "TEXT", site.NEUTRAL_ORDER_PREFIX],
 ];
 

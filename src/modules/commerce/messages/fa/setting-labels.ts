@@ -45,7 +45,12 @@ export const faCommerceSettingLabels: Readonly<Record<string, string>> = {
     "روزهای پرداخت‌نشده پیش از منقضی‌شدن عضویت (۰ یا بیشتر)",
   "commerce_setting.order_close_after_days.label":
     "بستن سفارش‌های پایان‌یافته پس از (روز): ۹۰ پیشنهاد می‌شود، خالی یعنی فقط دستی",
-  "commerce_setting.order_number_prefix.label": "پیشوند هر شمارهٔ سفارش (حرف بزرگ، رقم و خط تیره)",
+  "commerce_setting.order_number_format.label": "شکل شمارهٔ سفارش‌های تازه",
+  "commerce_setting.order_number_format.option.digits": "هشت رقم تصادفی، آسان برای خواندن و نوشتن",
+  "commerce_setting.order_number_format.option.sequence":
+    "پیشوند، سال، شمارندهٔ پشت‌سرهم و پنج نویسه",
+  "commerce_setting.order_number_prefix.label":
+    "پیشوند شمارهٔ سفارش در شکل شمارنده‌دار (حرف بزرگ، رقم و خط تیره)؛ شمارهٔ هشت‌رقمی پیشوند ندارد",
   "commerce_setting.payment_term_days.label": "مهلت پیش‌فرض پرداخت (روز از صدور)",
   "commerce_setting.report_source.label": "جایی که گزارش مالیات رقم‌هایش را از آن می‌خواند",
   "commerce_setting.report_source.option.documents": "سندهای مالی",

@@ -1,3 +1,4 @@
+import { inAsciiDigits } from "../../utils/phone.js";
 import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { pageMeta } from "../../utils/pagination.js";
@@ -81,6 +82,8 @@ export async function listFiscalDocuments(query: ListFiscalDocumentsQuery, reach
   const { where, orderBy, page } = fiscalDocumentListContract.resolve(listQuery, dateContext);
   // `contains` hands the text to LIKE as written, so `%` and `_` are escaped.
   const words = q?.trim() ? escapeLikePattern(q.trim()) : undefined;
+  // An order's number typed on a Persian or an Arabic keyboard.
+  const folded = inAsciiDigits(q ?? "");
   const filter: Prisma.LegalDocumentWhereInput = {
     AND: [
       where,
@@ -93,6 +96,18 @@ export async function listFiscalDocuments(query: ListFiscalDocumentsQuery, reach
               OR: [
                 { documentNumber: { contains: words, mode: "insensitive" } },
                 { order: { orderNumber: { contains: words, mode: "insensitive" } } },
+                ...(folded
+                  ? [
+                      {
+                        order: {
+                          orderNumber: {
+                            contains: escapeLikePattern(folded),
+                            mode: "insensitive" as const,
+                          },
+                        },
+                      },
+                    ]
+                  : []),
               ],
             }
           : {}),

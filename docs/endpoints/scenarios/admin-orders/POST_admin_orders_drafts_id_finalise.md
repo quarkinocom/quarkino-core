@@ -4,7 +4,7 @@ auth: admin
 feature: "—"
 test: test/endpoint/admin/order-desk.test.ts
 dependsOn: ["PUT /admin/orders/drafts/{id}/shipping"]
-settings: [order_number_prefix]
+settings: [order_number_format, order_number_prefix]
 i18n: error messages only
 notes: "Its own capability — `order_desk.process`, not `order_desk.edit`. Building an order and committing one are different acts, and only the second is irreversible."
 ---

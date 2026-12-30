@@ -22,10 +22,9 @@ import type { FastifyInstance } from "fastify";
  * running count, so anybody holding one number held the whole range, and a
  * successful guess returns the full delivery address of a named buyer (#875).
  *
- * The number now carries five random characters after the ordinal. S9 asserts
- * both halves: the ordinal is still consecutive, because operators read these as
- * a sequence, and a number built by walking a neighbour's ordinal does NOT open
- * the door.
+ * The number is eight random digits (#364), or, where the shop asks for a running
+ * count, carries five random characters after it. S9 drives the property for
+ * both: what a neighbour's number gives does NOT open the door.
  */
 const mockQueues = vi.hoisted(() => ({
   transactionalEmailQueue: { add: vi.fn() },
@@ -211,13 +210,51 @@ describe("POST /orders/lookup — a guest finds their order by number and email"
     );
   });
 
-  it("S9 — the ordinal is still consecutive, and the number is not derivable from it (#875)", async () => {
+  it("S9 — 🔴 a neighbour's eight digits open nothing, and the number itself does (#364)", async () => {
+    const first = await makeOrder({ email: "guest-a@example.test" });
+    const second = await makeOrder({ email: "guest-b@example.test" });
+    expect(second.orderNumber).toMatch(/^[1-9]\d{7}$/);
+    for (const step of [1, -1]) {
+      const guessed = String(Number(first.orderNumber) + step);
+      expect(guessed).not.toBe(second.orderNumber);
+      expectError(await lookup({ orderNumber: guessed, email: "guest-b@example.test" }), 404);
+    }
+    expect(
+      (await lookup({ orderNumber: second.orderNumber, email: "guest-b@example.test" })).statusCode,
+    ).toBe(200);
+  });
+
+  it("S9b 200 — 🔴 the number typed on a Persian or an Arabic keyboard, with spaces around it", async () => {
+    const email = "guest-s9b@example.test";
+    const order = await makeOrder({ email, phone: "+12025550188" });
+    const typedIn = (zero: number) =>
+      order.orderNumber.replace(/\d/g, (d) => String.fromCharCode(zero + Number(d)));
+    for (const typed of [typedIn(0x06f0), typedIn(0x0660)]) {
+      expect(typed).not.toBe(order.orderNumber);
+      for (const proof of [{ email }, { phone: "+12025550188" }]) {
+        const res = await lookup({ orderNumber: `  ${typed} `, ...proof });
+        expect(res.statusCode, res.body).toBe(200);
+        expect(res.json().order.orderNumber).toBe(order.orderNumber);
+      }
+    }
+    // A number an import brought in such digits is found as it was written.
+    await prisma.order.update({ where: { id: order.id }, data: { orderNumber: "۴۲" } });
+    expect((await lookup({ orderNumber: "۴۲", email })).statusCode).toBe(200);
+  });
+
+  it("S9c — in the `sequence` format the ordinal is consecutive, and the number is not derivable from it (#875)", async () => {
+    await prisma.setting.create({
+      data: {
+        ...{ key: "order_number_format", value: "sequence", group: "commerce" },
+        ...{ label: "Format", type: "SELECT" },
+      },
+    });
     // REVISITED (#875 AC 4). It used to assert that order numbers are
     // consecutive and say that the second factor was therefore the email alone:
     // anybody holding one number held the whole range, and a successful guess
     // returns the full delivery address of a named buyer.
     //
-    // `nextOrderNumber` now appends five random characters. The ordinal stays,
+    // `nextOrderNumber` appends five random characters. The ordinal stays,
     // because operators read these as a sequence, so both halves are asserted:
     // the part that is meant to be predictable, and the part that must not be.
     const first = await makeOrder({ email: "guest-a@example.test" });

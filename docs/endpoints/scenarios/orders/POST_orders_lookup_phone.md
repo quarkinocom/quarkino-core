@@ -36,8 +36,8 @@ including a phone that has no orders anywhere and an order with no delivery addr
 
 ## 🔒 A phone proves less, so it is answered less
 
-The phone is printed on the parcel label beside the order number, and order numbers run in sequence,
-so whoever holds the label, or guesses a neighbour's number, holds the pair. The answer is
+The phone is printed on the parcel label beside the order number,
+so whoever holds the label holds the pair. The answer is
 `PhoneProofOrder`, an allow-list of its own (`PHONE_PROOF_ORDER_FIELDS` in `customer-order.fields.ts`,
 read by its schema and its mapper), and never the customer's order with fields deleted. It carries the
 status, the shipping and delivery fields and the lines' titles, quantities and pictures, beside the

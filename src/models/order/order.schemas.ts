@@ -1656,6 +1656,7 @@ export const orderListContract = defineListContract({
   ownership: { createdBy: "createdByAdminId", ownerId: "userId" },
   search: ["orderNumber", "email", "phone", "trackingCode", "invoiceNumber"],
   searchPhones: ["phone"],
+  searchNumbers: ["orderNumber"],
 });
 
 export const orderAdminListQuerySchema = {

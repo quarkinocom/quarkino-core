@@ -9,8 +9,8 @@ import { countAndCheck, refundCount, type CounterOptions } from "../security/deg
  *
  * The two lookups (`POST /orders/lookup` by email, `POST /orders/lookup/phone`)
  * share ten tries per address per ten minutes. Someone with a phone and many
- * addresses can still walk order numbers against that one phone: the number
- * runs in sequence and the phone is printed on the parcel label. So the phone
+ * addresses can still try order numbers against that one phone: the number is
+ * eight digits and the phone is printed on the parcel label. So the phone
  * carries a budget of its own, ten failed tries per hour from wherever they
  * come, and the email the same way with thirty: an email is not printed on the
  * parcel, and a buyer who mistypes the number has more room.

@@ -1,4 +1,4 @@
-import { phoneSearchDigits } from "./phone.js";
+import { inAsciiDigits, phoneSearchDigits } from "./phone.js";
 import { escapeLikePattern } from "./like-pattern.js";
 import { PAGE_SIZE_MAX } from "../models/common.schemas.js";
 import { BadRequestError } from "./app-error.js";
@@ -179,6 +179,8 @@ export interface ListContractDefinition {
   readonly search?: readonly string[];
   /** Which of `search` hold a phone: a number typed another way is found in them too. */
   readonly searchPhones?: readonly string[];
+  /** Which of `search` hold a number people type: Persian and Arabic digits are found in them too. */
+  readonly searchNumbers?: readonly string[];
   /**
    * Yes-or-no filters (#222): parameter → the boolean column it asks about.
    * Absent is both. What an on/off figure over the list counts by.
@@ -641,12 +643,18 @@ export function defineListContract(def: ListContractDefinition): ListContract {
       const text = typeof query.q === "string" ? query.q.trim() : "";
       if (text !== "" && def.search?.length) {
         const contains = escapeLikePattern(text);
+        const folded = inAsciiDigits(text);
         owned.push({
           OR: [
             ...def.search.map((column) => ({ [column]: { contains, mode: "insensitive" } })),
             ...(def.searchPhones ?? []).flatMap((column) =>
               phoneSearchDigits(text).map((digits) => ({ [column]: { contains: digits } })),
             ),
+            ...(folded === null
+              ? []
+              : (def.searchNumbers ?? []).map((column) => ({
+                  [column]: { contains: escapeLikePattern(folded), mode: "insensitive" },
+                }))),
           ],
         });
       }

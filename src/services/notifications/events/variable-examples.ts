@@ -68,7 +68,7 @@ export const VARIABLE_EXAMPLES: Readonly<Record<string, string>> = {
   newPrice: "120,000",
   nextAttemptAt: "2026-03-01 12:00",
   oldPrice: "150,000",
-  orderNumber: "ORD-10482",
+  orderNumber: "48213907",
   organizationName: "Example Co.",
   payer: "Sara Ahmadi",
   percent: "20",

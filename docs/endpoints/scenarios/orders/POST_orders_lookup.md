@@ -9,7 +9,7 @@ settings:
   - "rate limit: 10 / 10 minutes, bespoke, by IP, shared with POST /orders/lookup/phone"
   - "failure budget: 30 / hour per email, keyed digest, in Redis"
 i18n: per-locale
-notes: "🔴 The two refusals are compared byte for byte. The order number carries five random characters since #875, so the pair is no longer an address plus an index."
+notes: "🔴 The two refusals are compared byte for byte. The order number is eight random digits (#364), or a running count with five random characters (#875), so the pair is no longer an address plus an index."
 perf:
   notBenchable: "rate-limited to 10 / 10 minutes by design — a load test would measure the limiter"
 ---
@@ -61,16 +61,22 @@ secret plus an INDEX that is not secret. The rate limit bounds how fast a range 
 making it unreachable, and a hit returns the recipient's name, the **full delivery address**, the line
 items and the timeline.
 
+**Since #364** a number is eight random digits, 9 x 10^7 of them, unless the shop sets `order_number_format` to
+`sequence`. A guess has to name one order together with its email: thirty failures an hour against one email is
+262,800 tries a year, a chance of about 0.3% at one order, and ten per ten minutes from one address before that. The
+limits hold as they were. S9 tries a neighbour's number; S9b types the number in Persian and Arabic digits with
+spaces around it. What follows is the `sequence` form, which S9c holds.
+
 **Fixed in #875** by putting the entropy in the number: `<prefix><year>-<ordinal>-<5 random>`. The
 ordinal stays consecutive, because operators read these as a sequence; the whole number is what names
 an order, and it cannot be derived from a neighbour's. The alphabet has no `I`, `L`, `O`, `U`, `0` or
 `1`, because these numbers are dictated over telephones.
 
-S9 asserts both halves and drives the property rather than arguing it: take one order number, walk its
+S9c asserts both halves and drives the property rather than arguing it: take one order number, walk its
 ordinal to a neighbour's, and the door does not open — even offering that neighbour's own address,
 which is the strongest form of the guess.
 
-🔴 S9's previous assertion survived the change it existed to detect. It read the LAST hyphen-separated
+🔴 Its previous assertion survived the change it existed to detect. It read the LAST hyphen-separated
 segment as the ordinal; with the new format that segment is the random suffix, `Number("K4QF2")` is
 `NaN`, and `expect(NaN).toBe(NaN + 1)` passes, because `Object.is(NaN, NaN)` is true. It now reads the
 second-to-last segment, and the scenario says so.
@@ -149,7 +155,9 @@ and signing in stay open to the buyer.
 | S6   | an undeclared field in the body                                                                                 | 400 naming it — refused, not ignored                                                                    | validation |
 | S7   | 🔴 eleven attempts from one address                                                                             | ten 200s then a 429; a different address is still served (AC 3)                                         | ratelimit  |
 | S8   | a `draft` order's number and its email                                                                          | 404 — an operator's half-built order is not reachable                                                   | notfound   |
-| S9   | 🔴 three orders placed in a row                                                                                 | their numbers are consecutive — the second factor is the email (#875)                                   | ownership  |
+| S9   | 🔴 the number before and after a neighbour's, with the right email (#364)                                       | 404 each; the number itself is 200                                                                      | ownership  |
+| S9b  | 🔴 the number in Persian and in Arabic digits, with spaces, by email and by phone                               | 200 each                                                                                                | happy      |
+| S9c  | `order_number_format` is `sequence`; two orders in a row (#875)                                                 | the counts are consecutive, and the neighbour's count with one's own suffix is 404                      | ownership  |
 | S10  | an order with a payment intent and a blunt operator note                                                        | no payment secret; the operator's words appear nowhere; no `events`                                     | pii        |
 | S10b | 🔴 an order carrying an operator's id and a written reason on each of the six columns and on a line (**F-065**) | 200; none of the six keys, and no `reason` or `overrideReason` on any line (the order is an allow-list) | pii        |
 | S11  | a failed lookup, twice                                                                                          | nothing is written — no event, no claim                                                                 | round-trip |

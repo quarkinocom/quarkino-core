@@ -188,10 +188,15 @@ describe("GET /admin/fiscal-documents/ — every invoice and credit note", () =>
     expect(ids(await get(H, `${BASE}/?q=${first.invoice.documentNumber.toLowerCase()}`))).toContain(
       first.invoice.id,
     );
+    // The order's number as a Persian keyboard types it (#364).
+    const digits = await invoiced({ number: "48213907" });
+    expect(ids(await get(H, `${BASE}/?q=${encodeURIComponent("۴۸۲۱۳۹۰۷")}`))).toEqual([
+      digits.invoice.id,
+    ]);
     expect((await get(H, `${BASE}/?q=%25`)).json().total).toBe(0);
 
     const asc = await get(H, `${BASE}/?sort=total&kind=INVOICE`);
-    expect(ids(asc)).toHaveLength(2);
+    expect(ids(asc)).toHaveLength(3);
     expectValidationError(await get(H, `${BASE}/?sort=checksum`), "sort");
   });
 

@@ -193,6 +193,11 @@ A setting with `isSecret` has no value to show: draw "set" or "not set" from `is
 type a new one, and "clear" only where `clearable`; leave `value` out of the change to keep it (#349).
 `best_selling_window_days` (group `commerce`, 1 to 365, 90) is how many days of paid orders the shop's
 `best_selling` sort counts; a change shows within the hour (#65).
+`order_number_format` (group `commerce`) is a choice of two: `digits`, the default, eight random digits; and
+`sequence`, `<prefix><year>-<count>-<five characters>`. It applies to orders placed after the change; a number once
+given is kept. Draw `order_number_prefix` under it, and only while `sequence` is chosen: a number of digits has no
+prefix. Do not sort orders by `number` to see them in time order, and do not cut a number into parts: sort by
+`createdAt`.
 
 ### `features`
 

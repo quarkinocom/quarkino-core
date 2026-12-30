@@ -44,8 +44,13 @@ export const enCommerceSettingLabels: Readonly<Record<string, string>> = {
     "Days unpaid before a membership lapses (0 or more)",
   "commerce_setting.order_close_after_days.label":
     "Close finished orders after (days) — 90 recommended, empty means close by hand only",
+  "commerce_setting.order_number_format.label": "How new orders are numbered",
+  "commerce_setting.order_number_format.option.digits":
+    "Eight random digits, easy to read out and type",
+  "commerce_setting.order_number_format.option.sequence":
+    "The prefix, the year, a running count and five characters",
   "commerce_setting.order_number_prefix.label":
-    "Prefix of every order number (capital letters, digits and hyphens)",
+    "Prefix of an order number with a running count (capital letters, digits and hyphens); eight-digit numbers have none",
   "commerce_setting.payment_term_days.label": "Default payment terms (days from issue)",
   "commerce_setting.report_source.label": "Where the tax report reads its figures from",
   "commerce_setting.report_source.option.documents": "Fiscal documents",
