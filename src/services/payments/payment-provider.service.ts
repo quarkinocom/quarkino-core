@@ -61,8 +61,8 @@ export function requirePaymentProvider(key: string): PaymentProvider {
  * shop, not whoever is looking at an order — and the refusal an attempt
  * produces names its own reason, which is where that distinction belongs.
  *
- * 🔒 It is not the enforcement. `refund` still throws, and
- * `refundOrderPayment` still records the attempt and releases the claim.
+ * 🔒 It is not the enforcement: `refund` still throws. An order's refund skips
+ * the charges it is false for, and leaves them to a person (#79).
  */
 export function providerSupportsRefund(providerKey: string | null | undefined): boolean {
   if (!providerKey) return false;

@@ -7864,8 +7864,8 @@
     {
       "key": "order.refund_return_by_hand_first",
       "unit": "commerce",
-      "statuses": [422],
-      "codes": ["VALIDATION_FAILED"],
+      "statuses": [409, 422],
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
       "in": ["key", "field"]
     },
     {

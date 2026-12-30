@@ -17,7 +17,7 @@ export const enOrderPayment = {
     "The payment gateway did not answer, so nobody knows whether the money went back. Do not press again: look at the gateway, then decide it in the open refunds.",
   "order_payment.no_excess_held": "There is nothing above the total for the gateway to give back.",
   "order_payment.return_exceeds_held":
-    "No more than {held} was received by hand and is still held.",
+    "No more than {held} is held that is to be given back by hand.",
   "order_payment.order_draft":
     "This order is still a draft. Finalise it before recording money against it.",
   "order_payment.order_ended":

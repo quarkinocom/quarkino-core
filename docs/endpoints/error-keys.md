@@ -1215,7 +1215,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `order.not_found`                             | 404           | `NOT_FOUND`                                              |            |
 | `order.only_paid_refundable`                  | 422           | `VALIDATION_FAILED`                                      | key, field |
 | `order.refund_one_at_a_time`                  | 400, 409      | `BAD_REQUEST`, `CONFLICT`                                |            |
-| `order.refund_return_by_hand_first`           | 422           | `VALIDATION_FAILED`                                      | key, field |
+| `order.refund_return_by_hand_first`           | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          | key, field |
 | `order.state_moved`                           | 409           | `CONFLICT`                                               |            |
 | `order.state_retired`                         | 409           | `CONFLICT`                                               |            |
 | `order.transition_capability_required`        | 403           | `FORBIDDEN`                                              |            |

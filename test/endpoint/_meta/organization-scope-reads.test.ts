@@ -89,6 +89,8 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "the sweep that asks the gateways about attempts with no answer. It acts as the system, over every organisation.",
   "src/services/order/money-by-hand.ts → moneyByHand":
     "what was taken and given back by hand on one order the caller has already read in the operator's organisation.",
+  "src/services/order/money-by-hand.ts → heldByWhomNow":
+    "the order a move or a return is being made on, read again by its id for what refunds have left of it since (#79). The caller found it in the operator's organisation, or is the customer's own cancel.",
   "src/services/order/money-by-hand.ts → ledgerOf":
     "one order's confirmed payments, summed by direction, of an order its caller holds already: an operator's read and an edit found it in the operator's organisation, a gateway's notice by the gateway's own reference. A payment carries its order's organisation, so narrowing again would add nothing.",
   "src/services/order/order-payment-settlement.service.ts → stateWhatWasReceived":

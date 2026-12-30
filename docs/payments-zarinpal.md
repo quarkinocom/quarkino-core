@@ -106,6 +106,10 @@ paper over it. The honest options, in order of preference:
 3. Out-of-band refunds recorded as an offline transaction. Least good; it puts money movement
    outside the ledger the whole of M50 exists to build.
 
+**Since 1.0.0 (#79): both 1 and 3.** `refund` still refuses, but an order's refund no longer asks it: the shop sends the
+money back by a transfer and records it on the order (`POST /admin/orders/{id}/payments/returns`), which counts
+it, dates it for the reports and moves the order.
+
 **Whichever is chosen, say so in the merge request as an answer to AC 7** — this is exactly the
 "which port capability was missing, and why it belongs to every provider" question that makes the
 seam real or shows it is not.

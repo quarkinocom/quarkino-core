@@ -371,8 +371,9 @@ export const zarinpalPaymentProvider: PaymentProvider = {
    * failure.
    *
    * It changes nothing about the refusal below, and that is the contract:
-   * `refund` still throws, a refund attempted anyway is still refused and still
-   * recorded. See the port's own note on `supportsRefund`.
+   * `refund` still throws, and a refund attempted anyway is still refused. An
+   * order's refund does not attempt it (#79). See the port's own note on
+   * `supportsRefund`.
    */
   supportsRefund: false,
 

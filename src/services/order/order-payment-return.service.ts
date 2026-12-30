@@ -10,8 +10,7 @@ import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-e
 import type { OrgReach } from "../authz/org-reach.js";
 import {
   dueByHandOf,
-  gatewayHeldMinor,
-  moneyByHand,
+  heldByWhom,
   pastTotalOf,
   RETURN_BY_HAND_REF,
   wasSettled,
@@ -34,14 +33,15 @@ import { amountForReader } from "../currency/format-amount.js";
  * Money an operator gave back (#9: F-101): the other direction of
  * `recordOrderPayment`, under the same capability and as closely audited.
  *
- * Cash and a bank transfer have no gateway to ask, so the shop returns them
- * and says so here. It is a record of what happened, never an instruction to
- * pay: nothing is sent. The order follows from it. A deposit given back leaves
- * the order as unpaid as before, so it can be cancelled; the last of a paid
- * order's money given back makes it refunded, through its own move.
+ * Cash and a bank transfer have no gateway to ask, and some gateways have no
+ * refund to ask for (#79), so the shop returns that money and says so here. It
+ * is a record of what happened, never an instruction to pay: nothing is sent.
+ * The order follows from it. A deposit given back leaves the order as unpaid as
+ * before, so it can be cancelled; the last of a paid order's money given back
+ * makes it refunded, through its own move.
  */
 export interface ReturnPaymentInput {
-  /** In minor units. Never more than was received by hand and not returned. */
+  /** In minor units. Never more than is held that only a person can give back. */
   amountCents: number;
   /** How it went back: `cash`, `bank_transfer`, … */
   method: string;
@@ -84,8 +84,8 @@ export async function recordPaymentReturned(
     if (order.closedAt) throw new ConflictError({ messageKey: "order_payment.order_closed" });
     // Asked before anything is written, as a payment asks (#987): a refusal of
     // the move afterwards would leave the money returned and the order paid.
-    const { heldMinor } = await moneyByHand(orderId);
-    if (wasSettled(order) && input.amountCents === heldMinor) {
+    const { byPersonMinor, byGatewayMinor } = await heldByWhom(order);
+    if (wasSettled(order) && byGatewayMinor === 0 && input.amountCents === byPersonMinor) {
       const target = await refundedStateFrom(order.stateKey, actor);
       if (target) await assertTransitionPermitted(order.stateKey, target, actor);
     }
@@ -124,8 +124,8 @@ export async function recordPaymentReturned(
         events: { select: { type: true, metadata: true }, orderBy: { createdAt: "asc" } },
       },
     });
-    const hand = await moneyByHand(orderId, tx);
-    const { heldMinor } = hand;
+    // Under the lock, with what any refund or other return left: never twice.
+    const { byPersonMinor: heldMinor, byGatewayMinor } = await heldByWhom(current, tx);
     if (input.amountCents > heldMinor) {
       throw new ValidationError(
         { amountCents: "order_payment.return_exceeds_held" },
@@ -162,7 +162,7 @@ export async function recordPaymentReturned(
         current,
         {
           amountMinor: input.amountCents,
-          heldMinor: heldMinor + (await gatewayHeldMinor(current, hand, tx)),
+          heldMinor: heldMinor + byGatewayMinor,
           ofSaleMinor: Math.min(input.amountCents, dueByHandOf(current.events)),
         },
         tx,
@@ -232,8 +232,8 @@ async function followTheMoney(
   }
   if (!wasSettled(order)) return order.paymentStatus;
 
-  const hand = await moneyByHand(orderId);
-  if (hand.heldMinor > 0 || (await gatewayHeldMinor(order, hand)) > 0) return order.paymentStatus;
+  const { byPersonMinor, byGatewayMinor } = await heldByWhom(order);
+  if (byPersonMinor + byGatewayMinor > 0) return order.paymentStatus;
 
   const target = await refundedStateFrom(order.stateKey, actor);
   if (target) {

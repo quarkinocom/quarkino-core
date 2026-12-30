@@ -1124,8 +1124,9 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
         summary: "Record money that was given back by hand",
         operationId: "recordOrderPaymentReturn",
         description:
-          "For money no gateway holds: what an operator recorded, and a transfer whose receipt was " +
-          "confirmed. Nothing is sent; it states that the shop has returned it. Refuses more than " +
+          "For money no gateway can give back: what an operator recorded, a transfer whose receipt " +
+          "was confirmed, and what a gateway with no refund took (every redirect gateway): " +
+          "`moneyByHand.heldCents`. `bankRef` keeps the transfer's reference. Nothing is sent; it states that the shop has returned it. Refuses more than " +
           "is held. A deposit given back leaves the order unpaid, so it can be cancelled. When a " +
           "paid order's last money goes back it becomes refunded, by its own move where the " +
           "workflow has one. Repeating a request with its `idempotencyKey` records nothing twice.",

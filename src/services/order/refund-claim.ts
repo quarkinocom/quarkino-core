@@ -173,8 +173,7 @@ export interface RefundOptions {
    */
   key?: string;
   /**
-   * Only what is held past the order's total, once an edit brought it down (#79),
-   * and only from the gateways that give money back.
+   * Only what is held past the order's total, once an edit brought it down (#79).
    */
   excessOnly?: boolean;
 }
@@ -372,13 +371,13 @@ export async function claimOrderRefund(
     const hand = await moneyByHand(orderId, tx);
     const all = await gatewayChargesOf(order, hand, tx);
     const heldInAll = all.reduce((total, charge) => total + charge.heldMinor, 0);
-    const charges = options.excessOnly ? all.filter(isRefundableCharge) : all;
+    // A gateway with no refund is not asked for one: what it took is a person's
+    // to give back and record, as cash is, and the caller says what is due.
+    const charges = all.filter(isRefundableCharge);
+    const atGateways = charges.reduce((total, charge) => total + charge.heldMinor, 0);
     const held = options.excessOnly
-      ? Math.min(
-          charges.reduce((total, charge) => total + charge.heldMinor, 0),
-          await heldPastTotal(order, hand.heldMinor + heldInAll, tx),
-        )
-      : heldInAll;
+      ? Math.min(atGateways, await heldPastTotal(order, hand.heldMinor + heldInAll, tx))
+      : atGateways;
     // Of a keyed refund that was paid in part, what the last call was refused.
     const askedMinor = paidBefore ? earlier!.refusedMinor : requestedMinor;
     const amountMinor = Math.min(askedMinor ?? held, held);
