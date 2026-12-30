@@ -10704,6 +10704,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "storage.location_keeps_copies",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "storage.location_name_invalid",
       "unit": "kernel",
       "statuses": [400],

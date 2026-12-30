@@ -18,6 +18,7 @@ import {
 } from "../../controllers/storage/storage-admin.controller.js";
 import {
   createStorageLocationBodySchema,
+  deleteStorageLocationQuerySchema,
   setPrivateLocationBodySchema,
   setWindowLocationBodySchema,
   startStorageMigrationBodySchema,
@@ -150,7 +151,7 @@ export default function adminStorageRoutes(fastify: FastifyInstance) {
     updateStorageLocationHandler,
   );
 
-  fastify.delete<{ Params: { name: string } }>(
+  fastify.delete<{ Params: { name: string }; Querystring: { forgetCopies?: boolean } }>(
     "/locations/:name",
     {
       onRequest: fastify.requirePermission(
@@ -165,9 +166,11 @@ export default function adminStorageRoutes(fastify: FastifyInstance) {
           "Refused while any stored object's row names it (409 `storage.location_holds_objects`) " +
           "or while it is the active, private, fallback or mirror location or an upload rule's " +
           "target, or while a migration that is not over names it (409 `storage.location_in_use`). " +
-          "Audited.",
+          "One of the `formerMirrors` still holds copies: 409 `storage.location_keeps_copies`, until " +
+          "`forgetCopies=true` says to go on without them. Audited.",
         security,
         params: storageLocationNameParamsSchema,
+        querystring: deleteStorageLocationQuerySchema,
         response: {
           204: { type: "null" },
           400: errorRef,

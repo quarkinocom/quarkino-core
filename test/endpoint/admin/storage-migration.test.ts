@@ -863,6 +863,47 @@ describe("PUT /admin/storage/mirror — M14, copies outlive the mirror and not t
     expect(store("beta").objects.has("media/other")).toBe(true);
   });
 
+  it("🔴 one whose configuration is gone is owed the delete, which waits until it is back", async () => {
+    const admin = await asAdmin(app);
+    await mirrorTo(admin.cookie, "beta");
+    await files.put("media/passport");
+    await mirrorTo(admin.cookie, null);
+    vi.unstubAllEnvs();
+    target("alpha");
+    await files.delete("media/passport");
+    expect(store("beta").objects.has("media/passport")).toBe(true);
+    const later = Date.now() + 2 * 60 * 60 * 1000;
+    await migration.reconcileStorageWrites(later);
+    expect(await prisma.storageWrite.count({ where: { location: "beta" } })).toBe(1);
+
+    target("beta");
+    await migration.reconcileStorageWrites(later);
+    expect(store("beta").objects.has("media/passport")).toBe(false);
+  });
+
+  it("🔴 one whose configuration is gone is forgotten only when the operator says so", async () => {
+    const admin = await asAdmin(app);
+    await mirrorTo(admin.cookie, "beta");
+    await mirrorTo(admin.cookie, null);
+    vi.unstubAllEnvs();
+    target("alpha");
+    await files.delete("media/passport");
+    const remove = (query = "") =>
+      app.inject({
+        method: "DELETE",
+        url: `${BASE}/locations/beta${query}`,
+        headers: { cookie: admin.cookie },
+      });
+    expect(expectError(await remove(), 409).key).toBe("storage.location_keeps_copies");
+    expect((await remove("?forgetCopies=true")).statusCode).toBe(204);
+    const config = await prisma.storageConfig.findUniqueOrThrow({ where: { id: "instance" } });
+    expect(config.formerMirrors).toEqual([]);
+    expect(await prisma.storageWrite.count({ where: { location: "beta" } })).toBe(0);
+    expect(expectError(await remove("?forgetCopies=true"), 404).key).toBe(
+      "storage.location_not_found",
+    );
+  });
+
   it("🔴 one that cannot be reached then is tried again by the reconciliation", async () => {
     const admin = await asAdmin(app);
     await mirrorTo(admin.cookie, "beta");

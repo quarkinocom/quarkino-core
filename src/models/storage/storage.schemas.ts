@@ -16,6 +16,20 @@ export const storageLocationNameParamsSchema = {
   properties: { name: { type: "string", maxLength: 64 } },
 } as const;
 
+export const deleteStorageLocationQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    forgetCopies: {
+      type: "boolean",
+      description:
+        "Delete a location that was the mirror all the same. Its copies stay in that store for good: " +
+        "a file deleted later, an erased person's too, is no longer deleted there. It leaves " +
+        "`formerMirrors`.",
+    },
+  },
+} as const;
+
 export const storageLocationSchema = {
   type: "object",
   additionalProperties: false,

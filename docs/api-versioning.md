@@ -11767,3 +11767,10 @@ turns one on.
 | `GET /seo/site`      | meaning | With `x-storefront-key`, the organisation's own name, legal name, tagline, logo, contact and social profiles, each the instance's where it has not set one.                                       |
 
 Without the key, and on an instance with one organisation, both answer as before. The sitemap and `GET /seo/robots` are unchanged.
+
+### A location that was the mirror is not removed in silence
+
+| Operation                                | Change   | Detail                                                                                                                                                        |
+| ---------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DELETE /admin/storage/locations/{name}` | refusal  | 409 `storage.location_keeps_copies` for a location in `formerMirrors`: it holds copies no row names, and a file deleted after it is removed would stay there. |
+| the same                                 | additive | `?forgetCopies=true` removes it all the same and takes it off `formerMirrors`. It also takes off a former mirror nothing configures any more, which was 404.  |

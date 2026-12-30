@@ -118,21 +118,22 @@ within 15 seconds. **Can it be taken back.** Remove it while nothing uses it (J3
 
 **If, and else.**
 
-| What is different                                                                                        | The answer                                              | What they can do                                    |
-| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------- |
-| Someone changed it since the read                                                                        | 409 `common.changed_since_read`                         | Read again, redo                                    |
-| Only the revision sent                                                                                   | 400 `validation.failed`                                 |                                                     |
-| A key id without a secret, or the other way round                                                        | 400 `storage.credentials_pair`                          | Send both                                           |
-| A new endpoint or bucket while a row names it                                                            | 409 `storage.location_holds_objects`                    | Add a new location and move the files there         |
-| Declared public while it receives private files                                                          | 409 `storage.location_receives_private_files`           |                                                     |
-| An environment name (`s3`, a named target, `local`)                                                      | 404 `storage.location_not_found`                        | Change the environment; or add it to the panel (J2) |
-| Remove while active, private, fallback, mirror or a rule's target                                        | 409 `storage.location_in_use`, `details.by` lists which | Point those elsewhere first                         |
-| Remove, a new endpoint or bucket, or declared public, while a migration that is not over names it (#339) | 409 `storage.location_in_migration` (#358)              | Wait for the move, or cancel it                     |
-| Remove while a row names it                                                                              | 409 `storage.location_holds_objects`                    | Move its files, clear the source, then remove       |
+| What is different                                                                                        | The answer                                              | What they can do                                                                                              |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Someone changed it since the read                                                                        | 409 `common.changed_since_read`                         | Read again, redo                                                                                              |
+| Only the revision sent                                                                                   | 400 `validation.failed`                                 |                                                                                                               |
+| A key id without a secret, or the other way round                                                        | 400 `storage.credentials_pair`                          | Send both                                                                                                     |
+| A new endpoint or bucket while a row names it                                                            | 409 `storage.location_holds_objects`                    | Add a new location and move the files there                                                                   |
+| Declared public while it receives private files                                                          | 409 `storage.location_receives_private_files`           |                                                                                                               |
+| An environment name (`s3`, a named target, `local`)                                                      | 404 `storage.location_not_found`                        | Change the environment; or add it to the panel (J2)                                                           |
+| Remove while active, private, fallback, mirror or a rule's target                                        | 409 `storage.location_in_use`, `details.by` lists which | Point those elsewhere first                                                                                   |
+| Remove, a new endpoint or bucket, or declared public, while a migration that is not over names it (#339) | 409 `storage.location_in_migration` (#358)              | Wait for the move, or cancel it                                                                               |
+| Remove one that was the mirror (`formerMirrors`)                                                         | 409 `storage.location_keeps_copies`                     | Empty the bucket, then remove it with `?forgetCopies=true`: copies of files deleted later stay there for good |
+| Remove while a row names it                                                                              | 409 `storage.location_holds_objects`                    | Move its files, clear the source, then remove                                                                 |
 
 **What else changes.** Audit `storage_location.updated` with each field from and to, and the credential as
 its fingerprint. A PATCH that changes nothing writes no audit row. A removal is audited
-`storage_location.deleted`. **Order and time.** Every process uses the new settings within 15 seconds; until
+`storage_location.deleted`, with `forgotCopies` and how many deletes were still owed there (`owedRemovals`) where it was a mirror. **Order and time.** Every process uses the new settings within 15 seconds; until
 then a process may still use the old credential. **Can it be taken back.** A change can be undone from the
 audit row, but the old secret is not in it. A removed location can be added again, with its credential.
 
@@ -191,7 +192,8 @@ mirror touches them. A direct-upload grant and a public URL are always the prima
 **Order and time.** Within 15 seconds in every process. **Can it be taken back.** Set it to `null`. What the
 mirror received stays there, and no row names it: the location joins `formerMirrors` in the status, and a file
 deleted or erased from then on is deleted there too (#346). Say so before the operator confirms. When the
-location does not answer, the hourly reconciliation deletes the copy. The copies of files that still exist go
+location does not answer, the hourly reconciliation deletes the copy; when its configuration is gone, the delete stays
+owed until it is configured again. Removing the location ends all that, so it asks first (J3). The copies of files that still exist go
 only when somebody clears the bucket; a mirror switched off before this rule existed is not on the list.
 
 ## Seen as a product

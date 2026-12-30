@@ -23,6 +23,16 @@ import { LOCATION_RULE_TABLES, tablesRecordingLocation } from "./storage-backfil
  */
 export const STORAGE_WRITE_GRACE_MS = 60 * 60 * 1000;
 
+/** Write down a removal that could not happen, for the reconciliation; a failure to is said. */
+async function oweRemoval(mirror: string, key: string): Promise<void> {
+  await journalWrite(mirror, key).catch((failure: unknown) => {
+    logger.error(
+      { err: failure, mirror, key },
+      "storage: a former mirror keeps a copy of a deleted object, and nothing records it",
+    );
+  });
+}
+
 /**
  * Remove the copy a location kept from when it was the mirror (#346).
  *
@@ -45,12 +55,7 @@ async function removeMirrorCopy(tables: string[], mirror: string, key: string): 
       { err, mirror, key },
       "storage: a former mirror's copy of a deleted object could not be removed yet",
     );
-    await journalWrite(mirror, key).catch((failure: unknown) => {
-      logger.error(
-        { err: failure, mirror, key },
-        "storage: a former mirror keeps a copy of a deleted object, and nothing records it",
-      );
-    });
+    await oweRemoval(mirror, key);
   }
 }
 
@@ -74,9 +79,14 @@ async function removeMirrorCopy(tables: string[], mirror: string, key: string): 
  */
 export async function removeLeftCopies(location: string, key: string): Promise<void> {
   const { formerMirrors, mirrorLocation } = storageRuntime();
-  const mirrors = formerMirrors.filter(
-    (mirror) => mirror !== location && mirror !== mirrorLocation && isLocationConfigured(mirror),
-  );
+  const former = formerMirrors.filter((mirror) => mirror !== location && mirror !== mirrorLocation);
+  const mirrors = former.filter(isLocationConfigured);
+  // Nothing opens the store of a former mirror whose configuration is gone, but
+  // its copy is still there: the delete is owed, and written down. The hourly
+  // reconciliation keeps it until the location is configured again.
+  for (const mirror of former) {
+    if (!isLocationConfigured(mirror)) await oweRemoval(mirror, key);
+  }
   const copies = await migrationsWithSourceCopy(key);
   if (copies.length === 0 && mirrors.length === 0) return;
   const tables = (await tablesRecordingLocation()).filter((t) => !LOCATION_RULE_TABLES.has(t));

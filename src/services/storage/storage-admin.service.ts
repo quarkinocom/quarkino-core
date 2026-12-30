@@ -20,6 +20,7 @@ import {
   countObjectsByLocation,
   countPoliciesTargeting,
   createStorageLocation,
+  deleteLocationForgettingCopies,
   deleteStorageLocation,
   findStorageLocation,
   listPoliciesWithTarget,
@@ -371,9 +372,23 @@ export async function updateLocation(
   return { location: toLocationView(after), changes };
 }
 
-export async function removeLocation(name: string): Promise<void> {
+/**
+ * Remove a location of the panel's.
+ *
+ * One that was the mirror holds copies no row names, and every delete is
+ * repeated there while it is known. Removing it ends that: a file erased
+ * later, a person's among them, stays in that store. So it is refused until the
+ * operator says so (`forgetCopies`), and the answer says what was given up. A
+ * former mirror whose configuration has gone already is forgotten the same way.
+ */
+export async function removeLocation(
+  name: string,
+  options: { forgetCopies: boolean },
+): Promise<{ forgotCopies: boolean; owedRemovals: number }> {
   const row = await findStorageLocation(name);
-  if (!row) throw new NotFoundError({ messageKey: "storage.location_not_found" });
+  const keepsCopies = ((await findStorageConfig())?.formerMirrors ?? []).includes(name);
+  if (!row && !(keepsCopies && !isLocationConfigured(name)))
+    throw new NotFoundError({ messageKey: "storage.location_not_found" });
   const pointers = await pointersAt(name);
   // Nothing to point elsewhere there: the move ends, or is cancelled (#358).
   if (pointers.includes("migration")) {
@@ -390,8 +405,14 @@ export async function removeLocation(name: string): Promise<void> {
   if (await holdsObjects(name)) {
     throw new ConflictError({ messageKey: "storage.location_holds_objects", params: { name } });
   }
-  await deleteStorageLocation(name);
+  if (keepsCopies && !options.forgetCopies) {
+    throw new ConflictError({ messageKey: "storage.location_keeps_copies", params: { name } });
+  }
+  const owedRemovals = keepsCopies
+    ? (await deleteLocationForgettingCopies(name)).owedRemovals
+    : (await deleteStorageLocation(name), 0);
   await loadStorageRuntime();
+  return { forgotCopies: keepsCopies, owedRemovals };
 }
 
 export interface ConnectionStep {

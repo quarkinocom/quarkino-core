@@ -392,7 +392,9 @@ together (400 `storage.credentials_pair`); a location that receives private file
 publicly readable (409 `storage.location_receives_private_files`); removing one that is the active,
 private, fallback or mirror location or a rule's target is 409 `storage.location_in_use` (`details.by`:
 `active`, `private`, `fallback`, `mirror`, `upload_policies`), one a migration that is not over names (its
-bucket, endpoint and public flag are held then too) 409 `storage.location_in_migration` (link to the migration), and one rows still name 409 `storage.location_holds_objects`. **Test** answers which of write,
+bucket, endpoint and public flag are held then too) 409 `storage.location_in_migration` (link to the migration), and one rows still name 409 `storage.location_holds_objects`. One named in `formerMirrors` is 409
+`storage.location_keeps_copies`: show its sentence as a warning with a box to confirm, and send `?forgetCopies=true`. A name
+that is `configured: false` and in `formerMirrors` is forgotten by the same call, so offer it there too. **Test** answers which of write,
 look up and delete failed; show `put.error` etc. as the store said it. **Private location** takes a
 private location or null (follow the active one); a public one, or null while the active one is public,
 is 409 `storage.private_location_public`. The active location has no control here: it changes when a

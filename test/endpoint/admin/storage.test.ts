@@ -391,6 +391,27 @@ describe("PATCH /admin/storage/locations/{name} — S5, a public location never 
 });
 
 describe("DELETE /admin/storage/locations/{name} — S6, removal", () => {
+  it("🔴 one that was the mirror keeps copies: refused until they are given up, then audited", async () => {
+    const admin = await asAdmin(app);
+    await send(admin.cookie, "POST", `${BASE}/locations`, body);
+    await prisma.storageConfig.updateMany({ data: { formerMirrors: ["archive", "older"] } });
+    await prisma.storageWrite.create({ data: { location: "archive", key: "media/owed" } });
+
+    const refused = await send(admin.cookie, "DELETE", `${BASE}/locations/archive`);
+    expect(expectError(refused, 409).key).toBe("storage.location_keeps_copies");
+    expect(await prisma.storageLocation.count({ where: { name: "archive" } })).toBe(1);
+
+    const gone = await send(admin.cookie, "DELETE", `${BASE}/locations/archive?forgetCopies=true`);
+    expect(gone.statusCode, gone.body).toBe(204);
+    expect(await prisma.storageLocation.count({ where: { name: "archive" } })).toBe(0);
+    const status = (await send(admin.cookie, "GET", `${BASE}/status`)).json();
+    expect(status.formerMirrors).toEqual(["older"]);
+    const audit = await prisma.auditLog.findFirstOrThrow({
+      where: { action: "storage_location.deleted" },
+    });
+    expect(audit.metadata).toMatchObject({ forgotCopies: true, owedRemovals: 1 });
+  });
+
   it("is refused while a rule points at it or an object lives there, and works after", async () => {
     const admin = await asAdmin(app);
     await send(admin.cookie, "POST", `${BASE}/locations`, body);

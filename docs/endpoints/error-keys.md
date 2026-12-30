@@ -11,9 +11,9 @@ A key marked `field` arrives in `error.details.fieldKeys`, under the path of the
 refuses; one marked `key, field` arrives in either. One with no mark is an `error.key` only.
 A field whose value was refused with a sentence and no key answers `validation.invalid`.
 
-2001 keys, 1718 of them in `error.key`.
+2002 keys, 1719 of them in `error.key`.
 
-## kernel (855)
+## kernel (856)
 
 | Key                                                  | Status   | Code                                      | In         |
 | ---------------------------------------------------- | -------- | ----------------------------------------- | ---------- |
@@ -680,6 +680,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `storage.location_holds_objects`                     | 409      | `CONFLICT`                                |            |
 | `storage.location_in_migration`                      | 409      | `CONFLICT`                                |            |
 | `storage.location_in_use`                            | 409      | `CONFLICT`                                |            |
+| `storage.location_keeps_copies`                      | 409      | `CONFLICT`                                |            |
 | `storage.location_name_invalid`                      | 400      | `BAD_REQUEST`                             |            |
 | `storage.location_name_taken`                        | 409      | `CONFLICT`                                |            |
 | `storage.location_not_found`                         | 404      | `NOT_FOUND`                               |            |

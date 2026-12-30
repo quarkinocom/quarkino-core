@@ -1427,6 +1427,7 @@ export const ERROR_KEYS: readonly string[] = [
   "storage.location_holds_objects",
   "storage.location_in_migration",
   "storage.location_in_use",
+  "storage.location_keeps_copies",
   "storage.location_name_invalid",
   "storage.location_name_taken",
   "storage.location_not_found",
