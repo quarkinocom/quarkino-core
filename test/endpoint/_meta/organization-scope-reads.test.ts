@@ -283,6 +283,9 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "it looks for the products of ALL organisations that pin a tax class, to refuse deleting a class " +
     "the whole instance shares. Narrowed to the acting organisation it would let a delete through " +
     "while another organisation's product still names the class.",
+  "src/repositories/media/svg-asset.repository.ts → listStoredSvgs":
+    "the operator's command that cleans every stored SVG again (`quarkino media clean-svg`): it acts " +
+    "for the instance, from its shell, and a file left out because of whose it is would go on being served.",
   "src/repositories/media/asset.repository.ts → updateAssetAt":
     "a conditional write (#158 C) on an asset the caller has already read through the scoped " +
     "`getMedia`; the read after it is of the row just written, by id, to hand it back.",

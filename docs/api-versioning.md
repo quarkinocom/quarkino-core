@@ -11705,3 +11705,15 @@ five-star review would otherwise outrank a product a hundred people saved.
 | `POST /admin/exports` (`people.customers`)                       | additive              | Thirteen columns of the default address, from `addressFirstName` to `addressLongitude`, behind `users.personal.export`.                                                                                                                                                                                                                                           |
 | `POST /admin/imports/people.customers` and its preview and apply | additive, new refusal | Takes the same columns, each optional, so an older file is read as before. A filled one is judged as `/me/addresses` judges it and refused by its cell. An address an import made is updated and never doubled. One the customer made or changed since is kept: the row is skipped with `transfer.import.customer.address_kept`, or writes its other cells alone. |
 | `GET /admin/imports`                                             | additive              | The thirteen columns in the importer's list.                                                                                                                                                                                                                                                                                                                      |
+
+### An uploaded SVG is parsed, not patched
+
+| Operation                      | Change  | Detail                                                                                                                                                                   |
+| ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| every upload that takes an SVG | meaning | The file is parsed and written again from an allowlist of elements and attributes, so its bytes differ from what was sent. References stay only inside the document.     |
+| the same                       | refusal | One that is not well formed (a tag left open, a value without quotes, two roots) is `422 media.file_is_not_a_valid_svg`, the key a file that is no SVG already answered. |
+
+The method and the lists' starting point are DOMPurify's
+([tags.ts](https://github.com/cure53/DOMPurify/blob/main/src/tags.ts),
+[attrs.ts](https://github.com/cure53/DOMPurify/blob/main/src/attrs.ts)). `htmlparser2`, already installed for
+`sanitize-html`, reads it.

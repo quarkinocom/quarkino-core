@@ -6,6 +6,7 @@ import {
   DIVISION_PACK_USAGE,
   EVENTS_USAGE,
   INSTALL_USAGE,
+  MEDIA_USAGE,
   PREFLIGHT_USAGE,
   RECIPE_USAGE,
   UPGRADE_USAGE,
@@ -54,6 +55,7 @@ const COMMANDS: Readonly<Record<string, Entry>> = {
   doctor: { load: async () => (await import("./doctor.js")).doctorCommand, readsEnvFile: true },
   account: { load: async () => (await import("./account.js")).accountCommand, readsEnvFile: true },
   events: { load: async () => (await import("./events.js")).eventsCommand, readsEnvFile: true },
+  media: { load: async () => (await import("./media.js")).mediaCommand, readsEnvFile: true },
   "division-pack": {
     load: async () => (await import("./division-pack.js")).divisionPackCommand,
     readsEnvFile: true,
@@ -78,6 +80,7 @@ export const USAGE = [
   `  ${RECIPE_USAGE}`,
   `  ${ACCOUNT_USAGE}`,
   `  ${EVENTS_USAGE}`,
+  `  ${MEDIA_USAGE}`,
   `  ${DIVISION_PACK_USAGE}`,
   "  doctor",
   "  version",
