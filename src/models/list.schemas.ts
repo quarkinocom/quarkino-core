@@ -77,6 +77,14 @@ export const formListQuerySchema = {
   additionalProperties: false,
   properties: {
     ...formListContract.queryProperties,
+    slug: {
+      type: "string",
+      minLength: 1,
+      maxLength: 200,
+      description:
+        "Only the form with this slug, exactly as written. One nobody has, or another " +
+        "organisation's, is an empty page.",
+    },
     label: labelFilterQueryProperty,
     ...paginationQueryProperties,
   },

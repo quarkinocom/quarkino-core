@@ -90,7 +90,7 @@ export async function deleteFieldById(
 // ---- forms ----
 
 export async function getForms(
-  request: FastifyRequest<{ Querystring: PageRequest & { label?: string } }>,
+  request: FastifyRequest<{ Querystring: PageRequest & { label?: string; slug?: string } }>,
   reply: FastifyReply,
 ) {
   const query = await withLabelFilter(request.query, "forms");

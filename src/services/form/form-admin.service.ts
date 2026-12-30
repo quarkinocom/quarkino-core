@@ -434,11 +434,14 @@ async function buildAssignments(
   }));
 }
 
-export async function listAllForms(query: ListQueryInput = {}, organizationId: string) {
+export async function listAllForms(
+  query: ListQueryInput & { slug?: string } = {},
+  organizationId: string,
+) {
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
   const { where, orderBy, page } = formListContract.resolve(query, dateContext);
   const { rows, total } = await listFormsPage({
-    filter: where,
+    filter: query.slug === undefined ? where : { AND: [where, { slug: query.slug }] },
     orderBy,
     skip: page.skip,
     take: page.take,
