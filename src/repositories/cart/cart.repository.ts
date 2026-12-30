@@ -154,6 +154,20 @@ export async function findCartById(id: string): Promise<CartWithLines | null> {
   return splitSavedOrNull(await prisma.cart.findUnique({ where: { id }, include: cartInclude }));
 }
 
+/** Where the search for the cart's next wallet hold key starts, if a checkout noted it. */
+export async function findCartWalletHoldKey(cartId: string): Promise<string | null> {
+  const cart = await prisma.cart.findUnique({
+    where: { id: cartId },
+    select: { walletHoldKey: true },
+  });
+  return cart?.walletHoldKey ?? null;
+}
+
+/** Notes it. By SQL, so that `updated_at` stays the shopper's: this is no change to the basket. */
+export async function noteCartWalletHoldKey(cartId: string, key: string): Promise<void> {
+  await prisma.$executeRaw`UPDATE "carts" SET "wallet_hold_key" = ${key} WHERE "id" = ${cartId}`;
+}
+
 /**
  * A new guest cart in the storefront's organisation (#1106).
  *

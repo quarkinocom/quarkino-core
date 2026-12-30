@@ -1384,6 +1384,9 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "the post through the scoped admin read before calling (`ugc-admin.service`), and the hold a " +
     "community report triggers (`holdReportedPost`) acts for no moderator's organisation: " +
     "narrowing would make a moderation silently state nothing, not add a check.",
+  "cart.repository.ts → findCartWalletHoldKey":
+    "one column of the cart the checkout already resolved for its caller, by that cart's id: where the " +
+    "search for its next wallet hold key starts. No id comes off a request.",
   "cart.repository.ts → findProductEntriesForDisplay":
     "the picture and the address of the lines a cart already holds, read by the ids of those lines. " +
     "The cart's organisation bounds what could get in there, applied where the line is added, as for " +
@@ -1969,6 +1972,8 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
   ],
   // The panel's save, which reached the product through its scoped read, and the price import,
   // which matched the row inside its organisation's rows: each names a product it already holds.
+  // Only the checkout, for the cart it is placing an order from.
+  "cart.repository.ts → findCartWalletHoldKey": ["src/services/checkout/checkout.service.ts"],
   // Only the cart's own answer, over the lines the cart holds.
   "cart.repository.ts → findProductEntriesForDisplay": ["src/services/cart/cart-line-display.ts"],
   // Only the worker's drain, over the groups it took.

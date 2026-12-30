@@ -11763,3 +11763,9 @@ answer (502) still leaves both open: it may hold one.
 
 A minute late at most, by the worker, except a campaign an operator changed, which is told with the change. Why a job
 and a trigger, and what is not told: [D-016](decisions/D-016-events-no-write-states.md).
+
+### A customer pays with store credit any number of times
+
+| Operation         | Change    | Detail                                                                                                                                                                                                                                          |
+| ----------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /checkout/` | behaviour | `useWallet: true` from a cart that already left eight resolved holds (a purchase paid with credit, or a checkout that was abandoned or failed, each leaves one) places its hold (was: 409 `wallet.hold_not_active`, at the ninth and for good). |
