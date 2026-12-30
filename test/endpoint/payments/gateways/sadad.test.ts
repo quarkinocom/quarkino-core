@@ -107,8 +107,7 @@ describe("POST /payments/return/{providerKey} — Sadad (Bank Melli), start to r
     });
     const calls = gw.gatewaySays({ body: { ResCode: "0", Token: TOKEN } });
     const res = await gw.tryDeposit(app, "sadad", 250_000);
-    expect(res.statusCode).toBe(400);
-    expect(res.json()).toMatchObject({ error: { key: "payment_gateway.gateway_unavailable" } });
+    await gw.expectNotSetUp(res);
     expect(calls).toEqual([]);
   });
 

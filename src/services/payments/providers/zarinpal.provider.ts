@@ -116,7 +116,7 @@ interface ZarinpalEnvelope {
     status?: string;
     message?: string;
   } | null;
-  errors?: { code?: number; message?: string } | unknown[] | null;
+  errors?: { code?: number; message?: string; validations?: unknown } | unknown[] | null;
 }
 
 /**
@@ -155,6 +155,11 @@ const CONFIGURATION_CODES: Readonly<Record<number, string>> = {
   [-14]: "the callback URL's domain does not match the registered terminal",
   [-53]: "this session belongs to another merchant",
 };
+
+/** A field was refused: which one, `validations` says. The amount is one of them. */
+const VALIDATION_CODE = -9;
+/** Asked too often: true of this minute, and not of the setup. */
+const RATE_LIMITED_CODE = -12;
 
 /** Codes that mean "no money moved, and none was going to". */
 const ABANDONED_CODE = -51;
@@ -266,7 +271,7 @@ export const zarinpalPaymentProvider: PaymentProvider = {
     const code = codeOf(body);
     const authority = body.data?.authority;
     if (code !== 100 || typeof authority !== "string" || !authority) {
-      throw refusal("start", code);
+      throw startRefusal(code, body);
     }
     return {
       kind: "redirect",
@@ -475,6 +480,41 @@ async function verify(
     reason: "declined",
     ...(code !== null ? { status: String(code) } : {}),
   };
+}
+
+/** The fields `validations` names, as an object of them or a list of such objects. */
+function refusedFields(body: ZarinpalEnvelope): string[] {
+  const errors = body.errors;
+  if (!errors || Array.isArray(errors)) return [];
+  const named = Array.isArray(errors.validations) ? errors.validations : [errors.validations];
+  return named.flatMap((one: unknown) =>
+    typeof one === "object" && one !== null ? Object.keys(one) : [],
+  );
+}
+
+/**
+ * Why a payment could not be begun. Two of the codes an operator must hear of
+ * are not always the setup's, and a payer told "this method is not available"
+ * for one of them is told something false:
+ *
+ * - `-9` covers the amount beside the merchant id and the return address. It is
+ *   the setup's only where the answer names the fields and the amount is not
+ *   among them; otherwise it is this payment that was refused.
+ * - `-12` passes by itself: the payer is to try again, as for no answer at all.
+ */
+function startRefusal(code: number | null, body: ZarinpalEnvelope): AppError {
+  if (code === RATE_LIMITED_CODE) {
+    logger.error({ stage: "start", code }, "zarinpal: the gateway is rate-limiting this terminal");
+    return unreachable();
+  }
+  if (code === VALIDATION_CODE) {
+    const fields = refusedFields(body);
+    if (fields.length === 0 || fields.includes("amount")) {
+      logger.error({ stage: "start", code, fields }, "zarinpal: a request field was refused");
+      return new BadRequestError({ messageKey: "payment_gateway.gateway_refused" });
+    }
+  }
+  return refusal("start", code);
 }
 
 /**

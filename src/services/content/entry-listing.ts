@@ -2,7 +2,7 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { findAssetsByIdsForOrg } from "../../repositories/media/asset.repository.js";
 import { toAssetDto, type AssetDto } from "../../models/media/media-view.js";
 import { withPosters } from "../media/posters.js";
-import { entryPathsOf } from "../seo/composed-address.js";
+import { entryPathsOf } from "../seo/entry-paths.js";
 import { validateSeo } from "./seo/seo-validation.js";
 
 /**

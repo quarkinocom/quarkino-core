@@ -141,6 +141,33 @@ describe("the currency trap is pinned in one place (hazard 2)", () => {
     expect(calls, "nothing may reach the gateway in a currency it cannot settle").toEqual([]);
   });
 
+  it.each([
+    ["-9 naming the amount", -9, [{ amount: "…" }], 400, "payment_gateway.gateway_refused"],
+    ["-9 naming nothing", -9, undefined, 400, "payment_gateway.gateway_refused"],
+    [
+      "-9 naming the merchant",
+      -9,
+      [{ merchant_id: "…" }],
+      400,
+      "payment_gateway.gateway_unavailable",
+    ],
+    ["-9 as an object", -9, { callback_url: "…" }, 400, "payment_gateway.gateway_unavailable"],
+    ["-12, asked too often", -12, undefined, 502, "payment_gateway.gateway_unavailable"],
+    ["-10, the setup's", -10, undefined, 400, "payment_gateway.gateway_unavailable"],
+  ])(
+    "🔴 a start refused says whose it is to fix: %s",
+    async (_, code, validations, status, key) => {
+      respond({ data: [], errors: { code, message: "…", validations } });
+      await expect(
+        zarinpalPaymentProvider.startPayment({
+          amountMinor: 5_000,
+          currencyCode: "IRR",
+          reference: "txn_4",
+        }),
+      ).rejects.toMatchObject({ statusCode: status, messageKey: key });
+    },
+  );
+
   it("refuses an amount over the gateway's ceiling before calling it (-41)", async () => {
     respond(ok({ code: 100, authority: "S1" }));
     await expect(

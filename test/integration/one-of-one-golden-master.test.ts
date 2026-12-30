@@ -125,6 +125,11 @@ const { bustSaleRules } = await import("../../src/services/commerce/sale-rules/r
  * **`catalog.facets` re-captured: `categories`, nothing else (#64).** This
  * instance's two pieces are filed under no category, so the re-capture adds
  * `categories: []` to that one surface; every other byte is the same.
+ *
+ * **`cart.after_add` re-captured: `image` and `path`, nothing else.** A cart line
+ * now carries its product's card picture (`url` and `alt`) and its address on
+ * the site. The re-capture adds exactly those two keys to the one line; every
+ * other byte is the same.
  */
 
 const FIXTURE = fileURLToPath(

@@ -102,8 +102,7 @@ describe("GET /payments/return/{providerKey} — Pasargad (PEP), start to return
   it("a sign-in Pasargad refuses is the instance's to fix", async () => {
     gw.gatewaySays({ status: 401, body: { resultCode: 13303, resultMsg: "bad password" } });
     const res = await gw.tryDeposit(app, "pasargad", 250_000);
-    expect(res.statusCode).toBe(400);
-    expect(res.json()).toMatchObject({ error: { key: "payment_gateway.gateway_unavailable" } });
+    await gw.expectNotSetUp(res);
   });
 
   it("a paid return is looked up, verified and confirmed, and credits the wallet", async () => {

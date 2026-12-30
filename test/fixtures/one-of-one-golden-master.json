@@ -1077,6 +1077,11 @@
         "lines": [
           {
             "productId": "<id:2>",
+            "image": {
+              "url": "https://cdn.example.test/birch.jpg",
+              "alt": "Birch"
+            },
+            "path": "/birch-30",
             "lineKey": "<id:2>",
             "quantity": 1,
             "lineTotalMinor": 1500000,
