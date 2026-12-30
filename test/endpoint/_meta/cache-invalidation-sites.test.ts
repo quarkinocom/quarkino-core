@@ -213,6 +213,10 @@ const SILENT_WRITES: Readonly<Record<string, string>> = {
     "the reference-data sync, a deploy step run from the CLI outside the app's process; what it seeds is read within the cache's TTL (300 s)",
   "src/services/media/reference-data.ts::translationStore.update":
     "the reference-data sync, a deploy step run from the CLI outside the app's process; what it converges is read within the cache's TTL (300 s)",
+  "src/services/reference/reference-data.ts::continentNameStore.create":
+    "the reference-data sync; the store's own `afterCommit` busts every continent once the rows stand, which a bust inside the transaction could not",
+  "src/services/reference/reference-data.ts::continentNameStore.update":
+    "the reference-data sync; the store's own `afterCommit` busts every continent once the rows stand, which a bust inside the transaction could not",
   "src/services/currency/reference-data.ts::currencyStore.create":
     "the reference-data sync, a deploy step run from the CLI outside the app's process; a seeded currency is read within the cache's TTL (60 s)",
   "src/services/catalog/reference-data.ts::productFields.create":

@@ -47,6 +47,7 @@ not a parameter here, and sending it is a refusal rather than a silent no-op.
 | S9  | 🔴 `%` · `_` · `%%` · a space · a ZWNJ · `-`                                                                | 200, `total` 0 each — punctuation is stripped, so no wildcard reaches `LIKE`, and an empty query matches nothing | validation |
 | S10 | a place named `Rasht` and `رشت`, queried `rashtرشت`                                                         | 200, empty — the names are joined by a separator a query cannot carry                                            | list       |
 | S11 | one retired and one active match, `isActive` absent · `false` · `true`                                      | both · the retired one · the active one                                                                          | list       |
+| S12 | a place with a Persian name, and one with none, read in English                                             | `translations` is `{ fa: … }`, and `{}`                                                                          | happy      |
 
 Rows S5 and S6 are proved by the blocks this file already carried from M54 T54.4 and are referenced
 rather than rewritten.

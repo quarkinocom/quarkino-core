@@ -461,7 +461,7 @@ is 409 `currency.already_exists`. There is one default: of two made at the same 
 ### `divisions`
 
 **Nav** `system.divisions`. Countries to cities, as a tree with move, reorder and translation. Show
-`displayName`, edit `name`, and open a row only when `childCount` is above zero. A place a
+`displayName`, edit `name`, fill the translation form from `translations` (by language; one that is absent has none), and open a row only when `childCount` is above zero. A place a
 shipping zone lists is not deleted (409 `geo.named_by_shipping_zone`, naming the zones); a move onto a
 name taken at the new parent is 409 `geo.sibling_name_taken`. A reorder may list some siblings: the rest
 follow. A refusal that names a level (`geo.level_not_deeper`, `geo.sibling_name_taken`) names it in the
