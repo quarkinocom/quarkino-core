@@ -67,11 +67,15 @@ export function requirePaymentProvider(key: string): PaymentProvider {
 export function providerSupportsRefund(providerKey: string | null | undefined): boolean {
   if (!providerKey) return false;
   const provider = getPaymentProvider(providerKey);
-  if (!provider) return false;
-  // Absent means YES: `refund` is mandatory on the port, so every provider
-  // written before this flag existed can do it.
-  return provider.supportsRefund !== false;
+  return provider ? providerRefunds(provider) : false;
 }
+
+/**
+ * Whether a gateway sends money back when asked. Absent means YES: `refund` is
+ * mandatory on the port, so every provider written before the flag can do it.
+ */
+export const providerRefunds = (provider: Pick<PaymentProvider, "supportsRefund">): boolean =>
+  provider.supportsRefund !== false;
 
 /** The default provider instance, resolved + validated. */
 export async function resolveDefaultPaymentProvider(): Promise<PaymentProvider> {

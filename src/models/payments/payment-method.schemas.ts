@@ -96,6 +96,7 @@ export const paymentMethodListResponseSchema = {
           "credentialFields",
           "settingFields",
           "registrations",
+          "supportsRefund",
         ],
         properties: {
           key: { type: "string" },
@@ -121,6 +122,12 @@ export const paymentMethodListResponseSchema = {
               { type: "array", items: { type: "string", examples: ["server_ip"] } },
               { type: "null" },
             ],
+          },
+          supportsRefund: {
+            type: "boolean",
+            description:
+              "Whether an order's refund is asked of this provider. False: a person gives the money " +
+              "back and records it. `offline` takes the refund and moves no money: a person does.",
           },
         },
       },

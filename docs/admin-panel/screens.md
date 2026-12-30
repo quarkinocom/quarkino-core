@@ -521,7 +521,8 @@ link answers 403 `payment.methods_instance_only`. Say that it is worked from the
   `settingFields`: every field with `key`, `labelKey`, `label`, `required` and `type` (`text`,
   `multiline`, `url`, `boolean`), or `null` for a provider that declares none. Render credential fields
   as secrets under `credentials` and setting fields under `settings`; never hard-code a gateway's form.
-  The instance declares fourteen redirect gateways beside the card and offline providers.
+  The instance declares fourteen redirect gateways beside the card and offline providers. Where
+  `supportsRefund` is false, say beside the provider "refunds are paid by hand".
 - A method's own `credentialFields` names the credentials it holds, never the values. An empty string
   keeps the stored value. Something shaped like a credential in `settings` is 422
   `validation.credential_in_plaintext_settings`.

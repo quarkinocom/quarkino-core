@@ -106,7 +106,12 @@ describe("a payment-port capability has a caller (#736)", () => {
         "src/services/payments/payment-start.service.ts",
       ],
       supportsMandates: ["src/services/membership/mandate.service.ts"],
-      supportsRefund: ["src/services/payments/payment-provider.service.ts"],
+      // The panel's list of providers says it of each, from the same predicate.
+      supportsRefund: [
+        "src/controllers/payments/payment-method.controller.ts",
+        "src/models/payments/payment-method.schemas.ts",
+        "src/services/payments/payment-provider.service.ts",
+      ],
       // M81 T81.8: both return routes call the one function, which asks.
       supportsReturn: ["src/services/payments/payment-return.service.ts"],
     });
