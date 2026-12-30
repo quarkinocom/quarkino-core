@@ -23,6 +23,14 @@ export interface ReviewModeratedPayload {
   readonly organizationId: string;
   /** Where the review stands now. Only an `APPROVED` one is public. */
   readonly status: "PENDING" | "APPROVED" | "REJECTED" | "SPAM";
+  /**
+   * The entry's page, as the `content.entry.*` events carry it. All three
+   * together, and only while the entry is live: a draft and a trashed entry
+   * have no page to rebuild, and their address is not told to a receiver.
+   */
+  readonly typeKey?: string;
+  readonly slug?: string;
+  readonly entryLocale?: string;
 }
 
 /**
@@ -30,7 +38,7 @@ export interface ReviewModeratedPayload {
  * community's reports put it back on hold. Written with the status, so a page
  * that shows reviews and their average is rebuilt exactly when one moved in or
  * out of it. A decision that leaves the status where it was states nothing.
- * 🔒 Ids only: neither the author nor the text.
+ * 🔒 Ids and the entry's address: neither the author nor the text.
  */
 export const REVIEW_MODERATED = defineDomainEvent<ReviewModeratedPayload>({
   key: "engagement.review.moderated",
@@ -46,6 +54,9 @@ export const REVIEW_MODERATED = defineDomainEvent<ReviewModeratedPayload>({
       entryId: { type: "string", minLength: 1, maxLength: 64 },
       organizationId: { type: "string", minLength: 1, maxLength: 64 },
       status: { type: "string", enum: ["PENDING", "APPROVED", "REJECTED", "SPAM"], maxLength: 8 },
+      typeKey: { type: "string", minLength: 1, maxLength: 191 },
+      slug: { type: "string", minLength: 1, maxLength: 2048 },
+      entryLocale: { type: "string", minLength: 1, maxLength: 35 },
     },
   },
 });
