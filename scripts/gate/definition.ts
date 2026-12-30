@@ -3,10 +3,10 @@
  *
  * ## What went wrong
  *
- * The gate lived in three places that could disagree: `.gitlab-ci.yml`, the
- * lane playbook, and whatever each session had in its head. The documented list
- * said six commands; CI ran eight; `gen:index:check` and `spec:diff` had
- * reached CI and nothing else, and it took a pipeline going red for anybody to
+ * The gate lived in three places that could disagree: the CI file, the lane
+ * playbook, and whatever each session had in its head. The documented list said
+ * six commands; CI ran eight; two of them, `spec:diff` among them, had reached
+ * CI and nothing else, and it took a pipeline going red for anybody to
  * notice — which is not a discovery, it is the absence of one until the cost
  * was paid.
  *
@@ -166,14 +166,6 @@ export const GATE: readonly GateStep[] = [
     ciNodeOneOnly: true,
     chained: true,
     why: "the API collection, read out of the committed spec that `gen:inventory:check` has just proved current",
-  },
-  {
-    id: "gen:index:check",
-    local: "npm run gen:index:check",
-    ci: "npm run gen:index:check",
-    group: "generators",
-    ciNodeOneOnly: true,
-    why: "the GitLab issue index. Independent of the three above — it reads the issue export, not the spec — and one of the two commands that reached CI and no document",
   },
   {
     id: "gen:modules:check",

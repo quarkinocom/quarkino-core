@@ -149,8 +149,8 @@ first-party composition (route counts, the endpoint inventory, generated documen
 project gate leaves out of it, each with its reason, is printed by
 `npm run project:gate -- --list` and explained in [`docs/project-gate.md`](project-gate.md).
 
-**Your CI is the core's template, included by a file of yours.** The core's `.gitlab-ci.yml` is a
-core file and runs the core's own pipeline; a fork does not use it. Copy
+**Your CI is the core's template, included by a file of yours.** The core's own pipeline is
+`.github/workflows/`, which GitLab does not read. For a fork on a GitLab of yours, copy
 [`ci/project-starter.gitlab-ci.yml`](../ci/project-starter.gitlab-ci.yml) to
 `projects/ci/gitlab-ci.yml`, set your runner's tag and package mirror in it, and set your GitLab
 project's _Settings > CI/CD > General pipelines > CI/CD configuration file_ to

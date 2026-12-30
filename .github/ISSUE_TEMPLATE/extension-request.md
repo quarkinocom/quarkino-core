@@ -1,13 +1,15 @@
+---
+name: Extension request
+about: A project's module needs a place to add to or change the core that the catalogue does not have
+title: "Extension request: <the concept, never the customer>"
+---
+
 <!--
-Title format:  Extension request — <the concept, never the customer>
-Labels:        type::task · status::backlog · area::dx · persona::dx
 Read first:    docs/modules.md (Rules), docs/extension-points.md (the override ladder, the catalogue)
 
 A project never edits a core file. When a module needs a place to add to or change the core that
 the catalogue does not have, this is how it asks for one.
 -->
-
-/label ~"type::task" ~"status::backlog" ~"area::dx" ~"persona::dx"
 
 ## What the module must do
 

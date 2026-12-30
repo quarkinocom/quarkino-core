@@ -8,12 +8,10 @@ description: How work is tracked on GitHub (quarkinocom/quarkino-core) — the u
 Work is tracked on GitHub with `gh`. The repository's markdown is the reasoning; the issue is the
 state. Neither is allowed to be the only place a fact lives.
 
-> **The GitLab flow is gone.** Until December 2026 every unit of work was a GitLab issue created by
-> `scripts/gitlab/*` from a milestone breakdown, with `status::` labels, merge request numbers and
-> `docs/ISSUES.md`. That history stays readable (`docs/milestones/`, `docs/mr/`, `docs/ISSUES.md`,
-> `docs/backlog/issues/`), and `scripts/gitlab/*` with its pinning tests are still in the tree until a
-> later step retires them. **Do not run them**: they talk to a private GitLab that no longer holds
-> the work. Numbers like `#1234` and `!123` in older documents are that tracker's.
+> **The GitLab flow is gone**, its scripts and pipeline with it. Until December 2026 every unit of
+> work was an issue of a private GitLab, made from a milestone breakdown. That history stays readable
+> (`docs/milestones/`, `docs/mr/`, `docs/backlog/issues/`). Numbers like `#1234` and `!123` in older
+> documents are that tracker's.
 
 ## Where things live
 

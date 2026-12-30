@@ -14,7 +14,7 @@ was until now the only supply-chain step, and it reads the same tree.
 | The format        | CycloneDX 1.6, JSON (`application/vnd.cyclonedx+json`)                                 |
 | What it describes | the application, at the release's version, and every package `dependencies` reach      |
 | Made by           | `npm run sbom` (`scripts/sbom/`), in semantic-release's `prepare` step, before the tag |
-| Checked in review | GitLab's `sbom` job did, on a change to the dependencies; GitHub's CI does not yet     |
+| Checked in review | by hand, `npm run sbom`; GitHub's CI does not run it yet                               |
 
 ```bash
 npm run sbom                      # sbom.cdx.json at the package's version (0.0.0-development)
@@ -102,7 +102,7 @@ it. The predicate has the same content as the release's `sbom.cdx.json` asset.
 
 ### Before GitHub: the GitLab pipeline's key pair
 
-The GitLab pipeline (`.gitlab-ci.yml`, kept for reference) signed with a key pair instead, in its
+The GitLab pipeline, since removed, signed with a key pair instead, in its
 `sign_image` job (`scripts/release/sign.ts`), and a release it signed is checked with `cosign.pub`,
 which stays in the repository for that reason and for the job's own tests. What follows is how that
 pair was made; GitHub releases need none of it.

@@ -18,8 +18,6 @@ name: Release
 #   sign     keyless cosign signatures and the attestations of both SBOMs (the
 #            package tree's and the image's own) for each pushed digest,
 #            verified, plus GitHub's build provenance.
-#
-# `.gitlab-ci.yml` is kept for reference; it no longer releases.
 
 on:
   workflow_dispatch:

@@ -41,7 +41,7 @@ const { claimCouponRedemption } =
  * Four findings are pinned here, each as a scenario written the way it SHOULD behave and skipped
  * against its issue rather than weakened into a passing assertion. A ✅ row is one whose issue has
  * since closed and whose scenario is now LIVE — a skip left behind after its repair is a fix with
- * no pin, which is what `npm run issues:stale-skips` sweeps for:
+ * no pin:
  *
  * - ✅ **#826** a coupon created by a non-root organisation landed in the ROOT organisation, and
  *   the creator got a 404 on the id they were just handed. Closed; S13 is live and pins it.
@@ -462,8 +462,7 @@ describe("POST /admin/coupons/ — authoring a code", () => {
     // `organization_id = org_root`, after which the creator got a 404 on the id
     // they were just handed, the root organisation gained an editable discount
     // code it did not author, and the global `code` was consumed. The repair
-    // landed; this skip did not come off with it (W7.13's sweep — `npm run
-    // issues:stale-skips`).
+    // landed; this skip did not come off with it (W7.13's sweep).
     // See issue #826
     const other = await prisma.organization.create({
       data: { key: `org${unique()}`, name: "Other shop" },

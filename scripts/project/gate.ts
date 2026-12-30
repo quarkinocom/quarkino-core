@@ -72,8 +72,7 @@ export const SUITE_FOLDERS = [
 
 /**
  * The paths of the core team's own working files (#1460): its agent commands,
- * its tooling, its milestone breakdowns, its merge-request bodies and its
- * issue index. They are in the core's repository and the handbook calls them
+ * its tooling, its milestone breakdowns, and its merge-request bodies. They are in the core's repository and the handbook calls them
  * "core team" (`docs/handbook/where-things-live.md`); a project's checkout may
  * not have them, and the handbook says a project need not.
  *
@@ -86,7 +85,6 @@ export const TEAM_PATHS = [
   "tools/",
   "docs/milestones/",
   "docs/mr/",
-  "docs/ISSUES.md",
 ] as const;
 
 export interface LeftOutTest {
@@ -217,12 +215,6 @@ export const LEFT_OUT_TESTS: readonly LeftOutTest[] = [
     kind: "team",
     holds: "has a row for every entry at the top of the tree",
     why: "it holds every path the handbook names to exist, and the map of the tree to have a row for every top-level entry, and the team's `.claude/`, `tools/`, `docs/milestones/` and `docs/mr/` are among both",
-  },
-  {
-    file: "test/unit/milestone-tracker-parity.test.ts",
-    kind: "team",
-    holds: "docs/ISSUES.md",
-    why: "it holds the milestone breakdowns in `docs/milestones/` and the index `docs/ISSUES.md` to the issue tracker's own mirror",
   },
 ];
 
@@ -364,11 +356,6 @@ export const CORE_STEPS: readonly CoreStepDecision[] = [
     core: "gen:collection:check",
     as: "left-out",
     why: "the API collection, read from the committed document above. It passes in a fork and says nothing of the project's routes",
-  },
-  {
-    core: "gen:index:check",
-    as: "left-out",
-    why: "the index of the core's own issue tracker",
   },
   {
     core: "gen:modules:check",

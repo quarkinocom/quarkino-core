@@ -13,8 +13,8 @@ import { dirname, join, relative, resolve } from "node:path";
  * tests that cannot see it.
  *
  * **CI keeps running everything, and that is a hard boundary rather than a
- * phase-two decision (AC6).** `.gitlab-ci.yml` is deliberately not changed by
- * this work. A test a merge request never runs is worse than a slow one: the
+ * phase-two decision (AC6).** The merge queue (`.github/workflows/ci.yml`)
+ * runs the whole suite. A test a merge request never runs is worse than a slow one: the
  * slow one costs minutes, the skipped one costs a defect that reaches `main`
  * with a green pipeline attached to it.
  *

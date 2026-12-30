@@ -6,8 +6,8 @@ release's notes carry the notes added since the previous release, so nobody coll
 
 ## When a merge request needs one
 
-`release:hygiene` runs on every merge request and fails it when the range from the merge base to
-its head does one of these without adding a note of the matching kind:
+`release:hygiene` (`scripts/release/hygiene.ts`, run by hand: GitHub's CI has no step for it yet)
+fails when the range from the merge base to the head does one of these without adding a note of the matching kind:
 
 | The merge request                                                                                  | Kind        |
 | -------------------------------------------------------------------------------------------------- | ----------- |

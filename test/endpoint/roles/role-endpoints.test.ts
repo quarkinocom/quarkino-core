@@ -513,7 +513,7 @@ describe("DELETE /admin/roles/{id} — removing one", () => {
   // not come off with it, so for the whole of that time a privilege-escalation
   // fix had no test, and the test that proves it was sitting here switched off.
   //
-  // W7.13 swept for exactly this shape (`npm run issues:stale-skips`) and found
+  // W7.13 swept for exactly this shape and found
   // eight, of which these are the most expensive two.
   it("S7 403 — `reassignTo` may not name a role the actor does not outrank", async () => {
     // 🔴 The escalation this endpoint performs and does not guard.

@@ -40,9 +40,7 @@ tracker (a private GitLab). They are kept as history; new work is tracked on Git
 `milestone-breakdown`, `personas`, the five `lens-*` reviews (customer, operator, super-admin, ui,
 ux), `tooling`, `issue-tracking`, `merge-request`, `parallel-sessions`, `parallel-milestones`,
 `compact-prep`. `issue-tracking`, `merge-request`, the `parallel-*` skills and the commands under
-`.claude/commands/` describe the GitHub flow (`gh`, pull requests, the merge queue). `scripts/gitlab/*`
-and its pinning tests are the retired GitLab flow, still in the tree until a later step; do not run
-them.
+`.claude/commands/` describe the GitHub flow (`gh`, pull requests, the merge queue).
 
 ## Setup and the gate
 
@@ -50,7 +48,7 @@ them.
 nvm use && docker compose up -d && npm ci
 cp .env.example .env && npm run bootstrap:secrets
 npm run prisma:generate && npm run prisma:deploy && npm run prisma:seed
-npm run gate -- --list        # the 22 commands and where each runs
+npm run gate -- --list        # the 21 commands and where each runs
 npm run gate > /tmp/gate.log 2>&1; tail -5 /tmp/gate.log
 ```
 

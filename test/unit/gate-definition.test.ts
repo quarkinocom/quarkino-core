@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
 import { CI_GATE, GATE, LOCAL_GATE } from "../../scripts/gate/definition.js";
 
 /**
@@ -7,9 +8,8 @@ import { CI_GATE, GATE, LOCAL_GATE } from "../../scripts/gate/definition.js";
  *
  * ## What went wrong, and why moving the list would not have fixed it
  *
- * The documented gate said six commands. CI ran eight. `gen:index:check` and
- * `spec:diff` had reached `.gitlab-ci.yml` and no document anybody read, and
- * that was discovered by a pipeline going red — which is not a discovery, it is
+ * The documented gate said six commands. CI ran eight. Two, `spec:diff` among
+ * them, had reached the CI file and no document anybody read, and that was discovered by a pipeline going red — which is not a discovery, it is
  * the absence of one until the cost is paid.
  *
  * Writing the list into `scripts/gate/definition.ts` and pointing CI at it fixes
@@ -20,7 +20,7 @@ import { CI_GATE, GATE, LOCAL_GATE } from "../../scripts/gate/definition.js";
  *
  * So the drift is asserted in both directions, because it can happen in both:
  *
- *  - a command reaches `.gitlab-ci.yml` and not the definition (how the two
+ *  - a command reaches `.github/workflows/ci.yml` and not the definition (how the two
  *    strays got in), and
  *  - a command leaves the definition while its npm script is still there to be
  *    run (how a step gets quietly dropped from the gate).
@@ -28,20 +28,28 @@ import { CI_GATE, GATE, LOCAL_GATE } from "../../scripts/gate/definition.js";
  * Neither is visible in a diff of the other file. That is the whole point.
  */
 
-const CI_YAML = readFileSync(new URL("../../.gitlab-ci.yml", import.meta.url), "utf8");
+const CI_YAML = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8");
 const PACKAGE = JSON.parse(
   readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
 ) as { scripts: Record<string, string> };
 
-/** The `test_job:` block — the only job that runs gate steps. */
-function testJobBlock(yaml: string): string {
-  const start = yaml.indexOf("\ntest_job:");
-  expect(start, "`test_job:` is the job that runs the gate; it has been renamed").toBeGreaterThan(
-    0,
-  );
-  const rest = yaml.slice(start + 1);
-  const end = rest.search(/\n(?=[a-z_]+:)/);
-  return end === -1 ? rest : rest.slice(0, end);
+/**
+ * The commands of the jobs a change cannot land without: `checks` on the pull
+ * request, and `shard` in the merge queue, which the required `gate` stands
+ * for. `tests` is left out: it is not required, so a group only it runs would
+ * be a group nothing holds.
+ */
+const REQUIRED_JOBS = ["checks", "shard"];
+
+function commandsOf(yaml: string, jobs: readonly string[] = REQUIRED_JOBS): string {
+  const workflow = parse(yaml) as { jobs: Record<string, { steps: { run?: string }[] }> };
+  return jobs
+    .flatMap((name) => {
+      const job = workflow.jobs[name];
+      if (!job) throw new Error(`ci.yml has no job \`${name}\`: it runs the gate; was it renamed?`);
+      return job.steps.map((step) => step.run ?? "");
+    })
+    .join("\n");
 }
 
 /**
@@ -109,8 +117,7 @@ describe("the gate is defined once (#698)", () => {
       "static",
     ]);
 
-    const block = testJobBlock(CI_YAML);
-    expect(block).toContain("script:");
+    const block = commandsOf(CI_YAML);
     expect(
       groupsInvokedIn(block).length,
       "CI no longer invokes the gate runner at all",
@@ -122,16 +129,18 @@ describe("the gate is defined once (#698)", () => {
     expect(npmScriptsIn(block).length + groupsInvokedIn(block).length).toBeGreaterThan(0);
   });
 
-  it("🔒 fails when a command is added to .gitlab-ci.yml and not to the definition", () => {
+  it("🔒 fails when a command is added to ci.yml and not to the definition", () => {
     const declared = new Set(GATE.map((step) => step.id));
-    const stray = npmScriptsIn(testJobBlock(CI_YAML)).filter((name) => !declared.has(name));
+    const stray = npmScriptsIn(commandsOf(CI_YAML, ["checks", "tests", "shard"])).filter(
+      (name) => !declared.has(name),
+    );
 
     expect(
       stray,
       "these commands run in CI and are in no document: add them to `scripts/gate/definition.ts` " +
-        "with where and why they run, or take them out of `.gitlab-ci.yml`. A gate written in two " +
-        "places is two gates, and only one of them is read — which is how `gen:index:check` and " +
-        "`spec:diff` came to run in CI and appear in nobody's list (#698)",
+        "with where and why they run, or take them out of `.github/workflows/ci.yml`. A gate written in two " +
+        "places is two gates, and only one of them is read — which is how `spec:diff` " +
+        "came to run in CI and appear in nobody's list (#698)",
     ).toEqual([]);
   });
 
@@ -148,12 +157,12 @@ describe("the gate is defined once (#698)", () => {
   });
 
   it("🔒 runs every CI step: no step can be declared for CI and reached by nothing", () => {
-    const invoked = new Set(groupsInvokedIn(testJobBlock(CI_YAML)));
+    const invoked = new Set(groupsInvokedIn(commandsOf(CI_YAML)));
     const unreachable = CI_GATE.filter((step) => !invoked.has(step.group)).map((step) => step.id);
 
     expect(
       unreachable,
-      "these steps carry a CI command and their group is invoked nowhere in `.gitlab-ci.yml`, so " +
+      "these steps carry a CI command and their group is invoked in no required job of `ci.yml`, so " +
         "the definition claims a coverage CI does not have. A step that is declared and not run is " +
         "worse than one that is missing: it reads as covered",
     ).toEqual([]);

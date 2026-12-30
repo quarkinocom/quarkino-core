@@ -1,6 +1,6 @@
 /**
  * GitLab CI `rules:` evaluated for a set of predefined variables (M74 T74.2
- * AC10): the subset `.gitlab-ci.yml` uses — `$VAR`, `"string"`, `/regex/`,
+ * AC10): the subset a project's pipeline (`ci/project.gitlab-ci.yml`) uses — `$VAR`, `"string"`, `/regex/`,
  * `==`, `!=`, `=~`, `!~`, `&&`, `||` and parentheses, with `&&` binding
  * tighter than `||`, as GitLab documents. An undefined variable compares as
  * null and is falsy on its own.

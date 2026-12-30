@@ -113,7 +113,7 @@ describe("docs/handbook/", () => {
 
   it("leaves only placeholders that name the task that fills them", () => {
     for (const [path, body] of everyPage()) {
-      expect(body, path).not.toMatch(/\bTODO\b|\bTBD\b|\bFIXME\b|ISSUE_[A-Z_]+/);
+      expect(body, path).not.toMatch(/\bTODO\b|\bTBD\b|\bFIXME\b|(?<!\.github\/)ISSUE_[A-Z_]+/);
       for (const [marker] of body.matchAll(/(?:Waiting on|Not written yet)[^\n]{0,40}/g)) {
         expect(marker, `${path}: a placeholder names no task`).toMatch(/T82\.\d+/);
       }
@@ -213,13 +213,7 @@ describe("where-things-live.md, held to project:check (T82.9)", () => {
       expect(whose.get(path), path).toBe("core team");
     }
     const working = section(page(MAP), "## The core team's working files");
-    for (const path of [
-      ".claude/",
-      "tools/project-mcp/",
-      "docs/milestones/",
-      "docs/mr/",
-      "docs/ISSUES.md",
-    ]) {
+    for (const path of [".claude/", "tools/project-mcp/", "docs/milestones/", "docs/mr/"]) {
       expect(working, path).toContain(`\`${path}\``);
     }
   });

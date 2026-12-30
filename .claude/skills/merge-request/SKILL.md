@@ -6,10 +6,8 @@ description: How to push a branch, open a pull request on GitHub with a proporti
 # Pull request and merge queue (GitHub)
 
 > The name `merge-request` is the GitLab flow's. It is kept because other skills and old documents
-> link to it; **everything below is the GitHub flow.** `glab`, `scripts/gitlab/*`
-> (`closes-audit.mjs`, `issue-status.mjs`) and merge request numbers (`!123`) belong to the retired
-> tracker; the scripts and their pinning tests stay in the tree until a later step retires them,
-> and **nothing here uses them.**
+> link to it; **everything below is the GitHub flow.** Merge request numbers (`!123`) in
+> older documents belong to the previous tracker.
 
 A pull request is a **review artifact and a permanent change record**. Its description lets a
 reviewer understand what changed, why, how it was proved, and what to watch, without reading every
@@ -70,7 +68,7 @@ gh api graphql -f query='
 
 (`gen:inventory` runs twice on purpose: the inventory lists the error keys, so one pass after
 `gen:error-keys` leaves it stale. The set of generators grows; `npm run gate -- --list` names the
-group's commands. `gen:index` belongs to the retired GitLab flow: ignore it.)
+group's commands.)
 
 The queue merges with the whole gate green and batches up to five pull requests. A red gate takes
 the pull request out and nothing lands; read the failing shard's log (`gh run view <id> --log-failed`),

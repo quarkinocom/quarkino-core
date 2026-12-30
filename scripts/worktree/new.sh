@@ -34,7 +34,7 @@ die() { echo "error: $*" >&2; exit 1; }
 
 [ $# -ge 2 ] || die "usage: $0 <n> <issue> [bundle]
   n      worktree number, 1-5 (decides the databases, the Redis port and the paths)
-  issue  GitLab issue number the session works on
+  issue  issue number the session works on
   bundle optional bundle id, e.g. T30.31 — used in the branch name
 
 env:

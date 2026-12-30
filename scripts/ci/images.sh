@@ -38,7 +38,7 @@ while read -r name version recorded; do
   actual="$(sha256sum "$file" | cut -d" " -f1)"
   if [ "$actual" != "$recorded" ]; then
     echo "ci/images.txt records $recorded for $file, which is $actual." >&2
-    echo "A changed Dockerfile is a new version: raise it there and in .gitlab-ci.yml." >&2
+    echo "A changed Dockerfile is a new version: raise it there and in ci/project.gitlab-ci.yml." >&2
     status=1
     continue
   fi
@@ -48,7 +48,7 @@ while read -r name version recorded; do
     built="$(docker image inspect --format "{{ index .Config.Labels \"$LABEL\" }}" "$ref")"
     if [ "$built" != "$recorded" ]; then
       echo "$ref was built from another Dockerfile ($built)." >&2
-      echo "A version is never rebuilt: raise it in ci/images.txt and in .gitlab-ci.yml." >&2
+      echo "A version is never rebuilt: raise it in ci/images.txt and in ci/project.gitlab-ci.yml." >&2
       status=1
       continue
     fi

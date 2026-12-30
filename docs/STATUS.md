@@ -11,7 +11,7 @@ Keep this file current: it is the first thing a new contributor or agent reads a
   install, upgrade and rollback from the one before it on the release's own runners.
 - Before the move to GitHub, a private pre-release line reached `2.0.0-rc.6`. No instance outside it
   runs that line, and nothing upgrades from it. This repository starts from a single commit;
-  `docs/milestones/`, `docs/mr/` and `docs/ISSUES.md` keep the readable record of what came before.
+  `docs/milestones/`, `docs/mr/` and `docs/backlog/` keep the readable record of what came before.
 
 ## What exists
 

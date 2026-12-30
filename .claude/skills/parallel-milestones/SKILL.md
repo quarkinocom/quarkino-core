@@ -5,7 +5,7 @@ description: How to build a whole FEATURE milestone in a worktree while other se
 
 # Parallel Milestones (building a feature beside other features)
 
-> **GitHub, not GitLab.** The work is tracked on GitHub (`issue-tracking`) and lands as a pull request through the merge queue (`merge-request`). Where this skill says "merge request" or "MR" read **pull request**; `scripts/gitlab/*`, `glab` and `.gitlab-ci.yml` are the retired flow, still in the tree for now, and **are not used**. Numbers like `#1234` and `!123` in older documents belong to the previous tracker.
+> **GitHub, not GitLab.** The work is tracked on GitHub (`issue-tracking`) and lands as a pull request through the merge queue (`merge-request`). Where this skill says "merge request" or "MR" read **pull request**. Numbers like `#1234` and `!123` in older documents belong to the previous tracker.
 
 There is a sibling skill, `parallel-sessions`, written for an M30 endpoint QA bundle. **Read this
 one instead if you own a milestone.** The two differ on the point that matters: a QA bundle adds

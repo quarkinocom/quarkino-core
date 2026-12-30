@@ -124,7 +124,11 @@ candidates count toward the next version (`1.1.0-rc.1`), and `stable` cuts the s
   release.
 - **Docker Hub is a mirror.** It is skipped, visibly, when its secrets are absent; GHCR is the
   registry the documentation names.
-- **`edge` is not published on GitHub yet.** The GitLab pipeline pushed `main`'s head as `edge` on
-  every merge; no GitHub workflow does. Stage boxes follow the release candidates until one does.
-- **GitLab CI** (`.gitlab-ci.yml`) is kept for reference and no longer releases: `.releaserc.json`
-  names the GitHub plugin.
+- **`edge` is not published on GitHub yet.** No workflow pushes `main`'s head. Stage boxes follow
+  the release candidates until one does.
+- **There is no `CHANGELOG` file.** What changed is on the
+  [releases page](https://github.com/quarkinocom/quarkino-core/releases): semantic-release writes each release's
+  notes from its Conventional Commits (`scripts/release/notes.mjs`), then the upgrade notes added
+  since the release before (`docs/upgrade-notes/`, `scripts/release/upgrade-notes.mjs`). Nothing is
+  written back to the repository. What an endpoint now does differently is in
+  [`api-versioning.md`](api-versioning.md).

@@ -10,9 +10,7 @@ coordinator can put in the merge queue without redoing your work. One milestone,
 branch, one pull request, one report. You touch nothing else.
 
 > **GitHub, not GitLab.** Work is tracked on GitHub with `gh` (the `issue-tracking` skill) and lands
-> as a pull request through the merge queue (the `merge-request` skill). `scripts/gitlab/*`, `glab`
-> and `.gitlab-ci.yml` are the retired flow: still in the tree for now, **never run**. A milestone
-> breakdown under `docs/milestones/` is history; a new piece of work is described by its issue, and
+> as a pull request through the merge queue (the `merge-request` skill). A milestone breakdown under `docs/milestones/` is history; a new piece of work is described by its issue, and
 > the issue is the breakdown. `$1` is whatever names the work: a milestone id with a breakdown, or an
 > issue number (`#123`).
 
@@ -249,8 +247,8 @@ npm run gate -- --list        # what it is about to run, and where each step run
 `gen:index:check` and `spec:diff` ran in CI and in no document any lane had, so every lane's local
 gate reported the same green as one that had run them — and the first thing that cost was a
 merge-time failure on a lane that had done nothing wrong. The list now lives once, in
-`scripts/gate/definition.ts`, which `.github/workflows/ci.yml` invokes (the `.gitlab-ci.yml` that `test/unit/gate-definition.test.ts`
-also reads is the retired pipeline, kept for now) and which that test fails on if they drift.
+`scripts/gate/definition.ts`, which `.github/workflows/ci.yml` invokes, and `test/unit/gate-definition.test.ts` fails if the two
+drift.
 
 The runner prints `✓ <step> → exit N` per command and ends with **`The gate failed at: <ids>`**, so
 the failing step is named rather than found by scrolling. Report those ids; a lane that says "the

@@ -3,7 +3,7 @@ name: CI
 # The gate (`scripts/gate/definition.ts`) on GitHub's runners, in two weights:
 #
 # - `checks`, on every push to a pull request that is not a draft: the static
-#   group (typecheck, lint, build, licences, neutrality, dependencies, format)
+#   group (typecheck, lint, build, licences, neutrality, dependencies, journeys)
 #   and the API contract. No database, about ten minutes.
 # - `gate`, in the merge queue, on exactly what will land on `main`: the
 #   migrations, the whole suite in six shards, and the generated files. A red
@@ -20,7 +20,7 @@ name: CI
 # shards: a skipped matrix job reports its name unexpanded, so the shards
 # themselves cannot be required. On a pull request `gate` is skipped, which a
 # required check counts as passing; the queue is where it runs. `workflow_dispatch` runs everything
-# by hand on any branch. `.gitlab-ci.yml` is kept for reference.
+# by hand on any branch.
 
 on:
   pull_request:

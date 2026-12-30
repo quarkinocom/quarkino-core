@@ -225,7 +225,7 @@ Do not edit a core file to get it. That is the one thing a project gives up by b
 1. Look for the lowest rung of [the override ladder](../extension-points.md#the-override-ladder)
    that does it: react to an event, adjust a value, answer instead, wrap a call.
 2. If no open point does, open an issue from the **Extension request** template
-   (`.gitlab/issue_templates/Extension request.md`): what the module must do, where the core
+   (`.github/ISSUE_TEMPLATE/extension-request.md`): what the module must do, where the core
    decides it today, the lowest rung that would do it, and why no open point does
    ([`docs/modules.md`, Rules](../modules.md#rules)).
 3. The core adds the point, named for the concept and never for the customer, `experimental`, with

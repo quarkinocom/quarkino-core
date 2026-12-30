@@ -1155,14 +1155,6 @@ describe("breaks the merge base already has are not the branch's (#1417)", () =>
   it("with no merge base to read from, every break is the branch's", () => {
     expect(splitInherited([accepted], [])).toEqual({ own: [accepted], inherited: [] });
   });
-
-  it("CI hands the release comparison its merge base", () => {
-    const ci = readFileSync(join(process.cwd(), ".gitlab-ci.yml"), "utf8");
-    const job = ci.slice(ci.indexOf("\nspec:release:"));
-    const script = job.slice(0, job.indexOf("\n  rules:"));
-    expect(script).toContain('git fetch --depth=1 origin "$CI_MERGE_REQUEST_DIFF_BASE_SHA"');
-    expect(script).toContain("--against-release latest $BASE $ALLOW");
-  });
 });
 
 describe("🔴 the verdict is on the first screen, whatever was added", () => {

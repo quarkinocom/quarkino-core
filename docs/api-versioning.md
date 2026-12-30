@@ -60,7 +60,7 @@ merge request carrying both labels is a decision, so `breaking-change` wins.
 
 **`spec:diff` is red LOCALLY on every branch that changes the API, break or no break.** The local
 gate runs it without `--allow-breaking` because there is no merge request on your laptop whose
-labels could be read; `.gitlab-ci.yml` reads `$CI_MERGE_REQUEST_LABELS` and passes the flag. So a
+labels could be read; `.github/workflows/ci.yml` reads the pull request's labels and passes the flag. So a
 red `spec:diff` in `npm run gate` is a question, not a verdict. Ask it properly:
 
 ```bash
@@ -78,7 +78,7 @@ merge request is actually looking.
 
 **The label needs a breaking marker, and a marker needs the label (M74 T74.3).** The label is what
 a reviewer sees; the release reads commits, not labels (D-005). So the commit that breaks says so:
-`feat(api)!: …`, or a `BREAKING CHANGE:` footer. `release:hygiene` fails a merge request that
+`feat(api)!: …`, or a `BREAKING CHANGE:` footer. `release:hygiene` fails a range that
 carries one without the other, and names the commits. It asks the release's own commit analyzer,
 so a marker it accepts is one the release reads. CI reads the labels when the pipeline is created:
 after adding or removing one, run a new pipeline.
@@ -169,7 +169,9 @@ npm run spec:diff -- --against-release v1.0.0-rc.2
 
 Every release carries its `openapi.json` as an asset (`.releaserc.json`), and this mode downloads
 it from the release (`CI_API_V4_URL`, `CI_PROJECT_ID`, and `CI_JOB_TOKEN` or `GITLAB_TOKEN`). The
-verdict and the two labels are the same. CI runs it on every merge request (`spec:release`).
+verdict and the two labels are the same. It
+reads a GitLab's release API, which is where the core's releases were before GitHub: nothing runs
+it in CI today, and it cannot read a GitHub release yet.
 
 `main` may hold an accepted breaking change for a while before the release is cut. A merge request
 opened in that time is not failed for it: CI passes `--merge-base <sha>`, and a breaking change the

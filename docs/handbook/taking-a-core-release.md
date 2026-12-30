@@ -7,8 +7,8 @@ steps 2 and 3).
 
 ## 1. Knowing a release exists
 
-- **Watch the core's releases.** On the core's GitLab project: _Notifications > Custom > New
-  release_. Each release is a tag (`v<major>.<minor>.<patch>`, or a candidate with `-rc.<n>`) with release notes.
+- **Watch the core's releases.** On the core's GitHub page: _Watch > Custom >
+  Releases_. Each release is a tag (`v<major>.<minor>.<patch>`, or a candidate with `-rc.<n>`) with release notes.
 - **Which releases still receive fixes**, and for how long, is
   [`docs/support-policy.md`](../support-policy.md). A security patch is a patch release of each
   supported minor; take it within the window that page names.
