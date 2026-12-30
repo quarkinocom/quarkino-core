@@ -47,6 +47,11 @@ restarting `api` service. Its log names the check that refused and the fix.
 
 - **A new release**: set `QUARKINO_IMAGE` to it and redeploy the Stack. (`…:edge`, `main`'s head,
   is not published on GitHub yet: until it is, a stage box follows the release candidates.)
+- **Another module, or fewer**: set `QUARKINO_MODULES` in the Environment tab and redeploy. Unset, the
+  instance runs every module but the opt-in ones, `helpdesk` and `chat_bots`. The list replaces that default:
+  `content,wallet,payments,commerce,engagement,helpdesk` is the default and the helpdesk. The API and the
+  worker both get it, and the `quarkino upgrade` of each start brings what a newly named module needs. The
+  `stack.yml` of 1.0.0-rc.6 and before does not hand the variable on: paste this one first.
 - **Health**: open a terminal on the `api` service and run `node dist/cli.js doctor`.
 - **Backups**: the `backups` service writes one a day and keeps fourteen, on this server only.
   [`backups.md`](../../docs/runbooks/backups.md) has the copy off it and the restore to try. One taken by

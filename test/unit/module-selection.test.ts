@@ -123,8 +123,16 @@ describe("resolveModuleSelection", () => {
     expect(ids("content,,commerce,")).toEqual(["content", "wallet", "payments", "commerce"]);
   });
 
-  it("refuses a variable that is set and names nothing: that is a mistake, not a request", () => {
-    for (const raw of ["", "  ", ",", " , "]) {
+  it("🔴 reads a blank variable as an unset one: that is how a stack hands on what nobody set", () => {
+    for (const raw of ["", "  "]) {
+      expect(resolveModuleSelection(raw), JSON.stringify(raw)).toEqual(
+        resolveModuleSelection(undefined),
+      );
+    }
+  });
+
+  it("refuses a list that names nothing: that is a mistake, not a request", () => {
+    for (const raw of [",", " , "]) {
       expect(() => ids(raw), JSON.stringify(raw)).toThrow(
         "QUARKINO_MODULES is set but names no module. Unset it to run the default modules, or " +
           "list the ones this instance runs: content,wallet,payments,commerce,engagement.",

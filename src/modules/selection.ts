@@ -145,8 +145,10 @@ export function defaultModuleIds(registry: ModuleRegistry = MODULES): string[] {
 }
 
 /**
- * The selection an environment variable describes. `raw` unset means every
- * module that is not opt-in; set, it must name at least one. Whitespace, letter case and
+ * The selection an environment variable describes. `raw` unset or blank means
+ * every module that is not opt-in: a stack or a Compose file that hands the
+ * variable on hands on an empty text where the operator set none. A list that
+ * names nothing (`,`) is a mistake, and refused. Whitespace, letter case and
  * repetition are not meaning: `" Content , content "` is `content`.
  */
 export function resolveModuleSelection(
@@ -156,11 +158,9 @@ export function resolveModuleSelection(
   // What an instance runs when it says nothing: every module that is not
   // opt-in. An opt-in module is one an operator writes down (M81 T81.16).
   const every = defaultModuleIds(registry);
-  if (raw === undefined) return select(every, registry, FROM_ENV);
+  if (raw === undefined || raw.trim() === "") return select(every, registry, FROM_ENV);
   const requested = raw.split(",");
   if (requested.every((id) => id.trim() === "")) {
-    // Set and empty is a mistake, never a request for nothing: an unset host
-    // variable interpolated into a compose file arrives exactly like this.
     throw new Error(
       `${MODULES_VARIABLE} is set but names no module. Unset it to run the default modules, or ` +
         `list the ones this instance runs: ${every.join(",")}.`,
