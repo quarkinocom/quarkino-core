@@ -54,6 +54,8 @@ async function pageOf(
 export const ALL_USERS_AUDIENCE = defineBroadcastAudience<Record<string, never>>({
   key: "all_users",
   label: "Every customer",
+  labelKey: "broadcast.audience.all_users.label",
+  descriptionKey: "broadcast.audience.all_users.description",
   description:
     "Every active account that holds no role: customers, and not operators. Whether each can " +
     "be reached on the channel, and has agreed to a marketing message, is decided per person " +
@@ -69,23 +71,31 @@ const withIdentity = (provider: string): Prisma.UserWhereInput => ({
 export const WITH_IDENTITY_AUDIENCE = defineBroadcastAudience<{ provider: string }>({
   key: "with_identity",
   label: "Accounts known at an identity provider",
+  labelKey: "broadcast.audience.with_identity.label",
+  descriptionKey: "broadcast.audience.with_identity.description",
   description:
     "Every active account that holds no role and has an outside identity at one provider: the " +
     "people a messenger's bot has met, or a partner's sign-on has brought. `provider` names it.",
   params: (given) => {
     const provider = (given as { provider?: unknown } | null)?.provider;
     if (typeof provider !== "string" || provider === "") {
-      throw new BroadcastAudienceParamsError("provider", "names the identity provider");
+      throw new BroadcastAudienceParamsError("provider", "no identity provider is chosen", {
+        key: "broadcast.audience_reason.provider_required",
+      });
     }
     if (!declaredIdentityProvider(provider)) {
       throw new BroadcastAudienceParamsError(
         "provider",
-        "is not an identity provider this instance composes",
+        "this instance has no such identity provider",
+        { key: "broadcast.audience_reason.provider_unknown" },
       );
     }
     const extra = Object.keys(given as object).filter((name) => name !== "provider");
     if (extra.length > 0) {
-      throw new BroadcastAudienceParamsError(extra[0]!, "is not a parameter of this audience");
+      throw new BroadcastAudienceParamsError(extra[0]!, `"${extra[0]!}" is not one of them`, {
+        key: "broadcast.audience_reason.parameter_unknown",
+        params: { name: extra[0]! },
+      });
     }
     return { provider };
   },
@@ -94,6 +104,7 @@ export const WITH_IDENTITY_AUDIENCE = defineBroadcastAudience<{ provider: string
     provider: declaredIdentityProviders().map(({ key, label, labelKey }) => ({
       value: key,
       label: resolveMessage(labelKey, locale, { fallback: label }),
+      labelKey,
     })),
   }),
   count: ({ provider }) => countUsers(withIdentity(provider)),

@@ -5038,6 +5038,16 @@ endpoints:
     dependsOn:
       - GET /admin/entries/{id}/specs
     settings: []
+  - id: GET /admin/entries/{id}/terms
+    method: GET
+    path: /admin/entries/{id}/terms
+    tier: 4
+    area: admin-content
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - PUT /admin/entries/{id}/terms
+    settings: []
   - id: PUT /admin/entries/{id}/terms
     method: PUT
     path: /admin/entries/{id}/terms

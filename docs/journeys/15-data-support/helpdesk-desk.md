@@ -225,7 +225,8 @@ so a closed tab does not leave a typist on the other side.
 3. A seller's operator cannot see a customer's account email or phone, even when the customer
    wrote without giving one: the account is the instance's (#182 T1). Contact details a seller
    holds on its own orders do not reach the panel yet: the kernel's order port carries none.
-4. The detail does not list participants or who is viewing. Following answers the participants
+4. The detail says whether the reader follows it (`conversation.following`), and does not list the
+   participants or who is viewing. Following answers the participants
    ([helpdesk-desk-writes.md](helpdesk-desk-writes.md), J4); who is viewing is said live (J3), not
    read, so a desk opened between two posts learns it at the next one, within 2 s to 30 s.
 5. There is no typing preview ("sneak peek") of the requester's text: the design gives it a per

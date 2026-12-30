@@ -595,3 +595,68 @@ describe("POST /admin/orders/{id}/lines — another organisation's product (#111
     expect([mine.statusCode, mine.body]).toEqual([201, mine.body]);
   });
 });
+
+describe("an order in a currency of large minor amounts (#368)", () => {
+  const large = 1_500_000_000;
+  const bigOrder = () =>
+    makeOrder({
+      subtotalCents: large,
+      totalCents: large,
+      netCents: large,
+      lines: [{ title: "Bag", reference: "REF-1", unitPriceCents: large }],
+    });
+  const aLine = async (unitPriceCents: number, quantity = 1) => ({
+    productEntryId: await makeEntry(),
+    title: "Added",
+    kind: "SERVICE",
+    unitPriceCents,
+    quantity,
+  });
+
+  it("🔴 takes a payment and a line over 100,000,000, and writes both", async () => {
+    const order = await bigOrder();
+    const paid = await send(
+      "POST",
+      `/admin/orders/${order.id}/payments`,
+      { amountCents: 1_200_000_000, method: "bank_transfer" },
+      H(),
+    );
+    expect(paid.statusCode, paid.body.slice(0, 300)).toBe(201);
+    const ledger = await prisma.paymentTransaction.findFirstOrThrow({
+      where: { relatedId: order.id },
+    });
+    expect(ledger.amountMinor).toBe(1_200_000_000);
+    const added = await send(
+      "POST",
+      `/admin/orders/${order.id}/lines`,
+      await aLine(400_000_000),
+      H(),
+    );
+    expect(added.statusCode, added.body.slice(0, 300)).toBeLessThan(300);
+    const after = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(after).toMatchObject({ totalCents: 1_900_000_000, paidCents: 1_200_000_000 });
+  });
+
+  it("🔴 refuses a line whose sum the columns cannot hold with a 422, and keeps nothing of it", async () => {
+    // Written without frozen rules, so its money is recomputed by the other path.
+    const order = await bigOrder();
+    expect(order.rulesSnapshot).toBeNull();
+    for (const line of [await aLine(700_000_000), await aLine(2_000_000_000, 10_000)]) {
+      const res = await send("POST", `/admin/orders/${order.id}/lines`, line, H());
+      expect(expectError(res, 422).key).toBe("money.amount_too_large");
+    }
+    expect(await prisma.orderLine.count({ where: { orderId: order.id } })).toBe(1);
+    const after = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(after.totalCents).toBe(large);
+  });
+
+  it("refuses at the schema what no column holds", async () => {
+    const order = await bigOrder();
+    const url = `/admin/orders/${order.id}`;
+    const over = 2_147_483_648;
+    const payment = { amountCents: over, method: "bank_transfer" };
+    expectError(await send("POST", `${url}/payments`, payment, H()), 400, "REQUEST_VALIDATION");
+    expectError(await send("POST", `${url}/lines`, await aLine(over), H()), 400);
+    expect(await prisma.paymentTransaction.count()).toBe(0);
+  });
+});

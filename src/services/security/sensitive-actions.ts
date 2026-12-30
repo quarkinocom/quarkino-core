@@ -41,8 +41,10 @@ export interface EscalationSchedule {
 export interface SensitiveActionPolicy {
   /** Dotted key, stable — it is stored on block rows and read back by operators. */
   readonly key: string;
-  /** What an operator sees. */
+  /** What an operator sees, where the catalogue has no message for `labelKey`. */
   readonly label: string;
+  /** The message that names it in the reader's language. */
+  readonly labelKey: string;
   /** Failures within `windowMinutes` that trip a block for THIS action alone. */
   readonly threshold: number;
   /** How far back failures are counted for this action. */
@@ -85,6 +87,7 @@ export const SENSITIVE_ACTIONS: readonly SensitiveActionPolicy[] = [
   {
     key: "auth.sign_in",
     label: "Sign in",
+    labelKey: "ip_block.sensitive_action.auth.sign_in",
     // Deliberately well ABOVE the per-account lockout, which already stops five
     // wrong passwords for one account. What reaches this threshold is one
     // address failing against MANY accounts — credential stuffing, which the
@@ -97,6 +100,7 @@ export const SENSITIVE_ACTIONS: readonly SensitiveActionPolicy[] = [
   {
     key: "auth.otp_request",
     label: "Request a one-time code",
+    labelKey: "ip_block.sensitive_action.auth.otp_request",
     // OTP mining costs real money per message, so the threshold is the
     // tightest here and the window is long.
     threshold: 15,
@@ -107,6 +111,7 @@ export const SENSITIVE_ACTIONS: readonly SensitiveActionPolicy[] = [
   {
     key: "auth.otp_verify",
     label: "Verify a one-time code",
+    labelKey: "ip_block.sensitive_action.auth.otp_verify",
     threshold: 20,
     windowMinutes: 60,
     escalation: DEFAULT_ESCALATION,
@@ -115,6 +120,7 @@ export const SENSITIVE_ACTIONS: readonly SensitiveActionPolicy[] = [
   {
     key: "auth.password_reset",
     label: "Reset a password",
+    labelKey: "ip_block.sensitive_action.auth.password_reset",
     threshold: 15,
     windowMinutes: 120,
     escalation: DEFAULT_ESCALATION,
@@ -123,6 +129,7 @@ export const SENSITIVE_ACTIONS: readonly SensitiveActionPolicy[] = [
   {
     key: "commerce.payment_attempt",
     label: "Attempt a payment",
+    labelKey: "ip_block.sensitive_action.commerce.payment_attempt",
     // Card testing: a low threshold, because a failed payment attempt is
     // expensive in fees and in the processor's opinion of us, and because a
     // real customer does not fail ten times.
@@ -138,6 +145,7 @@ export const SENSITIVE_ACTIONS: readonly SensitiveActionPolicy[] = [
   {
     key: "media.public_upload",
     label: "Upload a file publicly",
+    labelKey: "ip_block.sensitive_action.media.public_upload",
     threshold: 30,
     windowMinutes: 60,
     escalation: DEFAULT_ESCALATION,
@@ -146,6 +154,7 @@ export const SENSITIVE_ACTIONS: readonly SensitiveActionPolicy[] = [
   {
     key: "engagement.form_submission",
     label: "Submit a form",
+    labelKey: "ip_block.sensitive_action.engagement.form_submission",
     threshold: 40,
     windowMinutes: 60,
     escalation: DEFAULT_ESCALATION,
@@ -154,6 +163,7 @@ export const SENSITIVE_ACTIONS: readonly SensitiveActionPolicy[] = [
   {
     key: "engagement.reaction",
     label: "React to content",
+    labelKey: "ip_block.sensitive_action.engagement.reaction",
     // Counts REFUSED reactions, not accepted ones. A person clicking through a
     // listing is not abuse; a client hammering a surface that keeps saying no
     // is either broken or probing, and both are worth a rising cost. The

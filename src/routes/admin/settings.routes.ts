@@ -59,6 +59,7 @@ export default function adminSettingsRoutes(fastify: FastifyInstance) {
         tags: ["admin-settings"],
         summary: "Create a typed setting field",
         operationId: "createSetting",
+        "x-instance-only": "root",
         description:
           "`key` must be unique. The `value` (if given) is validated against `type`; an IMAGE " +
           "value must be the id of an existing IMAGE asset.",
@@ -101,6 +102,10 @@ export default function adminSettingsRoutes(fastify: FastifyInstance) {
         tags: ["admin-settings"],
         summary: "Update a setting (meta and/or value; value re-validated by type)",
         operationId: "updateSetting",
+        description:
+          "Inside an organisation this writes its own answer, and `value` is all it may send: any " +
+          "other field is 403 `settings.only_the_instance_may_define_settings`, and a setting it " +
+          "may not answer for itself is 403 `settings.this_setting_belongs_to_the_instance`.",
         security: [{ cookieAuth: [] }],
         params: keyParamsSchema,
         body: updateSettingBodySchema,
@@ -126,6 +131,7 @@ export default function adminSettingsRoutes(fastify: FastifyInstance) {
         tags: ["admin-settings"],
         summary: "Delete a setting",
         operationId: "deleteSetting",
+        "x-instance-only": "root",
         security: [{ cookieAuth: [] }],
         params: keyParamsSchema,
         response: { 204: { type: "null" }, 401: errorRef, 403: errorRef, 404: errorRef },

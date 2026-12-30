@@ -48,17 +48,18 @@ not know.
 - **Super-admin.** Not organisation-scoped: a broadcast addresses the instance's accounts, and its capability is the instance's.
 - **Customer.** Dismissed: no customer reaches it (the 403 row), and what a customer receives is `test/integration/broadcasts.test.ts`.
 
-| #   | Given / When                                                              | Then                                                                                       | Class      |
-| --- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------- |
-| S1  | two broadcasts, one of them sent with one delivery                        | 200; newest first; the counts' totals are `0` and `1`                                      | happy      |
-| S2  | `?status=SENT`                                                            | 200; only the sent one                                                                     | list       |
-| S3  | the same request                                                          | `availableAudiences` is `all_users`, `with_identity` and the fixture's, with `takesParams` | happy      |
-| S3b | the same request                                                          | `paramOptions.provider` of `with_identity` lists the providers; one of them makes a draft  | happy      |
-| S4  | `?status=GONE`                                                            | 400 `REQUEST_VALIDATION` naming `status`                                                   | validation |
-| S5  | no session; a session token that is not one                               | 401                                                                                        | unauth     |
-| S6  | a customer; an operator without `broadcasts:manage`, with a fresh step-up | 403; no table changed                                                                      | forbidden  |
-| S7  | the developer, the super-admin, an editor                                 | 200, 200, 403                                                                              | forbidden  |
-| S8  | the capability and no step-up                                             | 200: a read asks for none                                                                  | happy      |
-| S9  | a finished broadcast whose deliveries are purged                          | 200; its counts as it ended, `final: true`, read from its row                              | round-trip |
+| #   | Given / When                                                              | Then                                                                                                          | Class      |
+| --- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------- |
+| S1  | two broadcasts, one of them sent with one delivery                        | 200; newest first; the counts' totals are `0` and `1`                                                         | happy      |
+| S2  | `?status=SENT`                                                            | 200; only the sent one                                                                                        | list       |
+| S3  | the same request                                                          | `availableAudiences` is `all_users`, `with_identity` and the fixture's, with `takesParams`                    | happy      |
+| S3b | the same request                                                          | `paramOptions.provider` of `with_identity` lists the providers; one of them makes a draft                     | happy      |
+| S3c | the list in Persian, then English                                         | the kernel's audiences by name and description in each, with their keys; the fixture's literal with null keys | locale     |
+| S4  | `?status=GONE`                                                            | 400 `REQUEST_VALIDATION` naming `status`                                                                      | validation |
+| S5  | no session; a session token that is not one                               | 401                                                                                                           | unauth     |
+| S6  | a customer; an operator without `broadcasts:manage`, with a fresh step-up | 403; no table changed                                                                                         | forbidden  |
+| S7  | the developer, the super-admin, an editor                                 | 200, 200, 403                                                                                                 | forbidden  |
+| S8  | the capability and no step-up                                             | 200: a read asks for none                                                                                     | happy      |
+| S9  | a finished broadcast whose deliveries are purged                          | 200; its counts as it ended, `final: true`, read from its row                                                 | round-trip |
 
 **Not applicable.** `notfound`: takes no id. `round-trip`, `conflict`: a read. `ownership`: the instance's. `feature-gate`: behind no feature. `locale`: operators' data. `pii`: no person is in it; an operator is an id. `ratelimit`: the back office's tier, walked by `rate-limit-walk`.

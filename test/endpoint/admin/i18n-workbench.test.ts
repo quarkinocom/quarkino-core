@@ -38,6 +38,7 @@ vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
+const { bustLocaleConfig } = await import("../../../src/services/i18n/locale-settings.js");
 
 describe("admin i18n workbench (T30.63)", () => {
   let app: FastifyInstance;
@@ -293,6 +294,39 @@ describe("admin i18n workbench (T30.63)", () => {
       });
       return { res, types: (res.json().types ?? []) as { entityType: string }[] };
     };
+
+    it("🔴 S5 200 — says which languages are on to whoever may translate and not manage them (#368)", async () => {
+      for (const [key, value] of [
+        ["i18n_active_locales", JSON.stringify(["fa", "en"])],
+        ["i18n_default_locale", "fa"],
+      ] as const) {
+        await prisma.setting.create({
+          data: { key, value, group: "locales", label: key, type: "TEXT" },
+        });
+      }
+      await bustLocaleConfig();
+      const { cookie } = await asAdminWithCapability(app, ["taxonomy:manage"]);
+      const { res } = await typesOf(cookie);
+      expect(res.json().locales).toEqual([
+        { code: "fa", name: "Persian", nativeName: "فارسی", direction: "rtl", default: true },
+        { code: "en", name: "English", nativeName: "English", direction: "ltr", default: false },
+      ]);
+      // Whoever writes the system's messages has no kind of record, and the languages.
+      const words = await asAdminWithCapability(app, ["messages:manage"]);
+      expect((await typesOf(words.cookie)).res.json()).toMatchObject({
+        types: [],
+        locales: [{ code: "fa" }, { code: "en" }],
+      });
+      const neither = await asAdminWithCapability(app, ["realtime:view"]);
+      expect((await typesOf(neither.cookie)).res.json()).toEqual({ types: [], locales: [] });
+      // The full read, and the write, stay with whoever manages the languages.
+      const full = await app.inject({
+        method: "GET",
+        url: "/admin/i18n/locales",
+        headers: { cookie: cookie! },
+      });
+      expect(full.statusCode).toBe(403);
+    });
 
     it("🔴 S1 200 — answers a kind exactly when the coverage report does not refuse it", async () => {
       const { types } = await typesOf(await superAdmin());

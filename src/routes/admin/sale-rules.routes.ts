@@ -56,6 +56,7 @@ export default function adminSaleRulesRoutes(fastify: FastifyInstance) {
         tags: [tag],
         summary: "Update a content type's sale rules (partial)",
         operationId: "setContentTypeSaleRules",
+        "x-instance-only": "all_orgs",
         description:
           "Only the submitted keys change; every other rule and config block survives. " +
           "Pass the `updatedAt` you read to be protected against overwriting a newer save.",

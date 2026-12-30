@@ -116,7 +116,8 @@ the person as if they had done it.
 1. → `GET /admin/support-visits/?sort=-recordsRead` → a visit per row: operator, person, kind, from, to,
    `live`, how many acts, how much was read. Filters by operator, person and date. A visit with nothing
    counted has `volume: null` and sorts last in both directions.
-2. One of them → `GET /admin/support-visits/{visitId}` → the acts, oldest first, paged, without the
+2. One of them → `GET /admin/support-visits/{visitId}` → the acts, oldest first, paged, each named
+   as the audit log names it (`actionLabel`), without the
    start and the end themselves.
 
 **Result.** The week is read. Nothing is written.

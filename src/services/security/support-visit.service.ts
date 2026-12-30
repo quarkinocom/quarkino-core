@@ -4,6 +4,7 @@ import { resolveMessage } from "../../i18n/message-catalog.js";
 import type { OrgReach } from "../authz/org-reach.js";
 import { whereForOrg } from "../authz/scope.js";
 import { AuditAction } from "../audit/audit.service.js";
+import { auditActionLabel } from "../audit/labels.js";
 import type { ActorRef } from "../actor/actor.js";
 import { actorFromUser } from "../actor/actor.js";
 import type { PageRequest } from "../../utils/pagination.js";
@@ -58,6 +59,9 @@ export interface ListSupportVisitsQuery extends ListQueryInput {
 export interface SupportVisitAction {
   id: string;
   action: string;
+  /** Named as the audit log names it (`audit/labels.ts`). */
+  actionLabel: string;
+  actionLabelKey: string | null;
   targetType: string;
   targetId: string | null;
   at: string;
@@ -314,6 +318,7 @@ export async function supportVisit(
     actions: (inside as AuditRow[]).map((r) => ({
       id: r.id,
       action: r.action,
+      ...auditActionLabel(r.action, locale),
       targetType: r.targetType,
       targetId: r.targetId,
       at: r.createdAt.toISOString(),

@@ -102,6 +102,7 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "GET /admin/campaigns/{id}": PANEL_GAPS,
   "GET /admin/i18n/translatable": PANEL_GAPS,
   "GET /admin/terms/": PANEL_GAPS,
+  "GET /admin/entries/{id}/terms": PANEL_GAPS,
   "PATCH /admin/labels/{id}": PANEL_GAPS,
   "GET /admin/labels/records/{ownerType}/{ownerId}": PANEL_GAPS,
   "GET /admin/commerce/groups/{id}": PANEL_GAPS,

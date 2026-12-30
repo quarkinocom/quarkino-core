@@ -72,10 +72,24 @@ const importerSchema = {
           labelKey: { type: ["string", "null"] },
           type: { type: "string" },
           readOnly: { type: "boolean" },
+          required: {
+            type: "boolean",
+            description:
+              "Whether a file without this column is refused. It is about the column, not its " +
+              "cells: a blank cell is each row's own matter. A column the importer adds for " +
+              "`columnParams`, or for the instance's own fields, is not listed here and its " +
+              "template has it.",
+          },
         },
       },
     },
     matchColumns: { type: "array", items: { type: "string" } },
+    matchAnyOf: {
+      type: "boolean",
+      description:
+        "True when a file needs only one of `matchColumns`, whichever; none of them is then " +
+        "`required` by itself. False: it needs them all.",
+    },
     // The parameters that decide this importer's column set, so the panel can
     // ask for a required one before it offers a template or an upload.
     columnParams: {

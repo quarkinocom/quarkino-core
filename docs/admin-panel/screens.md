@@ -154,14 +154,15 @@ be added, `PUT /admin/dashboard/layout` saves order, size (`S M L XL`), title, c
 - `configSchema` in the catalogue is enough to build each widget's settings form: its properties carry
   `label`, `description` and `options` in the request's language, as a report's filters do.
 - Titles, descriptions, the catalogue's `categories` (the picker's headings, in order) and a tile's
-  fixed row labels come in the request's language (#20 D14). A `titleKey`, `descriptionKey` or
+  fixed row labels come in the request's language (#20 D14), and so do a stat's `deltaLabel` and the
+  `label` of a status's checks. A `titleKey`, `descriptionKey` or
   `labelKey` of null marks a literal: a tile's own title, or a module's widget with no message.
 - Today there are sales, orders, wallet, tax, users, content, translation, leads, cases, UGC,
   security, audit and system widgets, and, where the helpdesk runs, its three under `helpdesk.desk`
   (`helpdesk.open`, `helpdesk.unassigned`, `helpdesk.mine`): each operator's own desk badges, so two
   agents see two figures; a click opens the desk on that view.
 - `activity.audit_feed` shows what the audit list shows the same operator: the acting organisation's
-  entries, and every entry at the root.
+  entries, and every entry at the root. Show `actionLabel`, which is in the request's language; `action` is the code.
   An event names its actor (`actorName`), and its target (`targetName`) when that is an operator: a customer
   is not named to somebody who may only read the log.
 - `system.readiness` gives each check's `latencyMs`.
@@ -838,7 +839,8 @@ left or the plan has none), experimental.
    date to go live and `schedule=unpublish` those with a date to be taken down, whatever their status;
 2. create and edit, rendered from field metadata, with `data` errors per field (422);
 3. publish, unpublish, schedule, duplicate, restore, pin (offer "unpin" when `pinnedAt` is set), parent;
-4. terms, specs, prices;
+4. terms, specs, prices; for a type with no taxonomy field, `GET …/terms` is what `PUT …/terms` replaces: with
+   `hasWithheld` true, warn that a save removes terms the operator cannot see;
 5. blocks, rows and layout;
 6. versions with rollback, incoming references before a delete, a preview token;
 7. translations: link, coverage, machine translate. `force` or `staleOnly` over a **published** version
@@ -893,7 +895,7 @@ member a guest does not see on the shelf: a draft, one for members or a role, or
 ### `translation`
 
 **Nav** `content.translation`. Ask `GET /admin/i18n/translatable` first: it lists the kinds this operator may
-translate, so no column answers 403. Coverage names each missing record (`missing[].name`). Coverage, translate a record, bulk with an **estimate first** (it costs money), review queue, glossary
+translate, so no column answers 403, and in `locales` the languages that are on (`GET /admin/i18n/locales` is the developer's). Coverage names each missing record (`missing[].name`). Coverage, translate a record, bulk with an **estimate first** (it costs money), review queue, glossary
 with import, memory. Partly experimental. The estimate carries `calls`, the vendor calls the run needs;
 a run over the hour's allowance is 422 `automation.run_exceeds_hourly_limit` (`details.needed`,
 `details.remaining`), and with automation off a start is 400 `automation.disabled`. In the review queue,
@@ -1188,7 +1190,7 @@ phone. The screen should not offer a link to a ticket for it. A signed-in sender
 
 ### `forms`
 
-**Nav** `engagement.forms`. Forms and reusable form fields. A form's own read says which content types open
+**Nav** `engagement.forms`. Forms and reusable form fields. `GET /admin/forms/?slug=` finds the one a setting or a content type names by its slug. A form's own read says which content types open
 their enquiries with it, and whether the helpdesk opens tickets from it (`usedBy`): show it before it is switched off, and say that a page of the
 storefront is not in it. Before a question is changed or deleted, ask
 `GET /admin/form-fields/{id}/forms` and list the forms that carry it (`status`, `required`, the real
@@ -1308,7 +1310,7 @@ priority, subject }`, each with `If-Match` (the conversation's `version`, the ti
   `updatedAt`); a 409 `helpdesk.conflict` means somebody else changed it: reload and re-apply.
   Statuses the ticket cannot take are a 409 `helpdesk.invalid_transition`. SOLVED keeps the
   conversation open (a reply is still taken); CLOSED, reached by `auto_close`, is final and read only.
-- **Follow, spam, bulk**: `POST`/`DELETE …/participants`; `…/spam { isSpam }` (`moderate`);
+- **Follow, spam, bulk**: `POST`/`DELETE …/participants`, one button, by `conversation.following`; `…/spam { isSpam }` (`moderate`);
   `POST /conversations/bulk { action, ids, params }` answers one result per id: show the failures
   beside their rows, never as one error. A row moved out of the operator's sight is `ok: true`: drop it.
 - **A guest's new link** (#182 C11): on a guest's ticket (no `requesterUserId`, an address), a
@@ -1479,7 +1481,7 @@ made public by an operator (409 `ugc.author_kept_private`; the summary carries `
 ### `broadcasts`
 
 **Nav** `system.broadcasts`, for an operator who speaks for the instance (403 `broadcast.instance_only`): campaigns of one
-organisation are not supported yet. Draft, audience, schedule, send, deliveries, cancel. An audience's
+organisation are not supported yet. Draft, audience, schedule, send, deliveries, cancel. Show an audience's `label` and `description` as they come: they are in the request's language. Its
 parameter with a list of values has them in `availableAudiences[].paramOptions` (`with_identity`: the
 identity providers). **`preview` sends one real message** to the
 operator and may be billed; show its estimate before send. `GET …/message?locale=` answers the message as a
@@ -1542,7 +1544,7 @@ headers stay English, and a column's `key` joins the two (#20 D14).
 
 ### `imports`
 
-**Nav** `data.imports`. Template, upload, preview with a result per row, then apply. Ask for each of `columnParams` first, by its `label`. Never skip the preview. An entry row whose tax
+**Nav** `data.imports`. Template, upload, preview with a result per row, then apply. Ask for each of `columnParams` first, by its `label`. Mark the `required` columns; where `matchAnyOf` is true, say that one of `matchColumns` is enough. Never skip the preview. An entry row whose tax
 class is not there or is retired is an error on `field:tax_class` (`tax.class_not_found`, `tax.class_inactive`). A customer row
 that changes a phone leaves that number unverified (#253): say so on the preview of such a row. It may carry the
 default address (#66); one the customer made or changed is not overwritten, and the row says so with
@@ -1587,5 +1589,5 @@ the translated one where the operator prepares a file.
 operator of a support visit). `targetId` answers what was done to one record: link it from every record's page.
 Show a row's `actionLabel`, its action named in the request's language (`actionLabelKey`, null for an action no
 unit declares any more); filter by `action`, the code (#20 D14), from `GET /admin/audit-logs/actions`, which lists
-the actions and kinds of record. The file is the export `system.audit_logs` (`POST /admin/exports/`): the actor,
+the actions, by name in `actionLabels`, and the kinds of record. An act of a support visit has the same `actionLabel`. The file is the export `system.audit_logs` (`POST /admin/exports/`): the actor,
 acting operator and metadata are its personal columns, and it reaches what the list does.

@@ -10,6 +10,7 @@ export const enEngagementWidgets: Readonly<Record<string, string>> = {
   "engagement_widget.cases_recent.description":
     "The most recently opened cases, with tracking code and status.",
   "engagement_widget.leads_unread.title": "Unread leads",
+  "engagement_widget.leads_unread.delta": "new",
   "engagement_widget.leads_unread.description":
     "Unread form submissions, with the count of NEW-status leads.",
   "engagement_widget.forms_submissions_timeseries.title": "Submissions trend",

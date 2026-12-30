@@ -47,6 +47,7 @@ export default function adminAutomationProviderRoutes(fastify: FastifyInstance) 
         tags: [tag],
         summary: "The configured model vendors (credentials as field names only)",
         operationId: "listAutomationProviders",
+        "x-instance-only": "all_orgs",
         security: sec,
         querystring: automationProviderListQuerySchema,
         response: {
@@ -68,6 +69,7 @@ export default function adminAutomationProviderRoutes(fastify: FastifyInstance) 
         tags: [tag],
         summary: "Configure a model vendor for translation, assist or vision",
         operationId: "createAutomationProvider",
+        "x-instance-only": "all_orgs",
         description:
           "The adapter must be registered for the purpose, and a row may be enabled only once " +
           "every credential its adapter declares is present. Credentials are encrypted on write " +
@@ -95,6 +97,7 @@ export default function adminAutomationProviderRoutes(fastify: FastifyInstance) 
         tags: [tag],
         summary: "Change a model vendor's configuration",
         operationId: "updateAutomationProvider",
+        "x-instance-only": "all_orgs",
         description:
           "An omitted or empty credential keeps its stored value. Enabling re-checks that every " +
           "required credential is present.",
@@ -123,6 +126,7 @@ export default function adminAutomationProviderRoutes(fastify: FastifyInstance) 
         tags: [tag],
         summary: "Remove a model vendor's configuration",
         operationId: "deleteAutomationProvider",
+        "x-instance-only": "all_orgs",
         description:
           "The usage ledger keeps what the vendor cost: its rows hold the provider key as a " +
           "recorded value.",
@@ -142,6 +146,7 @@ export default function adminAutomationProviderRoutes(fastify: FastifyInstance) 
         tags: [tag],
         summary: "What each assist action cost, and how much of it was kept",
         operationId: "getSuggestionQuality",
+        "x-instance-only": "all_orgs",
         description:
           "Per action key, from the usage ledger: calls, how many answers were accepted, edited " +
           "or discarded, and how many nobody acted on (counted, never inferred), the total " +

@@ -5,6 +5,7 @@ import {
 } from "../../../repositories/dashboard/dashboard-security.repository.js";
 import { buildDaySeries, changeFrom, previousRange } from "../range.js";
 import { defineDashboardWidget } from "./define.js";
+import { againstPrevious } from "./labels.js";
 import type { DashboardWidgetDefinition } from "./types.js";
 
 /**
@@ -39,7 +40,7 @@ export const securityWidgets: DashboardWidgetDefinition[] = [
         kind: "stat",
         value: current,
         ...changeFrom(current, previous),
-        deltaLabel: `vs previous ${ctx.range.days}d`,
+        ...againstPrevious(ctx.range),
         spark: series.map((p) => p.v),
       };
     },
@@ -69,7 +70,7 @@ export const securityWidgets: DashboardWidgetDefinition[] = [
         kind: "stat",
         value: current,
         ...changeFrom(current, previous),
-        deltaLabel: `vs previous ${ctx.range.days}d`,
+        ...againstPrevious(ctx.range),
       };
     },
   }),

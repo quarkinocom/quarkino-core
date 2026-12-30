@@ -249,6 +249,11 @@ export function listTerms(taxonomyId: string) {
   });
 }
 
+/** A term beside the vocabulary it is in, for a list that spans them. */
+const TERM_WITH_TAXONOMY = {
+  taxonomy: { select: { id: true, key: true, name: true, isActive: true } },
+} as const satisfies Prisma.TermInclude;
+
 /** A page of terms across the vocabularies, each with the vocabulary it is in. */
 export async function listTermsPage(options: {
   where: Prisma.TermWhereInput;
@@ -259,7 +264,7 @@ export async function listTermsPage(options: {
   const [rows, total] = await prisma.$transaction([
     prisma.term.findMany({
       ...options,
-      include: { taxonomy: { select: { id: true, key: true, name: true, isActive: true } } },
+      include: TERM_WITH_TAXONOMY,
     }),
     prisma.term.count({ where: options.where }),
   ]);
@@ -572,6 +577,15 @@ export function listTermIdsForEntry(entryId: string): Promise<string[]> {
   return prisma.entryTerm
     .findMany({ where: { entryId }, select: { termId: true } })
     .then((rows) => rows.map((r) => r.termId));
+}
+
+/** An entry's terms with their vocabularies, a vocabulary's together, each by name. */
+export function findTermsOfEntry(entryId: string) {
+  return prisma.term.findMany({
+    where: { entries: { some: { entryId } } },
+    include: TERM_WITH_TAXONOMY,
+    orderBy: [{ taxonomy: { key: "asc" } }, { name: "asc" }, { id: "asc" }],
+  });
 }
 
 /** Batch-resolve term ids to their taxonomy `key` (for membership validation). */

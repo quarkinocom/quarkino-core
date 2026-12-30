@@ -1,4 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { resolveMessage } from "../../i18n/message-catalog.js";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import {
   createManualBlock,
   ipBlockOverview,
@@ -66,11 +68,13 @@ export async function getIpBlockOverview(_request: FastifyRequest, reply: Fastif
  * piece of state that changes what every threshold on this page actually means,
  * and which would otherwise only be visible in the logs.
  */
-export async function getSensitiveActions(_request: FastifyRequest, reply: FastifyReply) {
+export async function getSensitiveActions(request: FastifyRequest, reply: FastifyReply) {
+  const locale = await resolveRequestLocale(request);
   return reply.code(200).send({
     actions: SENSITIVE_ACTIONS.map((policy) => ({
       key: policy.key,
-      label: policy.label,
+      label: resolveMessage(policy.labelKey, locale, { fallback: policy.label }),
+      labelKey: policy.labelKey,
       threshold: policy.threshold,
       windowMinutes: policy.windowMinutes,
       escalationMinutes: [...policy.escalation.minutes],

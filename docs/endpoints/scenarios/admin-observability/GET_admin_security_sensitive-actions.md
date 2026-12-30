@@ -34,3 +34,4 @@ every number is a counter threshold, a bare `degraded` would leave the reader as
 | S2  | forbidden    | 403 — an admin without the capability                                                                                 |
 | S3  | unauth       | 401 — no cookie                                                                                                       |
 | S4  | ownership 🔴 | 403 `security.instance_only` — an operator acting for one organisation (`test/endpoint/admin/security-reach.test.ts`) |
+| S5  | locale       | 200 — each action by name in Persian for a Persian reader, in English for an English one, with its `labelKey`         |

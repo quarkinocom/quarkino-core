@@ -30,6 +30,7 @@ import {
   putEntryParent,
   getAdminEntryFilters,
   putEntrySpecs,
+  getEntryTerms,
   putEntryTerms,
 } from "../../controllers/content/content-entry-admin.controller.js";
 import {
@@ -62,6 +63,7 @@ import {
   translationGroupResponseSchema,
   updateEntryBodySchema,
 } from "../../models/content/content-entry.schemas.js";
+import { entryTermsResponseSchema } from "../../models/taxonomy/taxonomy.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
 import { requireFeature } from "../../plugins/require-feature.js";
 import { adminFilterDiscoverySchema } from "../../models/content/content-public.schemas.js";
@@ -466,6 +468,31 @@ export default function adminContentEntryRoutes(fastify: FastifyInstance) {
       },
     },
     putEntryParent,
+  );
+
+  fastify.get<{ Params: { id: string } }>(
+    "/:id/terms",
+    {
+      onRequest: can_view,
+      schema: {
+        "x-stability": "experimental",
+        tags: ["admin-content"],
+        summary: "An entry's terms, of every vocabulary",
+        operationId: "getEntryTerms",
+        description:
+          "What `PUT` replaces: the terms its taxonomy fields set and those set directly, a " +
+          "vocabulary's together, by name. A retired term is in it, with `isActive: false`.",
+        security: [{ cookieAuth: [] }],
+        params: entryIdParamsSchema,
+        response: {
+          200: entryTermsResponseSchema,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
+      },
+    },
+    getEntryTerms,
   );
 
   // Directly set an entry's taxonomy term assignments (M13; for types without a

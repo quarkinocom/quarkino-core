@@ -370,7 +370,7 @@ describe("admin security observability (T30.64)", () => {
       expect((after.json() as { active: number }).active).toBe(1);
     });
 
-    it("🔴 S4 200 — thirty days of the instance's own calendar day, with zeros, split by who (#222)", async () => {
+    it("🔴 S5 200 — thirty days of the instance's own calendar day, with zeros, split by who (#222)", async () => {
       const cookie = await superAdmin();
       await prisma.setting.upsert({
         where: { key: "reports_timezone" },
@@ -509,6 +509,24 @@ describe("admin security observability (T30.64)", () => {
       // degraded, which matters on a page whose every number is a counter
       // threshold.
       expect(typeof body.countersDegraded).toBe("boolean");
+    });
+
+    it("🔴 S4 200 — each action is named in the reader's language, with its key (#368)", async () => {
+      const cookie = await superAdmin();
+      const named = async (locale: string) => {
+        const res = await app.inject({
+          method: "GET",
+          url: `${BASE}/sensitive-actions`,
+          headers: { cookie, "accept-language": locale },
+        });
+        return res.json().actions as { key: string; label: string; labelKey: string }[];
+      };
+      const [fa, en] = [await named("fa"), await named("en")];
+      for (const { key, label, labelKey } of fa) {
+        expect(labelKey).toBe(`ip_block.sensitive_action.${key}`);
+        expect(label, key).toMatch(/[\u0600-\u06FF]/);
+      }
+      expect(en.find(({ key }) => key === "auth.sign_in")!.label).toBe("Sign in");
     });
 
     it("S2 403 — an admin without the capability", async () => {

@@ -35,6 +35,7 @@ export default function adminNotificationDeliveryRoutes(fastify: FastifyInstance
         summary:
           "The delivery log: what was sent, to whom (masked), on which channel, and how it went",
         operationId: "listNotificationDeliveries",
+        "x-instance-only": "all_orgs",
         description:
           "Newest first, by event, channel kind, status, account and date. The address is masked " +
           "and the message is not here: the log holds no text, and a sign-in code lives only in " +
@@ -63,6 +64,7 @@ export default function adminNotificationDeliveryRoutes(fastify: FastifyInstance
         tags: [tag],
         summary: "One delivery with each try at it",
         operationId: "getNotificationDelivery",
+        "x-instance-only": "all_orgs",
         description:
           "The tries in order (which channel, how each ended, what it cost, whether the gateway " +
           "confirmed it) and the reason it failed, with any address in the reason masked.",

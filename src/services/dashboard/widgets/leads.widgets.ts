@@ -33,7 +33,13 @@ export const leadsWidgets: DashboardWidgetDefinition[] = [
     resolve: async (ctx) => {
       const { unread, newLeads } = await leadCounts(ctx.admin.organizationId);
       // Primary KPI is the unread count; the NEW-status count rides as a badge.
-      return { kind: "stat", value: unread, delta: newLeads, deltaLabel: "new" };
+      return {
+        kind: "stat",
+        value: unread,
+        delta: newLeads,
+        deltaLabel: "new",
+        deltaLabelKey: "engagement_widget.leads_unread.delta",
+      };
     },
   }),
 

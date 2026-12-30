@@ -69,7 +69,12 @@ export type WidgetData =
       /** Money, one figure per currency that settled, by code. Never to be added up. */
       byCurrency?: ({ currency: string; value: number } & Change)[];
       delta?: number;
+      /** What `delta` is, in words. A literal here; the reader's language in the answer. */
       deltaLabel?: string;
+      /** The message `deltaLabel` is read from, as `labelKey` of a gauge's segment is. */
+      deltaLabelKey?: string;
+      /** What that message's placeholders are filled with. */
+      deltaLabelParams?: Record<string, string>;
       /** With a `delta` against the window before, the same change as a percentage. */
       percent?: number | null;
       direction?: Change["direction"];
@@ -104,6 +109,9 @@ export type WidgetData =
       state: "ok" | "warn" | "down";
       checks: {
         name: string;
+        /** `name` for a reader: in their language where `labelKey` has a message; null for a name. */
+        label?: string;
+        labelKey?: string | null;
         state: "ok" | "warn" | "down";
         detail?: string;
         /** How long the check took. One that never answered took its bound, a second. */
@@ -118,7 +126,11 @@ export type WidgetData =
         actor: string;
         /** The actor by name; null for the system and for a caller that is no account. */
         actorName?: string | null;
+        /** The action's code. */
         action: string;
+        /** Its name in the reader's language, added after the cache with the key it came from. */
+        actionLabel?: string;
+        actionLabelKey?: string | null;
         target?: string;
         /** The target by name, where the feed may say it; null otherwise. */
         targetName?: string | null;

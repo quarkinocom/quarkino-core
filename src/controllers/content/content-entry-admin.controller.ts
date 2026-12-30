@@ -1,3 +1,4 @@
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { labelsVisibleOn, withLabelFilter } from "../../services/labels/label.service.js";
 import { Prisma } from "../../generated/prisma/client.js";
@@ -46,7 +47,10 @@ import {
   readTranslationJob,
   requestTranslation,
 } from "../../services/content/translate-job.service.js";
-import { setEntryTermsDirect } from "../../services/taxonomy/entry-term.service.js";
+import {
+  entryTermsForAdmin,
+  setEntryTermsDirect,
+} from "../../services/taxonomy/entry-term.service.js";
 import {
   getEntrySpecForAdmin,
   putEntrySpecForAdmin,
@@ -401,6 +405,19 @@ export async function putEntrySpecs(
 }
 
 /** Directly set an entry's taxonomy term assignments (for types without a TAXONOMY field). */
+export async function getEntryTerms(
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+) {
+  const terms = await entryTermsForAdmin(
+    request.params.id,
+    // Whoever may read the entry, as `getEntryById` asks.
+    adminAccess(request.adminUser!, "content.*.view"),
+    await resolveRequestLocale(request),
+  );
+  return reply.code(200).send(terms);
+}
+
 export async function putEntryTerms(
   request: FastifyRequest<{ Params: { id: string }; Body: { termIds: string[] } }>,
   reply: FastifyReply,

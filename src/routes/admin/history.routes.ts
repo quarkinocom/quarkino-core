@@ -111,7 +111,9 @@ export default function adminHistoryRoutes(fastify: FastifyInstance) {
         description:
           "Only for models declared restorable — one at launch, and every refusal says why. " +
           "The restore is recorded as a NEW change with operation RESTORE; the change it undoes " +
-          "is never removed, because a history that can be rewound is not evidence.",
+          "is never removed, because a history that can be rewound is not evidence. " +
+          "Only from the root organisation: a value that could be restored is 403 " +
+          "`history.restore_belongs_to_the_instance` from inside another.",
         security: [{ cookieAuth: [] }],
         params: historyParamsSchema,
         body: restoreChangeBodySchema,

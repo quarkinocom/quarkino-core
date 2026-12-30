@@ -6,7 +6,7 @@ permission: broadcasts.create
 test: test/endpoint/admin/broadcasts.test.ts
 dependsOn: []
 settings: []
-i18n: n/a
+i18n: "a refusal of the audience's parameters names the audience and the reason in the reader's language"
 notes: "A draft reaches nobody. `class` defaults to `marketing`, and `service` needs `confirmService: true`; the audience is a key a composed module declares, checked here and again at the send."
 ---
 
@@ -32,7 +32,8 @@ carried). `service` asks nothing, so it is taken only with `confirmService: true
 - **The audience** is a key from `availableAudiences`. One no composed module declares is 422
   `broadcast.audience_unknown`, field `audience.key`. Its parameters are the audience's own to
   check: what it refuses is 422 `broadcast.audience_params_invalid`, field
-  `audience.params.<name>`, and what it answers is what is stored (the validator's output, not the
+  `audience.params.<name>`, naming the audience and the reason in the reader's language (a
+  module's reason with no message of its own is said as it was written), and what it answers is what is stored (the validator's output, not the
   request's).
 - **The channel** exists, is active, and its provider is composed (422
   `broadcast.channel_unusable`). Its kind decides what the content may hold.
@@ -59,9 +60,10 @@ Every one of these is checked AGAIN at the send, because the instance changes be
 | S3  | no `class` (marketing); `class: service` without `confirmService`; `class: transactional`           | 201 as marketing; 422 `broadcast.service_needs_confirmation`; 400 naming `class`; nothing written on a refusal | validation |
 | S4  | 🔒 an audience key no composed module declares                                                      | 422 `broadcast.audience_unknown` on `audience.key`; nothing written                                            | validation |
 | S5  | parameters the audience refuses                                                                     | 422 `broadcast.audience_params_invalid` on `audience.params.list`                                              | validation |
+| S10 | the same, of the kernel's two audiences, read in `en` and in `fa`                                   | the audience's label and the reason in each language                                                           | locale     |
 | S6  | a channel nobody has; one switched off                                                              | 422 `broadcast.channel_unusable` on `channelId`                                                                | validation |
 | S7  | content without the default locale; an email without a subject; an email with buttons; a blank text | 422, each naming its field under `content.<locale>`                                                            | validation |
 | S8  | no session; a customer; an operator without the capability                                          | 401; 403; 403; no table changed                                                                                | unauth     |
 | S9  | the capability and no step-up                                                                       | 201: drafting asks for none                                                                                    | happy      |
 
-**Not applicable.** `notfound`: takes no id. `conflict`: a draft has no unique key; two drafts alike are two drafts. `ownership`, `feature-gate`, `locale`, `pii`, `list`: as the list's document says. `ratelimit`: the back office's tier.
+**Not applicable.** `notfound`: takes no id. `conflict`: a draft has no unique key; two drafts alike are two drafts. `ownership`, `feature-gate`, `pii`, `list`: as the list's document says. `ratelimit`: the back office's tier.

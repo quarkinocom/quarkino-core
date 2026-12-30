@@ -226,14 +226,13 @@ describe("PUT /admin/i18n/messages/{locale}/{key} — override one sentence", ()
         "VALIDATION_FAILED",
       ).key,
     ).toBe("message_override.blank");
-    const long = expectError(
+    // The schema states the length the service holds a text to (#368).
+    expectValidationError(
       await put(operator.cookie, "en", BLANK, { message: "a".repeat(1001) }),
-      422,
-      "VALIDATION_FAILED",
+      "message",
     );
-    expect(long.key).toBe("message_override.too_long");
     expect(
-      (await put(operator.cookie, "en", BLANK, { message: ` ${"a".repeat(1000)} ` })).statusCode,
+      (await put(operator.cookie, "en", BLANK, { message: "a".repeat(1000) })).statusCode,
     ).toBe(200);
     expectValidationError(await put(operator.cookie, "en", BLANK, {}), "message");
     expectError(

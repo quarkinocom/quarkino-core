@@ -99,6 +99,21 @@ describe("POST /admin/gift-packaging — the shop's gift wrapping, with its list
     expect((list.json() as { options: Option[] }).options.map((o) => o.key)).toEqual(["box"]);
   });
 
+  it("S1b 201 — a price of a currency of large minor amounts, up to what the column holds (#368)", async () => {
+    const operator = await asAdmin(app, ["shipping:manage"]);
+    const priced = (key: string, amountMinor: number) =>
+      send(operator.cookie, "POST", "/", {
+        key,
+        name: key,
+        prices: [{ currencyCode: "EUR", amountMinor }],
+      });
+    expect((await priced("silk", 2_147_483_647)).statusCode).toBe(201);
+    const row = await prisma.giftPackagingPrice.findFirstOrThrow();
+    expect(row.amountMinor).toBe(2_147_483_647);
+    expectError(await priced("gold", 2_147_483_648), 400, "REQUEST_VALIDATION");
+    expect(await prisma.giftPackagingOption.count()).toBe(1);
+  });
+
   it("S2 409 / 400 — a key taken in the shop; a currency twice; a currency the instance does not know", async () => {
     const operator = await asAdmin(app, ["shipping:manage"]);
     expect((await send(operator.cookie, "POST", "/", { key: "box", name: "Box" })).statusCode).toBe(

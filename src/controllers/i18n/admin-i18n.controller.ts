@@ -1,3 +1,4 @@
+import { listEnabledLocales } from "../../services/i18n/locale-admin.service.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
   capabilityForEntityType,
@@ -49,9 +50,12 @@ function assertCapability(request: FastifyRequest, entityType: string): AnyCapab
 }
 
 export async function getTranslatableTypes(request: FastifyRequest, reply: FastifyReply) {
-  return reply
-    .code(200)
-    .send({ types: listTranslatableTypes(request.adminUser?.capabilities ?? NO_CAPABILITIES) });
+  const capabilities = request.adminUser?.capabilities ?? NO_CAPABILITIES;
+  const types = listTranslatableTypes(capabilities);
+  // To whoever writes in another language: a record's fields, or the system's own
+  // messages. An administrator with no role is told nothing here either.
+  const translates = types.length > 0 || hasCapability(capabilities, "messages:manage");
+  return reply.code(200).send({ types, locales: translates ? await listEnabledLocales() : [] });
 }
 
 export async function getTranslatable(

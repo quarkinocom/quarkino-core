@@ -14,6 +14,37 @@ export interface Asker {
 /** Where a guard of the instance answers "would you refuse them?" without a request. */
 const REFUSES = "quarkinoInstanceRefuses";
 
+/** Where the same guard says whom it lets through, for the document. */
+const SPEAKS = "quarkinoInstanceSpeaker";
+
+/**
+ * Who may send an operation that is the instance's (`x-instance-only`, #368).
+ *
+ * - `all_orgs`: an operator acting in the root organisation, or holding the
+ *   operation's permission for every organisation.
+ * - `root`: only one acting in the root organisation.
+ */
+export type InstanceSpeaker = "all_orgs" | "root";
+
+declare module "fastify" {
+  interface FastifySchema {
+    /**
+     * Declared by a route whose refusal comes from a controller or a service,
+     * and by no other: a guard of the route says it by itself. Only where the
+     * refusal is the same whatever is sent; one that depends on the request is
+     * told in the operation's description. Held to the real answers, both ways,
+     * by `test/endpoint/_meta/instance-writes.test.ts`.
+     */
+    "x-instance-only"?: InstanceSpeaker;
+  }
+}
+
+/** What a route's guards ask of its caller, the narrower of them; undefined when none asks. */
+export function instanceSpeakerOf(hooks: readonly unknown[]): InstanceSpeaker | undefined {
+  const asked = hooks.map((hook) => (hook as Record<string, unknown>)[SPEAKS]);
+  return asked.includes("root") ? "root" : asked.includes("all_orgs") ? "all_orgs" : undefined;
+}
+
 /**
  * Whether a route's guards refuse this operator as somebody who does not speak
  * for the instance. The menu asks it (`nav.service.ts`), so that what it calls
@@ -38,7 +69,8 @@ export function instanceOnly(permission: string, messageKey: string) {
     return Promise.resolve();
   };
   const refuses = (asker: Asker) => !grantsSpeakForTheInstance(asker, permission);
-  return Object.assign(guard, { [REFUSES]: refuses });
+  const speaker: InstanceSpeaker = "all_orgs";
+  return Object.assign(guard, { [REFUSES]: refuses, [SPEAKS]: speaker });
 }
 
 /**
@@ -56,7 +88,8 @@ export function rootOnly(messageKey: string) {
     return Promise.resolve();
   };
   const refuses = (asker: Asker) => asker.organizationId !== ROOT_ORGANIZATION_ID;
-  return Object.assign(guard, { [REFUSES]: refuses });
+  const speaker: InstanceSpeaker = "root";
+  return Object.assign(guard, { [REFUSES]: refuses, [SPEAKS]: speaker });
 }
 
 /**
@@ -69,7 +102,8 @@ export function platformOnly(permission: string) {
     return Promise.resolve();
   };
   const refuses = (asker: Asker) => asker.organizationId !== ROOT_ORGANIZATION_ID;
-  return Object.assign(guard, { [REFUSES]: refuses });
+  const speaker: InstanceSpeaker = "root";
+  return Object.assign(guard, { [REFUSES]: refuses, [SPEAKS]: speaker });
 }
 
 /**

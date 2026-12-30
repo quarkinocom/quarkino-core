@@ -365,6 +365,20 @@ describe("POST /admin/inventory/stocktakes", () => {
   });
 });
 
+describe("POST /admin/inventory/stocktakes — the place it names (#368)", () => {
+  it("is 404 for a location nobody has, and the document says so", async () => {
+    await aUnit(3);
+    const res = await ask("POST", BASE, counter, { stockLocationId: "nowhere" });
+    expect(res.statusCode, res.body.slice(0, 300)).toBe(404);
+    expect(res.json().error.key).toBe("inventory.location_not_found");
+    expect(await prisma.stocktake.count()).toBe(0);
+    const { paths } = app.swagger() as unknown as {
+      paths: Record<string, { post?: { responses: Record<string, unknown> } }>;
+    };
+    expect(Object.keys(paths[BASE]!.post!.responses)).toContain("404");
+  });
+});
+
 describe("the reads of a stocktake", () => {
   it("lists them newest first, narrows by state, and shows one with its progress", async () => {
     const a = await aUnit(4);

@@ -1052,6 +1052,110 @@ describe("PUT /admin/entries/{id}/specs — a total replace, and two contracts f
   });
 });
 
+describe("GET /admin/entries/{id}/terms — what the PUT replaces (#368)", () => {
+  /** A vocabulary with terms of these names, by name. */
+  async function vocabulary(names: string[]) {
+    const tax = await prisma.taxonomy.create({
+      data: { key: `voc-${unique()}`, name: "Voc", hierarchical: false, contentTypeKeys: [] },
+    });
+    const terms = new Map<string, string>();
+    for (const name of names) {
+      const { id } = await prisma.term.create({
+        data: { taxonomyId: tax.id, slug: `${name}-${unique()}`, name, path: "/", depth: 0 },
+      });
+      terms.set(name, id);
+    }
+    return { tax, id: (name: string) => terms.get(name)! };
+  }
+
+  it("🔴 S1 S2 reads back what was set, by name, in the reader's language", async () => {
+    const { cookie } = await asAdmin(app);
+    const H = { cookie };
+    const entry = await makeEntry(H, await plainType(H));
+    const url = `/admin/entries/${entry.id}/terms`;
+    expect((await get(H, url)).json()).toEqual({ termIds: [], terms: [], hasWithheld: false });
+
+    const v = await vocabulary(["beta", "alpha"]);
+    await prisma.translation.create({
+      data: {
+        entityType: "term",
+        entityId: v.id("alpha"),
+        field: "name",
+        locale: "fa",
+        value: "آلفا",
+      },
+    });
+    const wanted = [v.id("beta"), v.id("alpha")];
+    expect((await put(H, url, { termIds: wanted })).statusCode).toBe(200);
+
+    const res = await get({ ...H, "accept-language": "fa" }, url);
+    expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+    expect(res.json()).toMatchObject({
+      termIds: [v.id("alpha"), v.id("beta")],
+      terms: [
+        { name: "alpha", displayName: "آلفا", isActive: true, taxonomy: { key: v.tax.key } },
+        { name: "beta", displayName: "beta" },
+      ],
+      hasWithheld: false,
+    });
+  });
+
+  it("🔒 S3 leaves out the terms of a field the reader may not see, and says there are some", async () => {
+    const { cookie } = await asAdmin(app);
+    const H = { cookie };
+    const typeId = await plainType(H);
+    const open = await vocabulary(["open"]);
+    const closed = await vocabulary(["closed"]);
+    const field = await prisma.contentFieldDefinition.create({
+      data: {
+        key: `f_${unique().replace(/-/g, "_")}`,
+        label: "Closed",
+        type: "TAXONOMY",
+        config: { taxonomyKey: closed.tax.key },
+      },
+    });
+    await prisma.contentTypeField.create({
+      data: {
+        contentTypeId: typeId,
+        fieldId: field.id,
+        sortOrder: 0,
+        readPermission: "orders.view",
+      },
+    });
+    const entry = await makeEntry(H, typeId);
+    await prisma.entryTerm.createMany({
+      data: [open.id("open"), closed.id("closed")].map((termId) => ({ entryId: entry.id, termId })),
+    });
+    const url = `/admin/entries/${entry.id}/terms`;
+
+    const narrow = await get(await outsiderFor("content only"), url);
+    expect(narrow.json()).toMatchObject({ termIds: [open.id("open")], hasWithheld: true });
+    expect(narrow.body).not.toContain(closed.tax.key);
+
+    const whole = (await get(H, url)).json() as { termIds: string[]; hasWithheld: boolean };
+    expect(whole.termIds.sort()).toEqual([open.id("open"), closed.id("closed")].sort());
+    expect(whole.hasWithheld).toBe(false);
+  });
+
+  it("🔒 S4 S5 S6 is a 404 for an entry nobody has, or pinned to another role; 401; 403", async () => {
+    const { cookie } = await asAdmin(app);
+    const H = { cookie };
+    const entry = await makeEntry(H, await plainType(H));
+    const url = `/admin/entries/${entry.id}/terms`;
+    expectError(await get(H, `/admin/entries/${MISSING}/terms`), 404, "NOT_FOUND");
+    expectError(await get({}, url), 401);
+    expectError(await get(await otherAdmin(), url), 403);
+    const pinned = await prisma.role.create({
+      data: { key: `pin_${unique()}`, name: "Pinned", level: 30 },
+    });
+    await prisma.entry.update({
+      where: { id: entry.id },
+      data: { visibleToRoleIds: [pinned.id] },
+    });
+    expectError(await get(await outsiderFor(pinned.id), url), 404, "NOT_FOUND");
+  });
+});
+
 describe("PUT /admin/entries/{id}/terms — replace, not append", () => {
   /** A taxonomy with two terms, optionally restricted to named content types. */
   async function taxonomy(H: Headers, contentTypeKeys: string[] = []) {

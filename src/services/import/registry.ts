@@ -3,6 +3,7 @@ import { mayTransfer, type TransferCaller } from "../export/registry.js";
 import { composedMap } from "../../modules/composed.js";
 import type { ResolvedImporter } from "./define.js";
 import { importParamsSchema, withholdColumns } from "./dynamic-columns.js";
+import { isRequiredColumn } from "./required-columns.js";
 import { columnLabel, transferText } from "../export/labels.js";
 import type { ImporterCatalogItem } from "./types.js";
 
@@ -70,8 +71,10 @@ export function importerCatalog(caller: TransferCaller, locale: string): Importe
           ...columnLabel(column, locale),
           type: column.type,
           readOnly: column.readOnly,
+          required: isRequiredColumn(def, column),
         })),
         matchColumns: [...def.match.columns],
+        matchAnyOf: def.match.anyOf === true,
         // From the importer's OWN narrowed schema, not the exporter's filters:
         // the panel must ask for exactly the parameters that decide the column
         // set, and an exporter's date-range filter is not one of them.

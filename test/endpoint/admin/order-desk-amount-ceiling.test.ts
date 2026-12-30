@@ -109,8 +109,8 @@ describe("the desk's other two ways past the ceiling", () => {
         kind: "SERVICE",
         title: "Very much work",
         reason: "asked for",
-        unitPriceCents: 100_000_000,
-        quantity: 10,
+        unitPriceCents: 1_000_000_000,
+        quantity: 1,
         taxClassKey: "goods",
       },
     });
@@ -127,7 +127,7 @@ describe("the desk's other two ways past the ceiling", () => {
       method: "PUT",
       url: `/admin/orders/drafts/${draft.id}/lines/${line.id}/price`,
       headers: draft.headers,
-      payload: { unitPriceCents: 100_000_000, reason: "a mistake" },
+      payload: { unitPriceCents: 1_000_000_000, reason: "a mistake" },
     });
     expect(res.statusCode, res.body.slice(0, 300)).toBe(422);
     expect(res.json().error.key).toBe("money.amount_too_large");

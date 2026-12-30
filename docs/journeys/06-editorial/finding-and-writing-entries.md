@@ -152,7 +152,8 @@ this call would fill the 50 versions in minutes. **Can it be taken back.** By th
 
 ### J4. Sort it under terms
 
-1. For a type without a taxonomy field: tick terms → `PUT /admin/entries/{id}/terms` `{termIds}` → 200
+1. What it is under now → `GET /admin/entries/{id}/terms` → its terms by name, each with its vocabulary.
+2. For a type without a taxonomy field: tick terms → `PUT /admin/entries/{id}/terms` `{termIds}` → 200
    with what is set. The set replaces the old.
 
 **Where they are.** The editor's side panel. **Result.** The entry is under them, at once.
@@ -160,6 +161,9 @@ this call would fill the 50 versions in minutes. **Can it be taken back.** By th
 **If, and else.** Unknown term → 400 `term.unknown`; a taxonomy that does not apply to the type → 400
 `term.taxonomy_not_applicable`; entry out of reach → 404. An empty set clears. A term of a taxonomy that
 a TAXONOMY field of the type names → accepted, and replaced by that field's value at the next save.
+
+A vocabulary whose field the operator may not read → its terms are left out and `hasWithheld` is true: a
+save of the list shown removes them.
 
 **What else changes.** Facets and taxonomy pages refreshed. A change of the assignment clears the entry's
 `terms` machine mark. The entry's own page is not refreshed; no version, no audit, no change record.
@@ -223,5 +227,6 @@ one by one or in bulk.
 | `GET /admin/entries/{id}`            | J3      | [scenario](../../endpoints/scenarios/admin-content/GET_admin_entries_id.md)            |
 | `GET /admin/entries/{id}/effective`  | J3      | [scenario](../../endpoints/scenarios/admin-content/GET_admin_entries_id_effective.md)  |
 | `PATCH /admin/entries/{id}`          | J3      | [scenario](../../endpoints/scenarios/admin-content/PATCH_admin_entries_id.md)          |
+| `GET /admin/entries/{id}/terms`      | J4      | [scenario](../../endpoints/scenarios/admin-content/GET_admin_entries_id_terms.md)      |
 | `PUT /admin/entries/{id}/terms`      | J4      | [scenario](../../endpoints/scenarios/admin-content/PUT_admin_entries_id_terms.md)      |
 | `POST /admin/entries/{id}/duplicate` | J5      | [scenario](../../endpoints/scenarios/admin-content/POST_admin_entries_id_duplicate.md) |

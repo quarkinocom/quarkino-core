@@ -160,10 +160,11 @@ export const sensitiveActionsResponseSchema = {
       type: "array",
       items: {
         type: "object",
-        required: ["key", "label", "threshold", "windowMinutes", "escalationMinutes"],
+        required: ["key", "label", "labelKey", "threshold", "windowMinutes", "escalationMinutes"],
         properties: {
           key: { type: "string" },
-          label: { type: "string" },
+          label: { type: "string", description: "In the request's language." },
+          labelKey: { type: "string", description: "The message `label` came from." },
           threshold: { type: "integer" },
           windowMinutes: { type: "integer" },
           escalationMinutes: { type: "array", items: { type: "integer" } },

@@ -16,6 +16,14 @@ export const enIpBlock: Readonly<Record<string, string>> = {
   // Nothing here is shown to a BLOCKED person: the refusal is the ordinary
   // rate-limit response and says nothing about why or for how long. These are
   // operator-facing, on the surface where blocks are managed.
+  "ip_block.sensitive_action.auth.sign_in": "Sign in",
+  "ip_block.sensitive_action.auth.otp_request": "Request a one-time code",
+  "ip_block.sensitive_action.auth.otp_verify": "Verify a one-time code",
+  "ip_block.sensitive_action.auth.password_reset": "Reset a password",
+  "ip_block.sensitive_action.commerce.payment_attempt": "Attempt a payment",
+  "ip_block.sensitive_action.media.public_upload": "Upload a file publicly",
+  "ip_block.sensitive_action.engagement.form_submission": "Submit a form",
+  "ip_block.sensitive_action.engagement.reaction": "React to content",
   "ip_block.not_found": "That block does not exist.",
   "ip_block.must_confirm":
     "This block covers your own address or a very wide range. Confirm it to go on.",

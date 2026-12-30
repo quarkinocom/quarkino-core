@@ -10,6 +10,7 @@ import {
 import { recentLoginAttempts } from "../../../repositories/dashboard/dashboard-security.repository.js";
 import { buildDaySeries, changeFrom, previousRange } from "../range.js";
 import { defineDashboardWidget } from "./define.js";
+import { againstPrevious } from "./labels.js";
 import type { DashboardWidgetDefinition } from "./types.js";
 
 const RECENT_LIMIT = 8;
@@ -49,7 +50,7 @@ export const usersWidgets: DashboardWidgetDefinition[] = [
         kind: "stat",
         value: current,
         ...changeFrom(current, previous),
-        deltaLabel: `vs previous ${ctx.range.days}d`,
+        ...againstPrevious(ctx.range),
         spark: series.map((p) => p.v),
       };
     },

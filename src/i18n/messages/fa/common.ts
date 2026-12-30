@@ -103,6 +103,12 @@ export const faCommon: Readonly<Record<string, string>> = {
     "در همین فاصله کس دیگری رمز را عوض کرد. اشتراک را دوباره بخوانید و اگر هنوز لازم است، دوباره عوض کنید.",
   "broadcast.instance_only":
     "پیام همگانی به مخاطبان همهٔ سازمان‌ها فرستاده می‌شود. برای کار با آن در سازمان اصلی سامانه فعالیت کنید.",
+  "broadcast.audience.all_users.label": "همهٔ مشتریان",
+  "broadcast.audience.all_users.description":
+    "همهٔ حساب‌های فعالی که نقشی ندارند: مشتریان، نه اپراتورها. این‌که به هر کس از این کانال می‌توان پیام داد و به پیام تبلیغاتی رضایت داده است یا نه، هنگام ارسال و برای هر نفر جدا بررسی می‌شود.",
+  "broadcast.audience.with_identity.label": "حساب‌های شناخته‌شده نزد یک ارائه‌دهندهٔ هویت",
+  "broadcast.audience.with_identity.description":
+    "همهٔ حساب‌های فعالی که نقشی ندارند و نزد یک ارائه‌دهنده هویتی بیرونی دارند: کسانی که بازوی یک پیام‌رسان آن‌ها را دیده یا ورودِ یک شریک آورده است. ارائه‌دهنده را انتخاب کنید.",
   "broadcast.not_found": "چنین پیام همگانی‌ای وجود ندارد.",
   "broadcast.not_a_draft": "این پیام همگانی ارسال شده و دیگر قابل تغییر نیست.",
   "broadcast.not_cancellable": "پیام همگانی‌ای که وضعیتش «{status}» است قابل لغو نیست.",
@@ -119,6 +125,10 @@ export const faCommon: Readonly<Record<string, string>> = {
     "این کانال وجود ندارد، خاموش است، یا ارائه‌دهندهٔ آن اینجا در دسترس نیست.",
   "broadcast.audience_unknown": "مخاطبی با نام «{audience}» اینجا تعریف نشده است.",
   "broadcast.audience_params_invalid": "مخاطب «{audience}» این پارامترها را نمی‌پذیرد: {reason}.",
+  "broadcast.audience_reason.takes_none": "این مخاطب پارامتری نمی‌گیرد",
+  "broadcast.audience_reason.parameter_unknown": "«{name}» جزو آن‌ها نیست",
+  "broadcast.audience_reason.provider_required": "ارائه‌دهندهٔ هویت انتخاب نشده است",
+  "broadcast.audience_reason.provider_unknown": "چنین ارائه‌دهندهٔ هویتی در این سامانه نیست",
   "broadcast.class_invalid": "پیام همگانی یا خدماتی است یا تبلیغاتی.",
   "broadcast.schedule_invalid": "این مقدار تاریخ و زمان نیست.",
   "broadcast.default_locale_missing": "متن باید به زبان پیش‌فرض («{locale}») نوشته شده باشد.",

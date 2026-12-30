@@ -407,6 +407,39 @@ describe("the instance's records, written from inside one organisation (#222)", 
     ).toEqual(READ_FROM_THE_ROOT_ONLY);
   }, 200_000);
 
+  it("🔴 marks in the document every operation it refuses whole, and no other (#368)", async () => {
+    const operator = await asOperatorIn(app, shop, ALL_CAPABILITIES);
+    const everywhere = await asOperatorIn(app, shop, EVERYWHERE);
+    const refusedTo = async (who: typeof operator) =>
+      new Set(
+        [...(await sendAll(who)), ...(await sendAll(who, "reads"))]
+          .filter(({ status, key }) => status === 403 && OF_THE_INSTANCE.test(key))
+          .map(({ name }) => name),
+      );
+    const [inside, all] = [await refusedTo(operator), await refusedTo(everywhere)];
+    const marks = new Map<string, string>();
+    for (const [path, operations] of Object.entries((app.swagger() as unknown as Document).paths)) {
+      for (const [method, operation] of Object.entries(operations)) {
+        const mark = (operation as Record<string, unknown>)["x-instance-only"];
+        if (mark !== undefined) marks.set(`${method.toUpperCase()} ${path}`, String(mark));
+      }
+    }
+    const wrong = [...marks]
+      .filter(([name, mark]) => !inside.has(name) || (mark === "root") !== all.has(name))
+      .map(([name, mark]) => `${name}: ${mark}`);
+    expect(
+      wrong,
+      "the mark says one thing and the operation does another: correct or remove the " +
+        "`x-instance-only` of its schema, or its guard",
+    ).toEqual([]);
+    expect(
+      [...inside].filter((name) => !marks.has(name)).sort(),
+      "refused, and the document does not say so: guard the route (src/plugins/instance-guard.ts), " +
+        "or declare `x-instance-only` in its schema where a service refuses it",
+    ).toEqual([]);
+    expect(marks.size).toBeGreaterThan(280);
+  }, 400_000);
+
   it("counts everybody's accounts and files only for who speaks for the instance", async () => {
     await prisma.customerGroup.create({ data: { key: "trade", name: "Trade" } });
     await prisma.profileFieldDefinition.create({

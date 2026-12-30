@@ -960,7 +960,7 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**185 bundles · 1093 endpoints · 7 lanes.**
+**186 bundles · 1094 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
@@ -969,7 +969,7 @@ Every bundle inherits § _The bundle contract_ and § _Parallel execution policy
 | L2 storefront-commerce  | 1, 2, 3  | 13      | 66        |
 | L3 identity             | 2, 3     | 10      | 61        |
 | L4 member-services      | 2, 3     | 8       | 38        |
-| L5 content-back-office  | 3        | 24      | 152       |
+| L5 content-back-office  | 3        | 25      | 153       |
 | L6 commerce-back-office | 3        | 55      | 339       |
 | L7 platform-back-office | 3        | 66      | 382       |
 
@@ -1999,7 +1999,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 164 bundles, 930 endpoints
+## Phase 3 bundles — 165 bundles, 931 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -9753,6 +9753,46 @@ repeated here. On top of it, this bundle must show:
 1. A failed and a never checked file wait again and one scan is queued; any other state is a 409.
 2. With scanning off it is a 409, and a failed file stays withheld.
 3. Another organisation's file is a 404.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L5 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.264 — An entry's terms, read back `effort:S` · deps: T30.6
+
+**Goal / why:** What the PUT beside it replaces (#368). Its own bundle because T30.33 is at the ten-endpoint cap. The scenario class is WHAT IS LEFT OUT: a term of a field the reader may not see is not named, and a client that would write the list back is told that there is one.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security · 🌍 i18n
+
+**Current state:** Phase 3 · lane L5 content-back-office · 1 endpoints. Every one already has a scenario document.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/admin/content-entries.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `GET /admin/entries/{id}/terms`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. Both a field's terms and those set directly are in it, a retired one too.
+2. A withheld vocabulary's terms are absent and `hasWithheld` is true.
+3. An entry of another organisation, or pinned to another role, is the 404 of an unknown id.
 
 **Definition of Done (DoD):**
 

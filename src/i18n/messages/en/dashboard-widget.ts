@@ -1,5 +1,7 @@
 /** English catalogue: the dashboard's widget titles, descriptions and headings (#20 D14). */
 export const enDashboardWidget: Readonly<Record<string, string>> = {
+  "dashboard_widget.delta.previous_period": "vs previous {days}d",
+  "dashboard_widget.system_readiness.check.database": "Database",
   "dashboard_widget.i18n_coverage.title": "Translation coverage",
   "dashboard_widget.i18n_coverage.description":
     "Per-locale completeness across translatable content and reference data.",
