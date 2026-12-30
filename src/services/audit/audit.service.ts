@@ -1182,7 +1182,18 @@ export async function recordAudit(
   } catch (err) {
     // The process's own where the caller handed none: a row that is lost is always said.
     const log = logger ?? (await import("../../lib/logger.js")).logger;
-    log.warn({ err, action: entry.action }, "audit log write failed");
+    // The error's name and code, never the error: a refused write of Prisma's
+    // quotes the row it was given, and a database's quotes the value, so the
+    // metadata, an address or an email would land in the log.
+    log.warn(
+      {
+        error: err instanceof Error ? err.name : "unknown",
+        code: (err as { code?: unknown } | null)?.code ?? null,
+        action: entry.action,
+        targetType: entry.targetType,
+      },
+      "audit log write failed",
+    );
     if (unrecorded) throw unrecorded();
   }
 }

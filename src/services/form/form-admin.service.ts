@@ -47,6 +47,7 @@ import { organizationById, resolveSettingValue } from "../settings/setting-resol
 import { listDateContext } from "../settings/report-settings.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import { assertSpeaksForTheInstance, type OrgReach } from "../authz/org-reach.js";
+import { isEmailShaped } from "../../utils/email.js";
 
 /**
  * A form question (a form field definition) has no organisation: one row serves every organisation of the
@@ -57,8 +58,6 @@ import { assertSpeaksForTheInstance, type OrgReach } from "../authz/org-reach.js
 const FORM_QUESTIONS_ARE_THE_INSTANCES = "form.questions_are_the_instances";
 
 const CHOICE_TYPES: ReadonlySet<FormFieldType> = new Set(["SELECT", "MULTISELECT", "RADIO"]);
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * Normalizes admin-supplied lead-notification recipients: trims, lower-cases,
@@ -71,7 +70,7 @@ function normalizeNotifyEmails(emails: string[] | undefined): string[] {
   for (const raw of emails) {
     const email = raw.trim().toLowerCase();
     if (!email) continue;
-    if (!EMAIL_RE.test(email)) {
+    if (!isEmailShaped(email)) {
       // The address the operator typed, named so the panel can mark the row
       // (#833). It was a bare 400 with the value only in the message.
       throw new ValidationError(

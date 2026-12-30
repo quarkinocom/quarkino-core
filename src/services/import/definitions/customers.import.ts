@@ -14,6 +14,7 @@ import { defineImporter } from "../define.js";
 import { CUSTOMER_ADDRESS_COLUMNS } from "../../export/definitions/customer-address.columns.js";
 import { ADDRESS_KEPT, addressOutcome, writeAddress } from "./customer-address.js";
 import type { ImportCellError, ImportRunContext, ImportValue, MatchResult } from "../types.js";
+import { isEmailShaped } from "../../../utils/email.js";
 
 /**
  * The customer importer (M57 T57.1) — the one importer with a customer behind
@@ -235,18 +236,6 @@ function isStatus(value: string): value is UserStatus {
 }
 
 /**
- * Deliberately loose, and that is the point.
- *
- * The address is the match key, so what matters is that it is the same string
- * the export wrote, not that it satisfies somebody's idea of a valid mailbox.
- * A stricter pattern would refuse addresses that exist — RFC 5321 permits far
- * more than the common regex admits — and refusing a real customer's row on a
- * migration is a worse failure than accepting an odd-looking one that simply
- * matches nothing.
- */
-const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-/**
  * The storage form of a phone cell, or null where it is not a complete number.
  *
  * `readOtpIdentifier` reads a sign-in box through the same function and the
@@ -298,7 +287,9 @@ async function validateCustomerRow(
   const namedByPhone = email === "" && !absent(values, "phone");
   if (email === "" && !namedByPhone) {
     errors.push({ column: "email", key: "transfer.import.customer.identifier_missing", value: "" });
-  } else if (!namedByPhone && !EMAIL_SHAPE.test(email.toLowerCase())) {
+    // Deliberately loose: the address is the match key, and refusing a real
+    // customer's row is a worse failure than an odd one that matches nothing.
+  } else if (!namedByPhone && !isEmailShaped(email.toLowerCase())) {
     errors.push({ column: "email", key: "transfer.import.customer.invalid_email", value: email });
   }
 

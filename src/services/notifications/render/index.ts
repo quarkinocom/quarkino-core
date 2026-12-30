@@ -1,5 +1,6 @@
 import type { EmailBrand } from "../../../lib/email/theme.js";
 import { interpolate, type RenderContext } from "./interpolate.js";
+import { htmlToParagraphs } from "./plain-text.js";
 import { wrapEmailHtml } from "./wrap.js";
 
 export { interpolate, collectPlaceholders, escapeHtml, type RenderContext } from "./interpolate.js";
@@ -18,23 +19,6 @@ export interface RenderedMessage {
   subject: string;
   html: string;
   text: string;
-}
-
-/** Collapses a body's markup into a readable plain-text alternative. */
-function toPlainText(html: string): string {
-  return html
-    .replace(/<\s*br\s*\/?\s*>/gi, "\n")
-    .replace(/<\s*\/\s*(p|div|h[1-4]|li|blockquote|tr)\s*>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/[ \t]+\n/g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
 }
 
 /**
@@ -67,6 +51,6 @@ export function renderEmailMessage(
           locale: template.locale,
         })
       : htmlBody,
-    text: toPlainText(rawBody),
+    text: htmlToParagraphs(rawBody),
   };
 }

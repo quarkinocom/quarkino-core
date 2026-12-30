@@ -1,4 +1,5 @@
 import type { EmailBrand } from "../../../lib/email/theme.js";
+import { htmlToParagraphs, htmlToText } from "./plain-text.js";
 import { interpolate, type RenderContext } from "./interpolate.js";
 import { renderEmailMessage } from "./index.js";
 import {
@@ -70,45 +71,13 @@ export class RenderContractError extends Error {}
 /**
  * Collapse a rendered HTML body into the plain sentence a text channel sends.
  *
- * Deliberately not `toPlainText` from the email path: that one preserves
+ * Deliberately not `htmlToParagraphs` from the email path: that one preserves
  * paragraph breaks because an email client renders them. A text message with
  * three blank lines in it is a text message that looks broken, so this flattens
  * to single spaces.
  */
 function toSingleParagraph(html: string): string {
-  return html
-    .replace(/<\s*br\s*\/?\s*>/gi, " ")
-    .replace(/<\s*\/\s*(p|div|h[1-4]|li|blockquote|tr)\s*>/gi, " ")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-/**
- * A rendered body as the lines a messenger shows: markup the email copy may
- * carry is dropped, and a paragraph stays a paragraph, because a chat renders
- * line breaks where a text message does not.
- */
-function toParagraphs(html: string): string {
-  return html
-    .replace(/<\s*br\s*\/?\s*>/gi, "\n")
-    .replace(/<\s*\/\s*(p|div|h[1-4]|li|blockquote|tr)\s*>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/[ \t]+\n/g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+  return htmlToText(html, " ").replace(/\s+/g, " ").trim();
 }
 
 /** A template's stored buttons, or a refusal naming what is not one. */
@@ -176,7 +145,7 @@ export function renderForContract(
       for (const [name, value] of Object.entries(context)) {
         literal[name] = escapeChatMarkdown(String(value));
       }
-      const text = toParagraphs(interpolate(template.body, literal, { escape: false }));
+      const text = htmlToParagraphs(interpolate(template.body, literal, { escape: false }));
       try {
         const buttons = chatButtonsOf(template.buttons).map((button) => ({
           text: interpolate(button.text, context, { escape: false }).trim(),

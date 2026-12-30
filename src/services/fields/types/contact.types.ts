@@ -2,6 +2,7 @@ import { defineFieldType } from "../define.js";
 import { accept, reject } from "./helpers.js";
 import type { FieldTypeDefinition } from "../types.js";
 import { navigableLink } from "../../../lib/navigable-link.js";
+import { isEmailShaped } from "../../../utils/email.js";
 
 /**
  * An address, a number, a link (M35 T35.1c).
@@ -15,7 +16,6 @@ import { navigableLink } from "../../../lib/navigable-link.js";
  * profile field does not quietly become a fifth rule.
  */
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** E.164-ish: optional `+`, leading non-zero, 7–15 digits. */
 const PHONE_RE = /^\+?[1-9]\d{6,14}$/;
 
@@ -70,7 +70,7 @@ export const contactFieldTypes: FieldTypeDefinition[] = [
       // Lower-cased on the way in, as both source validators did: an address is
       // case-insensitive and storing two spellings makes one account look like
       // two.
-      return EMAIL_RE.test(value) ? accept(value.toLowerCase()) : reject("field.email.invalid");
+      return isEmailShaped(value) ? accept(value.toLowerCase()) : reject("field.email.invalid");
     },
   }),
 
