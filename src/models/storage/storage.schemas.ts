@@ -178,6 +178,7 @@ export const storageMigrationSchema = {
     "bytesCopied",
     "tables",
     "lastError",
+    "activated",
     "startedById",
     "createdAt",
     "startedAt",
@@ -228,6 +229,39 @@ export const storageMigrationSchema = {
         "Per kind (SQL table): rows at the source when it started, and how many were private.",
     },
     lastError: { type: ["string", "null"] },
+    activated: {
+      anyOf: [
+        { type: "null" },
+        {
+          type: "object",
+          additionalProperties: false,
+          required: ["activeFrom", "activeTo", "privateFrom", "privateTo", "policiesRepointed"],
+          properties: {
+            activeFrom: { type: ["string", "null"] },
+            activeTo: { type: "string" },
+            privateFrom: {
+              type: ["string", "null"],
+              description:
+                "The private location that was set; null where it followed the active one.",
+            },
+            privateTo: { type: ["string", "null"] },
+            policiesRepointed: {
+              type: "integer",
+              description: "Upload rules that named the source and name the target now.",
+            },
+            fallbackOff: {
+              type: "string",
+              description: "The fallback this switched off, because it is the active location now.",
+            },
+            mirrorOff: { type: "string", description: "The mirror, switched off the same way." },
+          },
+        },
+      ],
+      description:
+        "What this migration switched, from the moment it did, whatever its status then became: one " +
+        "that ended `FAILED` in its last sweep has it too. Null where it activated nothing, or " +
+        "ended before this was kept.",
+    },
     startedById: { type: ["string", "null"] },
     createdAt: { type: "string", format: "date-time" },
     startedAt: { type: ["string", "null"], format: "date-time" },

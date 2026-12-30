@@ -125,15 +125,15 @@ left. **Can it be taken back.** Run a migration the other way, with `activate`.
 
 **If, and else.**
 
-| What is different                                           | The answer                                                    | What the person sees                    | What they can do                         |
-| ----------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------- | ---------------------------------------- |
-| Already ended                                               | 409 `storage.migration_not_running` with its status           |                                         | Start a new one; it takes what is left   |
-| Cancel a running one twice, before the worker saw the first | 200 again, audited again                                      |                                         |                                          |
-| Cancel with no worker running, still queued                 | 200, `CANCELLED` (#339)                                       | It ended                                | Start another when a worker runs         |
-| Rows still being written to the source after ten passes     | ends `FAILED`, "rows were still being written"                |                                         | Find the writer, start again             |
-| The job's last of three attempts fails, or it stalls        | ends `FAILED`, "the job stopped: …"                           |                                         | Start again                              |
-| Activated, then the last sweep fails or is cancelled        | `FAILED` or `CANCELLED`, **but the target is already active** | Read the status read's `activeLocation` | Start again from the new active location |
-| Activation refused only at the end                          | `FAILED`, "moved everything, but did not activate: …"         |                                         | Fix the private location; migrate again  |
+| What is different                                           | The answer                                                                             | What the person sees | What they can do                         |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------- | -------------------- | ---------------------------------------- |
+| Already ended                                               | 409 `storage.migration_not_running` with its status                                    |                      | Start a new one; it takes what is left   |
+| Cancel a running one twice, before the worker saw the first | 200 again, audited again                                                               |                      |                                          |
+| Cancel with no worker running, still queued                 | 200, `CANCELLED` (#339)                                                                | It ended             | Start another when a worker runs         |
+| Rows still being written to the source after ten passes     | ends `FAILED`, "rows were still being written"                                         |                      | Find the writer, start again             |
+| The job's last of three attempts fails, or it stalls        | ends `FAILED`, "the job stopped: …"                                                    |                      | Start again                              |
+| Activated, then the last sweep fails or is cancelled        | `FAILED` or `CANCELLED`, **but the target is already active**, and `activated` says so | Read `activated`     | Start again from the new active location |
+| Activation refused only at the end                          | `FAILED`, "moved everything, but did not activate: …"                                  |                      | Fix the private location; migrate again  |
 
 **What else changes.** Audit `storage_migration.cancelled` when asked, then `storage_migration.finished`.
 **Order and time.** Retries are three attempts, with exponential backoff from 30 s. `rowsFailed` counts the
@@ -190,9 +190,10 @@ target's copies remain.
    its copy goes when the source is cleared, which since #178 removes what no row names.
 6. **Fixed (#356):** a fallback or a mirror that is the location a migration activates is switched off with it, and
    the migration's audit row says so (`fallbackOff`, `mirrorOff`).
-7. **Found:** a migration that activated and then failed its last sweep reads `FAILED`, and what it activated
-   is only in the audit row; the answer has no field for it
-   (src/services/storage/storage-migration.service.ts:628). Checked.
+7. **Fixed (#356):** `activated` on the migration says what it switched, from the moment it did: the active and the
+   private location before and after, the rules that followed, and a fallback or mirror switched off. One that ended
+   `FAILED` in its last sweep has it too, and a worker that dies after the switch is taken up again at the sweep
+   (`activateMigrationTarget`, src/repositories/storage/storage-migration.repository.ts).
 8. Missing: no operation reads the per-key items. Which rows failed, and why, is known only as a count in
    `lastError`.
 9. Missing: the fallback does not see a public file a browser reads from the store's own URL. `publicUrl`

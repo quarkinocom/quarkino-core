@@ -366,32 +366,62 @@ export function markSourceDeleted(migrationId: string, key: string) {
   });
 }
 
-/** Repoint the upload rules that send files to `from`; how many changed. */
-export async function repointPolicies(from: string, to: string): Promise<number> {
-  const { count } = await prisma.uploadPolicy.updateMany({
-    where: { storageTarget: from },
-    data: { storageTarget: to },
-  });
-  return count;
+/** What an activation switched: the locations before and after, and the rules that followed. */
+export interface StorageActivation {
+  activeFrom: string | null;
+  activeTo: string;
+  privateFrom: string | null;
+  privateTo: string | null;
+  policiesRepointed: number;
+  /** The fallback and the mirror it switched off: neither may be the active location (#356). */
+  fallbackOff?: string;
+  mirrorOff?: string;
 }
 
 /**
- * What a migration activates. A fallback or a mirror that is the new active
- * location is switched off with it: neither may be the active one (#356).
+ * Make a migration's target the active location, with everything that follows
+ * from it, and write what was switched on the migration's own row. One
+ * transaction: a worker that dies next leaves both or neither.
  */
-export function setActiveAndPrivateLocation(
-  active: string,
-  privateLocation: string | null,
-  window: { fallbackLocation: string | null; mirrorLocation: string | null },
-) {
-  return prisma.storageConfig.update({
-    where: { id: STORAGE_CONFIG_ID },
-    data: {
-      activeLocation: active,
-      privateLocation,
-      ...(window.fallbackLocation === active ? { fallbackLocation: null } : {}),
-      ...(window.mirrorLocation === active ? { mirrorLocation: null } : {}),
-    },
+export function activateMigrationTarget(migration: {
+  id: string;
+  source: string;
+  target: string;
+}): Promise<StorageActivation> {
+  const { source, target } = migration;
+  return prisma.$transaction(async (tx) => {
+    const config = await tx.storageConfig.findUnique({ where: { id: STORAGE_CONFIG_ID } });
+    const privateFrom = config?.privateLocation ?? null;
+    const privateTo = privateFrom === source ? target : privateFrom;
+    const fallbackOff = config?.fallbackLocation === target;
+    const mirrorOff = config?.mirrorLocation === target;
+    await tx.storageConfig.update({
+      where: { id: STORAGE_CONFIG_ID },
+      data: {
+        activeLocation: target,
+        privateLocation: privateTo,
+        ...(fallbackOff ? { fallbackLocation: null } : {}),
+        ...(mirrorOff ? { mirrorLocation: null } : {}),
+      },
+    });
+    const { count } = await tx.uploadPolicy.updateMany({
+      where: { storageTarget: source },
+      data: { storageTarget: target },
+    });
+    const activation: StorageActivation = {
+      activeFrom: config?.activeLocation ?? null,
+      activeTo: target,
+      privateFrom,
+      privateTo,
+      policiesRepointed: count,
+      ...(fallbackOff ? { fallbackOff: target } : {}),
+      ...(mirrorOff ? { mirrorOff: target } : {}),
+    };
+    await tx.storageMigration.update({
+      where: { id: migration.id },
+      data: { activated: { ...activation } },
+    });
+    return activation;
   });
 }
 

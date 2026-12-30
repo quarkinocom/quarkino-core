@@ -518,6 +518,52 @@ describe("POST /admin/storage/migrations — M8, activation", () => {
     );
     expect(await prisma.asset.count({ where: { storageTarget: "alpha" } })).toBe(0);
   });
+
+  const switched = {
+    activeFrom: "alpha",
+    activeTo: "beta",
+    privateFrom: null,
+    privateTo: null,
+    policiesRepointed: 0,
+  };
+
+  it("🔴 one that activated and then failed its last sweep says what it activated (#356)", async () => {
+    const admin = await asAdmin(app);
+    await anImage("alpha");
+    migration.setMigrationSettleForTests(async () => {
+      await anImage("alpha", { store: false });
+    });
+    const run = await migrate(admin.cookie, { source: "alpha", target: "beta", activate: true });
+    expect(run).toMatchObject({ status: "FAILED", activated: switched });
+    const read = await send(admin.cookie, "GET", `${BASE}/migrations/${run.id}`);
+    expect(read.json().migration).toMatchObject({ status: "FAILED", activated: switched });
+    const audit = await prisma.auditLog.findFirstOrThrow({
+      where: { action: "storage_migration.finished" },
+    });
+    expect(audit.metadata).toMatchObject({ activated: switched });
+  });
+
+  it("🔴 a worker that died after the switch is taken up again, and it is still told (#356)", async () => {
+    const admin = await asAdmin(app);
+    await anImage("alpha");
+    migration.setMigrationSettleForTests(() => Promise.reject(new Error("the worker died")));
+    await expect(
+      migrate(admin.cookie, { source: "alpha", target: "beta", activate: true }),
+    ).rejects.toThrow("the worker died");
+    const { id } = await prisma.storageMigration.findFirstOrThrow();
+    migration.setMigrationSettleForTests(async () => undefined);
+    await migration.runMigration(id);
+    expect(await prisma.storageMigration.findUniqueOrThrow({ where: { id } })).toMatchObject({
+      status: "COMPLETED",
+      activated: switched,
+    });
+  });
+
+  it("one that was not asked to activate says null", async () => {
+    const admin = await asAdmin(app);
+    const run = await migrate(admin.cookie, { source: "alpha", target: "beta" });
+    expect(run.activated).toBeNull();
+  });
 });
 
 describe("POST /admin/storage/migrations/{id}/cancel — M9", () => {

@@ -411,7 +411,9 @@ history, newest first, by cursor. Poll `GET /admin/storage/migrations/{id}` whil
 - objects and bytes copied (`bytesCopied` is a decimal string).
 
 A migration that failed on a row did not activate. One that activated and then failed or was cancelled
-in its last sweep has already switched, and its answer does not say so: read `activeLocation` again. **Cancel** ends a queued one at once and stops a running one between rows (409
+in its last sweep has already switched: `activated` (null where nothing was) names the active and the private
+location before and after, `policiesRepointed`, and `fallbackOff` and `mirrorOff` where it switched one off. Show
+it beside the status, whatever the status is. **Cancel** ends a queued one at once and stops a running one between rows (409
 `storage.migration_not_running` once it ended). **Remove the source's copies** (`storage.destroy`)
 appears on a migration that ended (`COMPLETED`, `FAILED` or `CANCELLED`), was not a dry run and has no
 `sourceDeleteRequestedAt`; otherwise it is 409 `storage.migration_not_completed` (whose message names the
