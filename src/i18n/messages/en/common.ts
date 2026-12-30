@@ -178,7 +178,7 @@ export const enCommon: Readonly<Record<string, string>> = {
     "Every active account that holds no role: customers, and not operators. Whether each can be reached on the channel, and has agreed to a marketing message, is decided per person when the broadcast is sent.",
   "broadcast.audience.with_identity.label": "Accounts known at an identity provider",
   "broadcast.audience.with_identity.description":
-    "Every active account that holds no role and has an outside identity at one provider: the people a messenger's bot has met, or a partner's sign-on has brought. `provider` names it.",
+    "Every active account that holds no role and has an outside identity at one provider: the people a messenger's bot has met, or a partner's sign-on has brought. Choose the provider.",
   "broadcast.not_found": "That broadcast does not exist.",
   "broadcast.not_a_draft": "This broadcast has been sent and can no longer be changed.",
   "broadcast.not_cancellable": "A broadcast that is {status} cannot be cancelled.",

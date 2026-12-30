@@ -49,7 +49,7 @@ export const systemWidgets: DashboardWidgetDefinition[] = [
           {
             name: "Redis",
             label: "Redis",
-            labelKey: "dashboard_widget.system_readiness.check.redis",
+            labelKey: null, // A product's name, the same in every language.
             state: r.redis ? "ok" : "down",
             latencyMs: r.latencyMs.redis,
           },

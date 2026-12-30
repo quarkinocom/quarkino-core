@@ -109,9 +109,9 @@ export type WidgetData =
       state: "ok" | "warn" | "down";
       checks: {
         name: string;
-        /** `name` for a reader: in their language where `labelKey` has a message. */
+        /** `name` for a reader: in their language where `labelKey` has a message; null for a name. */
         label?: string;
-        labelKey?: string;
+        labelKey?: string | null;
         state: "ok" | "warn" | "down";
         detail?: string;
         /** How long the check took. One that never answered took its bound, a second. */

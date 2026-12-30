@@ -795,6 +795,8 @@ const EXEMPT: Readonly<Record<string, string>> = {
   // would hide the thing it exists to state.
   simulateUploadResponseSchema: "the byte checks a simulated upload could not evaluate",
   entrySpecViewResponseSchema: "the disabled-id sets for one entry",
+  entryTermsResponseSchema:
+    "the whole set of terms one entry has, as the PUT beside it replaces it (#368): a page of it would be replaced as the whole",
   saleRulesResponseSchema: "the rule panels the build declares",
   saleRulesPreviewResponseSchema: "the changes one previewed rule would make",
   dashboardResponseSchema: "the admin's own saved widget layout",

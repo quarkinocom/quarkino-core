@@ -7,7 +7,7 @@ export const faIpBlock: Readonly<Record<string, string>> = {
   "ip_block.sensitive_action.auth.sign_in": "ورود به حساب",
   "ip_block.sensitive_action.auth.otp_request": "درخواست کد یک‌بارمصرف",
   "ip_block.sensitive_action.auth.otp_verify": "وارد کردن کد یک‌بارمصرف",
-  "ip_block.sensitive_action.auth.password_reset": "بازنشانی گذرواژه",
+  "ip_block.sensitive_action.auth.password_reset": "بازنشانی رمز عبور",
   "ip_block.sensitive_action.commerce.payment_attempt": "تلاش برای پرداخت",
   "ip_block.sensitive_action.media.public_upload": "بارگذاری فایل از بخش عمومی",
   "ip_block.sensitive_action.engagement.form_submission": "ارسال فرم",

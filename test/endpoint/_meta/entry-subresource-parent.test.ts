@@ -237,6 +237,7 @@ const RESOLVED_IN: Record<string, string> = {
   "GET /:id/references/incoming": "getIncomingReferences",
   "GET /:id/rows": "requireEntry",
   "GET /:id/specs": "loadEntry",
+  "GET /:id/terms": "entryTermsForAdmin",
   "GET /:id/translation-coverage": "getEntryCoverage",
   "GET /:id/translations": "requireEntry",
   "GET /:id/versions": "listEntryVersionsForAdmin",

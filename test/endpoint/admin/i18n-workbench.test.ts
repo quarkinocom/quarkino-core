@@ -311,6 +311,14 @@ describe("admin i18n workbench (T30.63)", () => {
         { code: "fa", name: "Persian", nativeName: "فارسی", direction: "rtl", default: true },
         { code: "en", name: "English", nativeName: "English", direction: "ltr", default: false },
       ]);
+      // Whoever writes the system's messages has no kind of record, and the languages.
+      const words = await asAdminWithCapability(app, ["messages:manage"]);
+      expect((await typesOf(words.cookie)).res.json()).toMatchObject({
+        types: [],
+        locales: [{ code: "fa" }, { code: "en" }],
+      });
+      const neither = await asAdminWithCapability(app, ["realtime:view"]);
+      expect((await typesOf(neither.cookie)).res.json()).toEqual({ types: [], locales: [] });
       // The full read, and the write, stay with whoever manages the languages.
       const full = await app.inject({
         method: "GET",

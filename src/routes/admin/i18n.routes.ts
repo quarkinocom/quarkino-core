@@ -82,8 +82,9 @@ export default function adminI18nRoutes(fastify: FastifyInstance) {
         description:
           "Every kind the translation surface opens for this operator, with its fields. A kind " +
           "left out is one they lack the capability for (403 on every other operation here) or " +
-          "one of a module that is off (404). `locales` is the languages that are on. Any operator " +
-          "may ask: with no such capability `types` is empty.",
+          "one of a module that is off (404). `locales` is the languages that are on, for whoever may " +
+          "translate one of them or a system message (`messages:manage`). Any operator may ask: " +
+          "with no such capability both are empty.",
         security: sec,
         response: { 200: translatableTypesResponseSchema, 401: errorRef, 403: errorRef },
       },

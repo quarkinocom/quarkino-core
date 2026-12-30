@@ -94,7 +94,7 @@ export const translatableTypesResponseSchema = {
       type: "array",
       description:
         "The languages that are on, in their stored order: what a record can be translated " +
-        "into. Which others there are, and switching one on, are `GET` and `PUT " +
+        "into. Empty for whoever may translate neither a record nor a system message. Which others there are, and switching one on, are `GET` and `PUT " +
         "/admin/i18n/locales`, for `locales:manage`.",
       items: {
         type: "object",

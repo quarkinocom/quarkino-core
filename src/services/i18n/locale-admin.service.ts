@@ -126,9 +126,8 @@ export interface EnabledLocaleView {
 
 /**
  * The languages that are on, in their stored order (#368), for whoever writes in
- * them. It says nothing `GET /config/` does not tell a visitor's page, so it asks
- * for no permission of its own; what the instance could enable, and the write,
- * stay `locales:manage`'s.
+ * them: the controller asks whether the caller translates anything. What the
+ * instance could enable, and the write, stay `locales:manage`'s.
  */
 export async function listEnabledLocales(): Promise<EnabledLocaleView[]> {
   const config = await getLocaleConfig();

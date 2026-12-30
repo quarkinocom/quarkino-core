@@ -228,7 +228,7 @@ describe("GET /admin/dashboard/ — the tiles in the reader's language", () => {
     interface Words {
       deltaLabel?: string;
       deltaLabelKey?: string;
-      checks?: { name: string; label: string; labelKey: string }[];
+      checks?: { name: string; label: string; labelKey: string | null }[];
     }
     const words = (body: { widgets: Tile[] }, key: string) => tile(body, key).data as Words;
 
@@ -248,9 +248,9 @@ describe("GET /admin/dashboard/ — the tiles in the reader's language", () => {
     });
     expect(words(en, "leads.unread").deltaLabel).toBe("new");
     const checks = words(fa, "system.readiness").checks!;
-    expect(checks.map(({ name, label }) => [name, label])).toEqual([
-      ["Database", "پایگاه داده"],
-      ["Redis", "Redis"],
+    expect(checks.map(({ name, label, labelKey }) => [name, label, labelKey])).toEqual([
+      ["Database", "پایگاه داده", "dashboard_widget.system_readiness.check.database"],
+      ["Redis", "Redis", null],
     ]);
   });
 
