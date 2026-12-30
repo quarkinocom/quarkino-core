@@ -154,10 +154,6 @@ const ASSET_READS: Record<string, Classification> = {
     trust: "internal",
     reason: "resolves the asset of a CaseDocument row this system wrote; the id is never a request",
   },
-  "src/services/catalog/catalog-read.service.ts::cardsFor": {
-    trust: "internal",
-    reason: "a read that resolves ids already stored on catalog rows",
-  },
   "src/services/content/content-read.service.ts::assetMap": {
     trust: "internal",
     reason:

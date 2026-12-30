@@ -5,6 +5,7 @@ import {
   typePathOf,
   type HierarchyTypeConfig,
 } from "../../models/content/content-relations.config.js";
+import { canonicalPathOf, type CanonicalSubject } from "./canonical-url.js";
 import { normalisePath } from "./url-path.js";
 
 /** The ancestor ids in a path, root first, EXCLUDING the row's own id. */
@@ -103,4 +104,20 @@ export async function withComposedPaths<
     });
     return { ...row, composedPath: slugs.length > 0 ? composedPath(slugs, row.slug) : null };
   });
+}
+
+/**
+ * Where each of these entries lives on the site, by its id: the address its
+ * canonical and the sitemap state (declared, else composed or patterned by its
+ * type, else `/{slug}`). For an answer that links to entries it lists: at most
+ * two reads, however many there are.
+ */
+export async function entryPathsOf(
+  rows: readonly (CanonicalSubject & { id: string; path: string; contentTypeId: string })[],
+): Promise<Map<string, string>> {
+  const composed = await withComposedPaths(rows);
+  return new Map(
+    // A declared path that is no path at all leaves the entry at its slug.
+    composed.map((row) => [row.id, canonicalPathOf(row) ?? `/${row.slug}`]),
+  );
 }

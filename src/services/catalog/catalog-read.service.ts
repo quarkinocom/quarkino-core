@@ -240,24 +240,14 @@ async function cardsFor(
       }),
     );
 
-  // Resolve each card's featured image (asset-backed) to a proxied WebP URL.
-  const assetIds = [
-    ...new Set(rows.map((r) => featuredAssetId(r.data)).filter((id): id is string => id !== null)),
-  ];
-  const hasAsset = await findPresentAssetIds(assetIds);
+  const images = await productImagesOf(rows, baseUrl);
 
   return rows.map((row) => {
     const brandId = typeof row.data.brand === "string" ? row.data.brand : null;
-    const id = featuredAssetId(row.data);
-    const alt = (row.data.featured_image as { alt?: unknown })?.alt;
-    const featuredImage: ProductImage | null =
-      id && hasAsset.has(id)
-        ? { url: baseUrl + mediaPath(id, "webp"), ...(typeof alt === "string" ? { alt } : {}) }
-        : null;
     return toProductCard(
       row,
       brandId ? (nameById.get(brandId) ?? null) : null,
-      featuredImage,
+      images.get(row.id) ?? null,
       prices.get(row.id) ?? null,
       rangeOf(row.id),
       variantsOf(row.id),
