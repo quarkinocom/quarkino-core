@@ -20,7 +20,7 @@ beforeAll(async () => {
 afterAll(async () => app.close());
 beforeEach(resetDatabase);
 
-describe("the name of the inbox channel the system made", () => {
+describe("GET /admin/notifications/channels/{id} — the name of the inbox channel the system made", () => {
   it("🔴 is said in the reader's language until somebody renames it", async () => {
     const { cookie } = await asAdmin(app);
     await prisma.notificationChannel.deleteMany({ where: { type: "INBOX" } });

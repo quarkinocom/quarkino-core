@@ -1011,7 +1011,7 @@ The list filters by `orderId` (one order's payments, for the order page) and `re
 (one payable's). Confirming an outgoing attempt is 409 `payment.outgoing_not_confirmable`, and an open online one its gateway has not
 confirmed is 409 `payment.gateway_not_confirmed`: offer Confirm for a receipt (`CLAIMED`, or an offline method's `PENDING`) and
 for a row flagged `payments.amount_mismatch` or `payments.apply_refused` that is still open. A rejection's
-reason is in `reason`; `bankRef` is what the payer gave. Every read of a receipt is audited (`payment_receipt.opened`). An attempt a reused
+reason is in `reason`; `bankRef` is what the payer gave. Every read of a receipt is audited (`payment_receipt.opened`); when that cannot be written, 503 `payments.receipt_not_recorded` and no file: offer "Try again". An attempt a reused
 gateway receipt tried to confirm carries `opsFlag: "payments.charge_reused"`: show `opsFlag` for review.
 A row's `reason` is shown as `GET /admin/payments/transactions` gives it: an operator's own words, or, for a gateway attempt the scheduled re-check closed (#174), a sentence already in the operator's language. A filter on `opsFlag=payments.recheck_unresolved` is the list to work: attempts the bank never answered for, for which offer both buttons though they are `FAILED`: Confirm asks the gateway once more (200 paid; 409 `payment.gateway_not_confirmed`, it said no and the row leaves the list; 502 `payment_gateway.gateway_unavailable`, still silent; 409 `payment.not_confirmable`, nothing to ask with), and Reject, once it was looked up in the gateway's panel, takes the mark off. `payments.disputed` is a card payment its payer disputes, to answer at the gateway, and `payments.dispute_lost` one the payer's bank took back.
 
@@ -1180,7 +1180,9 @@ documents. A download goes through a short token: never a permanent link. The re
 `approved`, `rejected` or `any`. The download token needs `cases.edit`, the permission that reviews a
 document; status moves and assignment stay `cases.process`. An assignee must hold it in the case's organisation, or for
 every organisation: fill the picker from `GET /admin/cases/{id}/assignees`, which lists whoever the assignment accepts. An infected file is 404. A case carries
-`ownerUserId` beside `ownerEmail`.
+`ownerUserId` beside `ownerEmail`. A document's
+download that cannot be audited is 503 `case.document_not_recorded` and no file; its token is spent, so "Try again" asks for a
+new one.
 
 ### `helpdesk-desk`
 
@@ -1485,7 +1487,8 @@ another account; 404 `transfer.download_expired`: it is gone.
 **Nav** `data.exports`, `data.export_destinations`. Every export is a job. Presets, destinations, schedules, quota (rows taken, and `requestLimit`: how many requests an hour are accepted). A job made from a saved view links back to it (`savedView`; a null `name` means it is gone). Personal columns are marked: ask for
 the reason where the API does. Collect a finished file with
 `GET /admin/exports/jobs/{id}/download`: only the requester may, an unfinished job is 403
-`transfer.download_refused`, a file past its seven days 404 `transfer.download_expired`. A job left
+`transfer.download_refused`, a file past its seven days 404 `transfer.download_expired`, and one with
+personal columns 503 `transfer.download_not_recorded` when the collection cannot be audited ("Try again"). A job left
 running by a dead worker ends `FAILED` (`transfer.failed_stalled`). A weekly or monthly schedule needs
 `dayOfWeek` or `dayOfMonth`. The catalogue's names, descriptions and column labels come in the
 request's language, each with its `labelKey` or `descriptionKey` (null for a literal); the file's

@@ -72,7 +72,7 @@ beforeEach(async () => {
   await setting("contact_email", "hello@main.example");
 });
 
-describe("GET /seo/canonical on a shop's storefront", () => {
+describe("GET /seo/canonical — on a shop's storefront", () => {
   it("🔴 answers for its own page and not for another shop's, by path or by reference", async () => {
     const north = await shop("north");
     const south = await shop("south");
@@ -114,7 +114,7 @@ describe("GET /seo/canonical on a shop's storefront", () => {
   });
 });
 
-describe("GET /seo/site on a shop's storefront", () => {
+describe("GET /seo/site — on a shop's storefront", () => {
   const nodes = async (key?: string) => {
     const res = await get("/seo/site", key);
     expect(res.headers.vary).toMatch(/x-storefront-key/i);
@@ -132,6 +132,21 @@ describe("GET /seo/site on a shop's storefront", () => {
       contactPoint: [{ email: "hello@main.example" }],
     });
     expect(website).toMatchObject({ name: "North", url: "https://north.example" });
+  });
+
+  it("🔴 one shop's answer is never another's, whoever asked first", async () => {
+    const shops = [];
+    for (const key of ["north", "south"]) {
+      const one = await shop(key);
+      await override(one.id, "site_title", key);
+      shops.push(one);
+    }
+    const nameFor = async (key?: string) => (await nodes(key))[0]!.name;
+    for (let round = 0; round < 2; round += 1) {
+      expect(await nameFor(shops[0]!.key)).toBe("north");
+      expect(await nameFor()).toBe("Main");
+      expect(await nameFor(shops[1]!.key)).toBe("south");
+    }
   });
 
   it("without a key, and with the instance's own, is the instance's", async () => {
