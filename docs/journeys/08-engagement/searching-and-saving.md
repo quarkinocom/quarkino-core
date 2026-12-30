@@ -126,7 +126,7 @@ there, and a right lost since is lost here.
    nothing, not even the order.
 2. Later → `GET /me/saved-articles?page=1&pageSize=20` → `{articles: [{entryId, title, slug, typeKey,
 path, image, savedAt}], total, page, pageSize}`, newest first: only entries the person may still read, and
-   `total` counts the same rows. `?type=product` keeps one content type, and `total` counts it alone; a
+   `total` counts the same rows. `?type=product` keeps one content type (`type` is a content type's key: `product`, or any the shop defined), and `total` counts it alone; a
    key no type has answers an empty list. The dashboard shows the number
    ([my home](../02-people/my-home.md)).
 3. Take it out → `DELETE /me/saved-articles/{entryId}` → 204, whether it was there or not.

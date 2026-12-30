@@ -792,7 +792,7 @@ const offerSchema = namedSchema("ShippingOffer", {
       required: ["thresholdMinor", "remainingMinor"],
       additionalProperties: false,
       description:
-        "The method's “free over” threshold and how much more this basket needs to reach it (0 once reached), measured before or after the basket's discount codes as the shop's `shipping_free_threshold_basis` says. Only on a basket's quote, and absent for a method without such a rule.",
+        "The method's “free over” threshold and how much more this basket needs to reach it (0 once reached), measured before or after the basket's discount codes as the shop's `shipping_free_threshold_basis` says. Only on a basket's quote. The key is absent, never null, for a method without such a rule.",
       properties: {
         thresholdMinor: { type: "integer", minimum: 0 },
         remainingMinor: { type: "integer", minimum: 0 },

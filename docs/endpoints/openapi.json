@@ -2629,6 +2629,13 @@
                   "maximum": 2147483647,
                   "type": "integer"
                 },
+                "maxPerOrder": {
+                  "description": "The most one order may take of what this line is for, null where the shop set no cap. More of it is refused with `cart.max_per_order`.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
                 "onSale": {
                   "type": "boolean"
                 },
@@ -2707,7 +2714,8 @@
                 "lineTotalMinor",
                 "availability",
                 "image",
-                "path"
+                "path",
+                "maxPerOrder"
               ],
               "type": "object"
             },
@@ -2889,6 +2897,13 @@
                   "maximum": 2147483647,
                   "type": "integer"
                 },
+                "maxPerOrder": {
+                  "description": "The most one order may take of what this line is for, null where the shop set no cap. More of it is refused with `cart.max_per_order`.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
                 "onSale": {
                   "type": "boolean"
                 },
@@ -2967,7 +2982,8 @@
                 "lineTotalMinor",
                 "availability",
                 "image",
-                "path"
+                "path",
+                "maxPerOrder"
               ],
               "type": "object"
             },
@@ -12810,6 +12826,13 @@
           "price": {
             "$ref": "#/components/schemas/Price"
           },
+          "priceFrom": {
+            "$ref": "#/components/schemas/Price"
+          },
+          "pricesVary": {
+            "description": "True when the variants on sale are sold at more than one price. `priceFrom` is then the cheapest of them, and otherwise the one price there is. Both absent where nothing is priced.",
+            "type": "boolean"
+          },
           "publishedAt": {
             "type": [
               "string",
@@ -14663,7 +14686,7 @@
           },
           "freeShipping": {
             "additionalProperties": false,
-            "description": "The method's “free over” threshold and how much more this basket needs to reach it (0 once reached), measured before or after the basket's discount codes as the shop's `shipping_free_threshold_basis` says. Only on a basket's quote, and absent for a method without such a rule.",
+            "description": "The method's “free over” threshold and how much more this basket needs to reach it (0 once reached), measured before or after the basket's discount codes as the shop's `shipping_free_threshold_basis` says. Only on a basket's quote. The key is absent, never null, for a method without such a rule.",
             "properties": {
               "remainingMinor": {
                 "maximum": 2147483647,
@@ -152159,6 +152182,13 @@
                             "description": "The collection's entry id: what `?collectionId=` on `/catalog/products` takes.",
                             "type": "string"
                           },
+                          "parentId": {
+                            "description": "The `id` of the collection it is filed under (the entry's parent), for a tree; null at the root, and where visitors may not read the parent. It may be on another page of the list.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "slug": {
                             "type": "string"
                           },
@@ -152171,7 +152201,8 @@
                           "slug",
                           "title",
                           "cover",
-                          "excerpt"
+                          "excerpt",
+                          "parentId"
                         ],
                         "type": "object"
                       },
@@ -153238,12 +153269,18 @@
                       },
                       "maxItems": 10,
                       "type": "array"
+                    },
+                    "total": {
+                      "description": "How many products `GET /catalog/products?search=` finds for the same words: what the box's “all results” leads to. It may be more than the titles holding them.",
+                      "minimum": 0,
+                      "type": "integer"
                     }
                   },
                   "required": [
                     "collections",
                     "brands",
-                    "products"
+                    "products",
+                    "total"
                   ],
                   "type": "object"
                 }
@@ -154945,6 +154982,13 @@
                         "properties": {
                           "entry": {
                             "properties": {
+                              "availability": {
+                                "description": "With `price`, `priceFrom` and `pricesVary`: on a product alone, as its card in `GET /catalog/products` says them, in the shop's currency and for this reader.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "id": {
                                 "type": "string"
                               },
@@ -154963,6 +155007,15 @@
                               },
                               "path": {
                                 "type": "string"
+                              },
+                              "price": {
+                                "$ref": "#/components/schemas/Price"
+                              },
+                              "priceFrom": {
+                                "$ref": "#/components/schemas/Price"
+                              },
+                              "pricesVary": {
+                                "type": "boolean"
                               },
                               "slug": {
                                 "type": "string"
@@ -168222,6 +168275,7 @@
                             "type": "string"
                           },
                           "kind": {
+                            "description": "The event's key, such as `order.shipped` or `inventory.back_in_stock`. `data` holds the few values of that event a client may use, and nothing it does not have: for `inventory.back_in_stock`, `shopUrl` (the shop's address) alone. The product is named in `title` and `body`, in words.",
                             "type": "string"
                           },
                           "readAt": {
@@ -176696,7 +176750,7 @@
                             "type": "string"
                           },
                           "type": {
-                            "description": "The content type's key: `typeKey`, by its older name.",
+                            "description": "The content type's key: `typeKey`, by its older name. `product` for a product; the others are the types the instance defines (`article`, `page`, ...), so not a closed list.",
                             "type": "string"
                           },
                           "typeKey": {
@@ -180506,6 +180560,23 @@
                               "null"
                             ]
                           },
+                          "image": {
+                            "properties": {
+                              "alt": {
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "url"
+                            ],
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
                           "joinedAt": {
                             "format": "date-time",
                             "type": "string"
@@ -180517,8 +180588,28 @@
                               "null"
                             ]
                           },
+                          "path": {
+                            "description": "The product's address on the site, as the sitemap states it.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "productId": {
+                            "description": "The product, as `GET /catalog/products?ids=` takes it. Null, with `slug`, `path` and `image`, where the product is gone, unpublished or not this account's to read.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "productUnitId": {
                             "type": "string"
+                          },
+                          "slug": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "title": {
                             "type": [
@@ -180530,6 +180621,10 @@
                         "required": [
                           "productUnitId",
                           "title",
+                          "productId",
+                          "slug",
+                          "path",
+                          "image",
                           "email",
                           "joinedAt",
                           "notifiedAt"
