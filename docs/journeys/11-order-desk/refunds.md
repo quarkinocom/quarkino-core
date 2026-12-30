@@ -117,6 +117,27 @@ stateDiagram-v2
 
 **Can it be taken back.** Record a payment again, while the order still takes one.
 
+### J5. A card paid more than the order costs now
+
+**Where they are.** A paid order that an edit made cheaper. `settlement.gatewayRefundableCents` on the order's read (and on every edit's answer) is what of `refundableCents` a gateway holds.
+
+1. "Give back 400" → `POST /admin/orders/{id}/payments/excess-refund`, no body, and an optional `Idempotency-Key` → 201 `{amountCents, status, settlement}`.
+
+**Result.** The money goes back through the gateway that took it, the newest payment first. The order stays paid, in its state, with its stock. `refundedCents` counts it; the sale's figures in the reports do not (#79).
+
+**If, and else.**
+
+| What is different                          | Answer                                       | What the person sees   | What next                                                               |
+| ------------------------------------------ | -------------------------------------------- | ---------------------- | ----------------------------------------------------------------------- |
+| Nothing above the total, or a second click | 409 `order_payment.no_excess_held`           | —                      | Read the order again                                                    |
+| Part of it was taken by hand               | 201 for the gateway's part                   | `refundableCents` left | [J3](#j3-money-received-by-hand-is-given-back)                          |
+| The gateway gives nothing back             | `gatewayRefundableCents` is 0                | No button              | Return it by hand, or at the gateway                                    |
+| The gateway refuses, or does not answer    | As in [J1](#j1-an-operator-refunds-an-order) | —                      | Again, or [J2](#j2-somebody-settles-an-attempt-nobody-knows-the-end-of) |
+
+**What else changes.** Audit `order.excess_refunded` with the amount; the order's timeline (`excess_refunded`); a refund attempt. No mail.
+
+**Can it be taken back.** No. Raise the total again and the order owes it.
+
 ### J4. An operator sees what came back
 
 **Where they are.** The order's page. The customer is on the phone: "where is my money?"
@@ -163,9 +184,10 @@ stateDiagram-v2
 
 J4's read is told whole in [working an order](working-an-order.md).
 
-| Operation                                  | Journey | Scenario document                                                                                    |
-| ------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------- |
-| `POST /admin/orders/{id}/refund`           | J1      | [scenario](../../endpoints/scenarios/admin-orders/POST_admin_orders_id_refund.md)                    |
-| `POST /admin/orders/{id}/payments/returns` | J3      | [scenario](../../endpoints/scenarios/admin-orders/POST_admin_orders_id_payments_returns.md)          |
-| `GET /admin/refund-attempts/`              | J2      | [scenario](../../endpoints/scenarios/admin-refund-attempts/GET_admin_refund-attempts.md)             |
-| `POST /admin/refund-attempts/{id}/resolve` | J2      | [scenario](../../endpoints/scenarios/admin-refund-attempts/POST_admin_refund-attempts_id_resolve.md) |
+| Operation                                        | Journey | Scenario document                                                                                    |
+| ------------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------- |
+| `POST /admin/orders/{id}/refund`                 | J1      | [scenario](../../endpoints/scenarios/admin-orders/POST_admin_orders_id_refund.md)                    |
+| `POST /admin/orders/{id}/payments/excess-refund` | J5      | [scenario](../../endpoints/scenarios/admin-orders/POST_admin_orders_id_payments_excess-refund.md)    |
+| `POST /admin/orders/{id}/payments/returns`       | J3      | [scenario](../../endpoints/scenarios/admin-orders/POST_admin_orders_id_payments_returns.md)          |
+| `GET /admin/refund-attempts/`                    | J2      | [scenario](../../endpoints/scenarios/admin-refund-attempts/GET_admin_refund-attempts.md)             |
+| `POST /admin/refund-attempts/{id}/resolve`       | J2      | [scenario](../../endpoints/scenarios/admin-refund-attempts/POST_admin_refund-attempts_id_resolve.md) |

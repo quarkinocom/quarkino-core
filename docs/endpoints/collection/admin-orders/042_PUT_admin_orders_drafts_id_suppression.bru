@@ -1,11 +1,11 @@
 meta {
-  name: Attach a code to a draft
+  name: Silence the customer's copies for this order
   type: http
-  seq: 29
+  seq: 42
 }
 
-post {
-  url: {{baseUrl}}/admin/orders/drafts/:id/coupons
+put {
+  url: {{baseUrl}}/admin/orders/drafts/:id/suppression
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/orders/drafts/{id}/coupons
+  PUT /admin/orders/drafts/{id}/suppression
   Tier: authenticated-write · Auth: admin
 }

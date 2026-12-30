@@ -1,11 +1,11 @@
 meta {
-  name: Set or clear where a draft is going
+  name: Reopen a closed order, on the record
   type: http
-  seq: 35
+  seq: 27
 }
 
-put {
-  url: {{baseUrl}}/admin/orders/drafts/:id/address
+post {
+  url: {{baseUrl}}/admin/orders/:id/reopen
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PUT /admin/orders/drafts/{id}/address
+  POST /admin/orders/{id}/reopen
   Tier: authenticated-write · Auth: admin
 }

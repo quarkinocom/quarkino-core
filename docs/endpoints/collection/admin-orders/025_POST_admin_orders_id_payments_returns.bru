@@ -1,11 +1,11 @@
 meta {
-  name: Put a line on a draft that came from nobody's catalogue
+  name: Record money that was given back by hand
   type: http
-  seq: 31
+  seq: 25
 }
 
 post {
-  url: {{baseUrl}}/admin/orders/drafts/:id/free-lines
+  url: {{baseUrl}}/admin/orders/:id/payments/returns
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/orders/drafts/{id}/free-lines
+  POST /admin/orders/{id}/payments/returns
   Tier: authenticated-write · Auth: admin
 }

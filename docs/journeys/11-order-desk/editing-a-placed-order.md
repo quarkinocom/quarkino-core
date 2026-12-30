@@ -95,7 +95,7 @@ flowchart TD
 
 **Where they are.** The same order. **Result.** One line fewer; "refundable" if more was paid than is now owed. No money moves.
 
-What is paid and owed is written with the total (#79). An unpaid order whose deposit now covers it, or with nothing left to pay, is **settled at once**, as by a recorded payment: `PAID`, its next state, its pieces sold, its invoice. One that was paid stays paid; what it holds past its total is `settlement.refundableCents`, and the part a person took is in `moneyByHand.dueCents` ([refunds](refunds.md), J3). What a card paid past the total stays at the gateway, never sent back by the edit: a cancel or a full refund of the order gives back the whole charge.
+What is paid and owed is written with the total (#79). An unpaid order whose deposit now covers it, or with nothing left to pay, is **settled at once**, as by a recorded payment: `PAID`, its next state, its pieces sold, its invoice. One that was paid stays paid; what it holds past its total is `settlement.refundableCents`, and the part a person took is in `moneyByHand.dueCents` ([refunds](refunds.md), J3). What a card paid past the total stays at the gateway, never sent back by the edit: `settlement.gatewayRefundableCents` says how much, and one press gives that back while the order stays paid ([refunds](refunds.md), J5). A cancel or a full refund of the order gives back the whole charge.
 
 **If, and else.**
 

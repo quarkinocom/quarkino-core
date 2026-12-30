@@ -36,6 +36,7 @@ import { orderRecipients } from "./order-contact.js";
 import { logger } from "../../lib/logger.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { findProductEntriesByIdsInOrganization } from "../../repositories/cart/cart.repository.js";
+import { settlementOfOrder, type OrderSettlement } from "./order-settlement.js";
 
 /**
  * Editing an order that already exists (M39 T39.1j).
@@ -185,32 +186,6 @@ export function orderEditPolicy(
     // have filed. Reissuing it or raising a credit note is M40's.
     amountChangesRefusedBecause: order.invoiced ? "order_desk.edit_invoiced" : null,
     refusedBecause: null,
-  };
-}
-
-/**
- * What an edit has left owing, in each direction.
- *
- * DERIVED, both of them (AC2/AC3). There is no column for "owed" and none for
- * "refundable", which is what makes "no edit moves money implicitly" a property
- * of the shape rather than a rule somebody has to keep following: an edit
- * changes the total, and these two numbers change with it. Issuing the refund
- * or taking the extra payment remains a separate, explicit act.
- */
-export interface OrderSettlement {
-  owedCents: number;
-  refundableCents: number;
-}
-
-export function settlementOf(order: {
-  totalCents: number;
-  walletAppliedCents: number;
-  paidCents: number;
-}): OrderSettlement {
-  const payable = order.totalCents - order.walletAppliedCents;
-  return {
-    owedCents: Math.max(0, payable - order.paidCents),
-    refundableCents: Math.max(0, order.paidCents - payable),
   };
 }
 
@@ -515,7 +490,7 @@ export async function addLineToOrder(
     { key: "order_desk.edited_line_added", title: input.title },
     `added:${lineId}`,
   );
-  return { order: updated, settlement: settlementOf(updated), cataloguePriceCents };
+  return { order: updated, settlement: await settlementOfOrder(updated), cataloguePriceCents };
 }
 
 /** Takes a line off an order, returning its piece to stock if it was committed. */
@@ -569,7 +544,7 @@ export async function removeLineFromOrder(
     { key: "order_desk.edited_line_removed", title: line.title },
     `removed:${lineId}`,
   );
-  return { order: updated, settlement: settlementOf(updated) };
+  return { order: updated, settlement: await settlementOfOrder(updated) };
 }
 
 /** Corrects where an order is going. Changes no money, so no invoice gate. */

@@ -1,13 +1,17 @@
 meta {
-  name: Open a draft order at the desk
+  name: Attach a code to a draft
   type: http
-  seq: 27
+  seq: 30
 }
 
 post {
-  url: {{baseUrl}}/admin/orders/drafts
+  url: {{baseUrl}}/admin/orders/drafts/:id/coupons
   body: json
   auth: none
+}
+
+params:path {
+  id: replace-me-id
 }
 
 headers {
@@ -19,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/orders/drafts
+  POST /admin/orders/drafts/{id}/coupons
   Tier: authenticated-write · Auth: admin
 }

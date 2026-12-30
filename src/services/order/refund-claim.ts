@@ -9,7 +9,14 @@ import {
   requirePaymentProvider,
   type RefundReference,
 } from "../../modules/payments/public/index.js";
-import { gatewayChargesOf, moneyByHand, pastTotalOf, wasSettled } from "./money-by-hand.js";
+import {
+  gatewayChargesOf,
+  heldPastTotal,
+  isRefundableCharge,
+  moneyByHand,
+  pastTotalOf,
+  wasSettled,
+} from "./money-by-hand.js";
 import {
   currencyFromSnapshot,
   readOrderRulesSnapshot,
@@ -164,6 +171,11 @@ export interface RefundOptions {
    * was paid in part, only the rest is sent.
    */
   key?: string;
+  /**
+   * Only what is held past the order's total, once an edit brought it down (#79),
+   * and only from the gateways that give money back.
+   */
+  excessOnly?: boolean;
 }
 
 /**
@@ -357,8 +369,15 @@ export async function claimOrderRefund(
     // refund gave back only up to the new total (#79). The store credit's part
     // never reached it and goes back through `effect.refund_to_wallet`.
     const hand = await moneyByHand(orderId, tx);
-    const charges = await gatewayChargesOf(order, hand, tx);
-    const held = charges.reduce((total, charge) => total + charge.heldMinor, 0);
+    const all = await gatewayChargesOf(order, hand, tx);
+    const heldInAll = all.reduce((total, charge) => total + charge.heldMinor, 0);
+    const charges = options.excessOnly ? all.filter(isRefundableCharge) : all;
+    const held = options.excessOnly
+      ? Math.min(
+          charges.reduce((total, charge) => total + charge.heldMinor, 0),
+          await heldPastTotal(order, hand.heldMinor + heldInAll, tx),
+        )
+      : heldInAll;
     // Of a keyed refund that was paid in part, what the last call was refused.
     const askedMinor = paidBefore ? earlier!.refusedMinor : requestedMinor;
     const amountMinor = Math.min(askedMinor ?? held, held);
@@ -367,7 +386,7 @@ export async function claimOrderRefund(
       order,
       {
         amountMinor,
-        heldMinor: held + hand.heldMinor,
+        heldMinor: heldInAll + hand.heldMinor,
         // An amount is asked for by a return, for the goods it took back.
         ofSaleMinor: requestedMinor === undefined ? 0 : amountMinor,
       },

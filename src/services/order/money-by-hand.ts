@@ -1,6 +1,10 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../../database/prisma.js";
-import { DEFAULT_PAYMENT_PROVIDER, NOT_APPLIED_FLAG } from "../../modules/payments/public/index.js";
+import {
+  DEFAULT_PAYMENT_PROVIDER,
+  NOT_APPLIED_FLAG,
+  providerSupportsRefund,
+} from "../../modules/payments/public/index.js";
 
 /**
  * Money on an order that no gateway can give back (#9: F-101): what an
@@ -310,6 +314,33 @@ export async function gatewayHeldMinor(
   return sumOf(await gatewayChargesOf(order, hand, db), (charge) => charge.heldMinor);
 }
 
+/** What of the order's total is still sold and paid for: less what refunds took off the sale. */
+async function saleLeftOf(
+  order: Pick<HeldFigures, "id" | "totalCents" | "walletAppliedCents" | "refundedCents">,
+  db: Prisma.TransactionClient,
+): Promise<number> {
+  const earlier = await db.orderRefundAttempt.aggregate({
+    where: { orderId: order.id, outcome: { not: "FAILED" } },
+    _sum: { pastTotalMinor: true },
+  });
+  const ofSaleBefore = order.refundedCents - (earlier._sum.pastTotalMinor ?? 0);
+  return Math.max(0, order.totalCents - order.walletAppliedCents - ofSaleBefore);
+}
+
+/** What a settled order holds past its total, by hand and at the gateways together (#79). */
+export async function heldPastTotal(
+  order: ChargedOrder,
+  heldMinor: number,
+  db: Prisma.TransactionClient = prisma,
+): Promise<number> {
+  if (!wasSettled(order)) return 0;
+  return Math.max(0, heldMinor - (await saleLeftOf(order, db)));
+}
+
+/** Whether the gateway that took a charge can be asked to give of it back. */
+export const isRefundableCharge = (charge: GatewayCharge): boolean =>
+  charge.heldMinor > 0 && providerSupportsRefund(charge.providerKey);
+
 /**
  * How much of a refund gives back money held past the order's total (#79): of
  * no sale, so no part of the revenue figures. Asked under the order's lock,
@@ -324,12 +355,7 @@ export async function pastTotalOf(
   refund: { amountMinor: number; heldMinor: number; ofSaleMinor?: number },
   db: Prisma.TransactionClient,
 ): Promise<number> {
-  const earlier = await db.orderRefundAttempt.aggregate({
-    where: { orderId: order.id, outcome: { not: "FAILED" } },
-    _sum: { pastTotalMinor: true },
-  });
-  const ofSaleBefore = order.refundedCents - (earlier._sum.pastTotalMinor ?? 0);
-  const saleLeft = Math.max(0, order.totalCents - order.walletAppliedCents - ofSaleBefore);
+  const saleLeft = await saleLeftOf(order, db);
   const over = Math.max(0, refund.heldMinor - saleLeft);
   const { amountMinor, ofSaleMinor = 0 } = refund;
   return Math.max(0, amountMinor - saleLeft, Math.min(amountMinor - ofSaleMinor, over));

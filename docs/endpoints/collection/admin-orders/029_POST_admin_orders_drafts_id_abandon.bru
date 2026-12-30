@@ -1,11 +1,11 @@
 meta {
-  name: Record money that was given back by hand
+  name: Give up on a draft order, releasing everything it held
   type: http
-  seq: 24
+  seq: 29
 }
 
 post {
-  url: {{baseUrl}}/admin/orders/:id/payments/returns
+  url: {{baseUrl}}/admin/orders/drafts/:id/abandon
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/orders/{id}/payments/returns
+  POST /admin/orders/drafts/{id}/abandon
   Tier: authenticated-write · Auth: admin
 }

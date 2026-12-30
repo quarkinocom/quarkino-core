@@ -177,7 +177,11 @@ describe("an order not settled yet", () => {
     const order = await place();
     expect((await pay(order, 400)).statusCode).toBe(201);
     const { settlement } = await remove(order, "Repair");
-    expect(settlement).toEqual({ owedCents: 0, refundableCents: 0 });
+    expect(settlement).toMatchObject({
+      owedCents: 0,
+      refundableCents: 0,
+      gatewayRefundableCents: 0,
+    });
     expect(await figures(order)).toEqual({
       stateKey: "paid",
       paymentStatus: "PAID",
@@ -218,7 +222,10 @@ describe("an order that was paid", () => {
     const order = await place();
     await pay(order, 1000);
     const paid = await row(order);
-    expect((await add(order, 250)).settlement).toEqual({ owedCents: 250, refundableCents: 0 });
+    expect((await add(order, 250)).settlement).toMatchObject({
+      owedCents: 250,
+      refundableCents: 0,
+    });
     expect(await figures(order)).toEqual({
       stateKey: "paid",
       paymentStatus: "PARTIALLY_PAID",
@@ -253,8 +260,11 @@ describe("an order that was paid", () => {
     for (const ledger of [true, false]) {
       const order = await place();
       await paidByCard(order, ledger);
-      expect((await add(order, 250)).settlement).toEqual({ owedCents: 250, refundableCents: 0 });
-      expect((await remove(order, "Extra")).settlement).toEqual({
+      expect((await add(order, 250)).settlement).toMatchObject({
+        owedCents: 250,
+        refundableCents: 0,
+      });
+      expect((await remove(order, "Extra")).settlement).toMatchObject({
         owedCents: 0,
         refundableCents: 0,
       });
@@ -268,7 +278,7 @@ describe("an order that was paid", () => {
       where: { id: credit.id },
       data: { stateKey: "paid", paymentStatus: "PAID", paidAt: new Date() },
     });
-    expect((await remove(credit, "Repair")).settlement).toEqual({
+    expect((await remove(credit, "Repair")).settlement).toMatchObject({
       owedCents: 0,
       refundableCents: 600,
     });
@@ -287,7 +297,10 @@ describe("an order that was paid", () => {
     const other = await place();
     await paidByCard(other);
     await prisma.order.update({ where: { id: other.id }, data: { refundedCents: 200 } });
-    expect((await add(other, 100)).settlement).toEqual({ owedCents: 100, refundableCents: 0 });
+    expect((await add(other, 100)).settlement).toMatchObject({
+      owedCents: 100,
+      refundableCents: 0,
+    });
   });
 
   it("🔴 cancelled while it owes, gives back all the card was charged and no more", async () => {
@@ -372,7 +385,7 @@ describe("an order overpaid by card, once a line of 400 was taken off its 1,000"
   const overpaid = async (over: Record<string, unknown> = {}) => {
     const order = await place(over);
     await paidByCard(order);
-    expect((await remove(order, "Bag")).settlement).toEqual({
+    expect((await remove(order, "Bag")).settlement).toMatchObject({
       owedCents: 0,
       refundableCents: 400,
     });

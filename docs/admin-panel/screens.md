@@ -935,6 +935,10 @@ until it is 0, and prefill the return with it.
   event until the return is recorded: `POST /admin/orders/{id}/payments/returns`
   (`order_desk.payments.create`), which sends nothing and refuses more than is held. Until then
   `POST …/refund` is 422 `order.refund_return_by_hand_first`: offer the return instead.
+- **Money above the total.** `settlement` on the order's read, as on every edit's answer: `owedCents`, `refundableCents`, and
+  `gatewayRefundableCents`, what of it a gateway holds. Above 0, offer "Give back" with that amount:
+  `POST /admin/orders/{id}/payments/excess-refund` (`orders.process`, no body, an `Idempotency-Key`) gives it back
+  and the order stays paid. 409 `order_payment.no_excess_held`: read the order again.
 - **Payments at the desk.** An order with nothing owed is 409 `checkout.order_not_payable`; more than the
   balance is 422 `order_desk.payment_exceeds_owed`. A draft, an ended or a closed order takes no money
   (409 `order_payment.order_draft`, `…order_ended`, `…order_closed`); `effectiveAt` in the future or past

@@ -8284,6 +8284,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "order_payment.no_excess_held",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "order_payment.order_closed",
       "unit": "commerce",
       "statuses": [409],

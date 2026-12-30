@@ -24,6 +24,7 @@ import {
   postAdminOrderLine,
   postAdminPaymentLink,
   postAdminRecordPayment,
+  postAdminExcessRefund,
   postAdminReturnPayment,
   postAdminDraftOrderCoupon,
   postAdminFinaliseDraftOrder,
@@ -60,6 +61,7 @@ import {
   draftOrderPriceLockBodySchema,
   draftOrderProvenanceBodySchema,
   orderPaymentRecordBodySchema,
+  orderExcessRefundResponseSchema,
   orderPaymentReturnBodySchema,
   orderEditLineBodySchema,
   orderEditPolicyResponseSchema,
@@ -1139,6 +1141,38 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
       },
     },
     postAdminReturnPayment,
+  );
+
+  fastify.post<{ Params: { id: string } }>(
+    "/:id/payments/excess-refund",
+    {
+      onRequest: [fastify.authenticateAdmin, process],
+      // A repeat after a lost answer is the first answer again (#172).
+      config: { idempotency: { required: false } },
+      schema: {
+        tags: [tag],
+        summary: "Give back through the gateway what is held above the order's total",
+        operationId: "refundOrderExcess",
+        description:
+          "For an order paid by card whose total an edit then brought down: gives back " +
+          "`settlement.gatewayRefundableCents` and nothing more, from the newest charge first. The " +
+          "order stays paid and in its state. The amount is worked out when it is sent, so a second " +
+          "press sends nothing and is 409 `order_payment.no_excess_held`. Money taken by hand is " +
+          "given back by hand (`POST …/payments/returns`). Asks what `POST …/refund` asks.",
+        security: sec,
+        params: orderIdParamsSchema,
+        response: {
+          201: orderExcessRefundResponseSchema,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+          409: errorRef,
+          502: errorRef,
+          503: errorRef,
+        },
+      },
+    },
+    postAdminExcessRefund,
   );
 
   // Editing an order that already EXISTS (M39 T39.1j). A separate surface from

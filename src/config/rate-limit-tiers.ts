@@ -249,6 +249,8 @@ export const METERED_ENDPOINTS: Readonly<Record<string, string>> = {
   // any rate.
   "POST /admin/orders/{id}/payments": "records a payment against an order, on an operator's word.",
   "POST /admin/orders/{id}/refund": "sends money back. The textbook internal-fraud path (M39).",
+  "POST /admin/orders/{id}/payments/excess-refund":
+    "sends back what an edit left above the total, as the refund does.",
   "POST /admin/orders/{id}/payment-links": "mints a provider payment link for a composed order.",
   "POST /admin/payments/transactions/{id}/confirm": "settles a transaction — money moves.",
 

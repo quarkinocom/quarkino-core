@@ -8153,6 +8153,16 @@ endpoints:
     featureFlag: —
     dependsOn: []
     settings: []
+  - id: POST /admin/orders/{id}/payments/excess-refund
+    method: POST
+    path: /admin/orders/{id}/payments/excess-refund
+    tier: 4
+    area: admin-orders
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - DELETE /admin/orders/{id}/lines/{lineId}
+    settings: []
   - id: POST /admin/orders/{id}/payments/returns
     method: POST
     path: /admin/orders/{id}/payments/returns

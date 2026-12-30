@@ -185,6 +185,7 @@ export const faKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.order.draft_abandon": "رهاکردن پیش‌نویس سفارش",
   "kernel_audit.order.draft_create": "ساخت پیش‌نویس سفارش",
   "kernel_audit.order.draft_finalise": "نهایی کردن پیش‌نویس سفارش",
+  "kernel_audit.order.excess_refunded": "بازگرداندن مازاد پرداخت سفارش",
   "kernel_audit.order.edited": "ویرایش سفارش",
   "kernel_audit.order.free_line_add": "افزودن ردیف آزاد به سفارش",
   "kernel_audit.order.handover": "تحویل سفارش",

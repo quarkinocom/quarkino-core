@@ -1,11 +1,11 @@
 meta {
-  name: Who gets credit, when the sale happened, and in what language
+  name: Correct where an existing order is going
   type: http
-  seq: 39
+  seq: 35
 }
 
 put {
-  url: {{baseUrl}}/admin/orders/drafts/:id/provenance
+  url: {{baseUrl}}/admin/orders/:id/address
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PUT /admin/orders/drafts/{id}/provenance
+  PUT /admin/orders/{id}/address
   Tier: authenticated-write · Auth: admin
 }

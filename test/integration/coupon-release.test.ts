@@ -12,7 +12,7 @@ vi.mock("../../src/services/notifications/notify.js", () => mockNotify);
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../helpers/db.js");
 const { releaseOrderCoupon } = await import("../../src/services/coupon/coupon-release.service.js");
 const { rootReach } = await import("../helpers/access.js");
-const { settlementOf } = await import("../../src/services/order/order-edit.service.js");
+const { settlementOf } = await import("../../src/services/order/order-settlement.js");
 const { createOrder } = await import("../../src/repositories/order/order.repository.js");
 
 // The data registries read the known units' models (M76 D76.4): this file reads them with no app.

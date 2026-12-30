@@ -34,6 +34,7 @@ export async function presentOrdersForOperator(
     ...toOrderDTO(order),
     deliverySlot: slots.get(order.id) ?? chosen.get(order.id) ?? null,
     couponCodes: codes.get(order.id) ?? [],
+    refundedCents: order.refundedCents,
   }));
 }
 

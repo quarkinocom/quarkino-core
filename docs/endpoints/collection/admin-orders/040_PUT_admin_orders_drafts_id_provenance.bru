@@ -1,11 +1,11 @@
 meta {
-  name: Reopen a closed order, on the record
+  name: Who gets credit, when the sale happened, and in what language
   type: http
-  seq: 26
+  seq: 40
 }
 
-post {
-  url: {{baseUrl}}/admin/orders/:id/reopen
+put {
+  url: {{baseUrl}}/admin/orders/drafts/:id/provenance
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/orders/{id}/reopen
+  PUT /admin/orders/drafts/{id}/provenance
   Tier: authenticated-write · Auth: admin
 }

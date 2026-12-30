@@ -185,6 +185,7 @@ export const enKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.order.draft_abandon": "Order draft abandon",
   "kernel_audit.order.draft_create": "Order draft create",
   "kernel_audit.order.draft_finalise": "Order draft finalise",
+  "kernel_audit.order.excess_refunded": "Order excess refunded",
   "kernel_audit.order.edited": "Order edited",
   "kernel_audit.order.free_line_add": "Order free line add",
   "kernel_audit.order.handover": "Order handover",

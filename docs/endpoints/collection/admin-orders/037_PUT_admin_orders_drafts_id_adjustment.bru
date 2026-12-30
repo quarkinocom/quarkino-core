@@ -1,11 +1,11 @@
 meta {
-  name: Correct where an existing order is going
+  name: Take an operator's own amount off the whole order
   type: http
-  seq: 34
+  seq: 37
 }
 
 put {
-  url: {{baseUrl}}/admin/orders/:id/address
+  url: {{baseUrl}}/admin/orders/drafts/:id/adjustment
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PUT /admin/orders/{id}/address
+  PUT /admin/orders/drafts/{id}/adjustment
   Tier: authenticated-write · Auth: admin
 }
