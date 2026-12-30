@@ -285,7 +285,8 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/documents": 1,
   "/forms": 3,
   "/inventory": 5,
-  "/me": 52,
+  // The last: a code to the number an account already has.
+  "/me": 53,
   "/me/addresses": 5,
   "/me/cases": 10,
   // + `GET /me/orders/counts` and `POST /me/orders/{id}/reorder`, and (#68) `POST /me/orders/attach`.
@@ -397,7 +398,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #20 D14: + the system's messages (four).
   // #222: + the two of a broadcast, and the kinds a caller may translate.
   // + the step-up's phone code.
-  kernel: 416,
+  kernel: 417,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 22,
