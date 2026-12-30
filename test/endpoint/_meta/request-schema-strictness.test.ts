@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { readSchemaSource } from "../../helpers/schema-source.js";
 import { layerDirs } from "../../helpers/source-layers.js";
 
 /**
@@ -44,7 +45,7 @@ function collect(): Declaration[] {
   return layerDirs(process.cwd(), "models")
     .flatMap((dir) => walk(dir))
     .flatMap((file) => {
-      const source = readFileSync(file, "utf8");
+      const source = readSchemaSource(file);
       const found: Declaration[] = [];
       for (const match of source.matchAll(REQUEST_SCHEMA)) {
         found.push({

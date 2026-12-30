@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { readSchemaSource } from "../../helpers/schema-source.js";
 import { functionBlocks } from "./function-blocks.js";
 
 /**
@@ -112,7 +113,7 @@ function createColumns(): string[] {
 
 /** The property names of one exported `*BodySchema` object. */
 function schemaProperties(name: string): string[] {
-  const source = read(SCHEMAS);
+  const source = readSchemaSource(SCHEMAS);
   const at = source.indexOf(`export const ${name} =`);
   expect(at, `${name} is gone from ${SCHEMAS}`).toBeGreaterThan(-1);
   return literalKeys(source, source.indexOf("properties: {", at));
