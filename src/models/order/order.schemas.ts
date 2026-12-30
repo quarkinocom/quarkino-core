@@ -14,7 +14,7 @@ import {
 import { defineListContract } from "../../utils/list-query.js";
 import { listQueryProperties } from "../list.schemas.js";
 import { ORDER_CANCELLATION_REASONS } from "../../services/order/cancellation-reasons.js";
-import { PAYMENT_FAILURE_REASONS } from "../../services/payments/payment-failure.js";
+import { PAYMENT_FAILURE_REASONS } from "../../modules/payments/public/index.js";
 import { LINE_KIND_NAME_MAX_LENGTH } from "../../modules/commerce/public/line-kinds.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 import {
