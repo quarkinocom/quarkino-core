@@ -7,6 +7,7 @@ import {
 } from "../../repositories/notifications/user-notification.repository.js";
 import {
   countSavedArticles,
+  countSavedArticlesByType,
   listSavedArticles,
   removeSavedArticle,
   saveArticle,
@@ -17,7 +18,6 @@ import {
   entryReaderGate,
   listedEntriesOf,
   listPublishedEntries,
-  type EntryReaderGate,
 } from "../../modules/content/public/readers.js";
 import { PAGE_SIZE_DEFAULT, PAGE_SIZE_MAX } from "../../models/common.schemas.js";
 import { ROOT_ORGANIZATION_ID } from "../organization/constants.js";
@@ -95,7 +95,7 @@ export async function listSavedArticlesForUser(
       take: pageSize,
       typeKey: opts.type,
     }),
-    countReadableSaved(userId, gate, opts.type),
+    countSavedArticles(userId, gate.sql("e"), opts.type),
   ]);
   const listed = await listedEntriesOf(
     rows.map((row) => row.entry),
@@ -128,14 +128,9 @@ export async function saveArticleForUser(userId: string, entryId: string): Promi
   await saveArticle(userId, entryId);
 }
 
-/** The saved list's own count: only what the person may still read (F-055). */
-async function countReadableSaved(
-  userId: string,
-  held?: EntryReaderGate,
-  typeKey?: string,
-): Promise<number> {
-  const gate = held ?? (await entryReaderGate(userId));
-  return countSavedArticles(userId, gate.sql("e"), typeKey);
+/** The saved list's own counts, by content type: only what the person may still read (F-055). */
+async function countReadableSavedByType(userId: string) {
+  return countSavedArticlesByType(userId, (await entryReaderGate(userId)).sql("e"));
 }
 
 export async function removeSavedArticleForUser(userId: string, entryId: string): Promise<void> {
@@ -208,10 +203,10 @@ async function publishedEntriesOfType(
 
 /** One-call dashboard bootstrap (M22 T22.5) — everything the `/dashboard` page needs. */
 export async function getMeDashboard(userId: string, ctx: DashboardReadContext) {
-  const [cases, feed, savedCount, completion, announcements, faq] = await Promise.all([
+  const [cases, feed, saved, completion, announcements, faq] = await Promise.all([
     listCasesForUser(userId),
     getNotificationFeed(userId, { pageSize: 5 }),
-    countReadableSaved(userId),
+    countReadableSavedByType(userId),
     getProfileCompletion(userId),
     publishedEntriesOfType(userId, ANNOUNCEMENT_TYPE, 5, ctx),
     publishedEntriesOfType(userId, FAQ_TYPE, 6, ctx),
@@ -229,7 +224,9 @@ export async function getMeDashboard(userId: string, ctx: DashboardReadContext) 
     caseCount: cases.length,
     unreadNotifications: feed.unreadCount,
     recentNotifications: feed.notifications,
-    savedCount,
+    // The sum of the parts, so the two cannot disagree.
+    savedCount: saved.reduce((sum, { count }) => sum + count, 0),
+    savedCountByType: Object.fromEntries(saved.map(({ typeKey, count }) => [typeKey, count])),
     profileCompletion: completion.percent,
     announcements,
     faq,

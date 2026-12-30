@@ -111,6 +111,7 @@ export const meDashboardSchema = {
     "unreadNotifications",
     "recentNotifications",
     "savedCount",
+    "savedCountByType",
     "profileCompletion",
     "announcements",
     "faq",
@@ -129,6 +130,13 @@ export const meDashboardSchema = {
     unreadNotifications: { type: "integer" },
     recentNotifications: { type: "array", items: notificationSchema },
     savedCount: { type: "integer" },
+    savedCountByType: {
+      type: "object",
+      additionalProperties: { type: "integer" },
+      description:
+        "`savedCount` by content type, by its key (`product`): each is the `total` of " +
+        "`GET /me/saved-articles?type=` for that key. A type with nothing saved is absent.",
+    },
     profileCompletion: { type: "integer" },
     announcements: { type: "array", items: dashboardEntrySchema },
     faq: { type: "array", items: dashboardEntrySchema },

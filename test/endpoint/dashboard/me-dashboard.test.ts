@@ -592,6 +592,7 @@ describe("GET /me/dashboard — one call for the whole page", () => {
       "profileCompletion",
       "recentNotifications",
       "savedCount",
+      "savedCountByType",
       "unreadNotifications",
     ]);
     expect(body).toMatchObject({ savedCount: 1, unreadNotifications: 1, caseCount: 0 });

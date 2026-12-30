@@ -83,6 +83,18 @@ describe("GET /me/saved-articles?type= — one kind of saved thing, with its car
     expect(lamps.articles.map((one) => one.entryId)).toEqual([vase.id]);
     expect(lamps.total).toBe(2);
     expect((await answer(cookie)).total).toBe(3);
+    // The home page counts the same ones, by the same key (#364).
+    const home = (
+      await app.inject({ method: "GET", url: "/me/dashboard", headers: { cookie } })
+    ).json();
+    expect(Object.keys(home.savedCountByType)).toHaveLength(2);
+    for (const [type, count] of Object.entries(home.savedCountByType)) {
+      expect((await answer(cookie, `?type=${type}`)).total, type).toBe(count);
+    }
+    expect(home).toMatchObject({
+      savedCount: 3,
+      savedCountByType: { [await keyOf(lamp.contentTypeId)]: 2 },
+    });
     // A key no type has, as the search and the catalogue answer one: nothing.
     expect(await answer(cookie, "?type=no-such-type")).toMatchObject({ articles: [], total: 0 });
   });

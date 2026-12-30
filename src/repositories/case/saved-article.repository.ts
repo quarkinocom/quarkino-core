@@ -121,3 +121,21 @@ export async function countSavedArticles(
   `);
   return row?.count ?? 0;
 }
+
+/**
+ * The same count for each content type that has any, in one statement: each is
+ * the `total` the list answers for that type, and together they are the count.
+ */
+export async function countSavedArticlesByType(
+  userId: string,
+  readable: Prisma.Sql,
+): Promise<{ typeKey: string; count: number }[]> {
+  return prisma.$queryRaw<{ typeKey: string; count: number }[]>(Prisma.sql`
+    SELECT ct.key AS "typeKey", COUNT(*)::int AS count
+    FROM user_relations ur JOIN entries e ON e.id = ur.target_id
+    JOIN content_types ct ON ct.id = e.content_type_id
+    WHERE ${readableSavedSql(userId, readable, undefined)}
+    GROUP BY ct.key
+    ORDER BY ct.key
+  `);
+}
