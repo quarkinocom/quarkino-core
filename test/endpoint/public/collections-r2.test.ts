@@ -93,6 +93,39 @@ describe("GET /collections/{key} — round 2 (F-432, F-433, F-434)", () => {
     });
   });
 
+  it("R1, R2 — 🔴 a product shows its card's picture, and every entry the address the sitemap states", async () => {
+    const ct = await type();
+    await prisma.contentType.update({
+      where: { id: ct.id },
+      data: { config: { pathPattern: "/shop/{slug}" } },
+    });
+    const [featured, social, removed] = [
+      await anAssetIn("org_root"),
+      await anAssetIn("org_root"),
+      await anAssetIn("org_root"),
+    ];
+    await prisma.asset.delete({ where: { id: removed } });
+    const both = await entry(ct.id, {
+      data: { featured_image: { assetId: featured } },
+      seo: { ogImage: social },
+    });
+    const gone = await entry(ct.id, {
+      data: { featured_image: { assetId: removed } },
+      seo: { ogImage: social, canonicalPath: "/Special/" },
+    });
+    const none = await entry(ct.id);
+    const collection = await rail([both.id, gone.id, none.id]);
+
+    const items = (await read(collection.key)).json().items as {
+      entry: { image: { id: string } | null; path: string };
+    }[];
+    expect(items.map(({ entry: one }) => [one.image?.id ?? null, one.path])).toEqual([
+      [featured, `/shop/${both.slug}`],
+      [social, "/special"],
+      [null, `/shop/${none.slug}`],
+    ]);
+  });
+
   it("🔴 F-433: the editor's note (`purpose`) is not in the public answer", async () => {
     const ct = await type();
     const collection = await rail([(await entry(ct.id)).id]);

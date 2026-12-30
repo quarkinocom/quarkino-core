@@ -306,9 +306,9 @@ export const publicCollectionItemSchema = {
         locale: { type: "string" },
         /** The content type's key: enough to link or to fetch the entry. */
         typeKey: { type: "string" },
-        /** The entry's address on the site: its canonical path, else `/{slug}`. */
+        /** The entry's address on the site, as its canonical and the sitemap state it. */
         path: { type: "string" },
-        /** The entry's own picture (its social image), or null. */
+        /** The picture its card shows (`featured_image`), else its social image, else null. */
         image: { oneOf: [{ type: "null" }, assetSchema] },
       },
     },

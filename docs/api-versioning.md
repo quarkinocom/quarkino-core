@@ -11714,3 +11714,10 @@ five-star review would otherwise outrank a product a hundred people saved.
 
 `variant.optionValues` stays as it was: `options` is the same choice in words, labelled as `GET /catalog/products/{slug}`
 labels it.
+
+### A shelf shows a product's own picture, and an entry's real address
+
+| Operation                | Change    | Detail                                                                                                                                                                                                                                                                                                                   |
+| ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /collections/{key}` | behaviour | An entry's `image` is the picture its card shows (`featured_image`), else its social image, else null (was: the social image alone, so a product with a picture answered null). A picture is still an asset: a product whose only picture is an old address typed into `product_media` answers its social image or null. |
+| `GET /collections/{key}` | behaviour | `path` is the address the canonical and the sitemap state: a type's path pattern and composed addresses count, and a declared path is normalised (was: `/{slug}` for both, and the declared path as typed).                                                                                                              |

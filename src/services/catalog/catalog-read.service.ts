@@ -13,6 +13,7 @@ import {
   getPublishedEntry,
   listPublishedEntries,
 } from "../content/content-read.service.js";
+import { featuredAssetId } from "../content/entry-listing.js";
 import { findPublishedEntrySummaries } from "../../repositories/content/entry.repository.js";
 import { findCardFields } from "../../modules/content/public/content-types.js";
 import { findPresentAssetIds } from "../../repositories/media/asset.repository.js";
@@ -44,13 +45,6 @@ export interface ProductCardList {
 }
 
 export { PRODUCT_TYPE_KEY };
-
-function featuredAssetId(data: Record<string, unknown>): string | null {
-  const fi = data.featured_image;
-  return fi && typeof fi === "object" && typeof (fi as { assetId?: unknown }).assetId === "string"
-    ? (fi as { assetId: string }).assetId
-    : null;
-}
 
 /**
  * The image each product shows, by its id, as its card shows it: the

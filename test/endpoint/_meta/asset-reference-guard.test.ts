@@ -75,11 +75,11 @@ const ASSET_READS: Record<string, Classification> = {
       "the featured image ids are read off product rows the caller already loaded (a buyer's own " +
       "order lines, a published card); it only asks which of them still exist, and no id comes off a request",
   },
-  "src/services/content/collection-read.service.ts::hydrate": {
+  "src/services/content/entry-listing.ts::listedEntriesOf": {
     trust: "internal",
     reason:
-      "the asset ids are the social images of entries the visibility query already proved readable, " +
-      "read inside the collection's organisation; no id comes off a request (F-432)",
+      "the asset ids are the featured and social images of entries the caller's own query already proved " +
+      "readable, read inside each entry's organisation; no id comes off a request (F-432)",
   },
   "src/services/form/form-submission.service.ts::submitForm": {
     trust: "guarded",
