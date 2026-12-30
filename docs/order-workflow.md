@@ -156,6 +156,29 @@ Retiring a state is refused while orders sit in it. Should one end up in a
 retired state anyway, it is **not stranded**: it keeps its key, reads fine, and
 simply has no moves left until an owner restores the state.
 
+## When the invoice is issued
+
+As shipped, the settling move issues the invoice (`effect.issue_invoice` on `settle_payment`). An invoiced order refuses
+every change of its amount, a line added or removed or a code released: 409 `order_desk.edit_invoiced`. So **a shop that
+edits paid orders has to issue the invoice at dispatch**:
+
+1. Add `effect.issue_invoice` to `hand_to_courier`, by `PUT /admin/order-workflow/transitions` with the whole move.
+2. Then take it off `settle_payment`, the same way. In this order no order falls between the two; one invoiced already
+   is not invoiced again.
+
+A paid order can then be edited until it is handed over, its balance is paid by a link, by the customer or at the desk,
+and the invoice is issued once, for the final total and with every line. Handing over does not wait for a balance: one
+still owing is invoiced for its whole total. Held in `test/integration/order-invoice-at-dispatch.test.ts`.
+
+- **An order never handed over gets no invoice.** From `paid` the shipped graph leads only to `handed_to_courier`,
+  `cancelled` and `refunded`, so an order collected in the shop, or of files only, stays `paid` and is never invoiced,
+  and nothing says so. Give it a move of its own, for example `collect` from `paid` to a finished state `collected`,
+  carrying `effect.issue_invoice` and `effect.credit_cashback`, and press it for each; or press `hand_to_courier`.
+- **The date and the number's year are the first payment's**, not the dispatch's.
+- **Do not show the customer an invoice before there is one.** `GET /me/orders/{id}/invoice` answers for a paid order with
+  no document, and gives it a number as it does: from then the order refuses an edit, and the invoice issued at
+  dispatch has another number. Offer it only when `GET /me/orders/{id}/documents` lists one.
+
 ## Timed moves
 
 A transition with `autoAfterMinutes` fires from the sweep worker once an order

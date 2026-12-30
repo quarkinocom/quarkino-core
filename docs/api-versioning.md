@@ -11738,3 +11738,13 @@ transaction for each payment it gives back, with its parent
 ([refundCreate](https://shopify.dev/docs/api/admin-graphql/latest/mutations/refundCreate)), and Stripe bounds a refund by
 the charge it names ([refunds](https://docs.stripe.com/refunds)). Newest first, because the balance is the part an edit
 added, and a small refund then touches one charge.
+
+### An invoiced order refuses a change of its amount (#79)
+
+| Operation                                                                                                                     | Change      | Detail                                                                                                                                                                                                                                                              |
+| ----------------------------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/orders/{id}/lines`, `DELETE /admin/orders/{id}/lines/{lineId}`, `POST /admin/orders/{id}/coupons/{code}/release` | new refusal | 409 `order_desk.edit_invoiced` once the order has an issued invoice, which as shipped is from its payment on. It was written so before, but looked at a number the issued invoice never put on the order: the edit went through and the invoice kept the old total. |
+| `GET /admin/orders/{id}/edit-policy`                                                                                          | behaviour   | `amountChangesRefusedBecause` says `order_desk.edit_invoiced` for such an order.                                                                                                                                                                                    |
+
+A shop that edits paid orders moves `effect.issue_invoice` to `hand_to_courier`
+([when the invoice is issued](order-workflow.md#when-the-invoice-is-issued)).

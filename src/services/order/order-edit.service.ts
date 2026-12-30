@@ -1,3 +1,4 @@
+import { isInvoiced } from "../invoice/invoice.service.js";
 import { checkedAddressExtras } from "../account/address-extras.js";
 import type { AddressSnapshot } from "./order-composition.js";
 import { isDeepStrictEqual } from "node:util";
@@ -89,7 +90,7 @@ export interface OrderEditPolicy {
 
 export function orderEditPolicy(
   state: OrderStateShape | null,
-  order: { invoiceNumber: string | null; closedAt: Date | null; reopened?: boolean },
+  order: { invoiced: boolean; closedAt: Date | null; reopened?: boolean },
 ): OrderEditPolicy {
   // CLOSED, and checked before anything else (M50 T50.5a, #278 AC 2).
   //
@@ -182,7 +183,7 @@ export function orderEditPolicy(
     stockFollows: state.stockCommitted,
     // An invoice has been issued, so the total is a figure somebody may already
     // have filed. Reissuing it or raising a credit note is M40's.
-    amountChangesRefusedBecause: order.invoiceNumber ? "order_desk.edit_invoiced" : null,
+    amountChangesRefusedBecause: order.invoiced ? "order_desk.edit_invoiced" : null,
     refusedBecause: null,
   };
 }
@@ -226,7 +227,8 @@ export async function loadEditableOrder(
     state?.isTerminal === true &&
     order.closedAt === null &&
     (await prisma.orderReopen.count({ where: { orderId: order.id } })) > 0;
-  return { order, policy: orderEditPolicy(state, { ...order, reopened }) };
+  const invoiced = await isInvoiced(order);
+  return { order, policy: orderEditPolicy(state, { ...order, invoiced, reopened }) };
 }
 
 /**
@@ -239,9 +241,12 @@ export async function loadEditableOrder(
 async function lockForLineEdit(tx: Prisma.TransactionClient, orderId: string) {
   const locked = await lockPlacedOrder(tx, orderId);
   if (!locked) throw new NotFoundError({ messageKey: "order.not_found" });
-  const policy = orderEditPolicy(await resolveOrderState(locked.stateKey), locked);
+  const policy = orderEditPolicy(await resolveOrderState(locked.stateKey), {
+    ...locked,
+    invoiced: await isInvoiced(locked, tx),
+  });
   assertPolicyAllows(policy, "mayEditLines");
-  assertInvoiceAllowsAmountChange(locked);
+  assertInvoiceAllowsAmountChange(policy);
   return { locked, policy };
 }
 
@@ -253,9 +258,9 @@ async function lockForLineEdit(tx: Prisma.TransactionClient, orderId: string) {
  * is a blocked operator — an invoice that no longer matches its order is a
  * document somebody will rely on.
  */
-function assertInvoiceAllowsAmountChange(order: { invoiceNumber: string | null }): void {
-  if (order.invoiceNumber) {
-    throw new ConflictError({ messageKey: "order_desk.edit_invoiced" });
+function assertInvoiceAllowsAmountChange(policy: OrderEditPolicy): void {
+  if (policy.amountChangesRefusedBecause) {
+    throw new ConflictError({ messageKey: policy.amountChangesRefusedBecause });
   }
 }
 
@@ -413,7 +418,7 @@ export async function addLineToOrder(
   const loaded = await loadEditableOrder(orderId, access);
   const { order } = loaded;
   assertPolicyAllows(loaded.policy, "mayEditLines");
-  assertInvoiceAllowsAmountChange(order);
+  assertInvoiceAllowsAmountChange(loaded.policy);
 
   // The product must be the ORDER's organisation's, and must exist (#1115).
   // This wrote the body's id as given and then `markProductSold` on it: any
@@ -521,7 +526,7 @@ export async function removeLineFromOrder(
 ): Promise<{ order: OrderWithDetail; settlement: OrderSettlement }> {
   const { order, policy: before } = await loadEditableOrder(orderId, access);
   assertPolicyAllows(before, "mayEditLines");
-  assertInvoiceAllowsAmountChange(order);
+  assertInvoiceAllowsAmountChange(before);
 
   const line = order.lines.find((candidate) => candidate.id === lineId);
   if (!line) throw new NotFoundError({ messageKey: "order_desk.line_not_found" });

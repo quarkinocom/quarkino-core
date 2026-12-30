@@ -448,6 +448,19 @@ export function findInvoiceForOrder(orderId: string): Promise<StoredDocument | n
   });
 }
 
+/**
+ * Whether the order has been invoiced, so its amount is a figure somebody may
+ * have filed. The issued document says so; it does not write its number on the
+ * order, where only an invoice older than the documents has one (M40).
+ */
+export async function isInvoiced(
+  order: { id: string; invoiceNumber: string | null },
+  db: Prisma.TransactionClient = prisma,
+): Promise<boolean> {
+  if (order.invoiceNumber) return true;
+  return (await db.legalDocument.count({ where: { orderId: order.id, kind: "INVOICE" } })) > 0;
+}
+
 /** Every document issued for an order, newest last. */
 export function listDocumentsForOrder(orderId: string): Promise<StoredDocument[]> {
   return prisma.legalDocument.findMany({
