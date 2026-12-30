@@ -264,7 +264,7 @@ matches the English label (#20 D14).
 
 - **Name a provider by its `localizedLabel`**, never by `type` (#210). A kind with `featureOff` cannot have a
   channel until that feature is on: show it disabled, with a link to the feature. The inbox has no
-  `configFields`: its form is a name, and `config` is `{}`. A new instance starts with one, "In-app inbox"; an upgraded one has it switched off, for the operator to switch on.
+  `configFields`: its form is a name, and `config` is `{}`. A new instance starts with one, "In-app inbox", answered in the reader's language until somebody renames it (sending that same name back renames nothing); an upgraded one has it switched off, for the operator to switch on.
 - **Build the channel form from `GET /admin/notifications/providers/`**: per channel kind, each provider's
   `configFields` (`kind` text, secret, number, boolean or select; `required`, `min`/`max`, `options`,
   `pattern` with `patternMessageKey` for the sentence to show, `labelKey`, `scopesSecret` for a field
@@ -314,9 +314,9 @@ matches the English label (#20 D14).
   switched on. Say beside `auth.new_device` that it is one text a day and account at most, whatever the number of
   devices, and that a sign-up by phone sends it beside the welcome.
 
-  `order.placed` and `order.refunded` are seeded with every route off, the email's and the inbox's
-  too (#69), and `isEnabled: true`: the event's own switch is not what holds them. Read an event as switched on
-  only with a route whose `isEnabled` is true, and show these as not switched on yet (#358).
+  An event's switch in the list follows `isEnabled` and nothing else. Where it is on and no route has `isEnabled: true`,
+  put the mark "Every route off" beside it: nothing is sent, and the switch is not why. `order.placed` and
+  `order.refunded` start like that, the email's and the inbox's routes included (#69, #358).
 
   A gateway without patterns sends the written text. An operator who wants free text on a pattern
   gateway sets the event's form to `either` or `text` (`PATCH /admin/notifications/events/{key}`).

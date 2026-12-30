@@ -300,6 +300,27 @@ describe("admin notification events (M11 T11.2)", () => {
     expect(providerMock.send.mock.calls[0]![1]).toMatchObject({ to: "sa@x.com" });
   });
 
+  it("🔴 a route for BOTH is found by its own name, by USER and by ADMIN", async () => {
+    await seedDefaultChannel();
+    await prisma.notificationEventChannel.updateMany({
+      where: { eventKey: "order.confirmation", channelKind: "email", audience: "USER" },
+      data: { audience: "BOTH" },
+    });
+    await prisma.notificationTemplate.updateMany({
+      where: { eventKey: "order.confirmation", channelKind: "email", audience: "USER" },
+      data: { audience: "BOTH" },
+    });
+    for (const audience of ["BOTH", "USER", "ADMIN"]) {
+      const res = await app.inject({
+        method: "POST",
+        url: "/admin/notifications/events/order.confirmation/test",
+        headers: H(),
+        payload: { channelKind: "email", audience },
+      });
+      expect(res.json(), audience).toEqual({ ok: true, blockedBy: null });
+    }
+  });
+
   it("guards the surface: 401 without a token, 403 for a non-notifications admin", async () => {
     expect(
       (await app.inject({ method: "GET", url: "/admin/notifications/events" })).statusCode,

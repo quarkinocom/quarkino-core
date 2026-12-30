@@ -11810,3 +11810,11 @@ Without the key, and on an instance with one organisation, both answer as before
 | `POST /me/profile/phone/code`          | new      | Sends a code to the account's present, unverified number. 409 `account.phone_already_verified`, 422 `account.phone_not_set`. No step-up; counted with the changes of number, six an hour. |
 | `POST /me/profile/phone/confirm`       | additive | Takes that code too and answers `changed`; `unavailable` also when the number was replaced meanwhile.                                                                                     |
 | `GET /me/profile`, `PATCH /me/profile` | additive | `phoneVerified`. `pendingPhone` equals `phone` while the present number is being proved.                                                                                                  |
+
+### Naming a route for both audiences, and the inbox channel's name
+
+| Operation                                                   | Change   | Detail                                                                                                                                                       |
+| ----------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /admin/notifications/events/{key}/test`               | additive | `audience` takes `BOTH`. `USER` and `ADMIN` find a route for `BOTH` where that audience has none of its own; it was `no_route`.                              |
+| `GET /admin/notifications/channels`, `/{id}`, `PATCH /{id}` | meaning  | `name` of the inbox channel the system made comes in the reader's language until somebody renames it. A `PATCH` that sends that phrase back renames nothing. |
+| the tests of a chat channel                                 | text     | 400 `notification.test_no_chat_identity` says that a messenger's own bot or app links an account, and the panel does not.                                    |

@@ -16,6 +16,8 @@ import {
   unbindChannelPattern,
   type BindPatternInput,
 } from "../../services/notifications/patterns/pattern-admin.service.js";
+import { namedFor } from "../../services/notifications/channel-name.js";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { localisedTestResult } from "./test-result-edge.js";
 import {
   AuditAction,
@@ -37,15 +39,18 @@ function audit(request: FastifyRequest, action: AuditActionValue, id: string, na
   );
 }
 
-export async function getChannels(_request: FastifyRequest, reply: FastifyReply) {
-  return reply.send({ channels: await listChannelsForAdmin() });
+export async function getChannels(request: FastifyRequest, reply: FastifyReply) {
+  const locale = await resolveRequestLocale(request);
+  const channels = await listChannelsForAdmin();
+  return reply.send({ channels: channels.map((channel) => namedFor(channel, locale)) });
 }
 
 export async function getChannel(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ) {
-  return reply.send(await getChannelForAdmin(request.params.id));
+  const locale = await resolveRequestLocale(request);
+  return reply.send(namedFor(await getChannelForAdmin(request.params.id), locale));
 }
 
 export async function postChannel(
@@ -61,9 +66,10 @@ export async function patchChannel(
   request: FastifyRequest<{ Params: { id: string }; Body: UpdateChannelInput }>,
   reply: FastifyReply,
 ) {
-  const channel = await updateChannelForAdmin(request.params.id, request.body);
+  const locale = await resolveRequestLocale(request);
+  const channel = await updateChannelForAdmin(request.params.id, request.body, locale);
   await audit(request, AuditAction.NotificationChannelUpdate, channel.id, channel.name);
-  return reply.send(channel);
+  return reply.send(namedFor(channel, locale));
 }
 
 export async function deleteChannelHandler(

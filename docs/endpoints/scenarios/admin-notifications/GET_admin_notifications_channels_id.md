@@ -56,3 +56,6 @@ in a comment which of its two assertions is load-bearing. See the list document 
 | S2  | notfound    | 404 — an id that is not a channel                                   |
 | S3  | forbidden   | 403 — an admin without `notifications:manage`                       |
 | S4  | unauth      | 401 — no cookie                                                     |
+
+The inbox channel the system made is named in the reader's language until somebody renames it, and saving that phrase
+renames nothing (`test/endpoint/admin/notification-inbox-name.test.ts`).

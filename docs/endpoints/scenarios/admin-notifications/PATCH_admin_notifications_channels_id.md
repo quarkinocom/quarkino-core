@@ -118,3 +118,6 @@ empty "leave it alone", is accepted, because a form built from the masked read s
 When a `scopesSecret` field changes, a system-owned field is dropped rather than asked for again.
 `test/endpoint/webhooks/chat-bots.test.ts` holds the cases, on both dialects, with the proof read
 at the webhook afterwards.
+
+The inbox channel the system made is named in the reader's language until somebody renames it, and saving that phrase
+renames nothing (`test/endpoint/admin/notification-inbox-name.test.ts`).

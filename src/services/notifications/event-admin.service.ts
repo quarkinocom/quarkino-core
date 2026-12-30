@@ -455,7 +455,7 @@ export async function reorderRouteForAdmin(
 /** Which of an event's routes a test tries; the one the server would choose when left out (#358). */
 export interface EventTestTarget {
   channelKind?: ChannelKind;
-  audience?: "USER" | "ADMIN";
+  audience?: NotificationAudience;
 }
 
 /** Sends a test of this event to the acting admin via its routed/default config. */
@@ -493,11 +493,13 @@ export async function testEventForAdmin(
 
   // Prefer a USER route, else any — a test always goes to the admin. Of those left,
   // one that is on: a real send skips the one that is off and takes it (#358).
-  const asked = event.channels.filter(
-    (c) =>
-      (which.channelKind === undefined || c.channelKind === which.channelKind) &&
-      (which.audience === undefined || c.audience === which.audience),
+  // A route for BOTH sends to users and to administrators, so either name finds
+  // it, after a route of that audience's own.
+  const ofKind = event.channels.filter(
+    (c) => which.channelKind === undefined || c.channelKind === which.channelKind,
   );
+  const named = ofKind.filter((c) => which.audience === undefined || c.audience === which.audience);
+  const asked = named.length > 0 ? named : ofKind.filter((c) => c.audience === "BOTH");
   const forUsers = asked.filter((c) => c.audience === "USER");
   const choice = forUsers.length > 0 ? forUsers : asked;
   const route = choice.find((c) => c.isEnabled) ?? choice[0];

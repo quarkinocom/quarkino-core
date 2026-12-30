@@ -973,7 +973,8 @@ export const defaultNotificationChannel = defineReferenceData({
   store: channelStore,
 });
 
-const INBOX_CHANNEL = "In-app inbox";
+/** The name of the channel the system makes for the inbox, until an operator renames it. */
+export const INBOX_CHANNEL = "In-app inbox";
 
 /**
  * The inbox needs no credentials, and without a channel of it every message
