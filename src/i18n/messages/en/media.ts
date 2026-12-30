@@ -44,7 +44,7 @@ export const enMedia: Readonly<Record<string, string>> = {
   "storage.location_use.private": "where private files are stored",
   "storage.location_use.fallback": "the fallback location",
   "storage.location_use.mirror": "the mirror",
-  "storage.location_use.upload_policies": "the target of an upload rule",
+  "storage.location_use.upload_policies": "the target of an upload policy",
   "storage.location_in_migration":
     'A storage migration is using "{name}". Wait for it to end, or cancel it.',
   "storage.credentials_pair": "Send the access key id and the secret access key together.",

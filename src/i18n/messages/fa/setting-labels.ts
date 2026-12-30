@@ -114,37 +114,37 @@ export const faKernelSettingLabels: Readonly<Record<string, string>> = {
   "kernel_setting.notifications_channel_max_attempts.label":
     "تلاش‌های تحویل برای هر پیام (خالی یعنی آنچه افزونه‌اش اعلام کرده)",
   "kernel_setting.notifications_channel_max_attempts_chat.label":
-    "تلاش‌های تحویل برای هر پیام، فقط برای گونهٔ گفت‌وگو (خالی یعنی تنظیم بالا)",
+    "تلاش‌های تحویل برای هر پیام، فقط برای گونهٔ گفتگو (خالی یعنی تنظیم بالا)",
   "kernel_setting.notifications_channel_max_attempts_email.label":
     "تلاش‌های تحویل برای هر پیام، فقط برای گونهٔ ایمیل (خالی یعنی تنظیم بالا)",
   "kernel_setting.notifications_channel_max_attempts_inbox.label":
     "تلاش‌های تحویل برای هر پیام، فقط برای گونهٔ صندوق (خالی یعنی تنظیم بالا)",
   "kernel_setting.notifications_channel_max_attempts_push.label":
-    "تلاش‌های تحویل برای هر پیام، فقط برای گونهٔ اعلان فشاری (خالی یعنی تنظیم بالا)",
+    "تلاش‌های تحویل برای هر پیام، فقط برای گونهٔ اعلان فوری (خالی یعنی تنظیم بالا)",
   "kernel_setting.notifications_channel_max_attempts_sms.label":
     "تلاش‌های تحویل برای هر پیام، فقط برای گونهٔ پیامک (خالی یعنی تنظیم بالا)",
   "kernel_setting.notifications_channel_rate_per_window.label":
     "ارسال‌هایی که یک کانال در هر بازه می‌تواند بکند (خالی یعنی آنچه افزونه‌اش اعلام کرده)",
   "kernel_setting.notifications_channel_rate_per_window_chat.label":
-    "ارسال‌هایی که یک کانال در هر بازه می‌تواند بکند، فقط برای گونهٔ گفت‌وگو (خالی یعنی تنظیم بالا)",
+    "ارسال‌هایی که یک کانال در هر بازه می‌تواند بکند، فقط برای گونهٔ گفتگو (خالی یعنی تنظیم بالا)",
   "kernel_setting.notifications_channel_rate_per_window_email.label":
     "ارسال‌هایی که یک کانال در هر بازه می‌تواند بکند، فقط برای گونهٔ ایمیل (خالی یعنی تنظیم بالا)",
   "kernel_setting.notifications_channel_rate_per_window_inbox.label":
     "ارسال‌هایی که یک کانال در هر بازه می‌تواند بکند، فقط برای گونهٔ صندوق (خالی یعنی تنظیم بالا)",
   "kernel_setting.notifications_channel_rate_per_window_push.label":
-    "ارسال‌هایی که یک کانال در هر بازه می‌تواند بکند، فقط برای گونهٔ اعلان فشاری (خالی یعنی تنظیم بالا)",
+    "ارسال‌هایی که یک کانال در هر بازه می‌تواند بکند، فقط برای گونهٔ اعلان فوری (خالی یعنی تنظیم بالا)",
   "kernel_setting.notifications_channel_rate_per_window_sms.label":
     "ارسال‌هایی که یک کانال در هر بازه می‌تواند بکند، فقط برای گونهٔ پیامک (خالی یعنی تنظیم بالا)",
   "kernel_setting.notifications_channel_rate_window_seconds.label":
     "بازهٔ نرخ یک کانال به ثانیه (خالی یعنی آنچه افزونه‌اش اعلام کرده)",
   "kernel_setting.notifications_channel_rate_window_seconds_chat.label":
-    "بازهٔ نرخ یک کانال به ثانیه، فقط برای گونهٔ گفت‌وگو (خالی یعنی تنظیم بالا)",
+    "بازهٔ نرخ یک کانال به ثانیه، فقط برای گونهٔ گفتگو (خالی یعنی تنظیم بالا)",
   "kernel_setting.notifications_channel_rate_window_seconds_email.label":
     "بازهٔ نرخ یک کانال به ثانیه، فقط برای گونهٔ ایمیل (خالی یعنی تنظیم بالا)",
   "kernel_setting.notifications_channel_rate_window_seconds_inbox.label":
     "بازهٔ نرخ یک کانال به ثانیه، فقط برای گونهٔ صندوق (خالی یعنی تنظیم بالا)",
   "kernel_setting.notifications_channel_rate_window_seconds_push.label":
-    "بازهٔ نرخ یک کانال به ثانیه، فقط برای گونهٔ اعلان فشاری (خالی یعنی تنظیم بالا)",
+    "بازهٔ نرخ یک کانال به ثانیه، فقط برای گونهٔ اعلان فوری (خالی یعنی تنظیم بالا)",
   "kernel_setting.notifications_channel_rate_window_seconds_sms.label":
     "بازهٔ نرخ یک کانال به ثانیه، فقط برای گونهٔ پیامک (خالی یعنی تنظیم بالا)",
   "kernel_setting.notifications_metered_kill_switch.label": "توقف هم‌زمان همهٔ کانال‌های هزینه‌دار",

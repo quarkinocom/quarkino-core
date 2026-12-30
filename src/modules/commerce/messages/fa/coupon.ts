@@ -39,7 +39,7 @@ export const faCoupon: Readonly<Record<string, string>> = {
   "coupon.wrong_currency": "این کد برای واحد پول شما معتبر نیست.",
   "coupon.wrong_destination": "این کد برای مقصد شما معتبر نیست.",
   "coupon.wrong_customer_group": "این کد برای نوع حساب شما معتبر نیست.",
-  "coupon.rulebook_not_found": "دفترچه قوانین کد تخفیف پیدا نشد.",
+  "coupon.rulebook_not_found": "طرح تخفیف پیدا نشد.",
   "coupon.rulebook_version_immutable":
     "نسخه {version} منتشر شده و قابل تغییر نیست. نسخه جدیدی منتشر کنید.",
   // What is wrong with one rule, shown at its setting (#222): the English sentences the
@@ -88,7 +88,7 @@ export const faCoupon: Readonly<Record<string, string>> = {
   "coupon.bulk_code_duplicated":
     "\u06a9\u062f {code} \u062f\u0648 \u0628\u0627\u0631 \u062f\u0631 \u0627\u06cc\u0646 \u062f\u0633\u062a\u0647 \u0622\u0645\u062f\u0647 \u0627\u0633\u062a \u2014 \u0634\u0645\u0627\u0631\u0647 {first} \u0648 \u0634\u0645\u0627\u0631\u0647 {index}.",
   "coupon.rulebook_version_taken":
-    "نسخه {version} در حین انتشار شما توسط کس دیگری منتشر شد. دفترچه را دوباره بارگیری کنید و دوباره منتشر کنید.",
+    "نسخهٔ {version} در حین انتشار شما توسط کس دیگری منتشر شد. طرح تخفیف را دوباره باز کنید و از نو منتشر کنید.",
   "coupon.destination_unknown":
     "برای اینکه بدانیم این کد اعمال می‌شود، مقصد را مشخص کنید. این کد فقط برای برخی مکان‌ها است.",
   "coupon.rule_type.MIN_TOTAL": "حداقل مبلغ سبد",
@@ -105,7 +105,7 @@ export const faCoupon: Readonly<Record<string, string>> = {
     "تعداد دفعات استفاده از کد را، در کل یا برای هر مشتری، محدود می‌کند.",
   "coupon.rule_type.AUDIENCE": "مخاطبان",
   "coupon.rule_type.AUDIENCE.description":
-    "فقط خریدارانی که در مخاطبان پیشنهاد هستند؛ نمای ذخیره‌شده‌ای که هنگام انتشار منجمد شد.",
+    "فقط خریدارانی که در مخاطبان طرح تخفیف هستند؛ همان نمای ذخیره‌شده‌ای که هنگام انتشار ثابت شد.",
   "coupon.rule_type.FIRST_ORDER": "نخستین سفارش",
   "coupon.rule_type.FIRST_ORDER.description": "فقط مشتری واردشده‌ای که سفارش قبلی ندارد.",
   "coupon.rule_type.NEW_CUSTOMER": "مشتری جدید",

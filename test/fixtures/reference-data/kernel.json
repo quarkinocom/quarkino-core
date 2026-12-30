@@ -5168,7 +5168,7 @@
     },
     "helpdesk.chat_reply_waiting_guest:email:USER:fa": {
       "audience": "USER",
-      "body": "<p>در گفتگوی پشتیبانی به شما پاسخ دادیم.</p><p>برای خواندن و پاسخ دادن، <a href=\"{{chatUrl}}\">گفتگوی خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند و جای پیوندهای پیشین را می‌گیرد؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>",
+      "body": "<p>در گفتگوی پشتیبانی به شما پاسخ دادیم.</p><p>برای خواندن و پاسخ دادن، <a href=\"{{chatUrl}}\">گفتگوی خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند و جای پیوندهای پیشین را می‌گیرد؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفتگو را بخواند.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "helpdesk.chat_reply_waiting_guest",
@@ -5264,7 +5264,7 @@
     },
     "helpdesk.guest_purge_notice:email:ADMIN:fa": {
       "audience": "ADMIN",
-      "body": "<p><strong>{{count}}</strong> گفت‌وگوی باز پشتیبانی با مهمانان نزدیک به {{windowDays}} روز است که پیامی نداشته‌اند. این گفت‌وگوها با پیام‌ها و پرونده‌هایشان در <strong>{{purgeOn}}</strong> پاک می‌شوند.</p><p>برای نگه داشتن هر یک، پیش از آن به آن پاسخ دهید یا آن را ببندید: پاسخ، مهلت آن را از نو آغاز می‌کند و گفت‌وگوی بسته تا پایان مهلت نگه‌داری از زمان بستن می‌ماند.</p>",
+      "body": "<p><strong>{{count}}</strong> گفتگوی باز پشتیبانی با مهمانان نزدیک به {{windowDays}} روز است که پیامی نداشته‌اند. این گفتگوها با پیام‌ها و فایل‌هایشان در <strong>{{purgeOn}}</strong> پاک می‌شوند.</p><p>برای نگه داشتن هر یک، پیش از آن به آن پاسخ دهید یا آن را ببندید: پاسخ، مهلت آن را از نو آغاز می‌کند و گفتگوی بسته تا پایان مهلت نگه‌داری از زمان بستن می‌ماند.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "helpdesk.guest_purge_notice",
@@ -5272,7 +5272,7 @@
       "locale": "fa",
       "patternArgs": [],
       "patternRef": null,
-      "subject": "{{count}} گفت‌وگوی باز مهمان در Quarkino Demo در {{purgeOn}} پاک می‌شود"
+      "subject": "{{count}} گفتگوی باز مهمان در Quarkino Demo در {{purgeOn}} پاک می‌شود"
     },
     "helpdesk.reply_waiting:email:USER:en": {
       "audience": "USER",
@@ -5336,7 +5336,7 @@
     },
     "helpdesk.reply_waiting_guest:email:USER:fa": {
       "audience": "USER",
-      "body": "<p>به درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> پاسخ دادیم: {{subject}}.</p><blockquote>{{replyBody}}</blockquote><p>برای خواندن و پاسخ دادن، <a href=\"{{ticketUrl}}\">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند و جای پیوندهای پیشین را می‌گیرد؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>",
+      "body": "<p>به درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> پاسخ دادیم: {{subject}}.</p><blockquote>{{replyBody}}</blockquote><p>برای خواندن و پاسخ دادن، <a href=\"{{ticketUrl}}\">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند و جای پیوندهای پیشین را می‌گیرد؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفتگو را بخواند.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "helpdesk.reply_waiting_guest",
@@ -5408,7 +5408,7 @@
     },
     "helpdesk.ticket_auto_solved_guest:email:USER:fa": {
       "audience": "USER",
-      "body": "<p>دربارهٔ درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong>: {{subject}} پاسخی از شما نگرفتیم، پس آن را حل‌شده علامت زدیم.</p><p>اگر هنوز کمک لازم دارید، <a href=\"{{ticketUrl}}\">درخواست خود را باز کنید</a> و پاسخ دهید؛ این کار آن را دوباره باز می‌کند. این پیوند {{linkDays}} روز کار می‌کند و جای پیوندهای پیشین را می‌گیرد؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>",
+      "body": "<p>دربارهٔ درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong>: {{subject}} پاسخی از شما نگرفتیم، پس آن را حل‌شده علامت زدیم.</p><p>اگر هنوز کمک لازم دارید، <a href=\"{{ticketUrl}}\">درخواست خود را باز کنید</a> و پاسخ دهید؛ این کار آن را دوباره باز می‌کند. این پیوند {{linkDays}} روز کار می‌کند و جای پیوندهای پیشین را می‌گیرد؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفتگو را بخواند.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "helpdesk.ticket_auto_solved_guest",
@@ -5432,7 +5432,7 @@
     },
     "helpdesk.ticket_received:email:USER:fa": {
       "audience": "USER",
-      "body": "<p>درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> دریافت شد.</p><p>برای خواندن پاسخ‌های ما و پاسخ دادن، <a href=\"{{ticketUrl}}\">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>",
+      "body": "<p>درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> دریافت شد.</p><p>برای خواندن پاسخ‌های ما و پاسخ دادن، <a href=\"{{ticketUrl}}\">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفتگو را بخواند.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "helpdesk.ticket_received",
@@ -8118,7 +8118,7 @@
       "group": "media",
       "isPublic": false,
       "key": "media_scan_host",
-      "label": "Virus scanner host (clamd)",
+      "label": "Virus scanner host (ClamAV)",
       "sortOrder": 50,
       "type": "TEXT",
       "value": "127.0.0.1"
@@ -8128,7 +8128,7 @@
       "group": "media",
       "isPublic": false,
       "key": "media_scan_port",
-      "label": "Virus scanner port (clamd)",
+      "label": "Virus scanner port (ClamAV)",
       "sortOrder": 51,
       "type": "NUMBER",
       "value": 3310
@@ -9273,7 +9273,7 @@
       "field": "description",
       "locale": "fa",
       "policy": "helpdesk_attachment",
-      "value": "فایل‌هایی که در یک گفت‌وگوی پشتیبانی فرستاده می‌شوند: تصویر یا رسید درخواست‌کننده، یا راهنمای کارشناس. خصوصی‌اند."
+      "value": "فایل‌هایی که در یک گفتگوی پشتیبانی فرستاده می‌شوند: تصویر یا رسید درخواست‌کننده، یا راهنمای کارشناس. خصوصی‌اند."
     },
     "helpdesk_attachment:name:fa": {
       "entityType": "uploadPolicy",
@@ -9287,14 +9287,14 @@
       "field": "description",
       "locale": "fa",
       "policy": "import_file",
-      "value": "صفحه‌گسترده‌ای که کاربر برای درون‌ریزی بارگذاری می‌کند. خصوصی: داده‌های اوست و اغلب داده‌های دیگران."
+      "value": "صفحه‌گسترده‌ای که کاربر برای وارد کردن داده بارگذاری می‌کند. خصوصی: داده‌های اوست و اغلب داده‌های دیگران."
     },
     "import_file:name:fa": {
       "entityType": "uploadPolicy",
       "field": "name",
       "locale": "fa",
       "policy": "import_file",
-      "value": "پروندهٔ درون‌ریزی"
+      "value": "فایل ورودی"
     },
     "payment_receipt:description:fa": {
       "entityType": "uploadPolicy",

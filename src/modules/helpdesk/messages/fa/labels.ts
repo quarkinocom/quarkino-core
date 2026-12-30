@@ -39,7 +39,7 @@ export const faHelpdeskLabels: Readonly<Record<string, string>> = {
     "وقتی مشتری در تیکتی می‌نویسد. دست‌بالا دقیقه‌ای یک بار، به اپراتوری که تیکت به او سپرده شده یا، تا وقتی کسی آن را ندارد، به تیمش فرستاده می‌شود.",
   "helpdesk_event.helpdesk.unrouted_waiting.label": "درخواست پشتیبانی بدون تیم",
   "helpdesk_event.helpdesk.unrouted_waiting.description":
-    "وقتی درخواستی که نه تیم دارد و نه اپراتور باز می‌شود، یا مشتری در آن می‌نویسد. اعلان دستگاه دست‌بالا دقیقه‌ای یک بار. به اپراتورهایی فرستاده می‌شود که می‌توانند گفتگوها را واگذار کنند.",
+    "وقتی درخواستی که نه تیم دارد و نه اپراتور باز می‌شود، یا مشتری در آن می‌نویسد. اعلان فوری دست‌بالا دقیقه‌ای یک بار. به اپراتورهایی فرستاده می‌شود که می‌توانند گفتگوها را واگذار کنند.",
   "helpdesk_event.helpdesk.ticket_auto_solved.label":
     "تیکت پشتیبانی به‌خاطر بی‌پاسخ ماندن حل‌شده شد",
   "helpdesk_event.helpdesk.ticket_auto_solved.description":
@@ -55,7 +55,7 @@ export const faHelpdeskLabels: Readonly<Record<string, string>> = {
   "helpdesk_event.helpdesk.chat_transcript.description":
     "وقتی بازدیدکننده نسخهٔ گفتگوی زنده‌اش را با ایمیل می‌خواهد. به نشانی‌ای که داده فرستاده می‌شود.",
   "helpdesk_feature.helpdesk_chat.description":
-    "بازدیدکنندگان سایت‌های سازمان‌ها از راه ابزارک جاسازی‌شده با پشتیبانان گفتگو می‌کنند: ابزارک و حاضران را می‌بینند، گفتگو را آغاز می‌کنند، می‌نویسند، پرونده می‌فرستند، آن را پایان می‌دهند و امتیاز می‌دهند.",
+    "بازدیدکنندگان سایت‌های سازمان‌ها از راه ابزارک جاسازی‌شده با پشتیبانان گفتگو می‌کنند: ابزارک و حاضران را می‌بینند، گفتگو را آغاز می‌کنند، می‌نویسند، فایل می‌فرستند، آن را پایان می‌دهند و امتیاز می‌دهند.",
   "helpdesk_feature.helpdesk_chat.label": "گفتگوی زندهٔ پشتیبانی",
   "helpdesk_feature.helpdesk_tickets.description":
     "درخواست‌کنندگان تیکت‌های پشتیبانی خود را باز می‌کنند، می‌خوانند و پاسخ می‌دهند: با ورود، در حساب خود، و به‌عنوان مهمان با پیوندی که برایشان ایمیل شده است.",
@@ -82,7 +82,7 @@ export const faHelpdeskLabels: Readonly<Record<string, string>> = {
   "helpdesk_setting.helpdesk_pending_auto_solve_days.label":
     "روزهایی که تیکت در انتظار پشتیبانی پیش از حل‌شده شدن منتظر پاسخ می‌ماند (۰: هرگز)",
   "helpdesk_setting.helpdesk_push_preview.label":
-    "نمایش چند واژهٔ نخست پیام بازدیدکننده در اعلان پوش کارشناس",
+    "نمایش چند واژهٔ نخست پیام بازدیدکننده در اعلان فوری کارشناس",
   "helpdesk_setting.helpdesk_retention_days.label":
     "روزهایی که گفتگوی بستهٔ پشتیبانی نگه داشته می‌شود (۳۰ یا بیشتر)",
   "helpdesk_setting.helpdesk_unrouted_visible_to.label":

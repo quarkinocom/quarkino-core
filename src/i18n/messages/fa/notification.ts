@@ -85,14 +85,14 @@ export const faNotification: Readonly<Record<string, string>> = {
     'قاعدهٔ مقصد "{rule}" یک پیش‌شمارهٔ تلفن (مثل "+98") یا نشانهٔ فراگیر "*" نیست.',
   "notification.sms_config_incomplete":
     "کانال پیامک کامل نیست: شناسهٔ حساب، توکن احراز هویت و شمارهٔ فرستنده لازم است.",
-  "notification.channel_sends_no_patterns": "درگاهِ این کانال پیامِ پترن نمی‌فرستد.",
-  "notification.channel_pattern_not_found": "این پترن روی این کانال ثبت نشده است.",
+  "notification.channel_sends_no_patterns": "درگاه این کانال پیام با الگوی تأییدشده نمی‌فرستد.",
+  "notification.channel_pattern_not_found": "این الگو روی این کانال ثبت نشده است.",
   "notification.pattern_event_has_no_sms": "این رویداد با پیامک فرستاده نمی‌شود.",
   "notification.pattern_audience_not_of_event": "این رویداد برای این مخاطب فرستاده نمی‌شود.",
   "notification.pattern_locale_not_enabled": "این زبان در این سامانه فعال نیست.",
-  "notification.pattern_params_repeated": "نام یک پارامترِ پترن بیش از یک بار آمده است.",
-  "notification.pattern_unknown_at_gateway": "درگاه پترنی با این کد نمی‌شناسد.",
-  "notification.pattern_params_mismatch": "پارامترهای این پترن در درگاه این‌هاست: {expected}.",
+  "notification.pattern_params_repeated": "نام یکی از پارامترهای الگو بیش از یک بار آمده است.",
+  "notification.pattern_unknown_at_gateway": "درگاه الگویی با این کد نمی‌شناسد.",
+  "notification.pattern_params_mismatch": "پارامترهای این الگو در درگاه این‌هاست: {expected}.",
   "notification.pattern_not_supported_for_kind":
     "کانال نوع {kind} از قالب‌های الگویی سمت ارائه‌دهنده استفاده نمی‌کند.",
   "notification.pattern_args_undeclared":
@@ -107,12 +107,12 @@ export const faNotification: Readonly<Record<string, string>> = {
     "بازچینش باید همهٔ گام‌های مسیر را دقیقاً یک‌بار فهرست کند.",
   "notification.push_subscription_invalid":
     "اشتراک اعلان فوری به یک نشانی و هر دو کلید مرورگر نیاز دارد.",
-  "notification.push_subscription_not_found": "اشتراک اعلان مرورگر پیدا نشد.",
+  "notification.push_subscription_not_found": "اشتراک اعلان فوری پیدا نشد.",
   // برچسب فیلدهای پیکربندی کانال — فرم مدیریت از شمای اعلام‌شدهٔ افزونه ساخته می‌شود.
   "notification.provider.email_smtp": "ایمیل (SMTP)",
   "notification.provider.sms_twilio": "پیامک (Twilio)",
   "notification.provider.sms_ippanel": "پیامک (آی‌پی‌پنل)",
-  "notification.provider.web_push": "اعلان مرورگر",
+  "notification.provider.web_push": "اعلان فوری (مرورگر)",
   "notification.provider.push_fcm": "اعلان برنامهٔ گوشی (Firebase)",
   "notification.provider.inbox": "صندوق پیام درون سایت",
   "notification.config.smtp_host": "میزبان SMTP",

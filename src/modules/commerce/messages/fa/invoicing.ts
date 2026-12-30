@@ -19,7 +19,7 @@ export const faInvoicing: Readonly<Record<string, string>> = {
   "invoice.snapshot_insufficient":
     "این سفارش نمی‌تواند فاکتور معتبری تولید کند — {fields} ندارد. هیچ سندی صادر نشد.",
   "invoice.credit_reference_required":
-    "برگهٔ بستانکار به شناسهٔ بازپرداختی که همراه آن است نیاز دارد تا اجرای دوباره یک برگه صادر کند، نه دو تا.",
+    "اعلامیهٔ بستانکار به شناسهٔ بازپرداختی که همراه آن است نیاز دارد تا اجرای دوباره یک اعلامیه صادر کند، نه دو تا.",
   "invoice.nothing_left_to_credit":
     "این فاکتور پیش‌تر به‌طور کامل بستانکار شده است. چیز دیگری بازگردانده نمی‌شود.",
   "invoice.credit_exceeds_invoice":
@@ -93,7 +93,7 @@ export const faInvoicing: Readonly<Record<string, string>> = {
 
   // --- صفحهٔ فاکتور (T62.5، #316) ---
   "invoice.pdf.title_invoice": "فاکتور",
-  "invoice.pdf.title_credit_note": "برگهٔ بستانکاری",
+  "invoice.pdf.title_credit_note": "اعلامیهٔ بستانکار",
   "invoice.pdf.issued": "تاریخ صدور",
   "invoice.pdf.supplied": "تاریخ عرضه",
   "invoice.pdf.due": "سررسید",

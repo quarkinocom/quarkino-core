@@ -159,10 +159,10 @@ export const faSaleRules: Readonly<Record<string, string>> = {
     "صفر یعنی کد تخفیف غیرفعال است. بیش از یک، کدها روی هم اعمال می‌شوند: هر کد از باقی‌ماندهٔ کد قبلی سهم می‌برد.",
   // تنظیمات عمومی (T29.16)
   "sale_rules.general.title": "عمومی",
-  "sale_rules.general.description": "پایه‌های سراسری فروشگاه: ریشهٔ دسته‌بندی و هشدار موجودی.",
+  "sale_rules.general.description": "پایه‌های سراسری فروشگاه: ریشهٔ دسته‌ها و هشدار موجودی.",
   "sale_rules.general.root_category": "دستهٔ ریشه",
   "sale_rules.general.root_category_hint":
-    "ترمی که دسته‌های این فروشگاه زیر آن قرار می‌گیرند. خالی یعنی کل درخت.",
+    "دسته‌ای که دسته‌های این فروشگاه زیر آن قرار می‌گیرند. خالی یعنی کل درخت.",
   "sale_rules.general.availability_alert": "هشدار هنگام تغییر موجودی",
   "sale_rules.general.availability_alert_hint":
     "هنگام رزرو یا فروش یک کالا به بخش عملیات اطلاع بده.",

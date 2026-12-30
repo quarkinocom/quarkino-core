@@ -19,7 +19,7 @@ export const faCommerceReports: Readonly<Record<string, string>> = {
     "تعداد درخواست‌شده، پذیرفته‌شده و ردشده برای هر محصول، در برابر تعداد فروخته‌شده در همان بازه، با نرخ مرجوعی‌ای که مشکل یک محصول را نشان می‌دهد. محصولی که در بازه فروشی نداشته نرخی گزارش نمی‌کند، نه تقسیم بر صفر. ستون پولی ندارد؛ یادداشت خود گزارش می‌گوید چرا ارزش بستانکارشده به تفکیک محصول نادرست می‌بود.",
   "commerce_report.commerce_returns_by_product.label": "مرجوعی‌ها به تفکیک محصول",
   "commerce_report.commerce_returns_by_reason.description":
-    "درخواست‌های مرجوعی ثبت‌شده در بازه به تفکیک دلیل و ارز تراکنش، جداشده بر پایهٔ نتیجه، با ارزشی که در بازه بستانکار شده و از برگه‌های بستانکاری خوانده می‌شود، نه از آنچه درخواست شده بود. حجم، درخواست‌های ثبت‌شده را می‌شمارد و ارزش بستانکارشده، برگه‌های صادرشده را؛ درخواستی که در یک دوره ثبت شده اغلب در دورهٔ بعد بستانکار می‌شود.",
+    "درخواست‌های مرجوعی ثبت‌شده در بازه به تفکیک دلیل و ارز تراکنش، جداشده بر پایهٔ نتیجه، با ارزشی که در بازه بستانکار شده و از اعلامیه‌های بستانکار خوانده می‌شود، نه از آنچه درخواست شده بود. حجم، درخواست‌های ثبت‌شده را می‌شمارد و ارزش بستانکارشده، اعلامیه‌های صادرشده را؛ درخواستی که در یک دوره ثبت شده اغلب در دورهٔ بعد بستانکار می‌شود.",
   "commerce_report.commerce_returns_by_reason.label": "مرجوعی‌ها به تفکیک دلیل",
   "commerce_report.commerce_revenue_over_time.description":
     "درآمد هر دوره با اجزایش (ناخالص، تخفیف، بازپرداخت، خالص)، به تفکیک ارز تراکنش و هرگز تبدیل‌نشده. با گزارش مالیات همان بازه هم‌خوان است.",
@@ -54,8 +54,9 @@ export const faCommerceReports: Readonly<Record<string, string>> = {
   "commerce_report.field.cost_coverage_pct": "درصد پوشش بهای تمام‌شده",
   "commerce_report.field.cost_of_goods": "بهای تمام‌شدهٔ کالا",
   "commerce_report.field.coupon_campaign_discount": "تخفیف کد تخفیف و کمپین",
-  "commerce_report.field.credit_notes": "برگه‌های بستانکاری",
-  "commerce_report.field.credited_notes_issued_in_window": "بستانکارشده (برگه‌های صادرشده در بازه)",
+  "commerce_report.field.credit_notes": "اعلامیه‌های بستانکار",
+  "commerce_report.field.credited_notes_issued_in_window":
+    "بستانکارشده (اعلامیه‌های صادرشده در بازه)",
   "commerce_report.field.currency": "ارز",
   "commerce_report.field.customer": "مشتری",
   "commerce_report.field.customer_group": "گروه مشتری",

@@ -82,5 +82,5 @@ export const faNotificationPreferences: Readonly<Record<string, string>> = {
   // #182 C10: the support desk's operator notices, by account.
   "notification.group.support_desk": "میز پشتیبانی",
   "notification.group.support_desk_hint":
-    "گفت‌وگوهایی که در میز پشتیبانی به شما سپرده می‌شود، و پاسخ درخواست‌کنندگان به آن‌ها.",
+    "گفتگوهایی که در میز پشتیبانی به شما سپرده می‌شود، و پاسخ درخواست‌کنندگان به آن‌ها.",
 };

@@ -92,7 +92,7 @@ export const faAdmin: Readonly<Record<string, string>> = {
   "role.seed.super_admin.name": "مدیر ارشد",
   "role.seed.super_admin.description": "همهٔ دسترسی‌های مدیریتی، جز سطح ویژهٔ توسعه‌دهنده.",
   "role.seed.editor.name": "ویراستار",
-  "role.seed.editor.description": "محتوا، رسانه، فرم‌ها، منوها، دسته‌بندی‌ها و مشخصات.",
+  "role.seed.editor.description": "محتوا، رسانه، فرم‌ها، منوها، طبقه‌بندی‌ها و مشخصات.",
   "role.seed.fulfillment.name": "پردازش سفارش",
   "role.seed.fulfillment.description": "سفارش‌ها، ثبت سفارش در پنل، ارسال و کدهای تخفیف.",
   "role.seed.support.name": "پشتیبانی",

@@ -42,6 +42,39 @@ describe("the Persian catalogue", () => {
     صورتحساب: "صورت‌حساب",
     آدرس: "نشانی",
     "یافت نشد": "پیدا نشد",
+    قانون‌نامه: "طرح تخفیف",
+    برون‌بر: "خروجی",
+    درون‌بری: "ورودی",
+    درون‌ریز: "ورودی",
+    واردسازی: "ورودی",
+    "مکان انبار": "محل انبار",
+    فشاری: "اعلان فوری",
+    "اعلان مرورگر": "اعلان فوری",
+    "اعلان پوش": "اعلان فوری",
+    پترن: "الگو",
+    گفت‌وگو: "گفتگو",
+    "برگهٔ اعتباری": "اعلامیهٔ بستانکار",
+    "برگهٔ بستانکار": "اعلامیهٔ بستانکار",
+    "برگه‌های بستانکار": "اعلامیه‌های بستانکار",
+    "قانون بارگذاری": "سیاست بارگذاری",
+    "قاعدهٔ بارگذاری": "سیاست بارگذاری",
+    "منطقه دیگری": "منطقهٔ دیگری",
+  };
+  /**
+   * Words that are wrong for one thing and right for another: where the English
+   * says the thing, these may not name it. `\b` knows no Persian letter, so a word
+   * that sits inside others («ترم» in «ترمینال») is bounded by hand.
+   */
+  const WRONG_FOR: readonly (readonly [RegExp, RegExp, string])[] = [
+    [/\bpromotions?\b|\brulebooks?\b/i, /پیشنهاد|دفترچه/, "طرح تخفیف"],
+    [/\bfiles?\b/i, /پرونده/, "فایل"],
+    [/\bstock location|\blocations?\b.*\bstock\b/i, /مکان/, "محل انبار"],
+    [/\btaxonom|\bvocabular/i, /واژگان|دسته‌بندی/, "طبقه‌بندی"],
+    [/\bterms?\b/i, /(?<![ا-ی])ترم(?![ا-ی])|اصطلاح/, "دسته"],
+  ];
+  /** Messages those words are right in, and why. */
+  const RIGHT_THERE: Readonly<Record<string, string>> = {
+    "commerce_transfer.export.commerce_order_lines.description": "a file's column vocabulary.",
   };
   /** Where the English says the thing, the Persian says its word. */
   const PAIRS: readonly (readonly [RegExp, string])[] = [
@@ -70,6 +103,11 @@ describe("the Persian catalogue", () => {
           if (SAMPLES.includes(key)) excused.add(key);
           else wrong.push(`${key}: «نمونه» is «سامانه», but for a sample`);
         }
+        for (const [thing, not, right] of WRONG_FOR) {
+          if (!thing.test(english) || !not.test(persian)) continue;
+          if (key in RIGHT_THERE) excused.add(key);
+          else wrong.push(`${key}: ${thing.source} is «${right}», the Persian has ${not.source}`);
+        }
         for (const [thing, right] of PAIRS) {
           if (!thing.test(english) || persian.includes(right)) continue;
           if (key in ANOTHER_THING) excused.add(key);
@@ -78,7 +116,7 @@ describe("the Persian catalogue", () => {
       }
       expect(wrong, "docs/persian-glossary.md has the word for each thing").toEqual([]);
       expect([...excused].sort(), "no longer needs its excuse").toEqual(
-        [...Object.keys(ANOTHER_THING), ...SAMPLES].sort(),
+        [...Object.keys(ANOTHER_THING), ...Object.keys(RIGHT_THERE), ...SAMPLES].sort(),
       );
     }),
   );
@@ -100,10 +138,10 @@ describe("persianProblem, which the test reads", () => {
   it.each([
     "باید `true` یا `false` باشد.",
     "«{value}» عدد صحیح نیست.",
-    "config.reverseRelations[{i}].key «{key}» یک کلید معتبر نیست.",
+    "config.reverseRelations[{i}] باید یک شیء باشد.",
     "یک پیوند معتبر وارد کنید که با http:// یا https:// شروع شود.",
     "پیکربندی کانال SMTP فاقد کلید خصوصی VAPID است.",
-    "`rules[{index}]` ({type}): {reason}",
+    "قاعدهٔ {place} («{type}»): {reason}",
     "{reason}",
     "الگوی عنوان (%s یعنی عنوان صفحه)",
   ])("accepts %j", (message) => {

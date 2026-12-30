@@ -55,7 +55,7 @@ export const faConfig: Readonly<Record<string, string>> = {
   "config.config_case_guesttracking_must_be_a": "config.case.guestTracking باید یک بولی باشد.",
   "config.ugc_moderation_enum": 'config.ugc.moderation باید "auto" یا "manual" باشد.',
   "config.ugc_field_text_not_off": "متن را نمی‌توان خاموش کرد: نظر همان متن است.",
-  // پیام‌های پویا (درون‌ریزی‌شده) اعتبارسنجی config (M27 T27.9b).
+  // پیام‌های پویا (دارای جانشین) اعتبارسنجی config (M27 T27.9b).
   "config.field_required": "اینجا یک مقدار کم است.",
   "config.reverse_relation_not_object": "config.reverseRelations[{i}] باید یک شیء باشد.",
   "config.reverse_relation_invalid_key":

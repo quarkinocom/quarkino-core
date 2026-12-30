@@ -75,7 +75,7 @@ export const faNotificationVariable: Readonly<Record<string, string>> = {
   "notification.variable.expectedCurrency": "واحد پول مورد انتظار",
   "notification.variable.expiresAt": "انقضا",
   "notification.variable.exported": "صادرشده",
-  "notification.variable.exporterKey": "صادرکننده",
+  "notification.variable.exporterKey": "نوع خروجی",
   "notification.variable.failed": "ناموفق",
   "notification.variable.failingSince": "ناموفق از",
   "notification.variable.failureClass": "دسته شکست",
@@ -231,7 +231,7 @@ export const faNotificationVariable: Readonly<Record<string, string>> = {
   "notification.variable.ticketUrl": "پیوند تیکت",
   "notification.variable.linkDays": "روزهای اعتبار پیوند",
   // #182 C10: the helpdesk's answer and operator notices link to a conversation by id.
-  "notification.variable.conversationId": "شناسهٔ گفت‌وگو",
+  "notification.variable.conversationId": "شناسهٔ گفتگو",
   "notification.variable.purgeOn": "تاریخ پاک‌سازی",
   "notification.variable.windowDays": "روزهای نگه‌داری",
   // #183 D3: the chat transcript a widget visitor asks for.

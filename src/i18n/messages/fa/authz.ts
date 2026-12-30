@@ -26,7 +26,7 @@ export const faAuthz: Readonly<Record<string, string>> = {
   "authz.resource.content_types": "نوع‌های محتوا",
   "authz.resource.media": "رسانه",
   "authz.resource.menus": "منوها",
-  "authz.resource.taxonomy": "دسته‌بندی",
+  "authz.resource.taxonomy": "طبقه‌بندی",
   "authz.resource.specs": "مشخصات",
   "authz.resource.forms": "فرم‌ها",
   "authz.resource.submissions": "ارسال‌ها",

@@ -19,6 +19,6 @@ export const faDivisionPackOperator: Readonly<Record<string, string>> = {
   "division_packs.cli.uninstalled":
     "✓ {key} حذف شد: {deleted} مکان پاک شد و {retired} مکان بازنشسته شد چون هنوز چیزی به آن اشاره می‌کند. نام‌هایی که این بسته به {namesKept} استانِ موجودِ کشور داده بود می‌ماند.",
   "division_packs.cli.dry_run":
-    "با حذف {key}، {deleted} مکان پاک و {retired} مکان بازنشسته می‌شود ({address} نشانی، {shippingZone} منطقهٔ ارسال و {promotion} تخفیف به آن‌ها اشاره می‌کنند؛ {placeBelow} مکان دیگر زیر آن‌هاست). نام‌هایی که این بسته به {namesKept} استانِ موجودِ کشور داده بود می‌ماند. چیزی تغییر نکرد.",
+    "با حذف {key}، {deleted} مکان پاک و {retired} مکان بازنشسته می‌شود ({address} نشانی، {shippingZone} منطقهٔ ارسال و {promotion} طرح تخفیف به آن‌ها اشاره می‌کنند؛ {placeBelow} مکان دیگر زیر آن‌هاست). نام‌هایی که این بسته به {namesKept} استانِ موجودِ کشور داده بود می‌ماند. چیزی تغییر نکرد.",
   "division_packs.cli.refused": "✖ {key}: {reason}",
 };

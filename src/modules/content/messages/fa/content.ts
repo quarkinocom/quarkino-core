@@ -58,9 +58,9 @@ export const faContent: Readonly<Record<string, string>> = {
   // ── breadcrumb `via` ───────────────────────────────────────────────────
   "content.breadcrumb_via_term_invalid":
     "مقدار `via` نامعتبر است: انتظار `term:<taxonomy>/<slug>` می‌رفت.",
-  "content.breadcrumb_via_taxonomy_unknown": "دسته‌بندی ناشناخته در `via`.",
-  "content.breadcrumb_via_term_unknown": "ترم ناشناخته در `via`.",
-  "content.breadcrumb_not_classified": "این ورودی زیر آن ترم دسته‌بندی نشده است.",
+  "content.breadcrumb_via_taxonomy_unknown": "طبقه‌بندی ناشناخته در `via`.",
+  "content.breadcrumb_via_term_unknown": "دستهٔ ناشناخته در `via`.",
+  "content.breadcrumb_not_classified": "این ورودی زیر آن دسته نیست.",
   "content.breadcrumb_via_type_invalid": "مقدار `via` نامعتبر است: انتظار <typeKey>:<slug> می‌رفت.",
   "content.breadcrumb_via_type_unknown": "نوع محتوای ناشناخته در `via`.",
   "content.breadcrumb_via_entry_unknown": "ورودی ناشناخته در `via`.",

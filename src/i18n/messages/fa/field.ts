@@ -80,7 +80,7 @@ export const faField: Readonly<Record<string, string>> = {
   "field.gallery.invalid_items": "برخی آیتم‌ها ذخیره نشدند.",
   "field.reference.not_found": "این مطلب وجود ندارد.",
   "field.reference.wrong_type": "مطلب پیوندشده باید از نوع «{type}» باشد.",
-  "field.taxonomy.single_only": "این فیلد تنها یک اصطلاح می‌پذیرد.",
+  "field.taxonomy.single_only": "این فیلد تنها یک دسته می‌پذیرد.",
   "field.group.not_a_list": "یک فهرست انتظار می‌رفت.",
   "field.group.too_deep": "گروه‌ها تا این عمق تودرتو نمی‌شوند.",
   "field.group.invalid_items": "برخی آیتم‌ها ذخیره نشدند.",

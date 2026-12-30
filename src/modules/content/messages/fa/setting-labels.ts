@@ -56,7 +56,7 @@ export const faContentSettingLabels: Readonly<Record<string, string>> = {
   "content_setting.storefront_return_origins.label":
     "نشانی‌های دیگری که پرداخت‌کننده پس از پرداخت می‌تواند به آن‌ها برگردد (در هر سطر یک مبدأ)",
   "content_setting.term_path_pattern.label":
-    "مسیر عمومی صفحهٔ یک اصطلاح ({key} و {slug}، مثلاً /{key}/{slug})؛ با تغییر آن برای هر واژگان یک قاعدهٔ تغییرمسیر نوشته می‌شود و نشانی‌های پیشین اصطلاح‌ها همچنان کار می‌کنند",
+    "مسیر عمومی صفحهٔ یک دسته ({key} و {slug}، مثلاً /{key}/{slug})؛ با تغییر آن برای هر طبقه‌بندی یک قاعدهٔ تغییرمسیر نوشته می‌شود و نشانی‌های پیشین دسته‌ها همچنان کار می‌کنند",
   "content_setting.translation_review_required.label": "بازبینی انسانی ترجمه‌های ماشینی لازم باشد",
   "content_setting.visit_aggregation_batch_days.label":
     "روزهایی که یک اجرای تجمیع می‌تواند در بر بگیرد (۱ تا ۹۰)",

@@ -64,18 +64,18 @@ export const faInventory: Readonly<Record<string, string>> = {
     "جابه‌جایی‌هایی این دلیل را ذکر کرده‌اند، پس حذف نمی‌شود. آن را غیرفعال کنید.",
   "inventory.reason_system_required":
     "این دلیل را سامانه ثبت می‌کند؛ می‌توان نامش را تغییر داد اما حذفش نمی‌شود.",
-  "inventory.transfer_same_location": "انتقال به دو مکان متفاوت نیاز دارد.",
-  "inventory.location_key_taken": "مکان دیگری از کلید «{key}» استفاده می‌کند.",
+  "inventory.transfer_same_location": "انتقال به دو محل انبار متفاوت نیاز دارد.",
+  "inventory.location_key_taken": "محل انبار دیگری از کلید «{key}» استفاده می‌کند.",
   "inventory.location_is_the_default":
-    "موجودی‌ای که مکانی برایش تعیین نشده در مکان پیش‌فرض نگه داشته می‌شود؛ پس این مکان باید در کار بماند.",
+    "موجودی‌ای که محلی برایش تعیین نشده در محل انبار پیش‌فرض نگه داشته می‌شود؛ پس این محل باید در کار بماند.",
   "inventory.location_holds_stock":
-    "این مکان هنوز از {units} قلم موجودی دارد. ابتدا آن را به مکان دیگری منتقل کنید.",
-  "inventory.location_being_counted": "شمارش این مکان باز است. ابتدا شمارش را ببندید.",
-  "inventory.location_retired": "این مکان دیگر استفاده نمی‌شود. مکان دیگری انتخاب کنید.",
+    "این محل انبار هنوز از {units} قلم موجودی دارد. ابتدا آن را به محل انبار دیگری منتقل کنید.",
+  "inventory.location_being_counted": "شمارش این محل انبار باز است. ابتدا شمارش را ببندید.",
+  "inventory.location_retired": "این محل انبار دیگر استفاده نمی‌شود. محل دیگری انتخاب کنید.",
   "inventory.location_holds_less":
-    "موجودی این مکان کمتر از این مقدار است. مکانی را انتخاب کنید که کالا از آن خارج می‌شود.",
-  "inventory.location_not_found": "این مکان انبار در این سازمان وجود ندارد.",
-  "inventory.no_default_location": "این سازمان مکان انبار پیش‌فرض ندارد.",
+    "موجودی این محل انبار کمتر از این مقدار است. محلی را انتخاب کنید که کالا از آن خارج می‌شود.",
+  "inventory.location_not_found": "این محل انبار در این سازمان وجود ندارد.",
+  "inventory.no_default_location": "این سازمان محل انبار پیش‌فرض ندارد.",
   // --- serial-tracked items (T38.2a, T38.2b) --------------------------------
   "inventory.item_not_found": "چنین قلمی وجود ندارد.",
   "inventory.serial_in_several_organizations":
@@ -159,5 +159,5 @@ export const faInventory: Readonly<Record<string, string>> = {
   "inventory.reason_label.stocktake": "اصلاح انبارگردانی",
   "inventory.reason_label.cost_correction": "اصلاح بهای خرید",
   "inventory.reason_label.correction": "اصلاح دستی",
-  "inventory.reason_label.transfer": "جابه‌جایی میان مکان‌ها",
+  "inventory.reason_label.transfer": "جابه‌جایی میان محل‌های انبار",
 };
