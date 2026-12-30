@@ -108,6 +108,7 @@ import {
 import { resolveSlugTransliteration, slugify } from "./entry-slug.js";
 import { isUniqueViolation, isUniqueViolationOn } from "../../database/unique-violation.js";
 import { listDateContext } from "../settings/report-settings.js";
+import { knownLocaleCodes } from "../../i18n/locales.js";
 import { assertEnabledLocale, localeOrDefault } from "../i18n/locale-settings.js";
 
 /**
@@ -222,8 +223,10 @@ export async function listEntriesForAdmin(
     contentTypeId: query.contentTypeId,
     status: query.status,
     q: query.q,
-    // The language `q` searches: the one asked for, else the instance's own (F-257).
-    ...(query.q ? { locale: query.locale ?? (await localeOrDefault(null)) } : {}),
+    // The languages `q` searches: the one asked for, else every one there is. Not
+    // only the enabled ones: the list shows the entries of a language switched
+    // off since, and the box over it must find what it shows.
+    ...(query.q ? { searchLocales: query.locale ? [query.locale] : knownLocaleCodes() } : {}),
     // The trash (#1103). Its capability is checked by the controller, which
     // holds the grants; here it is a clause like any other.
     ...(query.deleted ? { deleted: query.deleted } : {}),
@@ -233,7 +236,7 @@ export async function listEntriesForAdmin(
     filter: {
       ...where,
       ...(query.isTemplate === undefined ? {} : { isTemplate: query.isTemplate }),
-      // A search already reads one language (below), so the filter is not said twice.
+      // A search names its languages itself (above), so the filter is not said twice.
       ...(query.locale && !query.q ? { locale: query.locale } : {}),
     },
     // A `?q` search keeps its relevance ordering; anything else takes the

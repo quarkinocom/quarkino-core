@@ -68,6 +68,37 @@ export function tsQuerySql(locale: string, tsquery: string): Prisma.Sql {
   return Prisma.sql`to_tsquery(${Prisma.raw(SEARCH_CONFIG_FN)}(${locale}), ${tsquery})`;
 }
 
+/**
+ * A search of entries in several languages at once: the clause that matches and
+ * the rank it orders by, over the columns of `entries` (`table.` in front where
+ * the query joins). One branch for each language, for a vector is only matched
+ * by a query parsed with its own language's configuration; each branch's query
+ * is constant, so the GIN index serves them all.
+ */
+export function entrySearchSql(
+  locales: readonly string[],
+  tsquery: string,
+  table?: string,
+): { matches: Prisma.Sql; rank: Prisma.Sql } {
+  if (locales.length === 0) {
+    throw new Error("a full-text search names the languages it searches in");
+  }
+  const prefix = table === undefined ? "" : `${table}.`;
+  const locale = Prisma.raw(`${prefix}locale`);
+  const vector = Prisma.raw(`${prefix}search_vector`);
+  const branches = locales.map((code) => ({ code, query: tsQuerySql(code, tsquery) }));
+  const matches = branches.map(
+    ({ code, query }) => Prisma.sql`(${locale} = ${code} AND ${vector} @@ ${query})`,
+  );
+  const ranks = branches.map(
+    ({ code, query }) => Prisma.sql`WHEN ${locale} = ${code} THEN ts_rank(${vector}, ${query})`,
+  );
+  return {
+    matches: Prisma.sql`(${Prisma.join(matches, " OR ")})`,
+    rank: Prisma.sql`CASE ${Prisma.join(ranks, " ")} ELSE 0 END`,
+  };
+}
+
 /** The `tsquery` SQL expression for taxonomy terms (fixed `simple` config). */
 export function termTsQuerySql(tsquery: string): Prisma.Sql {
   return Prisma.sql`to_tsquery('${Prisma.raw(TERM_SEARCH_CONFIG)}', ${tsquery})`;

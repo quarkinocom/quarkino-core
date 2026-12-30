@@ -57,19 +57,19 @@ had (`previousSlug`); a draft's saves state nothing
 
 **If, and else.**
 
-| What is different                             | The answer                                   | What the person sees                                 | What they can do                                    |
-| --------------------------------------------- | -------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------- |
-| Nothing yet                                   | 200, empty                                   | "Write the first", with the button if they may       | J2                                                  |
-| Narrowed to their own, all by others          | 200, empty                                   | Must not say "nothing exists"                        | Say "nothing of yours"                              |
-| Asking for another person's without the grant | 403                                          | Hide the author filter                               |                                                     |
-| `q` with `sort`                               | 400 `content.sort_with_search`               | Switch off column sorting while searching            |                                                     |
-| `q` with the template filter                  | 200, templates filtered                      | The search among templates, or without them          | (F-382)                                             |
-| `q` on an instance that is not English        | 200, searched in the default language        | Entries of another language are not found by the box | The panel's global search; see "Seen as a product"  |
-| `q` names a word only in a restricted field   | 200, not found                               | The entry is missing, whatever the operator holds    | Filter, or open the entry: the field is not indexed |
-| Trash without `content.*.destroy`             | 403 `entry.deleted_filter_forbidden`         | Hide the trash                                       |                                                     |
-| Pinned                                        | Lead, with a type chosen, no sort, no search | Rows out of date order                               | Say "pinned"                                        |
-| Unknown surface                               | 400 `content.surface_unknown`                |                                                      |                                                     |
-| Session expired                               | 401 `auth.access_expired`                    | Nothing: refreshed and asked again                   |                                                     |
+| What is different                             | The answer                                                                   | What the person sees                                                              | What they can do                                    |
+| --------------------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Nothing yet                                   | 200, empty                                                                   | "Write the first", with the button if they may                                    | J2                                                  |
+| Narrowed to their own, all by others          | 200, empty                                                                   | Must not say "nothing exists"                                                     | Say "nothing of yours"                              |
+| Asking for another person's without the grant | 403                                                                          | Hide the author filter                                                            |                                                     |
+| `q` with `sort`                               | 400 `content.sort_with_search`                                               | Switch off column sorting while searching                                         |                                                     |
+| `q` with the template filter                  | 200, templates filtered                                                      | The search among templates, or without them                                       | (F-382)                                             |
+| `q` for a word of another language            | 200, every language searched, each by its own rules; with `locale`, that one | The entry, in whatever language it is written; translations are rows of their own | Set the language filter to narrow                   |
+| `q` names a word only in a restricted field   | 200, not found                                                               | The entry is missing, whatever the operator holds                                 | Filter, or open the entry: the field is not indexed |
+| Trash without `content.*.destroy`             | 403 `entry.deleted_filter_forbidden`                                         | Hide the trash                                                                    |                                                     |
+| Pinned                                        | Lead, with a type chosen, no sort, no search                                 | Rows out of date order                                                            | Say "pinned"                                        |
+| Unknown surface                               | 400 `content.surface_unknown`                                                |                                                                                   |                                                     |
+| Session expired                               | 401 `auth.access_expired`                                                    | Nothing: refreshed and asked again                                                |                                                     |
 
 **What else changes.** Nothing. **Order and time.** Offset pages: a new entry shifts them. The default
 order is the manual one, then age, so the newest is last. `q` searches the same index as the public
@@ -189,10 +189,11 @@ one by one or in bulk.
 
 ## Seen as a product
 
-1. **Fixed (F-257):** the panel's list searches `q` in the instance's default language (the service names
-   it; the repository no longer assumes `en`), so the search box finds entries on an instance that is not
-   English. `locale` narrows the list to one language, and with `q` it is the language searched. [src/services/content/entry-admin.service.ts;
-   src/repositories/content/entry.repository.ts]
+1. **Fixed (F-257, and again since 1.0.0-rc.7):** the panel's list searches `q` in every language the
+   instance knows, each with its own text configuration, best match first. It first assumed `en`, then the
+   instance's default language, so a Persian entry on an English site was still not found by the box.
+   With `locale` it searches that language alone. [src/services/content/entry-admin.service.ts;
+   `entrySearchSql` in src/repositories/content/search-sql.ts]
 2. **Fixed (F-382):** the raw search branch maps `isTemplate` to the `is_template` column
    (`SEARCHABLE_COLUMNS` in `src/repositories/content/entry.repository.ts`), so `q` with `isTemplate`
    filters templates instead of answering 500.

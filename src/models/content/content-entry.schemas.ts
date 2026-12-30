@@ -153,7 +153,12 @@ export const ADMIN_ENTRY_FILTER_PROPERTIES = {
   isTemplate: { type: "boolean" },
   /** Entries written in one language (#93). */
   locale: { type: "string", minLength: 2, maxLength: 10 },
-  q: { type: "string" },
+  q: {
+    type: "string",
+    description:
+      "Words of an entry, the best match first. Searches every language, each by its own rules; " +
+      "with `locale`, that one. Two translations of one entry are two rows.",
+  },
   /**
    * The trash (#1103). `only` lists soft-deleted entries and nothing else,
    * `include` lists both; absent, a deleted entry is not listed. A value

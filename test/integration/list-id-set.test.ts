@@ -281,7 +281,11 @@ describe("the FTS branch and the plain branch agree, dimension by dimension (#67
     const { listEntries } = await import("../../src/repositories/content/entry.repository.js");
     await entry("Zephyr one");
     await expect(
-      listEntries({ q: "zephyr", locale: "en", filter: { title: { in: ["Zephyr one"] } } }),
+      listEntries({
+        q: "zephyr",
+        searchLocales: ["en"],
+        filter: { title: { in: ["Zephyr one"] } },
+      }),
     ).rejects.toThrow(/cannot apply a filter on "title"/);
   });
 });
