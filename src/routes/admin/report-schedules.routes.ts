@@ -136,7 +136,10 @@ export default function adminReportScheduleRoutes(fastify: FastifyInstance) {
           "Every gate that ran on creation runs again — an edit that skipped them would be the " +
           "way to point a schedule at a report the operator may not run. The next firing is " +
           "re-armed from now, so a changed send time takes effect at the new time rather than " +
-          "delivering once more at the old one.",
+          "delivering once more at the old one. One of another organisation, which the caller " +
+          "may read, is 403 `report_schedule.of_another_organization`, here and on the two " +
+          "writes below. Recipients who may not run the report are named, all of them, in " +
+          "`details.recipients`.",
         security: [secured],
         params: reportScheduleIdParamsSchema,
         body: updateReportScheduleBodySchema,

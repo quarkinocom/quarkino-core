@@ -1287,6 +1287,7 @@ export const ERROR_KEYS: readonly string[] = [
   "report_schedule.duplicate",
   "report_schedule.no_recipients",
   "report_schedule.not_found",
+  "report_schedule.of_another_organization",
   "report_schedule.recipient_not_permitted",
   "report_schedule.unsupported_granularity",
   "retention.purge_is_the_instances",

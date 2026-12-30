@@ -11807,3 +11807,11 @@ A shop that edits paid orders moves `effect.issue_invoice` to `hand_to_courier`
 | ------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /admin/helpdesk/departments`                             | additive | New: `{ departments: [{ id, name }] }`, the acting organisation's active teams, `name` by locale. Asks `helpdesk_conversations.list` and `helpdesk:work`. |
 | `POST /admin/helpdesk/conversations/{id}/assign`, `…/release` | additive | `moved.department { id, name }` beside `departmentId`, null where it has no team.                                                                         |
+
+### A report schedule says whose it is, and names the recipients it refuses (#79)
+
+| Operation                                                                                        | Change    | Detail                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/report-schedules/`, `GET /admin/report-schedules/{id}` and the answers of the writes | additive  | `organization {id, name}`.                                                                                                                                      |
+| `PUT`, `DELETE /admin/report-schedules/{id}`, `PATCH /admin/report-schedules/{id}/enabled`       | behaviour | One of another organisation, which the caller may read, is 403 `report_schedule.of_another_organization` (was 404). One they may not read is still 404.         |
+| `POST /admin/report-schedules/`, `PUT /admin/report-schedules/{id}`                              | behaviour | 400 `report_schedule.recipient_not_permitted` names every such recipient, in `details.recipients [{userId, name}]` and in the message (was the first one's id). |

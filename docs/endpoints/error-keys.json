@@ -9482,6 +9482,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "report_schedule.of_another_organization",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
       "key": "report_schedule.recipient_not_permitted",
       "unit": "kernel",
       "statuses": [400],

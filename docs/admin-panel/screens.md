@@ -1458,7 +1458,9 @@ before the first firing): show a skipped or failed firing from it, not from `las
 (`anomalyRule`, or null): show it, and send null to remove it; an edit that leaves it out keeps it (#349). The CSV of a
 report is metered (30 an hour per operator, then 429 `report.csv_too_often` with `Retry-After`). A
 schedule's recipient must be an active member of its organisation (400
-`report_schedule.recipient_not_permitted`). Labels, descriptions, columns, series and the catalogue's
+`report_schedule.recipient_not_permitted`, with every one of them in `details.recipients [{userId, name}]`: mark each).
+A schedule says whose it is (`organization {id, name}`): on one of another organisation offer no change, but "act in
+<name>" (a write is 403 `report_schedule.of_another_organization`). Labels, descriptions, columns, series and the catalogue's
 `categories` (the picker's headings, in order) come in the request's language (#20 D14); a `labelKey`
 or `descriptionKey` of null marks a literal.
 

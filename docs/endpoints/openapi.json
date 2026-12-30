@@ -133420,6 +133420,23 @@
                           "nextRunAt": {
                             "type": "string"
                           },
+                          "organization": {
+                            "additionalProperties": false,
+                            "description": "Whose schedule it is. One of another organisation than the acting one is read here by whoever reads its report everywhere, and changed only by acting in it.",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "type": "object"
+                          },
                           "rangeDays": {
                             "type": [
                               "integer",
@@ -133893,6 +133910,23 @@
                         "nextRunAt": {
                           "type": "string"
                         },
+                        "organization": {
+                          "additionalProperties": false,
+                          "description": "Whose schedule it is. One of another organisation than the acting one is read here by whoever reads its report everywhere, and changed only by acting in it.",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "type": "object"
+                        },
                         "rangeDays": {
                           "type": [
                             "integer",
@@ -134292,6 +134326,23 @@
                         "nextRunAt": {
                           "type": "string"
                         },
+                        "organization": {
+                          "additionalProperties": false,
+                          "description": "Whose schedule it is. One of another organisation than the acting one is read here by whoever reads its report everywhere, and changed only by acting in it.",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "type": "object"
+                        },
                         "rangeDays": {
                           "type": [
                             "integer",
@@ -134379,7 +134430,7 @@
         "x-rate-limit-tier": "authenticated-read"
       },
       "put": {
-        "description": "Every gate that ran on creation runs again — an edit that skipped them would be the way to point a schedule at a report the operator may not run. The next firing is re-armed from now, so a changed send time takes effect at the new time rather than delivering once more at the old one.",
+        "description": "Every gate that ran on creation runs again — an edit that skipped them would be the way to point a schedule at a report the operator may not run. The next firing is re-armed from now, so a changed send time takes effect at the new time rather than delivering once more at the old one. One of another organisation, which the caller may read, is 403 `report_schedule.of_another_organization`, here and on the two writes below. Recipients who may not run the report are named, all of them, in `details.recipients`.",
         "operationId": "replaceReportSchedule",
         "parameters": [
           {
@@ -134768,6 +134819,23 @@
                         "nextRunAt": {
                           "type": "string"
                         },
+                        "organization": {
+                          "additionalProperties": false,
+                          "description": "Whose schedule it is. One of another organisation than the acting one is read here by whoever reads its report everywhere, and changed only by acting in it.",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "type": "object"
+                        },
                         "rangeDays": {
                           "type": [
                             "integer",
@@ -135113,6 +135181,23 @@
                         },
                         "nextRunAt": {
                           "type": "string"
+                        },
+                        "organization": {
+                          "additionalProperties": false,
+                          "description": "Whose schedule it is. One of another organisation than the acting one is read here by whoever reads its report everywhere, and changed only by acting in it.",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "type": "object"
                         },
                         "rangeDays": {
                           "type": [
@@ -233345,6 +233430,7 @@
     "report_schedule.duplicate",
     "report_schedule.no_recipients",
     "report_schedule.not_found",
+    "report_schedule.of_another_organization",
     "report_schedule.recipient_not_permitted",
     "report_schedule.unsupported_granularity",
     "retention.purge_is_the_instances",

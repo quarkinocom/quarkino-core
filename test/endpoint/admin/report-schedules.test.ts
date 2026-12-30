@@ -323,14 +323,32 @@ describe("POST /admin/report-schedules/ — binding a report to a cadence and an
 
   it("refuses a recipient who may not run the report themselves, naming them", async () => {
     const operator = await ordersOperator();
-    const outsider = await usersOperator();
+    const [sam, kim] = [await usersOperator(), await usersOperator()];
+    await prisma.user.update({
+      where: { id: sam.id },
+      data: { firstName: "Sam", lastName: "Reed" },
+    });
+    await prisma.user.update({ where: { id: kim.id }, data: { firstName: "Kim", lastName: null } });
 
-    const res = await send("POST", URL, operator.cookie, scheduleBody([outsider.id]));
+    const res = await send(
+      "POST",
+      URL,
+      operator.cookie,
+      scheduleBody([sam.id, operator.id, kim.id]),
+    );
 
     // A schedule may not become the route by which somebody receives an
     // aggregate they could not have asked for.
     expect(res.statusCode).toBe(400);
-    expect(res.json().error.message).toContain(outsider.id);
+    // Both at once, by name; their ids are for the form.
+    const { key, message, details } = res.json().error;
+    expect(key).toBe("report_schedule.recipient_not_permitted");
+    expect(details.recipients).toEqual([
+      { userId: sam.id, name: "Sam Reed" },
+      { userId: kim.id, name: "Kim" },
+    ]);
+    expect(message).toContain("Sam Reed and Kim");
+    expect(message).not.toContain(sam.id);
     await expect(prisma.reportSchedule.count()).resolves.toBe(0);
   });
 
@@ -581,13 +599,25 @@ describe("GET /admin/report-schedules/{id} — one standing disclosure", () => {
 
     const listed = (await send("GET", URL, wide.cookie)).json() as { schedules: { id: string }[] };
     expect(listed.schedules.map((row) => row.id)).toEqual([theirs]);
-    expect((await send("GET", item(theirs), wide.cookie)).statusCode).toBe(200);
+    const opened = await send("GET", item(theirs), wide.cookie);
+    expect(opened.statusCode).toBe(200);
+    // Whose it is, on both reads, so the panel can say so before a button is pressed.
+    const whose = { id: other.id, name: "Acme" };
+    expect(opened.json().schedule.organization).toEqual(whose);
+    expect(listed.schedules[0]).toMatchObject({ organization: whose });
     expect((await send("GET", `${item(theirs)}/runs`, wide.cookie)).statusCode).toBe(200);
     expect((await send("GET", item(withheld), wide.cookie)).statusCode).toBe(404);
 
-    const off = await send("PATCH", item(theirs), wide.cookie, { isEnabled: false });
-    expect(off.statusCode, off.body).toBe(404);
-    expect((await send("DELETE", item(theirs), wide.cookie)).statusCode).toBe(404);
+    const off = await send("PATCH", `${item(theirs)}/enabled`, wide.cookie, { enabled: false });
+    const refused = (res: LightMyRequestResponse) => [res.statusCode, res.json().error.key];
+    const elsewhere = [403, "report_schedule.of_another_organization"];
+    expect(refused(off)).toEqual(elsewhere);
+    expect(refused(await send("DELETE", item(theirs), wide.cookie))).toEqual(elsewhere);
+    expect(refused(await send("PUT", item(theirs), wide.cookie, scheduleBody([wide.id])))).toEqual(
+      elsewhere,
+    );
+    // One they may not read either is still not there.
+    expect((await send("DELETE", item(withheld), wide.cookie)).statusCode).toBe(404);
     expect(await prisma.reportSchedule.count({ where: { id: theirs, isEnabled: true } })).toBe(1);
   });
 

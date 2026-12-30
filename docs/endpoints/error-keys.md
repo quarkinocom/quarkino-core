@@ -11,9 +11,9 @@ A key marked `field` arrives in `error.details.fieldKeys`, under the path of the
 refuses; one marked `key, field` arrives in either. One with no mark is an `error.key` only.
 A field whose value was refused with a sentence and no key answers `validation.invalid`.
 
-2007 keys, 1724 of them in `error.key`.
+2008 keys, 1725 of them in `error.key`.
 
-## kernel (855)
+## kernel (856)
 
 | Key                                                  | Status   | Code                                      | In         |
 | ---------------------------------------------------- | -------- | ----------------------------------------- | ---------- |
@@ -592,6 +592,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `report_schedule.duplicate`                          | 409      | `CONFLICT`                                |            |
 | `report_schedule.no_recipients`                      | 400      | `BAD_REQUEST`                             |            |
 | `report_schedule.not_found`                          | 404      | `NOT_FOUND`                               |            |
+| `report_schedule.of_another_organization`            | 403      | `FORBIDDEN`                               |            |
 | `report_schedule.recipient_not_permitted`            | 400      | `BAD_REQUEST`                             |            |
 | `report_schedule.unsupported_granularity`            | 400, 404 | `BAD_REQUEST`, `NOT_FOUND`                |            |
 | `retention.purge_is_the_instances`                   | 403      | `FORBIDDEN`                               |            |
