@@ -51,11 +51,21 @@ const profileSchema = {
     // when there is none — including when the request has simply lapsed.
     pendingEmail: { type: ["string", "null"] },
     pendingEmailExpiresAt: { type: ["string", "null"] },
-    pendingPhone: { type: ["string", "null"] },
+    pendingPhone: {
+      type: ["string", "null"],
+      description:
+        "The number a code is out to. The same as `phone` while the present number is being proved.",
+    },
     pendingPhoneExpiresAt: { type: ["string", "null"] },
     firstName: { type: ["string", "null"] },
     lastName: { type: ["string", "null"] },
     phone: { type: ["string", "null"] },
+    phoneVerified: {
+      type: "boolean",
+      description:
+        "Whether the account proved that it receives messages at `phone`. False without one, and for " +
+        "a number support or an import wrote: `POST /me/profile/phone/code` sends it a code.",
+    },
     preferredLocale: { type: "string", examples: ["it"] },
     effectiveLocale: { type: "string", examples: ["fa"] },
     direction: { type: "string", enum: ["ltr", "rtl"], examples: ["rtl"] },

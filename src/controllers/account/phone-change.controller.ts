@@ -1,5 +1,9 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { cancelPhoneChange, confirmPhoneChange } from "../../services/auth/phone-change.service.js";
+import {
+  cancelPhoneChange,
+  confirmPhoneChange,
+  requestPresentPhoneCode,
+} from "../../services/auth/phone-change.service.js";
 import { getProfile } from "../../services/account/profile.service.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
 
@@ -23,6 +27,15 @@ export async function postPhoneChangeConfirm(
   // the number they already had.
   const profile = await getProfile(request.user.userId, await resolveRequestLocale(request));
   return reply.code(200).send({ outcome, phone: profile.phone });
+}
+
+/** `POST /me/profile/phone/code` — a code to the number the account has and has not proved. */
+export async function postPresentPhoneCode(request: FastifyRequest, reply: FastifyReply) {
+  const pending = await requestPresentPhoneCode(request.user.userId);
+  return reply
+    .header("cache-control", "private, no-store")
+    .code(200)
+    .send({ pending: { phone: pending.phone, expiresAt: pending.expiresAt.toISOString() } });
 }
 
 /** `DELETE /me/profile/phone` — call off a change that has not completed. */

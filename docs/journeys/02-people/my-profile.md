@@ -23,6 +23,8 @@ flowchart TD
   E -->|"names, language, consent, answers"| OK["Written at once"]
   E -->|"a new phone, fresh step-up"| PP["Pending, a code by SMS, 15 minutes"]
   E -->|"phone null, fresh step-up"| PN["Removed at once"]
+  G -->|"phoneVerified false"| PV["POST /me/profile/phone/code"]
+  PV -->|"a code to the present number"| PC
   PP --> PC["POST /me/profile/phone/confirm"]
   PC -->|changed| OK
   PC -->|"expired, unavailable"| G
@@ -39,7 +41,7 @@ flowchart TD
 
 **Where they are.** "My account" of the site.
 
-1. → `GET /me/profile` → id, email, phone, names, what is pending with its end, `preferredLocale` (chosen)
+1. → `GET /me/profile` → id, email, phone and whether it is proved (`phoneVerified`), names, what is pending with its end, `preferredLocale` (chosen)
    and `effectiveLocale` with `direction` (this request), consent, `metadata`, `missingIdentifiers`, and
    whether a second factor is on or asked for. Nulls, not missing keys.
 2. → `GET /me/profile-fields` ([profile-fields.md](profile-fields.md)) → the questions; the form is drawn.
@@ -86,6 +88,9 @@ out for a save that then fails.
    number gets the code (`account.phone_change_confirm`).
 3. They type the code → `POST /me/profile/phone/confirm` `{ code }` → 200
    `{ outcome: "changed", phone }`. The number is theirs, and proved.
+   Where the number in force is not proved (`phoneVerified: false`: support or an import wrote it), "Confirm this
+   number" beside it → `POST /me/profile/phone/code` → 200 `{ pending: { phone, expiresAt } }`, a code to that number, and the
+   same confirm. No proof is asked for: nothing moves.
 4. Or they cancel → `DELETE /me/profile/phone` → 200 `{ pending: null }`, also when nothing was pending.
 5. Or they remove their number: `PATCH` `{ phone: null }`, with the proof → at once, with whatever was
    pending.
@@ -94,22 +99,24 @@ out for a save that then fails.
 
 **If, and else.**
 
-| What is different                                  | The answer                                                                  | What the person sees                                   | What next                                                            |
-| -------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------- |
-| Not in international form                          | 400 by `phone`; after the pattern, 422 `account.phone_invalid`              | —                                                      | A country picker                                                     |
-| The same number                                    | 200, nothing asked for, nothing counted                                     | —                                                      | —                                                                    |
-| No gateway reaches it, or SMS is stopped           | 422 `account.phone_verification_unavailable`, nothing pending               | "We cannot send to this number"                        | **Dead end** until the instance changes; support can set it unproved |
-| No fresh proof, and the number moves or is removed | 403 code `STEP_UP_REQUIRED`, nothing written, the rest of the body included | The proof's dialog                                     | Repeat; the other fields alone ask nothing                           |
-| The seventh change in an hour                      | 429 `account.phone_changed_too_often`; nothing of the request is written    | —                                                      | Wait, or save the rest without the phone                             |
-| The store that counts is down                      | The same 429: the count fails closed                                        | A reason that is not the real one                      | Later                                                                |
-| Somebody else's number                             | 200, the very same answer; no code is ever sent                             | "Enter the code", and none comes                       | After fifteen minutes it lapses. It must not say more                |
-| The SMS does not arrive                            | The same                                                                    | No "send again" as such: `PATCH` again is a new change | Counts as one of the six                                             |
-| A wrong code                                       | 422 `account.phone_code_invalid`                                            | By the input                                           | Ten tries in fifteen minutes, then 429                               |
-| A code spent already                               | 422, the same                                                               | An error after a success                               | Read the profile: it may have moved                                  |
-| Too late                                           | 200 `expired`                                                               | "The code has run out"                                 | Ask again                                                            |
-| Somebody took the number meanwhile                 | 200 `unavailable`, the old one stands                                       | "This number cannot be used"                           | Another number                                                       |
-| Removing a required or the last identifier         | 422 `account.phone_required` / `account.identifier_required`                | —                                                      | Change it instead                                                    |
-| The code is the same as somebody's open one        | 200: each change is confirmed against its own stored code                   | —                                                      | —                                                                    |
+| What is different                                               | The answer                                                                  | What the person sees                                   | What next                                                               |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------- |
+| Not in international form                                       | 400 by `phone`; after the pattern, 422 `account.phone_invalid`              | —                                                      | A country picker                                                        |
+| The same number                                                 | 200, nothing asked for, nothing counted                                     | —                                                      | —                                                                       |
+| The present number, verified already; none at all               | 409 `account.phone_already_verified`; 422 `account.phone_not_set`           | —                                                      | Offer the button only while `phone` is set and `phoneVerified` is false |
+| Support or an import replaced the number while its code was out | 200 `unavailable`; the new number stands, unproved                          | "This number is no longer on your account"             | Read the profile, ask again                                             |
+| No gateway reaches it, or SMS is stopped                        | 422 `account.phone_verification_unavailable`, nothing pending               | "We cannot send to this number"                        | **Dead end** until the instance changes; support can set it unproved    |
+| No fresh proof, and the number moves or is removed              | 403 code `STEP_UP_REQUIRED`, nothing written, the rest of the body included | The proof's dialog                                     | Repeat; the other fields alone ask nothing                              |
+| The seventh change in an hour                                   | 429 `account.phone_changed_too_often`; nothing of the request is written    | —                                                      | Wait, or save the rest without the phone                                |
+| The store that counts is down                                   | The same 429: the count fails closed                                        | A reason that is not the real one                      | Later                                                                   |
+| Somebody else's number                                          | 200, the very same answer; no code is ever sent                             | "Enter the code", and none comes                       | After fifteen minutes it lapses. It must not say more                   |
+| The SMS does not arrive                                         | The same                                                                    | No "send again" as such: `PATCH` again is a new change | Counts as one of the six                                                |
+| A wrong code                                                    | 422 `account.phone_code_invalid`                                            | By the input                                           | Ten tries in fifteen minutes, then 429                                  |
+| A code spent already                                            | 422, the same                                                               | An error after a success                               | Read the profile: it may have moved                                     |
+| Too late                                                        | 200 `expired`                                                               | "The code has run out"                                 | Ask again                                                               |
+| Somebody took the number meanwhile                              | 200 `unavailable`, the old one stands                                       | "This number cannot be used"                           | Another number                                                          |
+| Removing a required or the last identifier                      | 422 `account.phone_required` / `account.identifier_required`                | —                                                      | Change it instead                                                       |
+| The code is the same as somebody's open one                     | 200: each change is confirmed against its own stored code                   | —                                                      | —                                                                       |
 
 **What else changes.** History. After the change nobody is told that it **happened**: the notice was of
 the request. Contact numbers of the address book are other records and do not move.
@@ -187,6 +194,7 @@ with both addresses, and the activity feed shows "email changed" (`src/services/
 | -------------------------------- | ------- | ------------------------------------------------------------------------------ |
 | `GET /me/profile`                | J1      | [scenario](../../endpoints/scenarios/profile/GET_me_profile.md)                |
 | `PATCH /me/profile`              | J1, J2  | [scenario](../../endpoints/scenarios/profile/PATCH_me_profile.md)              |
+| `POST /me/profile/phone/code`    | J2      | [scenario](../../endpoints/scenarios/profile/POST_me_profile_phone_code.md)    |
 | `POST /me/profile/phone/confirm` | J2      | [scenario](../../endpoints/scenarios/profile/POST_me_profile_phone_confirm.md) |
 | `DELETE /me/profile/phone`       | J2      | [scenario](../../endpoints/scenarios/profile/DELETE_me_profile_phone.md)       |
 | `POST /me/profile/email`         | J3      | [scenario](../../endpoints/scenarios/profile/POST_me_profile_email.md)         |

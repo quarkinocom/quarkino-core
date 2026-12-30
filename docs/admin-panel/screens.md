@@ -32,6 +32,13 @@ took the address meanwhile: ask again with another) or `expired` (ask again). Ta
 `GET /admin/auth/me`, never from the query. A spent or cancelled link lands on the storefront with
 `status=invalid`: nothing says whose it was. It needs `ADMIN_APP_URL` set on the instance.
 
+**The operator's own phone** is the account's, `GET /me/profile` (`phone`, `phoneVerified`, `pendingPhone`), and what a test
+message by SMS is sent to; it must be verified. A new number is `PATCH /me/profile` `{ phone }` (step-up), a number that is
+there and not verified is `POST /me/profile/phone/code` (no step-up; 409 `account.phone_already_verified`), and both end with
+`POST /me/profile/phone/confirm` `{ code }`, or `DELETE /me/profile/phone` to give up. Six requests an hour, together. `/me/phones/` is
+something else, the contact numbers of an address book: nothing there is ever verified, so do not send an operator to it.
+**This browser's push** is `/me/push-devices`: `POST` registers it, `GET` lists them, `DELETE /me/push-devices/{id}` removes one.
+
 ## Phase 2: Shell and shared kits
 
 ### `shell`

@@ -842,6 +842,24 @@ export function applyPendingPhoneChange(id: string, phone: string) {
 }
 
 /**
+ * Stamps the number the account HAS as proved, by a code sent to it. False when
+ * the account's number is another one by now: the condition is in the write, so
+ * a number replaced in the same moment is never stamped with this proof.
+ */
+export async function stampPhoneVerified(id: string, phone: string): Promise<boolean> {
+  const { count } = await prisma.user.updateMany({
+    where: { id, phone, deletedAt: null },
+    data: {
+      phoneVerifiedAt: new Date(),
+      pendingPhone: null,
+      pendingPhoneCodeHash: null,
+      pendingPhoneExpiresAt: null,
+    },
+  });
+  return count === 1;
+}
+
+/**
  * A number an operator puts in force for a person who lost theirs (#252).
  * Unproved: `phoneVerifiedAt` is cleared, and set again the first time a code
  * sent to the number signs the person in, so it counts for no step-up until

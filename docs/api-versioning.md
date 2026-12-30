@@ -11802,3 +11802,11 @@ Without the key, and on an instance with one organisation, both answer as before
 | ----------------------------------------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /admin/links/redirects`, `/{id}` and the writes that answer a rule | additive      | `appliesTo` of a rule of kind `address` carries `id` and `name`, null once the type or vocabulary is deleted.                       |
 | `PATCH /admin/content-types/{id}`                                       | documentation | `redirectOldAddresses` is read when `hierarchy.composedUrls` is switched on too, as it always was. Switching it off writes no rule. |
+
+### The number an account has can be verified
+
+| Operation                              | Change   | Detail                                                                                                                                                                                    |
+| -------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /me/profile/phone/code`          | new      | Sends a code to the account's present, unverified number. 409 `account.phone_already_verified`, 422 `account.phone_not_set`. No step-up; counted with the changes of number, six an hour. |
+| `POST /me/profile/phone/confirm`       | additive | Takes that code too and answers `changed`; `unavailable` also when the number was replaced meanwhile.                                                                                     |
+| `GET /me/profile`, `PATCH /me/profile` | additive | `phoneVerified`. `pendingPhone` equals `phone` while the present number is being proved.                                                                                                  |

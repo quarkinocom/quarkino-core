@@ -63,7 +63,13 @@
       "title": "My account and security",
       "navigation": null,
       "match": ["/admin/auth/me"],
-      "also": ["/me/security", "/me/preferences", "/me/notification-preferences"]
+      "also": [
+        "/me/security",
+        "/me/preferences",
+        "/me/notification-preferences",
+        "/me/profile",
+        "/me/push-devices"
+      ]
     },
     {
       "id": "shell",

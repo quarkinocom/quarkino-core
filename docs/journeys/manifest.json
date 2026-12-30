@@ -121,6 +121,7 @@
       "DELETE /me/profile/email",
       "POST /me/profile/email",
       "DELETE /me/profile/phone",
+      "POST /me/profile/phone/code",
       "POST /me/profile/phone/confirm",
       "GET /me/profile/public",
       "PUT /me/profile/public",

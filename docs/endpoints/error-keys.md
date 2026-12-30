@@ -11,9 +11,9 @@ A key marked `field` arrives in `error.details.fieldKeys`, under the path of the
 refuses; one marked `key, field` arrives in either. One with no mark is an `error.key` only.
 A field whose value was refused with a sentence and no key answers `validation.invalid`.
 
-2006 keys, 1723 of them in `error.key`.
+2008 keys, 1725 of them in `error.key`.
 
-## kernel (857)
+## kernel (859)
 
 | Key                                                  | Status   | Code                                      | In         |
 | ---------------------------------------------------- | -------- | ----------------------------------------- | ---------- |
@@ -31,10 +31,12 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `account.merge_blocked`                              | 409      | `CONFLICT`                                |            |
 | `account.merge_reason_required`                      | 400      | `BAD_REQUEST`                             |            |
 | `account.merge_refused`                              | 403      | `FORBIDDEN`                               |            |
+| `account.phone_already_verified`                     | 409      | `CONFLICT`                                |            |
 | `account.phone_changed_too_often`                    | 429      | `RATE_LIMITED`                            |            |
 | `account.phone_code_invalid`                         | 422      | `VALIDATION_FAILED`                       | key, field |
 | `account.phone_in_use`                               | 409      | `CONFLICT`                                |            |
 | `account.phone_invalid`                              | 400, 422 | `BAD_REQUEST`, `VALIDATION_FAILED`        | key, field |
+| `account.phone_not_set`                              | 422      | `VALIDATION_FAILED`                       | key, field |
 | `account.phone_override_is_the_instances`            | 403      | `FORBIDDEN`                               |            |
 | `account.phone_override_not_your_own`                | 403      | `FORBIDDEN`                               |            |
 | `account.phone_required`                             | 422      | `VALIDATION_FAILED`                       | key, field |

@@ -28,7 +28,9 @@ export const faAccount: Readonly<Record<string, string>> = {
   "account.phone_invalid": "این شماره تلفن معتبر به نظر نمی‌رسد.",
   "account.phone_unchanged": "همین شماره هم‌اکنون روی حساب شماست.",
   "account.phone_verification_unavailable":
-    "نمی‌توانیم کد تأیید را به این شماره بفرستیم؛ فعلاً امکان افزودن آن نیست.",
+    "نمی‌توانیم کد تأیید را به این شماره بفرستیم؛ فعلاً امکان تأیید آن نیست.",
+  "account.phone_not_set": "شمارهٔ تلفنی روی حساب شما نیست. ابتدا یک شماره اضافه کنید.",
+  "account.phone_already_verified": "شمارهٔ تلفن شما پیش‌تر تأیید شده است.",
   "account.phone_code_invalid": "این کد معتبر نیست. بررسی کنید و دوباره تلاش کنید.",
 
   // ترجیحات (M34 T34.6a)

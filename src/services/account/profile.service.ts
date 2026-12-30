@@ -4,62 +4,20 @@ import {
 } from "../auth/required-identifiers.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { findUserById, updateUserProfile } from "../../repositories/user/user.repository.js";
-import {
-  RateLimitedError,
-  StepUpRequiredError,
-  UnauthorizedError,
-  ValidationError,
-} from "../../utils/app-error.js";
+import { StepUpRequiredError, UnauthorizedError, ValidationError } from "../../utils/app-error.js";
 import { resolveTwoFactorStatus } from "../security/two-factor-policy.js";
 import { pendingEmailChangeOf } from "../auth/email-change.service.js";
 import {
   cancelPhoneChange,
   pendingPhoneChangeOf,
   requestPhoneChange,
+  spendPhoneCode,
 } from "../auth/phone-change.service.js";
 import { normalise } from "../auth/identifiers.js";
 import { assertEnabledLocale } from "../i18n/locale-settings.js";
 import { localeDirection } from "../../i18n/locales.js";
 import type { ProfileDTO, UpdateProfileBody } from "../../models/account/profile.types.js";
 import { profileValueCollision, resolveProfileMetadata } from "../user/profile-fields/values.js";
-import { countAndCheck } from "../security/degradable-counter.js";
-
-/**
- * \u{1F512} How often one account may CHANGE its phone number (#870).
- *
- * `User.phone` is `@unique`, so a write that collides answers 400 and a write
- * that does not answers 200 \u2014 which makes this endpoint a lookup for whether a
- * given mobile number has an account here. Any signed-in person can repeat it
- * with a different number each time, undoing each success with `phone: null`.
- * One endpoint away, the two-phase email change refuses a taken address
- * *without saying so* (M34 T34.6b AC 6), so the product held both positions.
- *
- * \u{1F534} #870 could only NARROW that oracle, and said so: *"What closes it is
- * the email flow's shape \u2014 accept the write, hold the number as pending, and
- * only commit it when a code sent TO that number comes back \u2014 and that flow
- * does not exist."* It exists now (#1086). The write no longer carries the
- * phone, so there is no unique violation to read and no 400 to count: a taken
- * number and a free one produce the same pending state and the same response,
- * and the difference between them is only whether an SMS was sent.
- *
- * This ceiling stays, and what it bounds has changed rather than gone. A
- * request now SPENDS MONEY \u2014 an SMS through a metered gateway \u2014 on a
- * destination the caller chooses, which is the open-relay shape the email
- * change is rate-limited for. Six an hour is generous for a person, who changes
- * their number a handful of times in a lifetime, and it is the bill an abuser
- * cannot run past.
- *
- * Counted on every CHANGE rather than on every refusal, which is what keeps it
- * honest in both eras: metering only the rejections would have left the
- * complement free, and it is the send that costs, not the outcome.
- *
- * `failClosed` because `User.phone` is a sign-in IDENTIFIER (`identifiers.ts`
- * resolves it and `password-login.ts` signs that account in), which the
- * degradable counter's own comment names as the one case that must not fall
- * back to a per-instance count an attacker multiplies.
- */
-const PHONE_CHANGES_PER_WINDOW = 6;
-const PHONE_CHANGE_WINDOW_SECONDS = 60 * 60;
 
 type UserRecord = NonNullable<Awaited<ReturnType<typeof findUserById>>>;
 
@@ -80,6 +38,7 @@ async function toProfileDTO(user: UserRecord, effectiveLocale: string): Promise<
     firstName: user.firstName,
     lastName: user.lastName,
     phone: user.phone,
+    phoneVerified: user.phone !== null && user.phoneVerifiedAt !== null,
     pendingPhone: pendingPhone?.phone ?? null,
     pendingPhoneExpiresAt: pendingPhone?.expiresAt.toISOString() ?? null,
     // `User.locale` is the stored site preference, surfaced as `preferredLocale`.
@@ -172,17 +131,7 @@ export async function updateProfile(
   // endpoint stays as it was, and a body that repeats the stored number moves
   // nothing and asks nothing.
   if (phoneMoves && !opts.steppedUp) throw new StepUpRequiredError();
-  if (phoneMoves) {
-    const budget = await countAndCheck(`profile:phone-change:${userId}`, {
-      limit: PHONE_CHANGES_PER_WINDOW,
-      windowSeconds: PHONE_CHANGE_WINDOW_SECONDS,
-      expectedInstances: 1,
-      failClosed: true,
-    });
-    if (!budget.allowed) {
-      throw new RateLimitedError({ messageKey: "account.phone_changed_too_often" });
-    }
-  }
+  if (phoneMoves) await spendPhoneCode(userId);
 
   // \u{1F534} A NEW number is requested; only a removal is written (#1086).
   //

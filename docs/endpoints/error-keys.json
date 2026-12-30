@@ -89,6 +89,12 @@
       "codes": ["FORBIDDEN"]
     },
     {
+      "key": "account.phone_already_verified",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "account.phone_changed_too_often",
       "unit": "kernel",
       "statuses": [429],
@@ -112,6 +118,13 @@
       "unit": "kernel",
       "statuses": [400, 422],
       "codes": ["BAD_REQUEST", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "account.phone_not_set",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
       "in": ["key", "field"]
     },
     {

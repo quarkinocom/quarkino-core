@@ -30,6 +30,8 @@ export interface ProfileDTO {
   firstName: string | null;
   lastName: string | null;
   phone: string | null;
+  /** Whether a code sent to `phone` has come back, or a provider vouched for it. */
+  phoneVerified: boolean;
   /**
    * A requested NUMBER that is not in force yet (#1086), or null.
    *
