@@ -128,7 +128,12 @@ describe("the payments notification events (T81.8)", () => {
     const [key, payload, options] = sent();
     expect(key).toBe("payments.confirmed");
     expect(Object.keys(payload).sort()).toEqual(declared(key));
-    expect(payload).toMatchObject({ amount: "1234.50", currency: "EUR", kind: "wallet_deposit" });
+    expect(payload).toMatchObject({
+      formattedAmount: "EUR 1234.50",
+      amount: "1234.50",
+      currency: "EUR",
+      kind: "wallet_deposit",
+    });
     expect(options).toMatchObject({
       user: "payer@example.test",
       dedupeKey: `payment-confirmed:${row.id}`,

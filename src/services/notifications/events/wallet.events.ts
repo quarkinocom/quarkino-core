@@ -17,10 +17,10 @@ export const walletEvents: NotificationEventDefinition[] = [
     group: "money",
     transactional: true,
     channels: ["EMAIL_SMTP"],
-    variables: ["amount", "currency", "balance", "reason"],
+    variables: ["formattedAmount", "formattedBalance", "amount", "currency", "balance", "reason"],
     defaults: {
-      subject: "{{amount}} {{currency}} added to your wallet",
-      body: "<p>{{amount}} {{currency}} was added to your wallet. Your balance is now <strong>{{balance}} {{currency}}</strong>.</p>",
+      subject: "{{formattedAmount}} added to your wallet",
+      body: "<p>{{formattedAmount}} was added to your wallet. Your balance is now <strong>{{formattedBalance}}</strong>.</p>",
     },
   }),
   defineNotificationEvent({
@@ -31,10 +31,10 @@ export const walletEvents: NotificationEventDefinition[] = [
     group: "money",
     transactional: true,
     channels: ["EMAIL_SMTP"],
-    variables: ["amount", "currency", "balance", "reason"],
+    variables: ["formattedAmount", "formattedBalance", "amount", "currency", "balance", "reason"],
     defaults: {
-      subject: "{{amount}} {{currency}} used from your wallet",
-      body: "<p>{{amount}} {{currency}} was used from your wallet. Your balance is now <strong>{{balance}} {{currency}}</strong>.</p>",
+      subject: "{{formattedAmount}} used from your wallet",
+      body: "<p>{{formattedAmount}} was used from your wallet. Your balance is now <strong>{{formattedBalance}}</strong>.</p>",
     },
   }),
   // M80 T80.3: the two things about a ledger an operator is told, because no

@@ -1,5 +1,5 @@
 import { notify } from "../notifications/notify.js";
-import { formatPlainAmount } from "../currency/format-amount.js";
+import { formatAmountForMessage } from "../currency/format-amount.js";
 import { isDiscretionaryDiscountAlertEnabled } from "../settings/notification-settings.js";
 import { logger } from "../../lib/logger.js";
 
@@ -38,7 +38,7 @@ export async function notifyDiscretionaryDiscount(input: {
       {
         orderNumber: input.orderNumber,
         instrument: input.instrument,
-        amount: `${await formatPlainAmount(input.amountCents, input.currency)} ${input.currency}`,
+        amount: await formatAmountForMessage(input.amountCents, input.currency),
         reason: input.reason,
         actor: input.actor,
       },

@@ -195,4 +195,13 @@ export const enNotification: Readonly<Record<string, string>> = {
   "notification.greeting.named": "Dear {name},",
   "notification.greeting.unnamed": "Hello,",
   "notification.greeting.someone": "there",
+  "notification.value.courier": "the courier",
+  "notification.value.not_given": "not given",
+  "notification.value.refunded_in_full": "Your payment has been refunded in full.",
+  "notification.value.guest": "A guest",
+  "notification.value.your_order": "your order",
+  "notification.value.your_top_up": "your wallet top-up",
+  "notification.value.a_payment": "a payment",
+  "notification.value.discount": "discount",
+  "notification.value.price_override": "price override",
 };

@@ -279,6 +279,8 @@ matches the English label (#20 D14).
   (`PUT …/channels/{id}/patterns`), each of its parameters fed by one of the event's variables (the
   instance's name is not a variable: write it into the pattern's text):
 
+  Amounts, dates and words arrive in the text's language, and a parameter with no value as `-`.
+
   | Event                     | Variables a parameter may take                                |
   | ------------------------- | ------------------------------------------------------------- |
   | `order.confirmation`      | `orderNumber`, `formattedTotal`                               |

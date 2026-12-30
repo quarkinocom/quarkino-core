@@ -165,7 +165,7 @@ describe("customer cancellation + withdrawal (T6.9)", () => {
     expect(await availabilityOf(p.id)).toBe("in_stock");
     expect(mockNotify.notify).toHaveBeenCalledWith(
       "order.cancelled",
-      expect.objectContaining({ refundNote: expect.stringContaining("refunded") }),
+      expect.objectContaining({ courier: "", refundNote: "refunded" }),
       expect.anything(),
     );
   });

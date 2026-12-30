@@ -901,16 +901,16 @@ define({
     const eta = ctx.order.estimatedDeliveryAt
       ? ctx.order.estimatedDeliveryAt.toISOString().slice(0, 10)
       : "";
+    // Facts, each written out in the copy's language where the copy is (`render/reader.ts`).
     await notify(
       arg,
       {
         orderNumber: ctx.order.orderNumber,
-        courier: ctx.order.shippingCourier ?? "the courier",
+        courier: ctx.order.shippingCourier ?? "",
         trackingCode: ctx.order.trackingCode ?? "",
         estimatedDelivery: eta,
         formattedTotal: await formatAmountForMessage(ctx.order.totalCents, ctx.order.currency),
-        refundNote:
-          ctx.order.paymentStatus === "REFUNDED" ? "Your payment has been refunded in full." : "",
+        refundNote: ctx.order.paymentStatus === "REFUNDED" ? "refunded" : "",
         // The state just entered — lets a generic `order.state_changed` template
         // (T29.18c) render "your order is now <state>" for an admin-seeded state.
         // Named in the ORDER's language, which is the language this email is

@@ -1,7 +1,7 @@
 import type { PaymentTransaction } from "../../generated/prisma/client.js";
 import { findUserById } from "../../repositories/user/user.repository.js";
 import { INSTANCE_READER, resolveAdminActors } from "../actor/actor.js";
-import { getCurrency } from "../currency/currency.service.js";
+import { formatAmountForMessage, formatPlainAmount } from "../currency/format-amount.js";
 import { notify } from "../notifications/notify.js";
 
 /**
@@ -11,12 +11,6 @@ import { notify } from "../notifications/notify.js";
  * `notify` never throws into its caller: a slow channel cannot touch the
  * money path.
  */
-
-/** A minor-unit amount as a person reads it, in the currency's own decimals. */
-async function formatAmount(amountMinor: number, currencyCode: string): Promise<string> {
-  const minorUnit = (await getCurrency(currencyCode).catch(() => null))?.minorUnit ?? 2;
-  return (amountMinor / 10 ** minorUnit).toFixed(minorUnit);
-}
 
 const kindOf = (transaction: PaymentTransaction) => transaction.relatedType ?? "payment";
 
@@ -36,7 +30,11 @@ export async function notifyPayerOfConfirmation(
   await notify(
     "payments.confirmed",
     {
-      amount: await formatAmount(transaction.amountMinor, transaction.currencyCode),
+      formattedAmount: await formatAmountForMessage(
+        transaction.amountMinor,
+        transaction.currencyCode,
+      ),
+      amount: await formatPlainAmount(transaction.amountMinor, transaction.currencyCode),
       currency: transaction.currencyCode,
       trackingCode: transaction.trackingCode ?? "",
       kind: kindOf(transaction),
@@ -61,7 +59,11 @@ export async function notifyPayerOfRejection(
   await notify(
     "payments.rejected",
     {
-      amount: await formatAmount(transaction.amountMinor, transaction.currencyCode),
+      formattedAmount: await formatAmountForMessage(
+        transaction.amountMinor,
+        transaction.currencyCode,
+      ),
+      amount: await formatPlainAmount(transaction.amountMinor, transaction.currencyCode),
       currency: transaction.currencyCode,
       trackingCode: transaction.trackingCode ?? "",
       kind: kindOf(transaction),
@@ -88,9 +90,13 @@ export async function notifyOpsOfReceipt(transaction: PaymentTransaction): Promi
       transactionId: transaction.id,
       trackingCode: transaction.trackingCode ?? "",
       kind: kindOf(transaction),
-      amount: await formatAmount(transaction.amountMinor, transaction.currencyCode),
+      formattedAmount: await formatAmountForMessage(
+        transaction.amountMinor,
+        transaction.currencyCode,
+      ),
+      amount: await formatPlainAmount(transaction.amountMinor, transaction.currencyCode),
       currency: transaction.currencyCode,
-      payer: payer?.displayName ?? "A guest",
+      payer: payer?.displayName ?? "",
     },
     {
       dedupeKey: `payment-receipt:${transaction.id}`,

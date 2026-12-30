@@ -539,7 +539,7 @@ export async function notifyExpiringHolds(now: Date = new Date()): Promise<numbe
       {
         title: hold.productEntry?.title ?? "",
         reference: typeof data.reference === "string" ? data.reference : "",
-        expiresAt: hold.expiresAt.toISOString().slice(0, 16).replace("T", " "),
+        expiresAt: hold.expiresAt.toISOString(),
         hoursLeft: String(
           Math.max(1, Math.round((hold.expiresAt.getTime() - now.getTime()) / 3_600_000)),
         ),

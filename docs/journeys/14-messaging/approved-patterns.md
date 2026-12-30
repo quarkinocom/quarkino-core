@@ -43,7 +43,7 @@ flowchart LR
 3. `PUT /admin/notifications/channels/{id}/patterns` → 200 with the binding and `check: {usable, …}` as the gateway answered just now.
 4. In [events](events-and-routing.md) they set the event's `smsForm`: `pattern` (send nothing else), `text`, or `either`.
 
-**Result.** The event's SMS leaves as that pattern wherever this channel carries it.
+**Result.** The event's SMS leaves as that pattern wherever this channel carries it. Each value is what a person reads in the binding's language: `۸۴۰٬۰۰۰ تومان`, a date in the instance's calendar, "not given" for a tracking code the order lacks. None is empty: a value with nothing to say is `-`.
 
 **If, and else.**
 
