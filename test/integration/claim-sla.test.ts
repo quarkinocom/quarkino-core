@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { composeFirstParty } from "../helpers/composition.js";
 
 /**
  * The return queue's alarm (M51 T51.8a, #317).
@@ -31,6 +32,9 @@ const { prisma, resetDatabase, seedClaimWorkflowForTest, seedOrderWorkflowForTes
   await import("../helpers/db.js");
 const { makeFiscalOrder, seedSellerIdentity } = await import("../helpers/fiscal.js");
 const { sweepClaimSla } = await import("../../src/services/order/claim/claim-sla.service.js");
+
+// The states and reasons are named in words, and the words are the modules'.
+await composeFirstParty();
 
 const HOUR = 60 * 60 * 1000;
 
@@ -92,7 +96,7 @@ describe("what the sweep says, and what it does not (AC1, AC6)", () => {
         stateName: expect.any(String) as unknown as string,
         ageHours: "30",
         customer: "buyer@x.test",
-        reasonName: "withdrawal",
+        reasonName: "Right of withdrawal",
       },
     ]);
   });

@@ -503,12 +503,13 @@ describe("what the delete strategy assumes about the schema (#30)", () => {
     // slower for no reason anybody could name.
     // 7 since F-159: a renewal cycle points at the invoice it was issued as, and its
     // charge attempts point at the cycle. Two small tables, named here.
+    // 8 since #356: one row for each overdue invoice that was told, pointing at it.
     expect(
       closure.length,
       `the tables that must be truncated with the append-only ledgers have grown to ` +
         `${closure.length}: ${closure.join(", ")}. Check what new foreign key points at one of ` +
         `them before raising this number.`,
-    ).toBeLessThanOrEqual(7);
+    ).toBeLessThanOrEqual(8);
   });
 
   it("🔒 empties an append-only ledger the database refuses to let a test delete from", async () => {

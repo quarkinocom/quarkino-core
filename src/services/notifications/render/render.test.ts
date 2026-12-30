@@ -120,7 +120,7 @@ describe("the text made from a body", () => {
     const lines = "Write &lt;b&gt; for <b>, &amp; for &.\nBye now";
     expect(renderEmailMessage(template, {}).text).toBe(lines);
     expect(renderForContract(template, {}, { contract: "text", to: "+1" })).toMatchObject({
-      text: lines.replace("\n", " "),
+      text: lines.replaceAll("\n", " "),
     });
     expect(renderForContract(template, {}, { contract: "chat", to: "1" })).toMatchObject({
       text: lines,

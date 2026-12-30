@@ -19,7 +19,7 @@ import { allowedReturnUrl } from "../settings/storefront-url.js";
 import { organizationById } from "../settings/setting-resolution.js";
 import { resolveDefaultPaymentProvider } from "./payment-provider.service.js";
 import { getPaymentProvider } from "./providers/registry.js";
-import { settle } from "./payment-settlement.service.js";
+import { REFUSED_START_SOURCE, settle } from "./payment-settlement.service.js";
 import type { PaymentProvider, PaymentStartResult } from "./providers/types.js";
 
 /**
@@ -198,7 +198,9 @@ async function closeRefused(transactionId: string, error: AppError): Promise<voi
   try {
     const current = await findPaymentTransactionById(transactionId);
     if (!current || current.providerRef) return;
-    await settle(transactionId, "FAILED", { source: `payment-start:${current.providerKey}` });
+    await settle(transactionId, "FAILED", {
+      source: `${REFUSED_START_SOURCE}${current.providerKey}`,
+    });
   } catch (fault) {
     // The caller is answered what the gateway said, whatever became of the row.
     logger.error(

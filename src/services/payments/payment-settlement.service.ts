@@ -217,6 +217,9 @@ export const isApplied = (transaction: PaymentTransaction): boolean =>
 const sameCurrency = (a: string, b: string | null) =>
   b !== null && a.trim().toUpperCase() === b.trim().toUpperCase();
 
+/** What a start the gateway refused is settled by, before the gateway's key: the attempt never began. */
+export const REFUSED_START_SOURCE = "payment-start:";
+
 /** Who is settling, as a kind's follow-on is told. */
 function actorOf(evidence: { source: string; operator?: OfflineDeskOperator }): PaymentActor {
   return evidence.operator
@@ -431,7 +434,9 @@ export async function settle(
     await told.kind.afterClosed?.(told.id, closed, {
       transactionId: current.id,
       providerKey: current.providerKey,
-      begun: settled.providerRef !== null,
+      // A transfer has no reference either, and the order names it: only a start
+      // the gateway refused was never begun.
+      begun: !evidence.source.startsWith(REFUSED_START_SOURCE),
       actor: actorOf(evidence),
     });
   }

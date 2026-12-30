@@ -133,7 +133,7 @@ describe("the save is first: the delete counts it", () => {
 
   it.each([
     [
-      "products:1",
+      "products",
       (tx: Prisma.TransactionClient) =>
         tx.entry.create({
           data: {
@@ -147,7 +147,7 @@ describe("the save is first: the delete counts it", () => {
         }),
     ],
     [
-      "shippingMethods:1",
+      "shippingMethods",
       (tx: Prisma.TransactionClient) => tx.shippingMethod.create({ data: method }),
     ],
   ])("🔴 %s: 409, and the class stays", async (blocker, save) => {
@@ -159,7 +159,7 @@ describe("the save is first: the delete counts it", () => {
       () => call("DELETE", `/admin/tax/classes/${classId}`),
     );
     expectError(answer, 409);
-    expect(answer.body).toContain(blocker);
+    expect(answer.json().error.details.uses).toMatchObject({ [blocker]: 1 });
     expect(await prisma.taxClass.count({ where: { id: classId } })).toBe(1);
   });
 });
