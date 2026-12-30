@@ -19,7 +19,8 @@ export async function leaveWaitlist(
 
 /** `GET /me/waitlist`: the caller's own open requests to be told a product returned. */
 export async function getOwnWaitlist(request: FastifyRequest, reply: FastifyReply) {
-  return reply.code(200).send({ items: await listOwnWaitlist(request.user.userId) });
+  const items = await listOwnWaitlist(request.user.userId, request.server.config.PUBLIC_APP_URL);
+  return reply.code(200).send({ items });
 }
 
 /** `DELETE /me/waitlist/{productUnitId}`: the caller's account leaves that unit's list. */
