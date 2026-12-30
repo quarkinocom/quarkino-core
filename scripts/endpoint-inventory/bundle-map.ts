@@ -4911,4 +4911,23 @@ export const BUNDLES: BundleDef[] = [
       "Another organisation's file is a 404.",
     ],
   },
+  {
+    id: "T30.264",
+    title: "An entry's terms, read back",
+    lane: "L5",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: ["GET /admin/entries/{id}/terms"],
+    routes: ["src/routes/admin/content-entries.routes.ts"],
+    focus:
+      "What the PUT beside it replaces (#368). Its own bundle because T30.33 is at the ten-endpoint " +
+      "cap. The scenario class is WHAT IS LEFT OUT: a term of a field the reader may not see is not " +
+      "named, and a client that would write the list back is told that there is one.",
+    extraAcs: [
+      "Both a field's terms and those set directly are in it, a retired one too.",
+      "A withheld vocabulary's terms are absent and `hasWithheld` is true.",
+      "An entry of another organisation, or pinned to another role, is the 404 of an unknown id.",
+    ],
+  },
 ];

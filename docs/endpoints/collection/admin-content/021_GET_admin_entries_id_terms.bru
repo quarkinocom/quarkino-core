@@ -1,0 +1,24 @@
+meta {
+  name: An entry's terms, of every vocabulary
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{baseUrl}}/admin/entries/:id/terms
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/entries/{id}/terms
+  Tier: authenticated-read · Auth: admin
+}
