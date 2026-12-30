@@ -686,7 +686,8 @@ export default fp(async function authPlugin(fastify: FastifyInstance, options: A
     if (permission !== undefined) schema["x-permission"] = permission;
     if (capability !== undefined) schema["x-capability"] = capability;
     if (routeOptions.url.startsWith("/admin/")) schema["x-authorization"] = authorization;
-    // From the guard that refuses, so the document cannot say otherwise (#368).
+    // From the guard that refuses, so the document cannot say otherwise (#368). A
+    // route refused further in declares the mark in its schema (instance-guard.ts).
     const speaker = instanceSpeakerOf([routeOptions.onRequest ?? []].flat());
     if (speaker !== undefined) schema["x-instance-only"] = speaker;
     routeOptions.schema = schema;

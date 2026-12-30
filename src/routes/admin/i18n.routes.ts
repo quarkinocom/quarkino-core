@@ -119,6 +119,10 @@ export default function adminI18nRoutes(fastify: FastifyInstance) {
         tags: [tag],
         summary: "Upsert a record's translations for a locale (atomic, multi-field)",
         operationId: "saveTranslations",
+        description:
+          "A type every organisation shares (content types and fields, vocabularies and terms, spec " +
+          "forms, form questions) is the instance's to translate: an operator who does not speak " +
+          "for it is 403 `translation.rows_are_the_instances`.",
         security: sec,
         params: entityParamsSchema,
         body: {
@@ -186,6 +190,7 @@ export default function adminI18nRoutes(fastify: FastifyInstance) {
         tags: [localesTag],
         summary: "The languages this instance knows, which are enabled, and the default",
         operationId: "listLocales",
+        "x-instance-only": "all_orgs",
         description:
           "Every language the build knows (the kernel's, each enabled module's and the operator's " +
           "directory's), with its direction, where it comes from, whether it is enabled or the " +
@@ -205,6 +210,7 @@ export default function adminI18nRoutes(fastify: FastifyInstance) {
         tags: [localesTag],
         summary: "Replace the enabled languages and the default together",
         operationId: "replaceLocales",
+        "x-instance-only": "all_orgs",
         description:
           "Both settings change in one transaction, or neither does. The default must be one of " +
           "the enabled languages. Disabling a language deletes nothing: its content, its people's " +
@@ -231,6 +237,7 @@ export default function adminI18nRoutes(fastify: FastifyInstance) {
         tags: [localesTag],
         summary: "What making a language the default would leave without a fallback",
         operationId: "getLocaleDefaultImpact",
+        "x-instance-only": "all_orgs",
         description:
           "Per type translated as whole rows, how many translation groups have no record in the " +
           "language. A content read falls back to the default's record, so those would have none. " +
@@ -262,6 +269,7 @@ export default function adminI18nRoutes(fastify: FastifyInstance) {
         tags: [messagesTag],
         summary: "Browse the system's messages in one language, with their overrides",
         operationId: "listMessages",
+        "x-instance-only": "all_orgs",
         description:
           "Every key of the `en` baseline, and every override of the language whose key is gone, " +
           "by key: the `en` base, the base in the language, the override and what a reader is " +
@@ -289,6 +297,7 @@ export default function adminI18nRoutes(fastify: FastifyInstance) {
         tags: [messagesTag],
         summary: "One message in one language",
         operationId: "getMessage",
+        "x-instance-only": "all_orgs",
         description:
           "The message as the list shows it. 404 when neither the catalogue nor an override has " +
           "the key.",
@@ -315,6 +324,7 @@ export default function adminI18nRoutes(fastify: FastifyInstance) {
         tags: [messagesTag],
         summary: "Set or replace the override of one message in one language",
         operationId: "replaceMessageOverride",
+        "x-instance-only": "all_orgs",
         description:
           "Idempotent: the same text again changes nothing. The key must be in the `en` baseline " +
           "and the language known (enabled or not). The text is trimmed, at most 1,000 " +
@@ -344,6 +354,7 @@ export default function adminI18nRoutes(fastify: FastifyInstance) {
         tags: [messagesTag],
         summary: "Remove the override of one message, bringing the base back",
         operationId: "deleteMessageOverride",
+        "x-instance-only": "all_orgs",
         description:
           "404 when the message has no override in the language. The removed text stays in the " +
           "history, from which `/admin/history` can put it back.",

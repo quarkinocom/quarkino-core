@@ -64,6 +64,7 @@ export default function adminFormFieldRoutes(fastify: FastifyInstance) {
         tags: ["admin"],
         summary: "Create a field definition",
         operationId: "createFormField",
+        "x-instance-only": "all_orgs",
         description:
           "Creates a reusable field. Choice types (SELECT/MULTISELECT/RADIO) require at least one " +
           "option; `key` must be unique.",
@@ -128,6 +129,7 @@ export default function adminFormFieldRoutes(fastify: FastifyInstance) {
         tags: ["admin"],
         summary: "Update a field definition",
         operationId: "updateFormField",
+        "x-instance-only": "all_orgs",
         security: [{ cookieAuth: [] }],
         params: idParamsSchema,
         body: updateFieldBodySchema,
@@ -153,6 +155,7 @@ export default function adminFormFieldRoutes(fastify: FastifyInstance) {
         tags: ["admin"],
         summary: "Delete a field definition",
         operationId: "deleteFormField",
+        "x-instance-only": "all_orgs",
         description: "Fails with 409 if the field is still assigned to any form.",
         security: [{ cookieAuth: [] }],
         params: idParamsSchema,

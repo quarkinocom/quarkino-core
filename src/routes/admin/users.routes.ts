@@ -284,6 +284,7 @@ export default function adminUserRoutes(fastify: FastifyInstance) {
         tags: ["admin-users"],
         summary: "Put a new phone number in force for a person who lost theirs",
         operationId: "overrideUserPhone",
+        "x-instance-only": "all_orgs",
         description:
           "For a person who lost their phone and cannot sign in to enter the code a change " +
           "waits for (#252). Writes the number at once, unproved: `phoneVerifiedAt` is cleared " +

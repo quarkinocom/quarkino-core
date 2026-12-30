@@ -165,17 +165,19 @@ narrows the rows, not the right. An `x-permission` with `*`, such as `content.*.
 grant on any one type; the rows are narrowed.
 
 Some operations are the whole instance's, and refuse an operator acting for one organisation whatever they hold there.
-Those a guard of the route refuses say so as `x-instance-only`, taken from that guard:
+Every one that does so whatever is sent says it as `x-instance-only`:
 
 | `x-instance-only` | Who may send it                                                                            |
 | ----------------- | ------------------------------------------------------------------------------------------ |
 | `all_orgs`        | Whoever acts in the root organisation, or holds its permission for every one (`:all_orgs`) |
 | `root`            | Only whoever acts in the root organisation                                                 |
 
-**No mark is not a promise that it is open.** About a hundred operations are refused further in, by a controller or a
-service, and carry none: storage, webhooks, languages, messages, content fields and types, layout templates, spec
-forms, vocabularies, some of tax, chat bots. `REFUSED_BELOW_THE_ROUTE` in
-`test/endpoint/_meta/instance-writes.test.ts` names each. For those keep what the menu says (`readOnly`), and read the 403.
+**No mark means that being in an organisation does not by itself refuse it.** It does not mean every request is
+taken: an operation that keeps one part for the instance (one list, one field, one kind of record) has no mark, and
+its description says which part and with which 403. These are bulk actions and saved views of `users`, the
+translation of a shared record, a setting's definition, `tax` on the desk's new customer, the wallets without a
+`userId`, and an organisation's `key` and `status`. Show such an operation, and hide or explain the part. A restore
+from the history has no mark either, and works only from the root organisation: offer it there.
 
 A 403 still happens (a grant may end while the page is open): say so and read `GET /admin/me` again.
 `GET /admin/permissions/explain` answers why an account is refused a permission; it is for

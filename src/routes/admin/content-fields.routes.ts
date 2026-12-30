@@ -63,6 +63,7 @@ export default function adminContentFieldRoutes(fastify: FastifyInstance) {
         tags: ["admin-content"],
         summary: "Create a content field definition",
         operationId: "createContentField",
+        "x-instance-only": "all_orgs",
         description:
           "SELECT/MULTISELECT require options, or `optionsFrom` naming a list an enabled module " +
           "offers and no options of their own; REFERENCE requires refContentTypeKey; GROUP requires " +
@@ -106,6 +107,7 @@ export default function adminContentFieldRoutes(fastify: FastifyInstance) {
         tags: ["admin-content"],
         summary: "Update a content field definition",
         operationId: "updateContentField",
+        "x-instance-only": "all_orgs",
         security: [{ cookieAuth: [] }],
         params: idParamsSchema,
         body: updateContentFieldBodySchema,
@@ -131,6 +133,7 @@ export default function adminContentFieldRoutes(fastify: FastifyInstance) {
         tags: ["admin-content"],
         summary: "Delete a content field (blocked if attached to any content type)",
         operationId: "deleteContentField",
+        "x-instance-only": "all_orgs",
         security: [{ cookieAuth: [] }],
         params: idParamsSchema,
         response: {
@@ -160,6 +163,7 @@ export default function adminContentFieldRoutes(fastify: FastifyInstance) {
         tags: ["admin-content"],
         summary: "Deactivate a content field (keeps it out of the picker, preserves history)",
         operationId: "deactivateContentField",
+        "x-instance-only": "all_orgs",
         security: [{ cookieAuth: [] }],
         params: idParamsSchema,
         response: { 200: contentFieldResponseSchema, 401: errorRef, 403: errorRef, 404: errorRef },

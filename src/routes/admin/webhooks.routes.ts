@@ -76,6 +76,7 @@ export default function adminWebhookRoutes(fastify: FastifyInstance) {
         tags: [tag],
         summary: "List webhook subscriptions (paginated)",
         operationId: "listWebhookSubscriptions",
+        "x-instance-only": "all_orgs",
         description:
           "The URLs subscribed to domain events, with whether each is on, why the system " +
           "switched one off, and since when it fails. No secret is in this response. " +
@@ -105,6 +106,7 @@ export default function adminWebhookRoutes(fastify: FastifyInstance) {
         tags: [tag],
         summary: "Subscribe a URL to domain events (its secret answered once)",
         operationId: "createWebhookSubscription",
+        "x-instance-only": "all_orgs",
         description:
           "Answers the subscription and its signing secret, and **this response is the only " +
           "place the secret appears**. The URL is `https:` with a public host (422 " +
@@ -135,6 +137,7 @@ export default function adminWebhookRoutes(fastify: FastifyInstance) {
         tags: [tag],
         summary: "List the events a webhook can be sent",
         operationId: "listWebhookEvents",
+        "x-instance-only": "all_orgs",
         description:
           "Every domain event composed on this instance, by key, with what it states, the " +
           "version that promises its payload, its stability and the JSON Schema of its payload " +
@@ -162,6 +165,7 @@ export default function adminWebhookRoutes(fastify: FastifyInstance) {
         tags: [tag],
         summary: "Read a webhook subscription",
         operationId: "getWebhookSubscription",
+        "x-instance-only": "all_orgs",
         description:
           "The subscription as it stands. No secret is in this response. " + INSTANCE_ONLY,
         "x-stability": STABILITY,
@@ -190,6 +194,7 @@ export default function adminWebhookRoutes(fastify: FastifyInstance) {
         tags: [tag],
         summary: "Change a webhook subscription",
         operationId: "updateWebhookSubscription",
+        "x-instance-only": "all_orgs",
         description:
           "Its URL, events, description, and whether it is on. `enabled: true` switches on a " +
           "subscription an operator or the system switched off, and forgets since when it " +
@@ -223,6 +228,7 @@ export default function adminWebhookRoutes(fastify: FastifyInstance) {
         tags: [tag],
         summary: "Delete a webhook subscription",
         operationId: "deleteWebhookSubscription",
+        "x-instance-only": "all_orgs",
         description:
           "The subscription and the log of what was sent to it. A delivery still to be tried " +
           "is not sent. Requires a FRESH step-up. " +
@@ -250,6 +256,7 @@ export default function adminWebhookRoutes(fastify: FastifyInstance) {
         tags: [tag],
         summary: "List what was sent to a webhook subscription (paginated)",
         operationId: "listWebhookDeliveries",
+        "x-instance-only": "all_orgs",
         description:
           "Each event sent to the subscription, newest first: its status, how many attempts, " +
           "when the next is, and what the last was answered (a status code and the first line " +
@@ -286,6 +293,7 @@ export default function adminWebhookRoutes(fastify: FastifyInstance) {
         tags: [tag],
         summary: "Send a delivery again",
         operationId: "resendWebhookDelivery",
+        "x-instance-only": "all_orgs",
         description:
           "Puts a delivered or failed delivery back on its way: the same event and the same " +
           "`webhook-id`, so a receiver that had it dedupes, and a new round of ten attempts. " +
@@ -321,6 +329,7 @@ export default function adminWebhookRoutes(fastify: FastifyInstance) {
         tags: [tag],
         summary: "Rotate a webhook subscription's secret (the new one answered once)",
         operationId: "rotateWebhookSecret",
+        "x-instance-only": "all_orgs",
         description:
           "Answers a new signing secret, and **this response is the only place it appears**. " +
           "The current one keeps signing beside it for 24 hours (two signatures on each " +
@@ -357,6 +366,7 @@ export default function adminWebhookRoutes(fastify: FastifyInstance) {
         tags: [tag],
         summary: "Send a webhook subscription a test event",
         operationId: "sendTestWebhook",
+        "x-instance-only": "all_orgs",
         description:
           "Sends the event `webhook.test`, whose data is `{ subscriptionId }`, signed as any " +
           "other, with a `webhook-id` of its own. It is a delivery like any other: in the " +

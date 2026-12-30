@@ -26,6 +26,19 @@ const SPEAKS = "quarkinoInstanceSpeaker";
  */
 export type InstanceSpeaker = "all_orgs" | "root";
 
+declare module "fastify" {
+  interface FastifySchema {
+    /**
+     * Declared by a route whose refusal comes from a controller or a service,
+     * and by no other: a guard of the route says it by itself. Only where the
+     * refusal is the same whatever is sent; one that depends on the request is
+     * told in the operation's description. Held to the real answers, both ways,
+     * by `test/endpoint/_meta/instance-writes.test.ts`.
+     */
+    "x-instance-only"?: InstanceSpeaker;
+  }
+}
+
 /** What a route's guards ask of its caller, the narrower of them; undefined when none asks. */
 export function instanceSpeakerOf(hooks: readonly unknown[]): InstanceSpeaker | undefined {
   const asked = hooks.map((hook) => (hook as Record<string, unknown>)[SPEAKS]);

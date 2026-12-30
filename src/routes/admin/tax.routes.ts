@@ -146,6 +146,7 @@ export default function adminTaxRoutes(fastify: FastifyInstance) {
         tags: [tag],
         summary: "Delete a tax class nothing names",
         operationId: "deleteTaxClass",
+        "x-instance-only": "all_orgs",
         description:
           "Refused with 409 while a rate, a shipping method, a product (one in the trash too) or a content type's sale config names the class (the message " +
           "says which, and how many), and for the default class, and with 403 to an operator acting in another organisation. " +
@@ -198,6 +199,7 @@ export default function adminTaxRoutes(fastify: FastifyInstance) {
         tags: [tag],
         summary: "Delete a tax zone no rate names",
         operationId: "deleteTaxZone",
+        "x-instance-only": "all_orgs",
         description:
           "Refused with 409 while any rate names the zone, and for the default zone, and with 403 to an operator acting in another organisation. A " +
           "rate goes by `DELETE /admin/tax/rates/{id}`; an order keeps what it was taxed under either way.",
@@ -217,6 +219,7 @@ export default function adminTaxRoutes(fastify: FastifyInstance) {
         tags: [tag],
         summary: "Create a tax zone",
         operationId: "createTaxZone",
+        "x-instance-only": "all_orgs",
         description:
           "A zone may narrow by country, region or postcode prefix; the most specific match wins.",
         security: sec,
@@ -235,6 +238,7 @@ export default function adminTaxRoutes(fastify: FastifyInstance) {
         tags: [tag],
         summary: "Update a tax zone",
         operationId: "updateTaxZone",
+        "x-instance-only": "all_orgs",
         security: sec,
         params: taxIdParamsSchema,
         body: updateTaxZoneBodySchema,
@@ -321,6 +325,7 @@ export default function adminTaxRoutes(fastify: FastifyInstance) {
         tags: [tag],
         summary: "Delete a tax rate",
         operationId: "deleteTaxRate",
+        "x-instance-only": "all_orgs",
         description:
           "For a rate made by mistake, and before deleting its zone. Orders keep the rules they " +
           "were taxed under. A sale made after it finds the zone's other rates, or none: to change " +

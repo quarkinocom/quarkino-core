@@ -61,6 +61,7 @@ export default function adminStorageRoutes(fastify: FastifyInstance) {
         tags,
         summary: "Where files are stored, and whether each store answers",
         operationId: "getStorageStatus",
+        "x-instance-only": "all_orgs",
         description:
           "The active and private locations, every configured location with whether a canary " +
           "object answered (at most three seconds each) and how many stored objects of each kind " +
@@ -81,6 +82,7 @@ export default function adminStorageRoutes(fastify: FastifyInstance) {
         tags,
         summary: "The storage locations configured in the panel",
         operationId: "listStorageLocations",
+        "x-instance-only": "all_orgs",
         description:
           "Locations set here replace the environment's of the same name; a name the panel does " +
           "not set is the environment's (`local`, `s3`, `MEDIA_TARGET_<NAME>_*`), listed by the " +
@@ -100,6 +102,7 @@ export default function adminStorageRoutes(fastify: FastifyInstance) {
         tags,
         summary: "Configure an S3-compatible storage location",
         operationId: "createStorageLocation",
+        "x-instance-only": "all_orgs",
         description:
           "The credential is sealed on arrival and never returned. A name objects already live " +
           "at (the environment's `s3`, or a named target) may be configured here only with the " +
@@ -162,6 +165,7 @@ export default function adminStorageRoutes(fastify: FastifyInstance) {
         tags,
         summary: "Remove a storage location",
         operationId: "deleteStorageLocation",
+        "x-instance-only": "all_orgs",
         description:
           "Refused while any stored object's row names it (409 `storage.location_holds_objects`) " +
           "or while it is the active, private, fallback or mirror location or an upload rule's " +
@@ -194,6 +198,7 @@ export default function adminStorageRoutes(fastify: FastifyInstance) {
         tags,
         summary: "Test a storage location: write, look up and delete a canary object",
         operationId: "testStorageLocation",
+        "x-instance-only": "all_orgs",
         description:
           "Any configured location: the panel's, the environment's or the disk. A failed " +
           "write stops the test; the delete is tried whatever the lookup answered. Each step says " +
@@ -220,6 +225,7 @@ export default function adminStorageRoutes(fastify: FastifyInstance) {
         tags,
         summary: "Choose where private files and generated documents go",
         operationId: "setStoragePrivateLocation",
+        "x-instance-only": "all_orgs",
         description:
           "Private uploads with no target in their rule, and every invoice, export, import and " +
           "personal-data export, go here; null follows the active location. A public location is " +
@@ -249,6 +255,7 @@ export default function adminStorageRoutes(fastify: FastifyInstance) {
         tags,
         summary: "Choose where a read goes when a file is missing at its location",
         operationId: "setStorageFallbackLocation",
+        "x-instance-only": "all_orgs",
         description:
           "#158 B. For a migration's window: a read whose row's location answers that the object " +
           "is not there (and only that: a refusal or a timeout is reported as it is) is answered " +
@@ -278,6 +285,7 @@ export default function adminStorageRoutes(fastify: FastifyInstance) {
         tags,
         summary: "Choose where every write and delete is repeated",
         operationId: "setStorageMirrorLocation",
+        "x-instance-only": "all_orgs",
         description:
           "#158 B. Every object written from now on (an upload, a rendition, a generated document, " +
           "a confirmed direct upload) is written here too, and every delete is repeated, so an " +
@@ -311,6 +319,7 @@ export default function adminStorageRoutes(fastify: FastifyInstance) {
         tags,
         summary: "Move every stored file from one location to another",
         operationId: "startStorageMigration",
+        "x-instance-only": "all_orgs",
         description:
           "#158 C. Queues a migration the worker runs: every file of every kind whose row names the " +
           "source (originals, renditions, upload staging objects, exports, imports, personal-data " +
@@ -345,6 +354,7 @@ export default function adminStorageRoutes(fastify: FastifyInstance) {
         tags,
         summary: "Migrations between locations, newest first",
         operationId: "listStorageMigrations",
+        "x-instance-only": "all_orgs",
         description:
           "#158 C. Every migration and dry run, with its progress counters, by cursor. Not cached.",
         security,
@@ -363,6 +373,7 @@ export default function adminStorageRoutes(fastify: FastifyInstance) {
         tags,
         summary: "One migration and its progress",
         operationId: "getStorageMigration",
+        "x-instance-only": "all_orgs",
         description:
           "#158 C. Rows found, moved, taken again and failed; objects and bytes copied; per kind for " +
           "a dry run; and the source deletion step. The panel polls it. Not cached.",
@@ -385,6 +396,7 @@ export default function adminStorageRoutes(fastify: FastifyInstance) {
         tags,
         summary: "Stop a migration between rows",
         operationId: "cancelStorageMigration",
+        "x-instance-only": "all_orgs",
         description:
           "#158 C. A queued migration ends at once. A running one stops before its next row; every row already moved stays moved and " +
           "its files stay at both locations. A migration that is not queued or running is 409 " +
@@ -408,6 +420,7 @@ export default function adminStorageRoutes(fastify: FastifyInstance) {
         tags,
         summary: "Remove an ended migration's copies at the source",
         operationId: "clearStorageMigrationSource",
+        "x-instance-only": "all_orgs",
         description:
           "#158 C. The separate, explicit step. Queues a job that removes at the source only the " +
           "keys this migration copied or found already at the target, only where no row at the " +

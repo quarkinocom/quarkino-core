@@ -33,6 +33,9 @@ export default function adminSavedViewRoutes(fastify: FastifyInstance) {
         tags: ["admin-saved-views"],
         summary: "List the saved views visible to the admin for a resource",
         operationId: "listSavedViews",
+        description:
+          "The views of the list `users` are for an operator who speaks for the instance, as that " +
+          "list is: anyone else is 403 `user.instance_only`.",
         security: [{ cookieAuth: [] }],
         querystring: listSavedViewsQuerySchema,
         response: { 200: savedViewListResponseSchema, 400: errorRef, 401: errorRef, 403: errorRef },
@@ -56,6 +59,9 @@ export default function adminSavedViewRoutes(fastify: FastifyInstance) {
         tags: ["admin-saved-views"],
         summary: "Create a saved view",
         operationId: "createSavedView",
+        description:
+          "The views of the list `users` are for an operator who speaks for the instance, as that " +
+          "list is: anyone else is 403 `user.instance_only`.",
         security: [{ cookieAuth: [] }],
         body: createSavedViewBodySchema,
         response: {

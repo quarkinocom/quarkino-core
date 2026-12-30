@@ -252,112 +252,6 @@ const READ_FROM_THE_ROOT_ONLY = [
   "GET /admin/notifications/reminders/{key}/occurrences",
 ];
 
-/**
- * Operations a controller or a service refuses, and not a guard of the route, so
- * the document has no `x-instance-only` for them (#368). The list is held to what
- * is answered in both directions: one more is a route to guard, and one that got
- * its guard comes out.
- */
-const REFUSED_BELOW_THE_ROUTE: readonly string[] = [
-  "DELETE /admin/automation/providers/{id}",
-  "DELETE /admin/claims/reasons/{key}",
-  "DELETE /admin/content-fields/{id}",
-  "DELETE /admin/content-types/{id}/fields/{fieldId}",
-  "DELETE /admin/field-sets/{id}",
-  "DELETE /admin/form-fields/{id}",
-  "DELETE /admin/i18n/messages/{locale}/{key}",
-  "DELETE /admin/layout-templates/{id}",
-  "DELETE /admin/settings/{key}",
-  "DELETE /admin/spec-forms/{id}",
-  "DELETE /admin/spec-forms/{id}/groups/{groupId}",
-  "DELETE /admin/spec-forms/{id}/groups/{groupId}/keys/{keyId}",
-  "DELETE /admin/storage/locations/{name}",
-  "DELETE /admin/tax/classes/{id}",
-  "DELETE /admin/tax/rates/{id}",
-  "DELETE /admin/tax/zones/{id}",
-  "DELETE /admin/taxonomies/{id}",
-  "DELETE /admin/taxonomies/{id}/terms/{termId}",
-  "DELETE /admin/users/{id}/second-factor",
-  "DELETE /admin/webhooks/{id}",
-  "GET /admin/automation/providers",
-  "GET /admin/automation/suggestion-quality",
-  "GET /admin/chat-bots/updates",
-  "GET /admin/i18n/locales",
-  "GET /admin/i18n/locales/impact",
-  "GET /admin/i18n/messages",
-  "GET /admin/i18n/messages/{locale}/{key}",
-  "GET /admin/notifications/deliveries/",
-  "GET /admin/notifications/deliveries/{id}",
-  "GET /admin/notifications/reminders/{key}/occurrences",
-  "GET /admin/organizations",
-  "GET /admin/privacy/requests",
-  "GET /admin/storage/locations",
-  "GET /admin/storage/migrations",
-  "GET /admin/storage/migrations/{id}",
-  "GET /admin/storage/status",
-  "GET /admin/ugc/profiles",
-  "GET /admin/webhooks/",
-  "GET /admin/webhooks/events",
-  "GET /admin/webhooks/{id}",
-  "GET /admin/webhooks/{id}/deliveries",
-  "PATCH /admin/automation/providers/{id}",
-  "PATCH /admin/claims/reasons/{key}",
-  "PATCH /admin/content-fields/{id}",
-  "PATCH /admin/content-types/{id}",
-  "PATCH /admin/content-types/{id}/fields/reorder",
-  "PATCH /admin/content-types/{id}/fields/{fieldId}",
-  "PATCH /admin/field-sets/{id}",
-  "PATCH /admin/form-fields/{id}",
-  "PATCH /admin/layout-templates/{id}",
-  "PATCH /admin/spec-forms/{id}",
-  "PATCH /admin/spec-forms/{id}/groups/reorder",
-  "PATCH /admin/spec-forms/{id}/groups/{groupId}",
-  "PATCH /admin/spec-forms/{id}/groups/{groupId}/keys/reorder",
-  "PATCH /admin/spec-forms/{id}/groups/{groupId}/keys/{keyId}",
-  "PATCH /admin/tax/zones/{id}",
-  "PATCH /admin/taxonomies/{id}",
-  "PATCH /admin/taxonomies/{id}/terms/reorder",
-  "PATCH /admin/taxonomies/{id}/terms/{termId}",
-  "PATCH /admin/ugc/profiles/{userId}/moderate",
-  "PATCH /admin/webhooks/{id}",
-  "POST /admin/automation/providers",
-  "POST /admin/chat-bots/channels/{channelId}/webhook",
-  "POST /admin/chat-bots/updates/{id}/retry",
-  "POST /admin/chat-bots/updates/{id}/settle",
-  "POST /admin/claims/reasons",
-  "POST /admin/content-fields/",
-  "POST /admin/content-fields/{id}/deactivate",
-  "POST /admin/content-types/{id}/fields",
-  "POST /admin/field-sets/",
-  "POST /admin/form-fields/",
-  "POST /admin/layout-templates/capture",
-  "POST /admin/settings/",
-  "POST /admin/spec-forms/{id}/groups",
-  "POST /admin/spec-forms/{id}/groups/{groupId}/keys",
-  "POST /admin/storage/locations",
-  "POST /admin/storage/locations/{name}/test",
-  "POST /admin/storage/migrations",
-  "POST /admin/storage/migrations/{id}/cancel",
-  "POST /admin/storage/migrations/{id}/delete-source",
-  "POST /admin/tax/zones",
-  "POST /admin/taxonomies/{id}/terms",
-  "POST /admin/users/{id}/phone-override",
-  "POST /admin/webhooks/",
-  "POST /admin/webhooks/{id}/deliveries/{deliveryId}/resend",
-  "POST /admin/webhooks/{id}/rotate-secret",
-  "POST /admin/webhooks/{id}/test",
-  "PUT /admin/content-types/{key}/sale-rules",
-  "PUT /admin/i18n/locales",
-  "PUT /admin/i18n/messages/{locale}/{key}",
-  "PUT /admin/spec-forms/{id}/groups/{groupId}/keys/{keyId}/translations/{locale}",
-  "PUT /admin/spec-forms/{id}/groups/{groupId}/translations/{locale}",
-  "PUT /admin/spec-forms/{id}/translations/{locale}",
-  "PUT /admin/storage/fallback",
-  "PUT /admin/storage/mirror",
-  "PUT /admin/storage/private-location",
-  "PUT /admin/taxonomies/{id}/terms/{termId}/translations/{locale}",
-];
-
 /** What a read cannot be asked without, where the refusal comes after the query is looked at. */
 const QUERIES: Readonly<Record<string, string>> = {
   "/admin/i18n/locales/impact": "?default=fa",
@@ -513,7 +407,7 @@ describe("the instance's records, written from inside one organisation (#222)", 
     ).toEqual(READ_FROM_THE_ROOT_ONLY);
   }, 200_000);
 
-  it("🔴 marks in the document what its guards refuse, and names the rest (#368)", async () => {
+  it("🔴 marks in the document every operation it refuses whole, and no other (#368)", async () => {
     const operator = await asOperatorIn(app, shop, ALL_CAPABILITIES);
     const everywhere = await asOperatorIn(app, shop, EVERYWHERE);
     const refusedTo = async (who: typeof operator) =>
@@ -533,13 +427,17 @@ describe("the instance's records, written from inside one organisation (#222)", 
     const wrong = [...marks]
       .filter(([name, mark]) => !inside.has(name) || (mark === "root") !== all.has(name))
       .map(([name, mark]) => `${name}: ${mark}`);
-    expect(wrong, "the mark says one thing and the operation does another").toEqual([]);
+    expect(
+      wrong,
+      "the mark says one thing and the operation does another: correct or remove the " +
+        "`x-instance-only` of its schema, or its guard",
+    ).toEqual([]);
     expect(
       [...inside].filter((name) => !marks.has(name)).sort(),
-      "refused below the route, where the document cannot see it: guard the route " +
-        "(src/plugins/instance-guard.ts), and take it out of REFUSED_BELOW_THE_ROUTE when it is",
-    ).toEqual([...REFUSED_BELOW_THE_ROUTE].sort());
-    expect(marks.size).toBeGreaterThan(190);
+      "refused, and the document does not say so: guard the route (src/plugins/instance-guard.ts), " +
+        "or declare `x-instance-only` in its schema where a service refuses it",
+    ).toEqual([]);
+    expect(marks.size).toBeGreaterThan(280);
   }, 400_000);
 
   it("counts everybody's accounts and files only for who speaks for the instance", async () => {

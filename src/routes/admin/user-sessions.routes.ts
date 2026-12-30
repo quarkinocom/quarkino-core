@@ -140,6 +140,7 @@ export default function adminUserSessionRoutes(fastify: FastifyInstance) {
         tags: ["admin-users"],
         summary: "Remove this account's lost second sign-in step",
         operationId: "removeUserSecondFactor",
+        "x-instance-only": "all_orgs",
         description:
           "Takes away the authenticator, every passkey and every recovery code in one step, for a " +
           "person who lost them and cannot use the owner's own route. Needs " +
