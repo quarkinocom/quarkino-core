@@ -196,7 +196,7 @@ export async function releaseRelatedOrder(
    * the reason a person or a gateway gave, which goes in the note operators
    * read and is never made the event's text.
    */
-  text: { messageKey?: string; note?: string | null } = {},
+  text: { messageKey?: string; note?: string | null; keepAttempt?: boolean } = {},
   /**
    * The operator who decided it, when one did (#987). A gateway decline has
    * none and passes nothing; an offline receipt an operator refused has a name,
@@ -212,7 +212,11 @@ export async function releaseRelatedOrder(
   // deliberately not released either: a deposit has arrived, and the balance is
   // owed on an order that is already payable — there is nothing to release.
   if (!order || order.paymentStatus !== "PENDING") return;
-  await updateOrder(order.id, { paymentIntentId: null, paymentProviderKey: null });
+  // Unless what ended was refused before it began: what the order names is then
+  // another attempt, which may be open at its gateway.
+  if (!text.keepAttempt) {
+    await updateOrder(order.id, { paymentIntentId: null, paymentProviderKey: null });
+  }
   const adminId = actor ? actorAdminId(actor) : null;
   await appendOrderEvent(order.id, {
     type: outcome === "CANCELLED" ? "payment_abandoned" : "payment_failed",
