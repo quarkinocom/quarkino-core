@@ -164,6 +164,19 @@ A held permission covers a wanted one segment by segment: the same number of seg
 narrows the rows, not the right. An `x-permission` with `*`, such as `content.*.view`, is covered by a
 grant on any one type; the rows are narrowed.
 
+Some operations are the whole instance's, and refuse an operator acting for one organisation whatever they hold there.
+Those a guard of the route refuses say so as `x-instance-only`, taken from that guard:
+
+| `x-instance-only` | Who may send it                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------ |
+| `all_orgs`        | Whoever acts in the root organisation, or holds its permission for every one (`:all_orgs`) |
+| `root`            | Only whoever acts in the root organisation                                                 |
+
+**No mark is not a promise that it is open.** About a hundred operations are refused further in, by a controller or a
+service, and carry none: storage, webhooks, languages, messages, content fields and types, layout templates, spec
+forms, vocabularies, some of tax, chat bots. `REFUSED_BELOW_THE_ROUTE` in
+`test/endpoint/_meta/instance-writes.test.ts` names each. For those keep what the menu says (`readOnly`), and read the 403.
+
 A 403 still happens (a grant may end while the page is open): say so and read `GET /admin/me` again.
 `GET /admin/permissions/explain` answers why an account is refused a permission; it is for
 administrators, not something to call per button.

@@ -50,7 +50,7 @@ import {
   resolveMemberships,
   type ResolvedMembership,
 } from "../services/organization/membership.service.js";
-import { refusesAsker, type Asker } from "./instance-guard.js";
+import { instanceSpeakerOf, refusesAsker, type Asker } from "./instance-guard.js";
 import type { NavGroupDefinition, NavItemPlacement } from "../services/admin-nav/types.js";
 import { routeAuthorizationOf } from "../services/authz/route-authorization.js";
 import { assertDeclaredPermissions, permissionGranted } from "../services/authz/catalog.js";
@@ -686,6 +686,9 @@ export default fp(async function authPlugin(fastify: FastifyInstance, options: A
     if (permission !== undefined) schema["x-permission"] = permission;
     if (capability !== undefined) schema["x-capability"] = capability;
     if (routeOptions.url.startsWith("/admin/")) schema["x-authorization"] = authorization;
+    // From the guard that refuses, so the document cannot say otherwise (#368).
+    const speaker = instanceSpeakerOf([routeOptions.onRequest ?? []].flat());
+    if (speaker !== undefined) schema["x-instance-only"] = speaker;
     routeOptions.schema = schema;
   });
 
