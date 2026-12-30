@@ -266,9 +266,11 @@ describe("jobs on another unit's queue (M76 T76.2)", () => {
     expect(problems).toEqual([]);
     // The riders it found, named: an empty list would pass the rule above.
     expect(riders.sort()).toEqual([
+      "commerce: notification-reminder/campaign-edges",
       "commerce: notification-reminder/claim-sla",
       "commerce: notification-reminder/price-sample",
       "commerce: notification-reminder/product-rankings",
+      "commerce: notification-reminder/unit-offers",
       "commerce: notification-reminder/watchlist-alerts",
       "payments: notification-reminder/payment-recheck",
       "wallet: notification-reminder/wallet-hold-sweep",

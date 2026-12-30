@@ -236,11 +236,31 @@ model ProductUnit {
   components           UnitComponent[]      @relation("CompositeParent")
   stockWaitlistEntries StockWaitlistEntry[]
   stocktakeLines       StocktakeLine[]
+  offerChange          ProductUnitOfferChange?
 
   @@index([translationGroupId, position])
   @@index([organizationId])
   @@index([unitOfMeasureId])
   @@map("product_units")
+}
+
+/// A unit whose offer moved and was not told yet (#295, D-016): what
+/// `commerce.unit.availabilityChanged` is stated from.
+///
+/// Written by the trigger on `product_units` and by nothing else, one row per
+/// unit however often it moves, so the table never outgrows the units with
+/// nobody draining it. `offeredBefore` is what the unit offered before the FIRST
+/// of those moves: a hold that came and went ends where it began and says nothing.
+model ProductUnitOfferChange {
+  productUnitId String      @id @map("product_unit_id")
+  productUnit   ProductUnit @relation(fields: [productUnitId], references: [id], onDelete: Cascade)
+
+  /// `in_stock` | `reserved` | `sold`, as a visitor was told; null where the
+  /// unit was not on offer (new, or retired).
+  offeredBefore String?  @map("offered_before")
+  changedAt     DateTime @default(now()) @map("changed_at")
+
+  @@map("commerce_unit_offer_changes")
 }
 
 /// Where stock physically is (M38, D38.3).

@@ -397,6 +397,24 @@ export async function schedulePriceSampling(everyMs: number): Promise<void> {
   );
 }
 
+/** Install the telling of campaigns that started or ended (#295) — idempotent. */
+export async function scheduleCampaignEdges(everyMs: number): Promise<void> {
+  await notificationReminderQueue.upsertJobScheduler(
+    "campaign-edges",
+    { every: everyMs },
+    { name: "campaign-edges" },
+  );
+}
+
+/** Install the telling of units whose offer changed (#295) — idempotent. */
+export async function scheduleUnitOffers(everyMs: number): Promise<void> {
+  await notificationReminderQueue.upsertJobScheduler(
+    "unit-offers",
+    { every: everyMs },
+    { name: "unit-offers" },
+  );
+}
+
 /**
  * Install the recurring product rankings (#65) — idempotent. Another rider on
  * this queue, under its own name, so with its own cadence and its own dead

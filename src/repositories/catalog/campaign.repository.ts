@@ -3,7 +3,10 @@ import type { Campaign, Prisma } from "../../generated/prisma/client.js";
 import { emit } from "../../services/events/emit.js";
 import {
   CAMPAIGN_CHANGED,
+  CAMPAIGN_ENDED,
+  CAMPAIGN_STARTED,
   type CampaignChangedPayload,
+  type CampaignRunPayload,
 } from "../../modules/commerce/public/events.js";
 
 /** Persistence for campaigns (M29 T29.11). */
@@ -60,10 +63,84 @@ function campaignChanged(
   });
 }
 
+/** A campaign as the events of its running name it. */
+const runOf = (campaign: Campaign): CampaignRunPayload => ({
+  campaignId: campaign.id,
+  key: campaign.key,
+  scope: campaign.scope,
+  ...(campaign.startsAt ? { startsAt: campaign.startsAt.toISOString() } : {}),
+  ...(campaign.endsAt ? { endsAt: campaign.endsAt.toISOString() } : {}),
+});
+
+/**
+ * Says what became true of a campaign since it was last told: that it runs, or
+ * that it stopped (#295, D-016). The caller holds the row's lock, by its own
+ * write or `FOR UPDATE`, so of two that ask at once the second finds it told.
+ *
+ * What was told is compared with what is, rather than each edge looked up in a
+ * list of edges told: a window moved while it runs is then no news, and a
+ * campaign switched off in the middle of its window has ended, though neither
+ * is an edge of the clock.
+ *
+ * One case is an edge of the clock alone. A window that opened AND closed with
+ * nobody running this (the worker was down) left nothing to compare, so both are
+ * told, late: pages may have been drawn with its price. It is known by its end,
+ * which was not told and is later than the operator's last change of it.
+ */
+async function tellRunning(
+  tx: Prisma.TransactionClient,
+  campaign: Campaign,
+  now: Date,
+): Promise<number> {
+  const { startsAt, endsAt, toldRunning, toldEndAt } = campaign;
+  const over = endsAt !== null && endsAt <= now;
+  const running = campaign.isActive && !over && (startsAt === null || startsAt <= now);
+  const missed =
+    !running &&
+    !toldRunning &&
+    over &&
+    campaign.isActive &&
+    campaign.updatedAt < endsAt &&
+    (startsAt === null || startsAt < endsAt) &&
+    toldEndAt?.getTime() !== endsAt.getTime();
+  if (running === toldRunning && !missed) return 0;
+
+  if (running || missed) await emit(tx, CAMPAIGN_STARTED, runOf(campaign));
+  if (!running) await emit(tx, CAMPAIGN_ENDED, runOf(campaign));
+  // Raw, so `updated_at` stays the operator's last change.
+  await tx.$executeRaw`
+    UPDATE "campaigns" SET "told_running" = ${running}, "told_end_at" = ${over ? endsAt : null}
+     WHERE "id" = ${campaign.id}`;
+  return missed ? 2 : 1;
+}
+
+/** Tells every campaign whose window opened or closed since the last run. Returns how many events. */
+export function tellCampaignEdges(now: Date = new Date()): Promise<number> {
+  return prisma.$transaction(async (tx) => {
+    // The same questions `tellRunning` asks, so the table is not read whole.
+    const due = await tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "campaigns"
+       WHERE "told_running" <> ("is_active" AND ("starts_at" IS NULL OR "starts_at" <= ${now})
+                                            AND ("ends_at" IS NULL OR "ends_at" > ${now}))
+          OR ("is_active" AND "ends_at" <= ${now} AND "updated_at" < "ends_at"
+              AND "told_end_at" IS DISTINCT FROM "ends_at")
+       ORDER BY "id"
+         FOR UPDATE SKIP LOCKED`;
+    const campaigns = await tx.campaign.findMany({
+      where: { id: { in: due.map((row) => row.id) } },
+      orderBy: { id: "asc" },
+    });
+    let told = 0;
+    for (const campaign of campaigns) told += await tellRunning(tx, campaign, now);
+    return told;
+  });
+}
+
 export function createCampaign(data: Prisma.CampaignUncheckedCreateInput) {
   return prisma.$transaction(async (tx) => {
     const made = await tx.campaign.create({ data });
     await campaignChanged(tx, made, "created");
+    await tellRunning(tx, made, new Date());
     return made;
   });
 }
@@ -72,6 +149,7 @@ export function updateCampaign(id: string, data: Prisma.CampaignUncheckedUpdateI
   return prisma.$transaction(async (tx) => {
     const changed = await tx.campaign.update({ where: { id }, data });
     await campaignChanged(tx, changed, "updated");
+    await tellRunning(tx, changed, new Date());
     return changed;
   });
 }
@@ -89,10 +167,12 @@ export function deleteCampaign(id: string): Promise<boolean> {
   return prisma.$transaction(async (tx) => {
     // The row as it was, for the event; the delete still answers whether there
     // was one, so a row another request took meanwhile is a 404, not a 500.
+    await tx.$executeRaw`SELECT 1 FROM "campaigns" WHERE "id" = ${id} FOR UPDATE`;
     const before = await tx.campaign.findUnique({ where: { id } });
     const { count } = await tx.campaign.deleteMany({ where: { id } });
     if (count === 0 || !before) return false;
     await campaignChanged(tx, before, "deleted");
+    if (before.toldRunning) await emit(tx, CAMPAIGN_ENDED, runOf(before));
     return true;
   });
 }

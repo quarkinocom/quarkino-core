@@ -11752,3 +11752,14 @@ no name: they are read from the place when the answer is made, and a renamed pla
 
 In the first two the deposit and its attempt end `FAILED`, and no gateway holds a payment for them. A gateway that did not
 answer (502) still leaves both open: it may hold one.
+
+### A campaign's start and end, and what a product's units offer, are told (#295)
+
+| Surface                                                                                                   | Change    | Detail                                                                                                                                                                     |
+| --------------------------------------------------------------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/webhooks/events`, `POST` and `PATCH /admin/webhooks/` `events`, the API document's `webhooks` | additive  | New events `commerce.campaign.started` and `commerce.campaign.ended`: `campaignId`, `key`, `scope`, `startsAt`, `endsAt`.                                                  |
+| The same three surfaces                                                                                   | additive  | New event `commerce.unit.availabilityChanged`: `entryId`, `organizationId`, `typeKey`, `slug`, `entryLocale`, `units` (`productUnitId`, `availability`). Never a quantity. |
+| `POST /admin/campaigns`, `PATCH` and `DELETE /admin/campaigns/{id}`                                       | behaviour | A change that makes a campaign run, or stops one that ran, states `started` or `ended` beside `commerce.campaign.changed`. No answer changes.                              |
+
+A minute late at most, by the worker, except a campaign an operator changed, which is told with the change. Why a job
+and a trigger, and what is not told: [D-016](decisions/D-016-events-no-write-states.md).

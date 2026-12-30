@@ -3,6 +3,8 @@ import { logger } from "../../logger.js";
 import type { JobHandler } from "../job-handlers.js";
 import { samplePricesForDay } from "../../../services/catalog/price-history.service.js";
 import { runProductRankings } from "../../../services/catalog/product-ranking.service.js";
+import { tellCampaignEdges } from "../../../repositories/catalog/campaign.repository.js";
+import { stateUnitOfferChanges } from "../../../services/inventory/unit-offer-changes.service.js";
 import { sweepWatchlistAlerts } from "../../../services/catalog/price-alert.service.js";
 import { sweepClaimSla } from "../../../services/order/claim/claim-sla.service.js";
 import { WATCHLIST_ALERT_INTERVAL_MS } from "../../../config/constants.js";
@@ -39,6 +41,24 @@ export const COMMERCE_REMINDER_JOBS: readonly JobHandler[] = [
     run: async () => {
       const moved = await runProductRankings();
       if (moved > 0) logger.info({ moved }, "product rankings refreshed");
+    },
+  },
+  // #295: a window opening or closing writes nothing, so its events come from here.
+  {
+    queue: QueueName.NotificationReminder,
+    name: "campaign-edges",
+    run: async () => {
+      const told = await tellCampaignEdges();
+      if (told > 0) logger.info({ told }, "campaigns started or ended");
+    },
+  },
+  // #295: what the trigger on the stock noted, as one event for a product.
+  {
+    queue: QueueName.NotificationReminder,
+    name: "unit-offers",
+    run: async () => {
+      const told = await stateUnitOfferChanges();
+      if (told > 0) logger.info({ told }, "products told of what their units offer");
     },
   },
   // M55 T55.5 (#556). Detection is a sweep and never the price write: a price

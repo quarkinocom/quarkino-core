@@ -1179,6 +1179,23 @@
                     "null"
                   ]
                 },
+                "image": {
+                  "properties": {
+                    "alt": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
                 "lineKey": {
                   "type": "string"
                 },
@@ -1188,6 +1205,9 @@
                 },
                 "onSale": {
                   "type": "boolean"
+                },
+                "path": {
+                  "type": "string"
                 },
                 "productId": {
                   "type": "string"
@@ -1213,13 +1233,40 @@
                       "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
                       "type": "object"
                     },
+                    "options": {
+                      "items": {
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          },
+                          "valueLabel": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "value",
+                          "valueLabel"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "productUnitId": {
                       "type": "string"
                     }
                   },
                   "required": [
                     "productUnitId",
-                    "optionValues"
+                    "optionValues",
+                    "options"
                   ],
                   "type": "object"
                 }
@@ -1232,7 +1279,9 @@
                 "unitPriceMinor",
                 "quantity",
                 "lineTotalMinor",
-                "availability"
+                "availability",
+                "image",
+                "path"
               ],
               "type": "object"
             },
@@ -1390,6 +1439,23 @@
                     "null"
                   ]
                 },
+                "image": {
+                  "properties": {
+                    "alt": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
                 "lineKey": {
                   "type": "string"
                 },
@@ -1399,6 +1465,9 @@
                 },
                 "onSale": {
                   "type": "boolean"
+                },
+                "path": {
+                  "type": "string"
                 },
                 "productId": {
                   "type": "string"
@@ -1424,13 +1493,40 @@
                       "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
                       "type": "object"
                     },
+                    "options": {
+                      "items": {
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          },
+                          "valueLabel": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "value",
+                          "valueLabel"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "productUnitId": {
                       "type": "string"
                     }
                   },
                   "required": [
                     "productUnitId",
-                    "optionValues"
+                    "optionValues",
+                    "options"
                   ],
                   "type": "object"
                 }
@@ -1443,7 +1539,9 @@
                 "unitPriceMinor",
                 "quantity",
                 "lineTotalMinor",
-                "availability"
+                "availability",
+                "image",
+                "path"
               ],
               "type": "object"
             },
@@ -3077,6 +3175,12 @@
           "city": {
             "type": "string"
           },
+          "cityName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "company": {
             "type": [
               "string",
@@ -3123,6 +3227,12 @@
             ]
           },
           "province": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provinceName": {
             "type": [
               "string",
               "null"
@@ -4747,6 +4857,12 @@
                 "city": {
                   "type": "string"
                 },
+                "cityName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "company": {
                   "type": [
                     "string",
@@ -4755,6 +4871,12 @@
                 },
                 "countryCode": {
                   "type": "string"
+                },
+                "divisionId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "firstName": {
                   "type": [
@@ -4799,6 +4921,12 @@
                   ]
                 },
                 "province": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "provinceName": {
                   "type": [
                     "string",
                     "null"
@@ -115042,8 +115170,20 @@
                               "null"
                             ]
                           },
+                          "cityName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "date": {
                             "type": "string"
+                          },
+                          "divisionId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "endTime": {
                             "type": "string"
@@ -115096,6 +115236,12 @@
                               "null"
                             ]
                           },
+                          "provinceName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "recipient": {
                             "type": [
                               "string",
@@ -115136,6 +115282,9 @@
                           "secondPhone",
                           "latitude",
                           "longitude",
+                          "divisionId",
+                          "cityName",
+                          "provinceName",
                           "order"
                         ],
                         "type": "object"
@@ -115826,6 +115975,12 @@
                           "city": {
                             "type": "string"
                           },
+                          "cityName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "company": {
                             "type": [
                               "string",
@@ -115834,6 +115989,12 @@
                           },
                           "countryCode": {
                             "type": "string"
+                          },
+                          "divisionId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "firstName": {
                             "type": [
@@ -115878,6 +116039,12 @@
                             ]
                           },
                           "province": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "provinceName": {
                             "type": [
                               "string",
                               "null"
@@ -116550,6 +116717,15 @@
                         "minLength": 1,
                         "type": "string"
                       },
+                      "cityName": {
+                        "description": "Not read.",
+                        "maxLength": 200,
+                        "readOnly": true,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
                       "company": {
                         "maxLength": 200,
                         "type": [
@@ -116610,6 +116786,15 @@
                       },
                       "province": {
                         "maxLength": 120,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "provinceName": {
+                        "description": "Not read.",
+                        "maxLength": 200,
+                        "readOnly": true,
                         "type": [
                           "string",
                           "null"
@@ -120286,6 +120471,15 @@
                         "minLength": 1,
                         "type": "string"
                       },
+                      "cityName": {
+                        "description": "Not read.",
+                        "maxLength": 200,
+                        "readOnly": true,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
                       "company": {
                         "maxLength": 200,
                         "type": [
@@ -120346,6 +120540,15 @@
                       },
                       "province": {
                         "maxLength": 120,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "provinceName": {
+                        "description": "Not read.",
+                        "maxLength": 200,
+                        "readOnly": true,
                         "type": [
                           "string",
                           "null"
@@ -173516,6 +173719,12 @@
                           "city": {
                             "type": "string"
                           },
+                          "cityName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "company": {
                             "type": [
                               "string",
@@ -173524,6 +173733,12 @@
                           },
                           "countryCode": {
                             "type": "string"
+                          },
+                          "divisionId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "firstName": {
                             "type": [
@@ -173568,6 +173783,12 @@
                             ]
                           },
                           "province": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "provinceName": {
                             "type": [
                               "string",
                               "null"
@@ -187454,6 +187675,15 @@
                         "minLength": 1,
                         "type": "string"
                       },
+                      "cityName": {
+                        "description": "Not read.",
+                        "maxLength": 200,
+                        "readOnly": true,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
                       "company": {
                         "maxLength": 120,
                         "type": [
@@ -187513,6 +187743,15 @@
                       },
                       "province": {
                         "maxLength": 120,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "provinceName": {
+                        "description": "Not read.",
+                        "maxLength": 200,
+                        "readOnly": true,
                         "type": [
                           "string",
                           "null"
@@ -187968,6 +188207,15 @@
                         "minLength": 1,
                         "type": "string"
                       },
+                      "cityName": {
+                        "description": "Not read.",
+                        "maxLength": 200,
+                        "readOnly": true,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
                       "company": {
                         "maxLength": 120,
                         "type": [
@@ -188027,6 +188275,15 @@
                       },
                       "province": {
                         "maxLength": 120,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "provinceName": {
+                        "description": "Not read.",
+                        "maxLength": 200,
+                        "readOnly": true,
                         "type": [
                           "string",
                           "null"
@@ -200540,6 +200797,12 @@
                           "city": {
                             "type": "string"
                           },
+                          "cityName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "company": {
                             "type": [
                               "string",
@@ -200598,6 +200861,12 @@
                             ]
                           },
                           "province": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "provinceName": {
                             "type": [
                               "string",
                               "null"
@@ -200735,6 +201004,15 @@
                     "minLength": 1,
                     "type": "string"
                   },
+                  "cityName": {
+                    "description": "Not read.",
+                    "maxLength": 200,
+                    "readOnly": true,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "company": {
                     "maxLength": 100,
                     "type": [
@@ -200816,6 +201094,15 @@
                       "null"
                     ]
                   },
+                  "provinceName": {
+                    "description": "Not read.",
+                    "maxLength": 200,
+                    "readOnly": true,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "secondPhone": {
                     "description": "A second number for the courier. May be a landline: nothing is sent to it. A national number is completed with the shop's calling code, and it is stored in E.164.",
                     "examples": [
@@ -200871,6 +201158,12 @@
                         },
                         "city": {
                           "type": "string"
+                        },
+                        "cityName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "company": {
                           "type": [
@@ -200930,6 +201223,12 @@
                           ]
                         },
                         "province": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "provinceName": {
                           "type": [
                             "string",
                             "null"
@@ -201109,6 +201408,15 @@
                     "minLength": 1,
                     "type": "string"
                   },
+                  "cityName": {
+                    "description": "Not read.",
+                    "maxLength": 200,
+                    "readOnly": true,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "company": {
                     "maxLength": 100,
                     "type": [
@@ -201190,6 +201498,15 @@
                       "null"
                     ]
                   },
+                  "provinceName": {
+                    "description": "Not read.",
+                    "maxLength": 200,
+                    "readOnly": true,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "secondPhone": {
                     "description": "A second number for the courier. May be a landline: nothing is sent to it. A national number is completed with the shop's calling code, and it is stored in E.164.",
                     "examples": [
@@ -201239,6 +201556,12 @@
                         },
                         "city": {
                           "type": "string"
+                        },
+                        "cityName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "company": {
                           "type": [
@@ -201298,6 +201621,12 @@
                           ]
                         },
                         "province": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "provinceName": {
                           "type": [
                             "string",
                             "null"
@@ -201424,6 +201753,12 @@
                         "city": {
                           "type": "string"
                         },
+                        "cityName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "company": {
                           "type": [
                             "string",
@@ -201482,6 +201817,12 @@
                           ]
                         },
                         "province": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "provinceName": {
                           "type": [
                             "string",
                             "null"
@@ -216741,6 +217082,17 @@
         "operationId": "listMySavedArticles",
         "parameters": [
           {
+            "description": "Only the saved entries of this content type, by its key (`product`). `total` counts them alone. A key no type has matches nothing: 200 with an empty list.",
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "description": "1-based page number.",
             "in": "query",
             "name": "page",
@@ -216779,6 +217131,19 @@
                           "entryId": {
                             "type": "string"
                           },
+                          "image": {
+                            "oneOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "$ref": "#/components/schemas/Asset"
+                              }
+                            ]
+                          },
+                          "path": {
+                            "type": "string"
+                          },
                           "savedAt": {
                             "type": "string"
                           },
@@ -216789,6 +217154,10 @@
                             "type": "string"
                           },
                           "type": {
+                            "description": "The content type's key: `typeKey`, by its older name.",
+                            "type": "string"
+                          },
+                          "typeKey": {
                             "type": "string"
                           }
                         },
@@ -216797,6 +217166,9 @@
                           "title",
                           "slug",
                           "type",
+                          "typeKey",
+                          "path",
+                          "image",
                           "savedAt"
                         ],
                         "type": "object"
@@ -228994,6 +229366,246 @@
         "x-stability": "experimental"
       }
     },
+    "commerce.campaign.ended": {
+      "post": {
+        "description": "Sent since 1.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
+        "parameters": [
+          {
+            "description": "The event's id: the same on every attempt, on a re-send, and to every subscription. Dedupe on it.",
+            "in": "header",
+            "name": "webhook-id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Unix seconds when this attempt was signed. Refuse one more than 5 minutes from your clock: it is a replay.",
+            "in": "header",
+            "name": "webhook-timestamp",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`v1,<base64 HMAC-SHA256 of \"<webhook-id>.<webhook-timestamp>.<body>\">` keyed by the subscription's secret, space-separated; two while a rotation's overlap lasts. Accept the request when any one verifies.",
+            "in": "header",
+            "name": "webhook-signature",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "campaignId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "endsAt": {
+                        "maxLength": 40,
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+                        "type": "string"
+                      },
+                      "key": {
+                        "maxLength": 100,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "scope": {
+                        "enum": [
+                          "ALL",
+                          "CONTENT_TYPE",
+                          "TERM",
+                          "ENTRY",
+                          "PRICE_LIST"
+                        ],
+                        "maxLength": 12,
+                        "type": "string"
+                      },
+                      "startsAt": {
+                        "maxLength": 40,
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "campaignId",
+                      "key",
+                      "scope"
+                    ],
+                    "type": "object"
+                  },
+                  "timestamp": {
+                    "description": "When the event happened: the same on every attempt.",
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "type": {
+                    "const": "commerce.campaign.ended",
+                    "description": "The event's key.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "timestamp",
+                  "data"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "410": {
+            "description": "Gone: the subscription is switched off and not sent again."
+          },
+          "2XX": {
+            "description": "Received. Answer within 15 seconds, and work after."
+          },
+          "default": {
+            "description": "Anything else, a redirect or no answer is tried again, ten attempts over about three days."
+          }
+        },
+        "summary": "A campaign that ran stopped: its window closed, or it was changed, switched off or deleted. Within a minute of the moment. A campaign is the instance's own, so the payload names no organizationId.",
+        "tags": [
+          "webhooks-sent"
+        ],
+        "x-stability": "experimental"
+      }
+    },
+    "commerce.campaign.started": {
+      "post": {
+        "description": "Sent since 1.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
+        "parameters": [
+          {
+            "description": "The event's id: the same on every attempt, on a re-send, and to every subscription. Dedupe on it.",
+            "in": "header",
+            "name": "webhook-id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Unix seconds when this attempt was signed. Refuse one more than 5 minutes from your clock: it is a replay.",
+            "in": "header",
+            "name": "webhook-timestamp",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`v1,<base64 HMAC-SHA256 of \"<webhook-id>.<webhook-timestamp>.<body>\">` keyed by the subscription's secret, space-separated; two while a rotation's overlap lasts. Accept the request when any one verifies.",
+            "in": "header",
+            "name": "webhook-signature",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "campaignId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "endsAt": {
+                        "maxLength": 40,
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+                        "type": "string"
+                      },
+                      "key": {
+                        "maxLength": 100,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "scope": {
+                        "enum": [
+                          "ALL",
+                          "CONTENT_TYPE",
+                          "TERM",
+                          "ENTRY",
+                          "PRICE_LIST"
+                        ],
+                        "maxLength": 12,
+                        "type": "string"
+                      },
+                      "startsAt": {
+                        "maxLength": 40,
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "campaignId",
+                      "key",
+                      "scope"
+                    ],
+                    "type": "object"
+                  },
+                  "timestamp": {
+                    "description": "When the event happened: the same on every attempt.",
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "type": {
+                    "const": "commerce.campaign.started",
+                    "description": "The event's key.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "timestamp",
+                  "data"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "410": {
+            "description": "Gone: the subscription is switched off and not sent again."
+          },
+          "2XX": {
+            "description": "Received. Answer within 15 seconds, and work after."
+          },
+          "default": {
+            "description": "Anything else, a redirect or no answer is tried again, ten attempts over about three days."
+          }
+        },
+        "summary": "A campaign began to run: its window opened, or a change of it made it run. Within a minute of the moment. A campaign is the instance's own, so the payload names no organizationId.",
+        "tags": [
+          "webhooks-sent"
+        ],
+        "x-stability": "experimental"
+      }
+    },
     "commerce.order.placed": {
       "post": {
         "description": "Sent since 1.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
@@ -229317,6 +229929,153 @@
           }
         },
         "summary": "A product's price was saved or removed on its own; the currencies it moved in.",
+        "tags": [
+          "webhooks-sent"
+        ],
+        "x-stability": "experimental"
+      }
+    },
+    "commerce.unit.availabilityChanged": {
+      "post": {
+        "description": "Sent since 1.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
+        "parameters": [
+          {
+            "description": "The event's id: the same on every attempt, on a re-send, and to every subscription. Dedupe on it.",
+            "in": "header",
+            "name": "webhook-id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Unix seconds when this attempt was signed. Refuse one more than 5 minutes from your clock: it is a replay.",
+            "in": "header",
+            "name": "webhook-timestamp",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`v1,<base64 HMAC-SHA256 of \"<webhook-id>.<webhook-timestamp>.<body>\">` keyed by the subscription's secret, space-separated; two while a rotation's overlap lasts. Accept the request when any one verifies.",
+            "in": "header",
+            "name": "webhook-signature",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "entryId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "entryLocale": {
+                        "maxLength": 35,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "organizationId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "slug": {
+                        "maxLength": 2048,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "typeKey": {
+                        "maxLength": 191,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "units": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "availability": {
+                              "enum": [
+                                "in_stock",
+                                "reserved",
+                                "sold",
+                                "retired"
+                              ],
+                              "maxLength": 8,
+                              "type": "string"
+                            },
+                            "productUnitId": {
+                              "maxLength": 64,
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "productUnitId",
+                            "availability"
+                          ],
+                          "type": "object"
+                        },
+                        "maxItems": 1000,
+                        "minItems": 1,
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "entryId",
+                      "organizationId",
+                      "typeKey",
+                      "slug",
+                      "entryLocale",
+                      "units"
+                    ],
+                    "type": "object"
+                  },
+                  "timestamp": {
+                    "description": "When the event happened: the same on every attempt.",
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "type": {
+                    "const": "commerce.unit.availabilityChanged",
+                    "description": "The event's key.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "timestamp",
+                  "data"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "410": {
+            "description": "Gone: the subscription is switched off and not sent again."
+          },
+          "2XX": {
+            "description": "Received. Answer within 15 seconds, and work after."
+          },
+          "default": {
+            "description": "Anything else, a redirect or no answer is tried again, ten attempts over about three days."
+          }
+        },
+        "summary": "What a published product's units offer changed; one event for a product's page, within a minute, naming the units and what each offers now.",
         "tags": [
           "webhooks-sent"
         ],
@@ -232813,6 +233572,7 @@
     "payments.already_paid",
     "payments.attempt_closed",
     "payments.currency_not_supported",
+    "payments.method_required",
     "payments.method_unavailable",
     "payments.not_awaiting_receipt",
     "payments.not_cancellable",
