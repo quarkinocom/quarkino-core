@@ -953,16 +953,28 @@ export async function hasOrderEventForClaim(
 
 // --- order-history helpers (wire the coupon context ports in T6.4) ---------
 
+/**
+ * An order that was paid for and still stands: `wasSettled` as a filter, and not
+ * cancelled. One that owes again after an edit is `PARTIALLY_PAID` with its
+ * `paidAt` (#79) and is as much a purchase as before; a deposit on an order never
+ * settled has none. A refunded order says so in its status, and a cancelled one
+ * whose cash is still to be returned stays `PAID`, so it is asked by its date.
+ */
+const SETTLED_AND_STANDING = {
+  cancelledAt: null,
+  OR: [{ paymentStatus: "PAID" }, { paymentStatus: "PARTIALLY_PAID", paidAt: { not: null } }],
+} satisfies Prisma.OrderWhereInput;
+
 export async function hasPaidOrderForUser(userId: string): Promise<boolean> {
-  return (await prisma.order.count({ where: { userId, paymentStatus: "PAID" } })) > 0;
+  return (await prisma.order.count({ where: { userId, ...SETTLED_AND_STANDING } })) > 0;
 }
 
 /**
- * Which of `userIds` placed a PAID order, with the product's own organisation,
- * holding a line for the product in any of its languages (an order line names
- * the entry in the language it was bought in, and a review is read in
- * another). PAID and nothing else: an unpaid, failed or refunded order is not a
- * purchase the shop vouches for.
+ * Which of `userIds` placed an order that was paid and stands, with the
+ * product's own organisation, holding a line for the product in any of its
+ * languages (an order line names the entry in the language it was bought in,
+ * and a review is read in another). An unpaid, cancelled or refunded order is
+ * not a purchase the shop vouches for.
  */
 export async function paidBuyersOfEntry(
   product: { translationGroupId: string; organizationId: string },
@@ -972,7 +984,7 @@ export async function paidBuyersOfEntry(
     where: {
       ...whereForOrg("own_org", product.organizationId),
       userId: { in: [...userIds] },
-      paymentStatus: "PAID",
+      ...SETTLED_AND_STANDING,
       lines: { some: { productEntry: { translationGroupId: product.translationGroupId } } },
     },
     select: { userId: true },

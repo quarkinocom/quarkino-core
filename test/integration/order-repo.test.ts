@@ -154,6 +154,16 @@ describe("order repository (T6.3)", () => {
     expect(await hasPaidOrderForUser(user.id)).toBe(false); // still pending
     await updateOrder(order.id, { paymentStatus: "PAID", stateKey: "paid" });
     expect(await hasPaidOrderForUser(user.id)).toBe(true);
+    // Edited until it owes again (#79): still a purchase. A deposit is not one.
+    await updateOrder(order.id, { paymentStatus: "PARTIALLY_PAID" });
+    expect(await hasPaidOrderForUser(user.id), "a deposit").toBe(false);
+    await updateOrder(order.id, { paidAt: new Date() });
+    expect(await hasPaidOrderForUser(user.id), "paid once, and owes").toBe(true);
+    // Cancelled while its cash waits to be returned: the status stays as it was.
+    await updateOrder(order.id, { stateKey: "cancelled", cancelledAt: new Date() });
+    expect(await hasPaidOrderForUser(user.id), "cancelled").toBe(false);
+    await updateOrder(order.id, { paymentStatus: "PAID" });
+    expect(await hasPaidOrderForUser(user.id), "cancelled, cash held").toBe(false);
 
     const page = await listOrdersForUserPage(user.id, { skip: 0, take: 20 });
     expect(page.rows).toHaveLength(1);
