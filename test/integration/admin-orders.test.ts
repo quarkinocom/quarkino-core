@@ -268,8 +268,9 @@ describe("admin orders API (T6.8)", () => {
       headers: H(),
     });
     expect(final.json().order.trackingCode).toBe("TRACK-9");
-    // created + 4 stage events.
-    expect(final.json().order.events.length).toBe(5);
+    // created + 4 stage events, and that it finished without an invoice: the
+    // fixture was put in `paid`, so no move of its issued one.
+    expect(final.json().order.events.length).toBe(6);
   });
 
   it("rejects an illegal transition with 409 and sends no email", async () => {

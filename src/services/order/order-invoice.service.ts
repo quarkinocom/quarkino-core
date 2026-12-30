@@ -1,7 +1,4 @@
-import {
-  ensureInvoiceNumber,
-  type OrderWithDetail,
-} from "../../repositories/order/order.repository.js";
+import { type OrderWithDetail } from "../../repositories/order/order.repository.js";
 import {
   findInvoiceForOrder,
   listDocumentsForOrder,
@@ -193,7 +190,7 @@ function readJurisdictions(raw: unknown): InvoiceDTO["jurisdictions"] {
  * The legal invoice **data** for one of the caller's paid orders (net/VAT split
  * + seller legal fields). The PDF layout is deferred to the client's template
  * (IDEA-6.1) — this endpoint is the data source. Owner-scoped: a cross-user or
- * unknown id is a 404; an unpaid order has no invoice yet (409).
+ * unknown id is a 404; an order whose invoice is not issued yet has none (409).
  */
 export async function getMyInvoice(userId: string, orderId: string): Promise<InvoiceDTO> {
   const order = await loadMyOrder(userId, orderId);
@@ -207,29 +204,31 @@ export async function getMyInvoice(userId: string, orderId: string): Promise<Inv
   const stored = await findInvoiceForOrder(orderId);
   if (stored) return fromStoredDocument(stored, order);
 
-  // No stored document. That is an order the backfill reported as insufficient,
-  // or one issued before M40 that has not been backfilled yet — and it is
-  // DOCUMENTED behaviour rather than a 500: the customer still sees the invoice
-  // their order can support, computed as it always was. The path goes when the
-  // backfill is complete and reconciled.
-  const [withNumber, seller] = await Promise.all([ensureInvoiceNumber(orderId), getLegalEntity()]);
+  // No stored document. Until the workflow's issuing move there is no invoice,
+  // and a read makes none: it used to take a number of its own, from a counter
+  // that could not see the issued ones (#872), and the desk could then no longer
+  // edit the order. An order that already carries such a number, or one from
+  // before the documents (M40), is answered from itself as it always was.
+  const { invoiceNumber } = order;
+  if (!invoiceNumber) throw new ConflictError({ messageKey: "order.invoice_not_issued_yet" });
+  const seller = await getLegalEntity();
 
   // Everything below reads the ORDER, and the rules frozen onto it — never the
   // shop's live configuration. That is the whole point of the snapshot.
-  const snapshot = readOrderRulesSnapshot(withNumber.rulesSnapshot);
+  const snapshot = readOrderRulesSnapshot(order.rulesSnapshot);
 
   return {
-    invoiceNumber: withNumber.invoiceNumber!,
-    orderNumber: withNumber.orderNumber,
-    issuedAt: (withNumber.paidAt ?? withNumber.createdAt).toISOString(),
-    currency: currencyFromSnapshot(snapshot, withNumber.currency).code,
+    invoiceNumber: invoiceNumber,
+    orderNumber: order.orderNumber,
+    issuedAt: (order.paidAt ?? order.createdAt).toISOString(),
+    currency: currencyFromSnapshot(snapshot, order.currency).code,
     seller,
     customer: {
-      name: customerName(withNumber),
-      email: withNumber.email,
-      phone: withNumber.email ? null : withNumber.phone,
+      name: customerName(order),
+      email: order.email,
+      phone: order.email ? null : order.phone,
     },
-    lines: withNumber.lines.map((l) => ({
+    lines: order.lines.map((l) => ({
       title: l.title,
       reference: l.reference,
       unitPriceCents: l.unitPriceCents,
@@ -238,21 +237,21 @@ export async function getMyInvoice(userId: string, orderId: string): Promise<Inv
       taxClassKey: l.taxClassKey,
     })),
     totals: {
-      subtotalCents: withNumber.subtotalCents,
-      discountCents: withNumber.discountCents,
-      shippingCents: withNumber.shippingCents,
-      totalCents: withNumber.totalCents,
-      netCents: withNumber.netCents,
-      vatCents: withNumber.vatCents,
-      vatRatePercent: effectiveRatePercent(withNumber.netCents, withNumber.vatCents),
+      subtotalCents: order.subtotalCents,
+      discountCents: order.discountCents,
+      shippingCents: order.shippingCents,
+      totalCents: order.totalCents,
+      netCents: order.netCents,
+      vatCents: order.vatCents,
+      vatRatePercent: effectiveRatePercent(order.netCents, order.vatCents),
     },
-    taxBreakdown: readTaxBreakdown(withNumber.taxBreakdown),
+    taxBreakdown: readTaxBreakdown(order.taxBreakdown),
     jurisdictions: jurisdictionsFromSnapshot(snapshot),
     reverseCharge: isReverseCharge(snapshot),
     taxNoteKey: taxNoteKeyFromSnapshot(snapshot),
     taxNoteKeys: taxNoteKeysFromSnapshot(snapshot),
-    refundedCents: withNumber.refundedCents,
-    shipTo: withNumber.shipTo ?? null,
+    refundedCents: order.refundedCents,
+    shipTo: order.shipTo ?? null,
   };
 }
 

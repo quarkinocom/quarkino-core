@@ -103,6 +103,8 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "whether the ledger has a row for the reference this very order holds (#79): `providerRef` is unique, and nothing of the row is answered.",
   "src/services/order/money-by-hand.ts → gatewayChargesOf":
     "one order's own confirmed payments at a gateway, by the order's id (#79). The caller holds the order already: a refund under its lock, a gateway's notice, or a read made in the operator's organisation.",
+  "src/services/order/workflow/effects.ts → orderAsClaimed":
+    "the order the invoice is issued for, read again in the transaction of the move that has just claimed it (#79). The move's handler resolved the order in the operator's organisation.",
   "src/services/order/workflow/effects.ts → assertNothingArrivedSince":
     "what was received for the order this transition is moving, read again in the move's own transaction (#79). Its handler resolved the order in the operator's organisation before the move ran.",
   "src/services/order/order-payment-record.service.ts → receivedCentsOf":
@@ -1435,9 +1437,6 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "an organisation, and `order-desk.service.ts` is one of those callers. Two exemptions each " +
     "resting on the other being safe. The write is still deliberately unnarrowed for the reason " +
     "above; what is withdrawn is the claim that something upstream had already narrowed it.",
-  "order.repository.ts → nextInvoiceNumber":
-    "invoice numbers are unique across the instance; a statutory sequence, not a tenant's.",
-  "order.repository.ts → ensureInvoiceNumber": "assigns from the instance-wide sequence above.",
   "backfill.service.ts → backfillInvoices":
     "a one-time MIGRATION over the whole instance (M40 T40.2d), not a read on behalf of an " +
     "actor. It gives every historical order its stored document, and there is no acting " +

@@ -171,13 +171,20 @@ and the invoice is issued once, for the final total and with every line. Handing
 still owing is invoiced for its whole total. Held in `test/integration/order-invoice-at-dispatch.test.ts`.
 
 - **An order never handed over gets no invoice.** From `paid` the shipped graph leads only to `handed_to_courier`,
-  `cancelled` and `refunded`, so an order collected in the shop, or of files only, stays `paid` and is never invoiced,
-  and nothing says so. Give it a move of its own, for example `collect` from `paid` to a finished state `collected`,
-  carrying `effect.issue_invoice` and `effect.credit_cashback`, and press it for each; or press `hand_to_courier`.
-- **The date and the number's year are the first payment's**, not the dispatch's.
-- **Do not show the customer an invoice before there is one.** `GET /me/orders/{id}/invoice` answers for a paid order with
-  no document, and gives it a number as it does: from then the order refuses an edit, and the invoice issued at
-  dispatch has another number. Offer it only when `GET /me/orders/{id}/documents` lists one.
+  `cancelled` and `refunded`, so an order collected in the shop, or of files only, stays `paid` and is never invoiced.
+  Give it a move of its own, for example `collect` from `paid` to a finished state `collected`, carrying
+  `effect.issue_invoice` and `effect.credit_cashback`, and press it for each; or press `hand_to_courier`.
+- **An order finished without its invoice says so**: the event `invoice_not_issued` on the order and the message
+  `order.invoice_not_issued.ops`, once, when it enters a finished state of the category `COMPLETED`. One left in `paid`
+  has not finished, and nothing is said of it: look at the list of paid orders.
+- **The invoice is dated and numbered when it is issued**, in that year's series. The payment's date is said apart, as
+  `effectiveAt` ("supplied" on the page, printed where the two days differ), and the reports count by it. An invoice states
+  its date of issue, and the date of the supply or of the payment on account where that differs
+  ([Directive 2006/112/EC, Article 226](https://www.legislation.gov.uk/eudr/2006/112/article/226)); Stripe likewise dates
+  one from when it is finalised ([`effective_at`](https://docs.stripe.com/api/invoices/object)). Issued by the settling
+  move, both are the instant of the payment, as before.
+- **Until then the customer has no invoice**: `GET /me/orders/{id}/invoice` is 409 `order.invoice_not_issued_yet`, and
+  takes no number.
 
 ## Timed moves
 

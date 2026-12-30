@@ -11,7 +11,7 @@ A key marked `field` arrives in `error.details.fieldKeys`, under the path of the
 refuses; one marked `key, field` arrives in either. One with no mark is an `error.key` only.
 A field whose value was refused with a sentence and no key answers `validation.invalid`.
 
-2001 keys, 1718 of them in `error.key`.
+2002 keys, 1719 of them in `error.key`.
 
 ## kernel (855)
 
@@ -887,7 +887,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `chat_bots.webhook.refused`            | 502    | `BAD_GATEWAY` |     |
 | `chat_bots.webhook.unanswered`         | 502    | `BAD_GATEWAY` |     |
 
-## commerce (523)
+## commerce (524)
 
 | Key                                           | Status        | Code                                                     | In         |
 | --------------------------------------------- | ------------- | -------------------------------------------------------- | ---------- |
@@ -1202,6 +1202,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `order.invalid_eta`                           | 409           | `CONFLICT`                                               |            |
 | `order.invalid_status_transition`             | 409           | `CONFLICT`                                               |            |
 | `order.invoice_after_paid`                    | 409           | `CONFLICT`                                               |            |
+| `order.invoice_not_issued_yet`                | 409           | `CONFLICT`                                               |            |
 | `order.line_kind_unavailable`                 | 503           | `SERVICE_UNAVAILABLE`                                    |            |
 | `order.line_kind_unknown`                     | 422           | `VALIDATION_FAILED`                                      | key, field |
 | `order.not_found`                             | 404           | `NOT_FOUND`                                              |            |

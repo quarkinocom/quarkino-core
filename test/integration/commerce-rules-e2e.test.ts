@@ -339,7 +339,7 @@ describe("the commerce chain, and the order that survives its rules (#10)", () =
           // an order the panel shows as paid. A workflow built through the API
           // gets the states it asks for and the effects it asks for, and the
           // second half is easy to leave out.
-          effectKeys: ["effect.mark_paid"],
+          effectKeys: ["effect.mark_paid", "effect.issue_invoice"],
         },
       },
       {

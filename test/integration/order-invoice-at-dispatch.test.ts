@@ -36,6 +36,7 @@ const { makeFiscalOrder, seedSellerIdentity } = await import("../helpers/fiscal.
 const { asAdmin } = await import("../helpers/actors.js");
 const { hashOpaqueToken } = await import("../../src/utils/crypto.js");
 const { handleStripeEvent } = await import("../../src/services/payments/stripe-webhook.service.js");
+const { notify } = await import("../../src/services/notifications/notify.js");
 const { bustWorkflowCache } = await import("../../src/services/order/workflow/workflow.service.js");
 
 let app: FastifyInstance;
@@ -280,4 +281,118 @@ it("🔴 one never handed over has no invoice, unless another move of the shop's
   const res = await move(left, "collected");
   expect(res.statusCode, res.body).toBe(200);
   expect(await documents(left)).toMatchObject([{ kind: "INVOICE", grossMinor: 1220 }]);
+});
+
+/** The same order, of somebody with an account: an invoice is read from one. */
+async function owned(id: string) {
+  const user = await prisma.user.create({ data: { email: `${randomUUID()}@example.test` } });
+  await prisma.order.update({ where: { id }, data: { userId: user.id } });
+  const cookie = `access_token=${app.jwt.sign({ userId: user.id })}`;
+  return () => app.inject({ method: "GET", url: `/me/orders/${id}/invoice`, headers: { cookie } });
+}
+
+it("🔴 read before it is issued: there is none yet, no number is taken, and the desk still edits", async () => {
+  await invoiceAtDispatch();
+  const id = await paid();
+  const read = await owned(id);
+  const early = await read();
+  expect([early.statusCode, early.json().error?.key]).toEqual([
+    409,
+    "order.invoice_not_issued_yet",
+  ]);
+  expect((await row(id)).invoiceNumber).toBeNull();
+  expect((await add(id, 250)).statusCode).toBe(201);
+  expect((await move(id, "handed_to_courier")).statusCode).toBe(200);
+  const [invoice] = await documents(id);
+  expect((await read()).json().invoice).toMatchObject({ invoiceNumber: invoice!.documentNumber });
+});
+
+it("🔴 a number taken by an early read before this release is the invoice's, and the next one is after it", async () => {
+  await invoiceAtDispatch();
+  const [first, second] = [await paid(), await paid()];
+  const year = new Date().getUTCFullYear();
+  const held = `INV-${year}-000003`;
+  await prisma.order.update({ where: { id: first }, data: { invoiceNumber: held } });
+  const read = await owned(first);
+  expect((await read()).json().invoice.invoiceNumber, "it keeps answering").toBe(held);
+  await move(first, "handed_to_courier");
+  await move(second, "handed_to_courier");
+  expect((await documents(first)).map((one) => one.documentNumber)).toEqual([held]);
+  expect((await documents(second)).map((one) => one.documentNumber)).toEqual([
+    `INV-${year}-000004`,
+  ]);
+});
+
+it("🔴 such a number that another order's invoice already has does not stop the dispatch", async () => {
+  await invoiceAtDispatch();
+  const [first, second] = [await paid(), await paid()];
+  await move(first, "handed_to_courier");
+  const [taken] = await documents(first);
+  await prisma.order.update({
+    where: { id: second },
+    data: { invoiceNumber: taken!.documentNumber },
+  });
+  expect((await move(second, "handed_to_courier")).statusCode).toBe(200);
+  const [invoice] = await documents(second);
+  expect(invoice!.number).toBe(taken!.number + 1);
+});
+
+it("🔴 issued later than the payment: dated and numbered when it is issued, with the payment said apart", async () => {
+  await invoiceAtDispatch();
+  const id = await paid();
+  const paidAt = new Date(Date.UTC(new Date().getUTCFullYear() - 1, 11, 30));
+  await prisma.order.update({ where: { id }, data: { paidAt } });
+  const before = Date.now();
+  await move(id, "handed_to_courier");
+  const [invoice] = await documents(id);
+  expect(invoice!.issuedAt.getTime()).toBeGreaterThanOrEqual(before);
+  expect(invoice!.periodKey).toBe(String(new Date().getUTCFullYear()));
+  expect(invoice!.effectiveAt).toEqual(paidAt);
+});
+
+it("🔴 an edit that lands while the move waits for the order is in the invoice", async () => {
+  await invoiceAtDispatch();
+  const id = await paid();
+  let moving!: Promise<Awaited<ReturnType<typeof move>>>;
+  await prisma.$transaction(
+    async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "orders" WHERE "id" = ${id} FOR UPDATE`;
+      moving = Promise.resolve(move(id, "handed_to_courier"));
+      await vi.waitFor(async () => {
+        const [waiting] = await prisma.$queryRaw<{ n: number }[]>`
+          SELECT count(*)::int AS n FROM pg_stat_activity
+          WHERE datname = current_database() AND wait_event_type = 'Lock'
+            AND query ILIKE 'UPDATE%"orders"%'`;
+        expect(waiting!.n).toBe(1);
+      }, 10_000);
+      await tx.order.update({
+        where: { id },
+        data: { totalCents: 1342, netCents: 1100, vatCents: 242 },
+      });
+    },
+    { timeout: 15_000 },
+  );
+  expect((await moving).statusCode).toBe(200);
+  expect((await documents(id))[0]!.grossMinor).toBe(1342);
+});
+
+it("🔴 finished without a move that issues it: the order says so once, and operations are told", async () => {
+  await invoiceAtDispatch();
+  const hand = await moveOf("hand_to_courier");
+  await workflow("transitions", {
+    ...hand,
+    effectKeys: hand.effectKeys.filter((key) => key !== INVOICE),
+  });
+  const id = await paid();
+  for (const state of ["handed_to_courier", "shipped", "out_for_delivery"]) {
+    expect((await move(id, state)).statusCode).toBe(200);
+  }
+  const said = async () =>
+    (await row(id)).events.filter((event) => event.type === "invoice_not_issued");
+  expect(await said(), "it may still be issued").toEqual([]);
+  expect((await move(id, "delivered")).statusCode).toBe(200);
+  expect(await said()).toHaveLength(1);
+  expect(
+    vi.mocked(notify).mock.calls.filter(([key]) => key === "order.invoice_not_issued.ops"),
+  ).toHaveLength(1);
 });

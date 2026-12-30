@@ -7786,6 +7786,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "order.invoice_not_issued_yet",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "order.line_kind_unavailable",
       "unit": "commerce",
       "statuses": [503],

@@ -19,6 +19,7 @@ import {
 import { getOrderEffect, parseEffectKey } from "./effect-registry.js";
 import { effectFailureDetail, recordEffectRun } from "./effect-ledger.js";
 import { postEffectKeysOf } from "./post-effects.js";
+import { tellIfNeverInvoiced } from "../order-uninvoiced.js";
 import { loadOrderWorkflow } from "./workflow.service.js";
 import { actorAdminId } from "./types.js";
 import type {
@@ -567,6 +568,12 @@ export async function transitionOrder(
         "order post-effect failed; the state change stands",
       );
     }
+  }
+
+  try {
+    await tellIfNeverInvoiced(updated, toState);
+  } catch (error) {
+    logger.error({ err: error, orderId: order.id }, "could not say an order has no invoice");
   }
 
   return { order: updated, transition, fromState, toState, postEffectFailures };

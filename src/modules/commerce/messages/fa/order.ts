@@ -10,6 +10,7 @@ export const faOrder: Readonly<Record<string, string>> = {
     "روز اول و آخر را بدهید؛ روز آخر پیش از روز اول نباشد و بازه بیش از {days} روز نشود.",
   "order.refund_one_at_a_time": "سفارش‌ها را یکی‌یکی و از صفحهٔ خود هر سفارش بازپرداخت کنید.",
   "order.invoice_after_paid": "فاکتور پس از پرداخت سفارش در دسترس خواهد بود.",
+  "order.invoice_not_issued_yet": "فاکتور این سفارش هنوز صادر نشده است.",
   "order.invalid_eta": "تاریخ تخمینی تحویل نامعتبر است.",
   "order.already_refunded": "این سفارش قبلاً بازپرداخت شده است.",
   "order.only_paid_refundable": "فقط یک سفارش پرداخت‌شده قابل بازپرداخت است.",

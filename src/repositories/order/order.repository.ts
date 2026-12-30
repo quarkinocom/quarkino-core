@@ -773,40 +773,6 @@ export async function updateOrder(
   return after;
 }
 
-/** `INV-<year>-<6-digit seq>`, computed inside the assign transaction. */
-async function nextInvoiceNumber(tx: Prisma.TransactionClient): Promise<string> {
-  const prefix = `INV-${new Date().getFullYear()}-`;
-  const count = await tx.order.count({ where: { invoiceNumber: { startsWith: prefix } } });
-  return `${prefix}${String(count + 1).padStart(6, "0")}`;
-}
-
-/**
- * Lazily allocates a stable, unique invoice number the first time one is needed
- * (a paid order's invoice is requested). Idempotent — a second call returns the
- * already-assigned number — and collision-safe under concurrency.
- */
-export async function ensureInvoiceNumber(orderId: string): Promise<OrderWithDetail> {
-  for (let attempt = 0; attempt < 5; attempt++) {
-    try {
-      return await prisma.$transaction(async (tx) => {
-        const order = await tx.order.findUnique({ where: { id: orderId }, include: orderInclude });
-        if (!order) throw new Error("Order not found for invoice numbering.");
-        if (order.invoiceNumber) return order;
-        const invoiceNumber = await nextInvoiceNumber(tx);
-        return tx.order.update({
-          where: { id: orderId },
-          data: { invoiceNumber },
-          include: orderInclude,
-        });
-      });
-    } catch (error) {
-      if (isUniqueViolation(error) && attempt < 4) continue;
-      throw error;
-    }
-  }
-  throw new Error("Failed to allocate a unique invoice number.");
-}
-
 /**
  * The prefix a DRAFT order's provisional number carries (M39 T39.1b).
  *

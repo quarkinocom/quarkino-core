@@ -1050,6 +1050,7 @@ export const ERROR_KEYS: readonly string[] = [
   "order.invalid_eta",
   "order.invalid_status_transition",
   "order.invoice_after_paid",
+  "order.invoice_not_issued_yet",
   "order.line_kind_unavailable",
   "order.line_kind_unknown",
   "order.not_found",

@@ -1,7 +1,12 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../../database/prisma.js";
 import { ConflictError, NotFoundError } from "../../utils/app-error.js";
-import { allocateNumber, INVOICE_SERIES_KEY } from "../numbering/numbering.service.js";
+import { logger } from "../../lib/logger.js";
+import {
+  allocateNumber,
+  INVOICE_SERIES_KEY,
+  raiseSeriesFloor,
+} from "../numbering/numbering.service.js";
 import { resolvePaymentTermDays } from "../commerce/commerce-settings.js";
 import { getSellerIdentity } from "../settings/legal-settings.js";
 import {
@@ -238,6 +243,7 @@ export async function issueInvoiceForOrder(
       ? Math.max(0, Math.trunc(options.paymentTermDays))
       : await resolvePaymentTermDays(order.paymentTermDays);
 
+  const reuseNumber = options.reuseNumber ?? (await heldNumber(tx, order));
   const buyer = buyerFrom(order);
   return createInvoiceDocument(tx, {
     orderId: order.id,
@@ -279,8 +285,51 @@ export async function issueInvoiceForOrder(
         kind: line.kind,
       };
     }),
-    ...(options.reuseNumber ? { reuseNumber: options.reuseNumber } : {}),
+    ...(reuseNumber ? { reuseNumber } : {}),
   });
+}
+
+/**
+ * The number an order carries from before it was invoiced: a customer read its
+ * invoice early, in a release where the read took one. They hold a paper with
+ * it, so the invoice is issued under it and never under a second.
+ *
+ * Asked holding the series' row, which every allocation writes, so nobody takes
+ * the number in between; and the counter is moved past it, or the series would
+ * reach it later and could issue nothing more. That number came from another
+ * counter (#872) and may already be on another order's invoice. Then it cannot
+ * be this one's as well, and the invoice takes the series' next.
+ */
+async function heldNumber(
+  tx: Prisma.TransactionClient,
+  order: Pick<OrderWithDetail, "id" | "invoiceNumber">,
+): Promise<IssueInvoiceOptions["reuseNumber"]> {
+  const held = order.invoiceNumber ? parseStoredInvoiceNumber(order.invoiceNumber) : null;
+  if (!held) return undefined;
+  const [series] = await tx.$queryRaw<{ id: string; periodKey: string; currentValue: number }[]>`
+    SELECT id, period_key AS "periodKey", current_value AS "currentValue"
+      FROM numbering_series WHERE key = ${INVOICE_SERIES_KEY} FOR UPDATE`;
+  if (!series) return undefined;
+  const taken = await tx.legalDocument.count({
+    where: {
+      OR: [
+        { documentNumber: held.formatted },
+        { seriesId: series.id, periodKey: held.periodKey, number: held.number },
+      ],
+    },
+  });
+  if (taken > 0) {
+    logger.warn(
+      { orderId: order.id, invoiceNumber: held.formatted },
+      "the invoice number this order carried is on another invoice; it is issued under a new one",
+    );
+    return undefined;
+  }
+  // A series counting a later period never comes back to this one.
+  if (series.currentValue === 0 || series.periodKey === held.periodKey) {
+    await raiseSeriesFloor(tx, INVOICE_SERIES_KEY, held.periodKey, held.number);
+  }
+  return { seriesKey: INVOICE_SERIES_KEY, ...held };
 }
 
 /** What an invoice states, whatever it was issued for. */

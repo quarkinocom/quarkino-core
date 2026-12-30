@@ -2,7 +2,7 @@ import type { Prisma } from "../../../generated/prisma/client.js";
 import { formatAmountForMessage } from "../../currency/format-amount.js";
 import { ConflictError } from "../../../utils/app-error.js";
 import { logger } from "../../../lib/logger.js";
-import { appendOrderEvent } from "../../../repositories/order/order.repository.js";
+import { appendOrderEvent, orderInclude } from "../../../repositories/order/order.repository.js";
 import {
   releaseOrderReservations,
   returnOrderPiece,
@@ -19,6 +19,7 @@ import {
   releaseRedemptionsForOrder,
 } from "../../../repositories/coupon/redemption.repository.js";
 import { documentInsufficiency, issueInvoiceForOrder } from "../../invoice/invoice.service.js";
+import { sayNotInvoiced } from "../order-uninvoiced.js";
 import { notify } from "../../notifications/notify.js";
 import { contactLabel } from "../../notifications/record-contact.js";
 import { orderRecipients } from "../order-contact.js";
@@ -640,6 +641,11 @@ define({
   },
 });
 
+/** The order as it stands under the lock its move holds: an edit may have changed its total since the caller read it. */
+function orderAsClaimed(tx: Prisma.TransactionClient, id: string) {
+  return tx.order.findUniqueOrThrow({ where: { id }, include: orderInclude });
+}
+
 define({
   key: "effect.issue_invoice",
   kind: "effect",
@@ -656,12 +662,12 @@ define({
   run: async (ctx) => {
     if (!ctx.tx) return;
     // The order as it will be AFTER this transition: `effect.mark_paid` writes
-    // `paidAt` into the patch rather than to the row, so reading `ctx.order`
-    // alone would date the supply from whatever the order said before it was
-    // paid — which on the settle transition is null.
-    const paidAt =
-      ctx.patch.paidAt instanceof Date ? ctx.patch.paidAt : (ctx.order.paidAt ?? new Date());
-    const order = { ...ctx.order, paidAt };
+    // `paidAt` into the patch rather than to the row, so the row alone would date
+    // the supply from before the payment.
+    const now = await orderAsClaimed(ctx.tx, ctx.order.id);
+    const settledNow = ctx.patch.paidAt instanceof Date ? ctx.patch.paidAt : null;
+    const paidAt = settledNow ?? now.paidAt ?? new Date();
+    const order = { ...now, paidAt };
 
     // An order whose frozen snapshot cannot support a faithful document is
     // REPORTED by the backfill, never approximated — and it must not block the
@@ -674,27 +680,15 @@ define({
         { orderId: order.id, missing: insufficiency.missing },
         "order settled without an invoice: its frozen snapshot cannot support one",
       );
-      // On the order, and to the people who can put it right (F-135): a log line
-      // is read by neither the shop nor its accountant.
-      await appendOrderEvent(
-        order.id,
-        {
-          type: "invoice_not_issued",
-          messageKey: "order.event.invoice_not_issued",
-          metadata: { missing: insufficiency.missing },
-        },
-        ctx.tx,
-      );
-      ctx.afterCommit.push(() =>
-        notify(
-          "order.invoice_not_issued.ops",
-          { orderNumber: order.orderNumber, missing: insufficiency.missing.join(", ") },
-          { dedupeKey: `order.invoice_not_issued.ops-${order.id}` },
-        ),
-      );
+      ctx.afterCommit.push(await sayNotInvoiced(order, insufficiency.missing, ctx.tx));
       return;
     }
-    await issueInvoiceForOrder(ctx.tx, order, { at: paidAt });
+    // Issued by the payment, it carries the payment's own instant. Issued by a
+    // later move, it is dated and numbered when it is issued, and says the payment
+    // apart as `effectiveAt`: an invoice states its date of issue, and the date of
+    // the supply or of the payment on account where that differs
+    // (Directive 2006/112/EC, Article 226).
+    await issueInvoiceForOrder(ctx.tx, order, { at: settledNow ?? new Date() });
   },
 });
 

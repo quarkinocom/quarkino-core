@@ -11,6 +11,7 @@ export const enOrder: Readonly<Record<string, string>> = {
     "Give a first and a last day, the last not before the first, at most {days} days in all.",
   "order.refund_one_at_a_time": "Refund orders one at a time, from each order's own page.",
   "order.invoice_after_paid": "An invoice is available once the order has been paid.",
+  "order.invoice_not_issued_yet": "The invoice for this order has not been issued yet.",
   "order.invalid_eta": "Invalid estimated-delivery date.",
   "order.already_refunded": "This order has already been refunded.",
   "order.only_paid_refundable": "Only a paid order can be refunded.",

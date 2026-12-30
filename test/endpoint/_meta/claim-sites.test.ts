@@ -116,10 +116,6 @@ const DECLARED: Readonly<Record<string, Declaration>> = {
     kind: "insert-first",
     why: "The number is claimed by the unique index on `orders.order_number`; a loser catches P2002 and retries, and the retry's own read sees the number already assigned.",
   },
-  "src/repositories/order/order.repository.ts::ensureInvoiceNumber::order.update": {
-    kind: "insert-first",
-    why: "Identical to `assignOrderNumber`, on `orders.invoice_number`, with the same five-attempt retry.",
-  },
 
   // ---- idiom C: a lock serialises the region ------------------------------
   "src/repositories/wallet/wallet.repository.ts::appendEntryLocked::wallet.update": {
