@@ -4967,6 +4967,41 @@
               "null"
             ]
           },
+          "failure": {
+            "properties": {
+              "reason": {
+                "type": "string"
+              },
+              "reasonKey": {
+                "enum": [
+                  "declined",
+                  "abandoned",
+                  "expired",
+                  "no_answer",
+                  "under_review",
+                  "refused_by_shop",
+                  "not_started",
+                  "withdrawn"
+                ],
+                "type": "string"
+              },
+              "rejectionReason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "reasonKey",
+              "reason",
+              "rejectionReason"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
           "instructions": {
             "type": [
               "string",
@@ -5040,6 +5075,7 @@
           "method",
           "payable",
           "awaitingReceipt",
+          "failure",
           "createdAt"
         ],
         "type": "object"
@@ -166207,6 +166243,13 @@
                     "savedCount": {
                       "type": "integer"
                     },
+                    "savedCountByType": {
+                      "additionalProperties": {
+                        "type": "integer"
+                      },
+                      "description": "`savedCount` by content type, by its key (`product`): each is the `total` of `GET /me/saved-articles?type=` for that key. A type with nothing saved is absent.",
+                      "type": "object"
+                    },
                     "unreadNotifications": {
                       "type": "integer"
                     }
@@ -166217,6 +166260,7 @@
                     "unreadNotifications",
                     "recentNotifications",
                     "savedCount",
+                    "savedCountByType",
                     "profileCompletion",
                     "announcements",
                     "faq"
@@ -168496,7 +168540,7 @@
                             "type": "string"
                           },
                           "kind": {
-                            "description": "The event's key, such as `order.shipped` or `inventory.back_in_stock`. `data` holds the few values of that event a client may use, and nothing it does not have: for `inventory.back_in_stock`, `shopUrl` (the shop's address) alone. The product is named in `title` and `body`, in words.",
+                            "description": "The event's key, such as `order.shipped` or `inventory.back_in_stock`. `data` holds the few values of that event a client may use, and nothing it does not have: for `inventory.back_in_stock`, `shopUrl` (the shop's address), `productId` and `path` (the product's address on the site, from the root), as `GET /me/waitlist` gives them. The last two are absent for a product that not every visitor may open: it is named in `title` and `body`, in words.",
                             "type": "string"
                           },
                           "readAt": {
@@ -173665,7 +173709,7 @@
     },
     "/me/payments/{id}": {
       "get": {
-        "description": "What a client reads after a gateway's return, and while a receipt waits for an operator: the status, and for a refused receipt the reason the operator gave.",
+        "description": "What a client reads after a gateway's return, and while a receipt waits for an operator: the status, for a refused receipt the reason the operator gave, and in `failure` why it ended without paying (null while it is open and once it is paid).",
         "operationId": "getMyPayment",
         "parameters": [
           {
@@ -189698,6 +189742,11 @@
                         "minLength": 1,
                         "type": "string"
                       },
+                      "entryLocale": {
+                        "maxLength": 35,
+                        "minLength": 1,
+                        "type": "string"
+                      },
                       "organizationId": {
                         "maxLength": 64,
                         "minLength": 1,
@@ -189705,6 +189754,11 @@
                       },
                       "postId": {
                         "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "slug": {
+                        "maxLength": 2048,
                         "minLength": 1,
                         "type": "string"
                       },
@@ -189716,6 +189770,11 @@
                           "SPAM"
                         ],
                         "maxLength": 8,
+                        "type": "string"
+                      },
+                      "typeKey": {
+                        "maxLength": 191,
+                        "minLength": 1,
                         "type": "string"
                       }
                     },
