@@ -204,6 +204,7 @@ import {
 export const boughtRecently = defineBroadcastAudience<{ days: number }>({
   key: "shop.bought_recently",
   label: "Bought recently",
+  labelKey: "shop.audience.bought_recently.label", // in the module's catalogue; optional
   description: "Every account with a paid order in the last N days.",
   params: (given) => {
     const days = Number((given as { days?: unknown } | null)?.days);
@@ -223,7 +224,8 @@ export const boughtRecently = defineBroadcastAudience<{ days: number }>({
 contributes: { broadcastAudiences: [boughtRecently] },
 ```
 
-A parameter that takes one of a list says so with `paramOptions: (locale) => ({ name: [{ value, label }] })`.
+A parameter that takes one of a list says so with `paramOptions: (locale) => ({ name: [{ value, label, labelKey }] })`
+(`labelKey` optional).
 The list of broadcasts answers it beside the audience, so a form offers a choice: `with_identity` answers the
 identity providers composed here this way.
 
@@ -232,6 +234,8 @@ What the definition is held to, at boot, by the composition:
 - `key` is `<unit>.<name>` for the unit that declares it (bare words are the kernel's), and has one
   owner: a key two units declare does not compose.
 - `label` and `description` are there: an operator sends to an audience by reading who is in it.
+  `labelKey` and `descriptionKey` name the messages they are read from in the operator's language;
+  without one the literal is shown to everybody.
 - `count` and `page` exist. `page` answers at most `limit` ids **after** `cursor`, in an order that
   does not change between calls, and `cursor: null` on the last page. Page by a key, never by an
   offset: a row deleted behind an offset moves everybody after it forward, and one person is never

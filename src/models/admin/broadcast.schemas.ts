@@ -416,8 +416,16 @@ export const broadcastListResponseSchema = {
         additionalProperties: false,
         properties: {
           key: { type: "string" },
-          label: { type: "string" },
-          description: { type: "string" },
+          label: { type: "string", description: "In the request's language." },
+          labelKey: {
+            type: ["string", "null"],
+            description: "The message `label` came from; null when it is a literal.",
+          },
+          description: { type: "string", description: "In the request's language." },
+          descriptionKey: {
+            type: ["string", "null"],
+            description: "The message `description` came from; null when it is a literal.",
+          },
           takesParams: { type: "boolean" },
           paramOptions: {
             type: "object",
@@ -430,13 +438,25 @@ export const broadcastListResponseSchema = {
               items: {
                 type: "object",
                 additionalProperties: false,
-                properties: { value: { type: "string" }, label: { type: "string" } },
+                properties: {
+                  value: { type: "string" },
+                  label: { type: "string" },
+                  labelKey: { type: "string", description: "The message `label` came from." },
+                },
                 required: ["value", "label"],
               },
             },
           },
         },
-        required: ["key", "label", "description", "takesParams", "paramOptions"],
+        required: [
+          "key",
+          "label",
+          "labelKey",
+          "description",
+          "descriptionKey",
+          "takesParams",
+          "paramOptions",
+        ],
       },
     },
     ...paginationMetaProperties,

@@ -554,6 +554,34 @@ describe("DELETE /admin/broadcasts/{id} — a draft is removed", () => {
 });
 
 describe("GET /admin/broadcasts/ — the list", () => {
+  it("🔴 names the kernel's audiences in the reader's language; a module's literal has a null key (#368)", async () => {
+    const admin = await operator();
+    const named = async (locale: string) => {
+      const res = await app.inject({
+        method: "GET",
+        url: BASE,
+        headers: { cookie: admin.stale, "accept-language": locale },
+      });
+      expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+      return res.json().availableAudiences as Record<string, string | null>[];
+    };
+    const fa = await named("fa");
+    for (const key of ["all_users", "with_identity"]) {
+      const audience = fa.find((each) => each.key === key)!;
+      expect(audience).toMatchObject({
+        labelKey: `broadcast.audience.${key}.label`,
+        descriptionKey: `broadcast.audience.${key}.description`,
+      });
+      expect(audience.label).toMatch(/[\u0600-\u06FF]/);
+      expect(audience.description).toMatch(/[\u0600-\u06FF]/);
+    }
+    expect(fa.find((each) => each.key === FIXTURE_AUDIENCE_KEY)).toMatchObject({
+      labelKey: null,
+      descriptionKey: null,
+    });
+    expect((await named("en"))[0]!.label).toBe("Every customer");
+  });
+
   it("lists broadcasts newest first with their counts, the audiences that can be named, and filters by status", async () => {
     const admin = await operator();
     const first = await aDraft(admin.stale, { title: "First" });
@@ -587,7 +615,11 @@ describe("GET /admin/broadcasts/ — the list", () => {
       ["all_users", {}],
       [
         "with_identity",
-        { provider: expect.arrayContaining([{ value: "google", label: "Google" }]) },
+        {
+          provider: expect.arrayContaining([
+            { value: "google", label: "Google", labelKey: expect.any(String) },
+          ]),
+        },
       ],
       [FIXTURE_AUDIENCE_KEY, {}],
     ]);

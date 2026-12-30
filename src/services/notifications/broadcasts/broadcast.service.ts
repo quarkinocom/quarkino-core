@@ -1,3 +1,4 @@
+import { resolveMessage } from "../../../i18n/message-catalog.js";
 import { randomUUID } from "node:crypto";
 import { logger } from "../../../lib/logger.js";
 import type { Prisma } from "../../../generated/prisma/client.js";
@@ -424,6 +425,19 @@ export async function getBroadcast(id: string) {
   };
 }
 
+/** An audience's words in the reader's language; a null key says the word is a literal. */
+function audienceWords(audience: DeclaredBroadcastAudience, locale: string) {
+  const { label, labelKey, description, descriptionKey } = audience;
+  const word = (key: string | undefined, literal: string) =>
+    key === undefined ? literal : resolveMessage(key, locale, { fallback: literal });
+  return {
+    label: word(labelKey, label),
+    labelKey: labelKey ?? null,
+    description: word(descriptionKey, description),
+    descriptionKey: descriptionKey ?? null,
+  };
+}
+
 export async function listBroadcasts(query: ListQueryInput & { status?: string }, locale: string) {
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
   const { where, orderBy, page } = broadcastListContract.resolve(query, dateContext);
@@ -442,8 +456,7 @@ export async function listBroadcasts(query: ListQueryInput & { status?: string }
     broadcasts: rows.map((row) => broadcastView(row, countsView(row, live.get(row.id)), actors)),
     availableAudiences: declaredBroadcastAudiences().map((audience) => ({
       key: audience.key,
-      label: audience.label,
-      description: audience.description,
+      ...audienceWords(audience, locale),
       takesParams: audience.params !== undefined,
       paramOptions: audience.paramOptions?.(locale) ?? {},
     })),
