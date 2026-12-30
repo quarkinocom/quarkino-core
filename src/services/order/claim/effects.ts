@@ -14,7 +14,7 @@ import {
 } from "../../invoice/credit-note.service.js";
 import { findInvoiceForOrder, type StoredDocument } from "../../invoice/invoice.service.js";
 import { walletApi } from "../../../modules/wallet/public/index.js";
-import { moneyByHand } from "../money-by-hand.js";
+import { heldByWhomNow } from "../money-by-hand.js";
 import { refundOrderPayment } from "../refund-claim.js";
 import { storeCreditLeft } from "../store-credit-refund.js";
 import { resolveSaleRules } from "../../commerce/sale-rules/resolve.js";
@@ -357,13 +357,14 @@ define({
 });
 
 /**
- * What no gateway could give back because a person took it (#9: F-101): said
+ * What no gateway could give back, because a person took it (#9: F-101) or
+ * because the gateway that did has no refund (#79): said
  * on the order, once per claim, until an operator records the return.
  */
 async function sayWhatIsDueByHand(ctx: ClaimEffectContext, unpaidMinor: number): Promise<void> {
   if (unpaidMinor <= 0) return;
   const { orderId, id: claimId } = ctx.claim;
-  const { heldMinor } = await moneyByHand(orderId);
+  const { byPersonMinor: heldMinor } = await heldByWhomNow(orderId);
   const amountMinor = Math.min(unpaidMinor, heldMinor);
   if (amountMinor <= 0 || (await hasOrderEventForClaim(orderId, "refund_due", claimId))) return;
   await appendOrderEvent(orderId, {

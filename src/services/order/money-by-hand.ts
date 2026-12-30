@@ -8,9 +8,13 @@ import {
 
 /**
  * Money on an order that no gateway can give back (#9: F-101): what an
- * operator recorded (cash, a transfer, a card machine), and a receipt an
- * operator confirmed. A person took it, so a person returns it, and the order
- * may say it was refunded only when that is on the ledger.
+ * operator recorded (cash, a transfer, a card machine), a receipt an operator
+ * confirmed, and what a gateway took that has no refund to ask for (#79), as
+ * every redirect gateway. A person returns it, and the order may say it was
+ * refunded only when that is on the ledger.
+ *
+ * What people gave back is one sum: it comes off what they received, and past
+ * that off the charges no gateway can return ({@link gatewayChargesOf}).
  */
 
 /** The provider of a transfer with a receipt. Its `refund` moves nothing. */
@@ -28,6 +32,8 @@ export interface MoneyByHand {
   heldMinor: number;
   /** Given back by hand from a settled order, and so inside `refundedCents`. */
   refundedMinor: number;
+  /** Given back by hand past what was received by hand: out of a gateway's charge. */
+  ofChargesMinor: number;
 }
 
 export async function moneyByHand(
@@ -54,7 +60,45 @@ export async function moneyByHand(
   return {
     heldMinor: Math.max(0, sum("IN") - sum("OUT")),
     refundedMinor: returned._sum.amountMinor ?? 0,
+    ofChargesMinor: Math.max(0, sum("OUT") - sum("IN")),
   };
+}
+
+/** What an order holds that a person has to give back, and what a gateway can. */
+export interface HeldByWhom {
+  hand: MoneyByHand;
+  charges: GatewayCharge[];
+  /** Received by hand, or at a gateway that gives nothing back. */
+  byPersonMinor: number;
+  /** Of it, what lies at such a gateway. */
+  atMuteGatewaysMinor: number;
+  byGatewayMinor: number;
+}
+
+export async function heldByWhom(
+  order: ChargedOrder,
+  db: Prisma.TransactionClient = prisma,
+): Promise<HeldByWhom> {
+  const hand = await moneyByHand(order.id, db);
+  // An order never settled has no charge: its open attempt has taken nothing.
+  const charges = wasSettled(order) ? await gatewayChargesOf(order, hand, db) : [];
+  const byGatewayMinor = sumOf(charges.filter(isRefundableCharge), (charge) => charge.heldMinor);
+  const atMuteGatewaysMinor = sumOf(charges, (charge) => charge.heldMinor) - byGatewayMinor;
+  return {
+    hand,
+    charges,
+    byPersonMinor: hand.heldMinor + atMuteGatewaysMinor,
+    atMuteGatewaysMinor,
+    byGatewayMinor,
+  };
+}
+
+/** {@link heldByWhom} of the order as it is now, for a caller that holds an older reading of it. */
+export async function heldByWhomNow(
+  orderId: string,
+  db: Prisma.TransactionClient = prisma,
+): Promise<HeldByWhom> {
+  return heldByWhom(await db.order.findUniqueOrThrow({ where: { id: orderId } }), db);
 }
 
 /** The figures {@link heldMinorOf} reads of an order. */
@@ -91,7 +135,7 @@ export async function heldMinorOf(
   }
   if (order.paidCents > 0) return order.paidCents;
   if (order.paymentStatus !== "PAID" || !order.paymentIntentId) return 0;
-  return Math.max(0, order.totalCents - order.walletAppliedCents - byGateway);
+  return Math.max(0, order.totalCents - order.walletAppliedCents - byGateway - outMinor);
 }
 
 async function ledgerOf(
@@ -169,7 +213,7 @@ export interface GatewayCharge {
   providerKey: string;
   providerRef: string;
   chargedMinor: number;
-  /** Refunded or claimed for a refund: every attempt that was not refused. */
+  /** Refunded or claimed at the gateway: every attempt that was not refused. */
   backMinor: number;
   /** What the gateway holds of it, and so may still be asked to give back. */
   heldMinor: number;
@@ -187,7 +231,8 @@ export interface GatewayCharge {
  * order's own figures where the ledger has no row for it, because it is older.
  * What went back from a charge is its refund attempts; what no attempt accounts
  * for (older than they are) went back from the order's own charge, else from the
- * oldest.
+ * oldest. What a person gave back past what people received came out of a
+ * charge too: one whose gateway gives nothing back before any other.
  *
  * A payment that arrived for an order already paid by another is not one of
  * these: it paid for nothing here, it is marked `payments.not_applied`, and the
@@ -258,13 +303,21 @@ export async function gatewayChargesOf(
   const backOfOthers = sumOf(charges, (charge) =>
     charge === base ? 0 : (attempted.get(charge.providerRef) ?? 0),
   );
-  return charges.map((charge) => {
+  const held = charges.map((charge) => {
     const backMinor =
       charge === base
         ? Math.max(0, backInAll - backOfOthers)
         : (attempted.get(charge.providerRef) ?? 0);
     return { ...charge, backMinor, heldMinor: Math.max(0, charge.chargedMinor - backMinor) };
   });
+  let byHandMinor = hand.ofChargesMinor;
+  const mute = held.filter((charge) => !isRefundableCharge(charge));
+  for (const charge of [...mute, ...held.filter(isRefundableCharge)]) {
+    const takenMinor = Math.min(charge.heldMinor, byHandMinor);
+    charge.heldMinor -= takenMinor;
+    byHandMinor -= takenMinor;
+  }
+  return held;
 }
 
 const sumOf = <T>(items: readonly T[], amount: (item: T) => number): number =>
@@ -289,7 +342,11 @@ function ownChargeMinor(
   // took (M29 T29.17c, #9: F-101).
   const byTotal = Math.max(
     0,
-    order.totalCents - order.walletAppliedCents - hand.heldMinor - hand.refundedMinor,
+    order.totalCents -
+      order.walletAppliedCents -
+      hand.heldMinor -
+      // What a person gave back of a charge was charged all the same.
+      Math.max(0, hand.refundedMinor - hand.ofChargesMinor),
   );
   if (othersMinor > 0) {
     if (recordedMinor > 0) return recordedMinor;
@@ -303,15 +360,6 @@ function ownChargeMinor(
   if (recordedMinor > 0) return recordedMinor;
   // Its total counts a line nobody has paid for: what the edit wrote as paid.
   return wasSettled(order) ? Math.max(0, order.paidCents - hand.heldMinor) : byTotal;
-}
-
-/** What the gateways hold of the order now, in all its charges. */
-export async function gatewayHeldMinor(
-  order: ChargedOrder,
-  hand: MoneyByHand,
-  db: Prisma.TransactionClient = prisma,
-): Promise<number> {
-  return sumOf(await gatewayChargesOf(order, hand, db), (charge) => charge.heldMinor);
 }
 
 /** What of the order's total is still sold and paid for: less what refunds took off the sale. */

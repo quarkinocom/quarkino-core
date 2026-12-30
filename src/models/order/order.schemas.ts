@@ -663,7 +663,7 @@ const adminOrderRefundSchema = {
 /** What the order's payments and its total come to now, in each direction (#79). */
 export const orderSettlementSchema = {
   type: "object",
-  required: ["owedCents", "refundableCents", "gatewayRefundableCents"],
+  required: ["owedCents", "refundableCents", "gatewayRefundableCents", "handReturnableCents"],
   properties: {
     owedCents: { type: "integer" },
     refundableCents: {
@@ -673,9 +673,13 @@ export const orderSettlementSchema = {
     },
     gatewayRefundableCents: {
       type: "integer",
+      description: "What of it `POST /admin/orders/{id}/payments/excess-refund` gives back now.",
+    },
+    handReturnableCents: {
+      type: "integer",
       description:
-        "What of it `POST /admin/orders/{id}/payments/excess-refund` gives back now. The rest was " +
-        "taken by hand, or by a gateway that gives nothing back.",
+        "The rest of it: a person gives it back, and `POST /admin/orders/{id}/payments/returns` " +
+        "records that. Taken by hand, or by a gateway that gives nothing back.",
     },
   },
   additionalProperties: false,
@@ -698,7 +702,8 @@ export const adminOrderComponentSchema = {
     /** Every refund, oldest first, the refused ones too; `[]` when there is none. */
     refunds: { type: "array", items: adminOrderRefundSchema },
     /**
-     * Money only a person can give back (cash, a transfer, a card machine): `heldCents` was taken
+     * Money only a person can give back (cash, a transfer, a card machine, or a payment at a
+     * gateway that has no refund, #79): `heldCents` was taken
      * and not returned; `dueCents` of it is owed now: all of it once the order was cancelled or
      * refunded, else what an accepted return said, less what was given back since.
      * On the order's own read.

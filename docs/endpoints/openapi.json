@@ -644,7 +644,12 @@
             "additionalProperties": false,
             "properties": {
               "gatewayRefundableCents": {
-                "description": "What of it `POST /admin/orders/{id}/payments/excess-refund` gives back now. The rest was taken by hand, or by a gateway that gives nothing back.",
+                "description": "What of it `POST /admin/orders/{id}/payments/excess-refund` gives back now.",
+                "maximum": 2147483647,
+                "type": "integer"
+              },
+              "handReturnableCents": {
+                "description": "The rest of it: a person gives it back, and `POST /admin/orders/{id}/payments/returns` records that. Taken by hand, or by a gateway that gives nothing back.",
                 "maximum": 2147483647,
                 "type": "integer"
               },
@@ -661,7 +666,8 @@
             "required": [
               "owedCents",
               "refundableCents",
-              "gatewayRefundableCents"
+              "gatewayRefundableCents",
+              "handReturnableCents"
             ],
             "type": "object"
           },
@@ -120617,7 +120623,12 @@
                       "additionalProperties": false,
                       "properties": {
                         "gatewayRefundableCents": {
-                          "description": "What of it `POST /admin/orders/{id}/payments/excess-refund` gives back now. The rest was taken by hand, or by a gateway that gives nothing back.",
+                          "description": "What of it `POST /admin/orders/{id}/payments/excess-refund` gives back now.",
+                          "maximum": 2147483647,
+                          "type": "integer"
+                        },
+                        "handReturnableCents": {
+                          "description": "The rest of it: a person gives it back, and `POST /admin/orders/{id}/payments/returns` records that. Taken by hand, or by a gateway that gives nothing back.",
                           "maximum": 2147483647,
                           "type": "integer"
                         },
@@ -120634,7 +120645,8 @@
                       "required": [
                         "owedCents",
                         "refundableCents",
-                        "gatewayRefundableCents"
+                        "gatewayRefundableCents",
+                        "handReturnableCents"
                       ],
                       "type": "object"
                     }
@@ -121059,7 +121071,12 @@
                       "additionalProperties": false,
                       "properties": {
                         "gatewayRefundableCents": {
-                          "description": "What of it `POST /admin/orders/{id}/payments/excess-refund` gives back now. The rest was taken by hand, or by a gateway that gives nothing back.",
+                          "description": "What of it `POST /admin/orders/{id}/payments/excess-refund` gives back now.",
+                          "maximum": 2147483647,
+                          "type": "integer"
+                        },
+                        "handReturnableCents": {
+                          "description": "The rest of it: a person gives it back, and `POST /admin/orders/{id}/payments/returns` records that. Taken by hand, or by a gateway that gives nothing back.",
                           "maximum": 2147483647,
                           "type": "integer"
                         },
@@ -121076,7 +121093,8 @@
                       "required": [
                         "owedCents",
                         "refundableCents",
-                        "gatewayRefundableCents"
+                        "gatewayRefundableCents",
+                        "handReturnableCents"
                       ],
                       "type": "object"
                     }
@@ -121385,7 +121403,12 @@
                       "additionalProperties": false,
                       "properties": {
                         "gatewayRefundableCents": {
-                          "description": "What of it `POST /admin/orders/{id}/payments/excess-refund` gives back now. The rest was taken by hand, or by a gateway that gives nothing back.",
+                          "description": "What of it `POST /admin/orders/{id}/payments/excess-refund` gives back now.",
+                          "maximum": 2147483647,
+                          "type": "integer"
+                        },
+                        "handReturnableCents": {
+                          "description": "The rest of it: a person gives it back, and `POST /admin/orders/{id}/payments/returns` records that. Taken by hand, or by a gateway that gives nothing back.",
                           "maximum": 2147483647,
                           "type": "integer"
                         },
@@ -121402,7 +121425,8 @@
                       "required": [
                         "owedCents",
                         "refundableCents",
-                        "gatewayRefundableCents"
+                        "gatewayRefundableCents",
+                        "handReturnableCents"
                       ],
                       "type": "object"
                     }
@@ -121548,7 +121572,12 @@
                       "additionalProperties": false,
                       "properties": {
                         "gatewayRefundableCents": {
-                          "description": "What of it `POST /admin/orders/{id}/payments/excess-refund` gives back now. The rest was taken by hand, or by a gateway that gives nothing back.",
+                          "description": "What of it `POST /admin/orders/{id}/payments/excess-refund` gives back now.",
+                          "maximum": 2147483647,
+                          "type": "integer"
+                        },
+                        "handReturnableCents": {
+                          "description": "The rest of it: a person gives it back, and `POST /admin/orders/{id}/payments/returns` records that. Taken by hand, or by a gateway that gives nothing back.",
                           "maximum": 2147483647,
                           "type": "integer"
                         },
@@ -121565,7 +121594,8 @@
                       "required": [
                         "owedCents",
                         "refundableCents",
-                        "gatewayRefundableCents"
+                        "gatewayRefundableCents",
+                        "handReturnableCents"
                       ],
                       "type": "object"
                     }
@@ -122334,7 +122364,12 @@
                       "additionalProperties": false,
                       "properties": {
                         "gatewayRefundableCents": {
-                          "description": "What of it `POST /admin/orders/{id}/payments/excess-refund` gives back now. The rest was taken by hand, or by a gateway that gives nothing back.",
+                          "description": "What of it `POST /admin/orders/{id}/payments/excess-refund` gives back now.",
+                          "maximum": 2147483647,
+                          "type": "integer"
+                        },
+                        "handReturnableCents": {
+                          "description": "The rest of it: a person gives it back, and `POST /admin/orders/{id}/payments/returns` records that. Taken by hand, or by a gateway that gives nothing back.",
                           "maximum": 2147483647,
                           "type": "integer"
                         },
@@ -122351,7 +122386,8 @@
                       "required": [
                         "owedCents",
                         "refundableCents",
-                        "gatewayRefundableCents"
+                        "gatewayRefundableCents",
+                        "handReturnableCents"
                       ],
                       "type": "object"
                     },
@@ -122454,7 +122490,7 @@
     },
     "/admin/orders/{id}/payments/returns": {
       "post": {
-        "description": "For money no gateway holds: what an operator recorded, and a transfer whose receipt was confirmed. Nothing is sent; it states that the shop has returned it. Refuses more than is held. A deposit given back leaves the order unpaid, so it can be cancelled. When a paid order's last money goes back it becomes refunded, by its own move where the workflow has one. Repeating a request with its `idempotencyKey` records nothing twice.",
+        "description": "For money no gateway can give back: what an operator recorded, a transfer whose receipt was confirmed, and what a gateway with no refund took (every redirect gateway): `moneyByHand.heldCents`. `bankRef` keeps the transfer's reference. Nothing is sent; it states that the shop has returned it. Refuses more than is held. A deposit given back leaves the order unpaid, so it can be cancelled. When a paid order's last money goes back it becomes refunded, by its own move where the workflow has one. Repeating a request with its `idempotencyKey` records nothing twice.",
         "operationId": "recordOrderPaymentReturn",
         "parameters": [
           {

@@ -21,7 +21,7 @@ the reports do not move, because what went back was no part of the sale (`pastTo
 
 No body. The amount is `settlement.gatewayRefundableCents`, worked out again under the order's lock with the
 claim, so an operator who presses on an old page gives back what is right now. Money a person took is not in
-it: `POST …/payments/returns`. Nor is a charge of a gateway that gives nothing back.
+it: `POST …/payments/returns`. Nor is a charge of a gateway that gives nothing back: `settlement.handReturnableCents`, returned the same way.
 
 | #   | Given / When                                              | Then                                                                                                                 | Class              |
 | --- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------ |
@@ -29,7 +29,7 @@ it: `POST …/payments/returns`. Nor is a charge of a gateway that gives nothing
 | S2  | 🔴 two at one moment, and one after                       | 201 and 409 `order_payment.no_excess_held`; sent once                                                                | conflict           |
 | S3  | 🔴 the same `Idempotency-Key` twice                       | the first answer twice; sent once                                                                                    | round-trip         |
 | S4  | 🔴 part of it paid by card, part in cash                  | what the card paid at most; the rest stays refundable by hand                                                        | happy              |
-| S5  | 🔴 a gateway that gives nothing back                      | `gatewayRefundableCents` 0; 409; not asked                                                                           | conflict           |
+| S5  | 🔴 a gateway that gives nothing back                      | `gatewayRefundableCents` 0; 409; not asked; a person returns it                                                      | conflict           |
 | S6  | 🔴 the order's total raised again afterwards              | what went back is owed                                                                                               | round-trip         |
 | S7  | 🔴 the gateway refuses                                    | **502** `order_payment.refund_refused`, without its words; nothing counted; asked again, it goes                     | conflict           |
 | S8  | nothing above the total; an unknown order                 | 409; 404                                                                                                             | notfound           |

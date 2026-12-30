@@ -509,7 +509,7 @@ link answers 403 `payment.methods_instance_only`. Say that it is worked from the
 - A provider and `isOffline` that disagree are 422 on `isOffline` (`payment.offline_provider_mismatch`);
   a currency the instance does not list is 422 on `currencyCodes`.
 - None of the redirect gateways refunds through the gateway (`payment_gateway.refund_not_supported`).
-  Say so on the method; an order paid through one reads `refundSupported: false` ([orders](#orders)).
+  Say so on the method: the shop sends the money back itself and records it; an order paid through one reads `refundSupported: false` ([orders](#orders)).
 
 ### `shipping`
 
@@ -914,7 +914,7 @@ until it is 0, and prefill the return with it.
   `agreedTerms` (`key`, `version`, `versionId`, or null) opens the terms it was placed under
   ([documents](#documents)). `refundedCents` can pass `totalCents`: a refund gives back the whole charge, an overpayment left by an edit
   included (#79). `refundSupported: false` means the gateway cannot give the money back:
-  offer no gateway refund.
+  offer no gateway refund, but "Record a return".
   An order paid again after an edit has two payments at the gateway, and a refund makes one entry in `refunds` for each. Where
   the second is refused, the request fails and the first stays: read the order again, show what went back
   (`refundedCents`, and the event `partially_refunded`), and let the operator press again for the rest.
@@ -931,12 +931,17 @@ until it is 0, and prefill the return with it.
   customer reads (`shop_decision` when none is chosen). The list is a fixed catalogue in code, not
   the shop's to extend: a cause that fits none of them is `shop_decision`, and the detail goes in the
   note. Two closes at once: the second is 409 `order_close.already_closed`.
-- **Money given back by hand.** An order paid by hand and cancelled stays `PAID` with a `refund_due`
+- **Money given back by hand.** Cash, a transfer, and a payment at a gateway with no refund (every redirect gateway,
+  `refundSupported: false`; #79): `moneyByHand.heldCents`. The shop sends it back and records it here, with the
+  transfer's reference in `bankRef`. Such an order that is cancelled stays `PAID` with a `refund_due`
   event until the return is recorded: `POST /admin/orders/{id}/payments/returns`
-  (`order_desk.payments.create`), which sends nothing and refuses more than is held. Until then
-  `POST …/refund` is 422 `order.refund_return_by_hand_first`: offer the return instead.
+  (`order_desk.payments.create`), which sends nothing and refuses more than is held (422 `order_payment.return_exceeds_held`). Until then
+  `POST …/refund` is 422 `order.refund_return_by_hand_first`, with the amount: offer the return instead. The last of it moves a paid
+  order to refunded by itself; an accepted return's part is due the same way. Send an `idempotencyKey` per form: without one a second
+  press records a second return.
 - **Money above the total.** `settlement` on the order's read, as on every edit's answer: `owedCents`, `refundableCents`, and
-  `gatewayRefundableCents`, what of it a gateway holds. Above 0, offer "Give back" with that amount:
+  its two parts. `handReturnableCents` above 0: offer "Record a return" with that amount (`…/payments/returns`, above); the order
+  stays paid. `gatewayRefundableCents` above 0: offer "Give back" with that amount:
   `POST /admin/orders/{id}/payments/excess-refund` (`orders.process`, no body, an `Idempotency-Key`) gives it back
   and the order stays paid. 409 `order_payment.no_excess_held`: read the order again. The event `paid_above_total` says a payment
   arrived for more than the order cost by then.

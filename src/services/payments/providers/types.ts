@@ -437,10 +437,11 @@ export interface PaymentProvider {
    *
    * 🔒 **It is a courtesy to the CALLER, never the enforcement.** A provider
    * declaring `false` must still throw its typed error from `refund`, and a
-   * refund attempted anyway must still be refused and still be recorded. What
-   * the flag buys is that an operator is not offered an action the shop's
-   * gateway has never been able to perform — see `providerSupportsRefund`, the
-   * one read the order desk makes, and `AdminOrderDTO.refundSupported`.
+   * refund attempted anyway must still be refused. What the flag buys is that an
+   * operator is not offered an action the shop's gateway has never been able to
+   * perform: see `providerSupportsRefund` and `AdminOrderDTO.refundSupported`.
+   * An order's refund reads it too and does not ask (#79): what such a gateway
+   * took is a person's to give back and record (`money-by-hand.ts`).
    */
   supportsRefund?: boolean;
   /** Begin a payment; returns how the customer completes it + the gateway ref. */

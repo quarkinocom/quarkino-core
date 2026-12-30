@@ -20,12 +20,12 @@ export const faOrderEvent = {
   "order.event.paid_from_store_credit": "تمام مبلغ از اعتبار فروشگاهی پرداخت شد.",
   "order.event.refunded": "مبلغ پرداخت بازپرداخت شد.",
   "order.event.partially_refunded": "بخشی از مبلغ پرداخت در درگاه بازپرداخت شد.",
-  "order.event.payment_returned": "مبلغی که حضوری دریافت شده بود بازگردانده شد.",
+  "order.event.payment_returned": "مبلغی دستی بازگردانده شد.",
   "order.event.paid_above_total":
     "بیش از جمع کنونی سفارش دریافت شده است. مازاد باید بازگردانده شود.",
   "order.event.excess_refunded":
     "مبلغی که بیش از جمع تازهٔ سفارش از کارت گرفته شده بود بازگردانده شد.",
-  "order.event.refund_due": "مبلغی که حضوری دریافت شده باید بازگردانده شود.",
+  "order.event.refund_due": "مبلغی باید دستی بازگردانده شود.",
   "order.event.added_piece_unavailable": "کالای افزوده‌شده برای فروش موجود نبود.",
   "order.event.pieces_unavailable_at_sale": "هنگام پرداخت سفارش، برخی از کالاها دیگر موجود نبودند.",
   "order.event.invoice_not_issued": "سفارش پرداخت شد و هیچ فاکتوری برای آن صادر نشد.",

@@ -1,11 +1,4 @@
-import {
-  gatewayChargesOf,
-  heldMinorOf,
-  heldPastTotal,
-  isRefundableCharge,
-  moneyByHand,
-  type ChargedOrder,
-} from "./money-by-hand.js";
+import { heldByWhom, heldMinorOf, heldPastTotal, type ChargedOrder } from "./money-by-hand.js";
 
 /**
  * What an edit has left owing, in each direction.
@@ -22,6 +15,8 @@ export interface OrderSettlement {
   refundableCents: number;
   /** What of it a gateway holds: `POST /admin/orders/{id}/payments/excess-refund` gives it back. */
   gatewayRefundableCents: number;
+  /** The rest, which a person gives back: `POST /admin/orders/{id}/payments/returns` records it. */
+  handReturnableCents: number;
 }
 
 export function settlementOf(order: {
@@ -43,18 +38,22 @@ export function settlementOf(order: {
  */
 export async function settlementOfOrder(order: ChargedOrder): Promise<OrderSettlement> {
   const { owedCents, refundableCents } = settlementOf(order);
-  if (refundableCents === 0) return { owedCents, refundableCents, gatewayRefundableCents: 0 };
-  const hand = await moneyByHand(order.id);
-  const charges = await gatewayChargesOf(order, hand);
-  const sum = (held: typeof charges) => held.reduce((total, one) => total + one.heldMinor, 0);
+  if (refundableCents === 0) {
+    return { owedCents, refundableCents, gatewayRefundableCents: 0, handReturnableCents: 0 };
+  }
+  const { byPersonMinor, byGatewayMinor } = await heldByWhom(order);
   // An order older than both records says what it received itself.
-  const held = hand.heldMinor + sum(charges) || (await heldMinorOf(order));
+  const held = byPersonMinor + byGatewayMinor || (await heldMinorOf(order));
   const over = await heldPastTotal(order, held);
   // Store credit above the total is of neither: no payment holds it.
   const ofCredit = Math.max(0, order.walletAppliedCents - order.totalCents);
+  const gatewayRefundableCents = Math.min(over, byGatewayMinor);
+  // A deposit past the total of an order not settled yet is a person's to return too.
+  const overOfPerson = order.paidAt ? over - gatewayRefundableCents : refundableCents;
   return {
     owedCents,
     refundableCents: order.paidAt ? Math.min(refundableCents, over + ofCredit) : refundableCents,
-    gatewayRefundableCents: Math.min(over, sum(charges.filter(isRefundableCharge))),
+    gatewayRefundableCents,
+    handReturnableCents: Math.min(overOfPerson, byPersonMinor),
   };
 }

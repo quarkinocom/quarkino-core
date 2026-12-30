@@ -119,6 +119,7 @@ describe("what an edit left above the total", () => {
       owedCents: 0,
       refundableCents: 400,
       gatewayRefundableCents: 400,
+      handReturnableCents: 0,
     });
     const res = await giveBack(id);
     expect(res.statusCode, res.body).toBe(201);
@@ -174,6 +175,7 @@ describe("what an edit left above the total", () => {
     expect(await take(id, "Bag")).toMatchObject({
       refundableCents: 400,
       gatewayRefundableCents: 300,
+      handReturnableCents: 100,
     });
     expect((await giveBack(id)).json()).toMatchObject({
       amountCents: 300,
@@ -189,14 +191,7 @@ describe("what an edit left above the total", () => {
     });
     expect(refusal(await giveBack(id))).toEqual([409, "order_payment.no_excess_held"]);
     expect(sent()).toEqual([]);
-    // Nor can the desk write it down: only money taken by hand is given back by hand.
-    const byHand = await app.inject({
-      method: "POST",
-      url: `/admin/orders/${id}/payments/returns`,
-      headers: { cookie },
-      payload: { amountCents: 400, method: "cash", reason: "Given back in cash." },
-    });
-    expect(refusal(byHand)).toEqual([422, "order_payment.return_exceeds_held"]);
+    // A person gives it back: `order-gateway-without-refund.test.ts`.
   });
 
   it("🔴 S11 pressed while another refund of the order is at the gateway: it says so", async () => {
@@ -254,6 +249,7 @@ describe("what an edit left above the total", () => {
       owedCents: 250,
       refundableCents: 0,
       gatewayRefundableCents: 0,
+      handReturnableCents: 0,
     });
   });
 

@@ -436,6 +436,7 @@ it("🔴 as shipped, paid for more than it costs by then: invoiced for what it c
     owedCents: 0,
     refundableCents: above,
     gatewayRefundableCents: above,
+    handReturnableCents: 0,
   });
   const invoiced = [{ kind: "INVOICE", grossMinor: totalCents }];
   expect(await documents(id)).toMatchObject(invoiced);

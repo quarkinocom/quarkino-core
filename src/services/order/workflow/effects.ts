@@ -46,7 +46,7 @@ import { authoriseMandate, providerSupportsMandates } from "../../membership/man
 import { assertEffectDefinition } from "../../workflow/effect-registry.js";
 import { localizedOrderStateName } from "./state-label.js";
 import { takeOrderOutOfCart } from "../../../repositories/cart/cart.repository.js";
-import { gatewayChargesOf, moneyByHand, wasSettled } from "../money-by-hand.js";
+import { heldByWhom, heldByWhomNow, wasSettled } from "../money-by-hand.js";
 import { storeCreditLeft } from "../store-credit-refund.js";
 import type { OrderEffectContext, OrderEffectDefinition } from "./types.js";
 
@@ -128,21 +128,18 @@ define({
     if (!wasSettled(ctx.order)) {
       return { ok: false, reasonKey: "order.only_paid_refundable" };
     }
-    // Money a person took is returned by a person, and recorded, before the
-    // order says it was refunded (#9: F-101).
-    const { heldMinor, refundedMinor } = await moneyByHand(ctx.order.id);
-    if (heldMinor > 0) {
+    // Money only a person can return is returned, and recorded, before the order
+    // says it was refunded (#9: F-101), what a gateway took and cannot give back
+    // included (#79).
+    const { byPersonMinor, hand, charges } = await heldByWhom(ctx.order);
+    if (byPersonMinor > 0) {
       return {
         ok: false,
         reasonKey: "order.refund_return_by_hand_first",
-        reasonParams: { amount: await amountForReader(heldMinor, ctx.order.currency) },
+        reasonParams: { amount: await amountForReader(byPersonMinor, ctx.order.currency) },
       };
     }
-    if (
-      refundedMinor === 0 &&
-      !ctx.order.paymentIntentId &&
-      (await gatewayChargesOf(ctx.order, { heldMinor, refundedMinor })).length === 0
-    ) {
+    if (hand.refundedMinor === 0 && !ctx.order.paymentIntentId && charges.length === 0) {
       return { ok: false, reasonKey: "order.only_paid_refundable" };
     }
     return { ok: true };
@@ -262,6 +259,15 @@ define({
   description: "Records that the money went back.",
   run: async (ctx) => {
     await assertNothingArrivedSince(ctx);
+    // A shop's own move may leave `guard.payment_settled` out. The gateway used to
+    // refuse such a refund itself; it is not asked any more.
+    const { atMuteGatewaysMinor } = await heldByWhomNow(ctx.order.id, ctx.tx);
+    if (atMuteGatewaysMinor > 0) {
+      throw new ConflictError({
+        messageKey: "order.refund_return_by_hand_first",
+        params: { amount: await amountForReader(atMuteGatewaysMinor, ctx.order.currency) },
+      });
+    }
     ctx.patch.paymentStatus = "REFUNDED";
   },
 });
@@ -274,10 +280,10 @@ define({
   run: async (ctx) => {
     if (!wasSettled(ctx.order)) return;
     await assertNothingArrivedSince(ctx);
-    // The gateway's part went back before this. Money taken by hand has not
-    // (F-101): the order stays paid, and says what is owed to the customer,
-    // until an operator records the return.
-    const { heldMinor } = await moneyByHand(ctx.order.id, ctx.tx);
+    // The gateway's part went back before this. Money only a person can return has
+    // not (F-101, #79): the order stays paid, and says what is owed to the
+    // customer, until an operator records the return.
+    const { byPersonMinor: heldMinor } = await heldByWhomNow(ctx.order.id, ctx.tx);
     if (heldMinor === 0) {
       ctx.patch.paymentStatus = "REFUNDED";
       return;

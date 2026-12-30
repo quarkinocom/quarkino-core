@@ -152,7 +152,9 @@ it gives the money back itself. No pending gateway attempt expires, and nothing 
 after the window.
 
 **Can it be taken back.** Not by the payer once confirmed. No kit gateway refunds through the instance:
-a refund is refused with `payment_gateway.refund_not_supported`, and money goes back by hand.
+the shop sends the money back by a transfer and records it on the order
+([refunds, J3](../11-order-desk/refunds.md#j3-money-received-by-hand-is-given-back)). Until then a refund of the
+order is 422 `order.refund_return_by_hand_first`, and a cancelled one says what is due (#79).
 
 ### J3. A payment whose return never came
 
