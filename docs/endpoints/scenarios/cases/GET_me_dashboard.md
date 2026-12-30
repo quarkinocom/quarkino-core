@@ -59,12 +59,13 @@ language, with all of `data`. They now come through the same read the public lis
 instance's own (root) organisation only, because `/me` consults no storefront; only entries in the
 request's language, with no fallback; only entries this person may see; and `data` is the public
 field view, so a field naming a `readPermission` is withheld. `savedCount` counts only saved entries
-the person may still read (F-055), the same set `GET /me/saved-articles` lists. Proved in
+the person may still read (F-055), the same set `GET /me/saved-articles` lists. `savedCountByType` counts them by content type key, each the
+`total` of `?type=` for it, and leaves out a type with none (`test/endpoint/account/saved-articles-r2.test.ts`, S9). Proved in
 `test/endpoint/dashboard/me-dashboard.test.ts` (S7, S2b, S2c).
 
 | #   | Given / When                                                                                                              | Then                                                                                                               | Class     |
 | --- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | --------- |
-| S1  | one saved article and one notification                                                                                    | 200; the exact eight-key set; the counts agree; `latestCase: null`                                                 | happy     |
+| S1  | one saved article and one notification                                                                                    | 200; the exact nine-key set; the counts agree; `latestCase: null`                                                  | happy     |
 | S2  | 🔴 a second account with its own data (AC 3)                                                                              | every count zero, and **none** of their five identifying values in the body                                        | ownership |
 | S3  | a **different** input: an account with a case                                                                             | `caseCount: 1` and `latestCase` naming it                                                                          | happy     |
 | S4  | eight notifications                                                                                                       | five rows, and the count says **eight**                                                                            | list      |

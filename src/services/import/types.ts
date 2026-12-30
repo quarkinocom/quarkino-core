@@ -419,7 +419,7 @@ export interface ImporterCatalogItem {
    * importer whose columns depend on a content type cannot show its template
    * until the operator has chosen one.
    */
-  columnParams: { key: string; required: boolean }[];
+  columnParams: { key: string; label: string; labelKey: string | null; required: boolean }[];
 }
 
 /** An exporter column, as the import sees it. */

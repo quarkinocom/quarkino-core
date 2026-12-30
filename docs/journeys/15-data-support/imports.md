@@ -40,7 +40,7 @@ stateDiagram-v2
 
 **Where they are.** "Imports".
 
-1. `GET /admin/imports/` → the importers this person may run, with columns, which are required, which are read-only, and the parameters some need.
+1. `GET /admin/imports/` → the importers this person may run, with columns, which are required, which are read-only, and the parameters some need (`columnParams`, each with a `label` in the request's language).
 2. `GET /admin/imports/{key}/template` with `format` (default `csv`) and, for entries, `params={"typeKey":"article"}` → a file with the headers and one example row, as an attachment.
 
 **Result.** A file whose headers the upload will accept. Taking the matching [export](exporting-a-list.md) and editing it is the other way: its headers are the same, and an unedited export imports as "nothing to change".
@@ -52,7 +52,7 @@ stateDiagram-v2
 | Nothing allowed                  | `200`, empty                                                                                           | Empty page                                                                                         | Ask for a permission |
 | Unknown importer, or not theirs  | `404 transfer.unknown_definition`                                                                      | One answer for both                                                                                |                      |
 | `params` is not a JSON object    | `400 transfer.import.params_malformed`                                                                 |                                                                                                    | Correct the client   |
-| A required parameter is missing  | `400 transfer.missing_filter`                                                                          | "typeKey"                                                                                          | Choose the type      |
+| A required parameter is missing  | `400 transfer.missing_filter`                                                                          | "Content type"                                                                                     | Choose the type      |
 | An undeclared parameter          | `400 transfer.unknown_filter`                                                                          |                                                                                                    |                      |
 | Without the cost permission      | `200`, no cost columns                                                                                 | A colleague's template has more columns                                                            |                      |
 | `format=json`                    | accepted for the template                                                                              | A file that cannot be uploaded back                                                                | Use jsonl            |

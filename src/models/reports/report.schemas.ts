@@ -15,6 +15,7 @@ import { transferJobHandleSchema } from "../export/export.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 import {
   actorSchema,
+  declaredFilterSchema,
   OPEN_REASON,
   openResponse,
   paginationMetaProperties,
@@ -24,17 +25,6 @@ import { namedSchema } from "../named-schema.js";
 
 /** A row, a total or a drilled-through record: the report's own shape (#1096). */
 const reportOutputSchema = openResponse(OPEN_REASON.reportOutput);
-
-/** The tiny JSON-schema subset a report declares its filters in. */
-const filterSchemaSchema = {
-  ...openResponse(OPEN_REASON.jsonSchema),
-  properties: {
-    type: { type: "string" },
-    properties: { type: "object", additionalProperties: true },
-    required: { type: "array", items: { type: "string" } },
-    additionalProperties: { type: "boolean" },
-  },
-} as const;
 
 const columnSchema = {
   type: "object",
@@ -139,7 +129,7 @@ export const reportCatalogResponseSchema = {
           },
           category: { type: "string" },
           permission: { type: "string" },
-          filterSchema: filterSchemaSchema,
+          filterSchema: declaredFilterSchema,
           defaultRangeDays: { type: "integer" },
           granularities: { type: "array", items: { type: "string" } },
           columns: { type: "array", items: columnSchema },
@@ -148,6 +138,26 @@ export const reportCatalogResponseSchema = {
           scoped: { type: "boolean" },
           openPeriodTtlSeconds: { type: "integer" },
           alertMetrics: { type: "array", items: { type: "string" } },
+          alertMetricLabels: {
+            type: "array",
+            description: "Each of `alertMetrics`, in its order, in the request's language.",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["key", "label", "labelKey"],
+              properties: {
+                key: {
+                  type: "string",
+                  description: "What a schedule's `anomalyRule.metric` takes.",
+                },
+                label: { type: "string" },
+                labelKey: {
+                  type: ["string", "null"],
+                  description: "The message `label` came from; null when it is a literal.",
+                },
+              },
+            },
+          },
           drillThrough: drillThroughSpecSchema,
         },
       },

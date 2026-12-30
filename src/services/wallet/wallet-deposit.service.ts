@@ -1,10 +1,12 @@
 import {
   appendEntryInTx,
+  entryKindOf,
   findWalletById,
   findWalletEntry,
   getWalletSummary,
 } from "../../repositories/wallet/wallet.repository.js";
 import { prisma } from "../../database/prisma.js";
+import { WALLET_ENTRY_REASON } from "../../modules/wallet/public/entry-reasons.js";
 import { notifyWalletBalanceChange } from "./wallet-notify.js";
 import {
   createWalletDeposit,
@@ -113,7 +115,7 @@ export async function creditPaidDepositInTx(
     amountMinor: deposit.amountMinor,
     kind: "DEPOSIT",
     depositId: deposit.id,
-    reason: "wallet top-up",
+    reason: WALLET_ENTRY_REASON.topUp,
     idempotencyKey: `deposit:${deposit.id}`,
   });
   return markWalletDepositPaid(deposit.id, result.entry.id, tx);
@@ -171,7 +173,7 @@ export async function creditConfirmedDepositInTx(
     amountMinor: deposit.amountMinor,
     kind: "DEPOSIT",
     depositId: deposit.id,
-    reason: "wallet top-up",
+    reason: WALLET_ENTRY_REASON.topUp,
     idempotencyKey: `deposit:${deposit.id}`,
   });
   if (!(await markWalletDepositPaidByPayment(deposit.id, result.entry.id, tx))) {
@@ -221,7 +223,8 @@ export async function notifyDepositCredited(depositId: string): Promise<void> {
     amountMinor: deposit.amountMinor,
     balanceMinor: entry.balanceAfterMinor ?? wallet.balanceMinor,
     currencyCode: deposit.currencyCode,
-    reason: "wallet top-up",
+    kind: entryKindOf(entry),
+    reason: WALLET_ENTRY_REASON.topUp,
   });
 }
 

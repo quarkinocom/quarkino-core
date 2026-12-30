@@ -4,6 +4,7 @@ import {
   isChannelKind,
   kindOfType,
 } from "../../notifications/channels/kinds.js";
+import type { TinySchemaOption } from "../../../utils/tiny-schema.js";
 import { getNotificationLimits } from "../../notifications/limits.js";
 import { getCurrency } from "../../currency/currency.service.js";
 import { findLatestExchangeRate } from "../../../repositories/currency/currency.repository.js";
@@ -81,6 +82,19 @@ interface ConvertedSpend {
   fxAsOf: string | null;
 }
 
+/** The kinds a message is sent by, as a filter offers them: `CHANNEL_KINDS`, each with its word. */
+const CHANNEL_OPTIONS: TinySchemaOption[] = [
+  { value: "email", label: "Email", labelKey: "kernel_report.filter.channel.option.email" },
+  { value: "inbox", label: "In-app inbox", labelKey: "kernel_report.filter.channel.option.inbox" },
+  { value: "sms", label: "Text message", labelKey: "kernel_report.filter.channel.option.sms" },
+  {
+    value: "push",
+    label: "Push notification",
+    labelKey: "kernel_report.filter.channel.option.push",
+  },
+  { value: "chat", label: "Chat", labelKey: "kernel_report.filter.channel.option.chat" },
+];
+
 /**
  * A minute. Spend is read by somebody who thinks something is running away, and
  * a figure they have to distrust is a figure they will go and check by hand.
@@ -104,8 +118,21 @@ const notificationProviderCost: ReportDefinition = defineReport({
     type: "object",
     additionalProperties: false,
     properties: {
-      channelKind: { type: "string", description: "Narrow to one channel kind, e.g. `sms`." },
-      provider: { type: "string", description: "Narrow to one provider type, e.g. `sms_twilio`." },
+      channelKind: {
+        type: "string",
+        label: "Channel",
+        labelKey: "kernel_report.filter.channel.label",
+        description: "Only messages sent this way.",
+        descriptionKey: "kernel_report.filter.channel.description",
+        options: CHANNEL_OPTIONS,
+      },
+      provider: {
+        type: "string",
+        label: "Provider",
+        labelKey: "kernel_report.filter.provider.label",
+        description: "Only messages sent through this provider.",
+        descriptionKey: "kernel_report.filter.provider.description",
+      },
     },
   },
   defaultRangeDays: 30,
@@ -364,11 +391,21 @@ const notificationDeliveryAnalytics: ReportDefinition = defineReport({
     type: "object",
     additionalProperties: false,
     properties: {
-      eventKey: { type: "string", description: "Narrow to one event, e.g. `order.paid`." },
+      eventKey: {
+        type: "string",
+        label: "Event",
+        labelKey: "kernel_report.filter.event.label",
+        description: "Only messages about this event.",
+        descriptionKey: "kernel_report.filter.event.description",
+      },
       channelKind: {
         type: "string",
         enum: [...CHANNEL_KINDS],
-        description: "Narrow to one channel kind.",
+        label: "Channel",
+        labelKey: "kernel_report.filter.channel.label",
+        description: "Only messages sent this way.",
+        descriptionKey: "kernel_report.filter.channel.description",
+        options: CHANNEL_OPTIONS,
       },
     },
   },
@@ -446,6 +483,11 @@ const notificationDeliveryAnalytics: ReportDefinition = defineReport({
     },
   ],
   alertMetrics: ["totalSends", "totalFailed", "totalTerminal"],
+  alertMetricLabels: {
+    totalSends: { label: "Sends", labelKey: "kernel_report.field.sends" },
+    totalFailed: { label: "Failed", labelKey: "kernel_report.field.failed" },
+    totalTerminal: { label: "Failed: terminal", labelKey: "kernel_report.field.failed_terminal" },
+  },
   async run(ctx) {
     const rows = await loadNotificationAnalytics({
       from: ctx.window.from,

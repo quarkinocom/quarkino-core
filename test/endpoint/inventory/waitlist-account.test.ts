@@ -21,8 +21,11 @@ vi.mock("../../../src/services/notifications/notify.js", () => notifyMock);
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { asUser } = await import("../../helpers/actors.js");
+const { countQueries } = await import("../../helpers/count-queries.js");
 const { anAssetIn } = await import("../../helpers/assets.js");
 const { expectError } = await import("../../helpers/contract.js");
+const { getEventDefinition } =
+  await import("../../../src/services/notifications/events/registry.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../../src/services/organization/constants.js");
 const { notifyWaitlistForUnit } = await import("../../../src/services/inventory/waitlist.js");
 
@@ -139,6 +142,80 @@ describe("POST /inventory/waitlist — signed in", () => {
     expect(event).toBe("inventory.back_in_stock");
     expect(options).toMatchObject({ accounts: me.id, accountKinds: ["sms", "inbox", "push"] });
     expect(options).not.toHaveProperty("user");
+  });
+});
+
+describe("the restock names the product (#364)", () => {
+  async function restocked(entryData: Record<string, unknown> = {}) {
+    const me = await asUser(app);
+    const u = await unit();
+    await join({ productUnitId: u.id, consent: true }, me.cookie);
+    await prisma.contentType.updateMany({
+      where: { key: "product" },
+      data: { config: { pathPattern: "/product/{slug}" } },
+    });
+    await prisma.entry.updateMany({
+      where: { translationGroupId: u.translationGroupId },
+      data: entryData,
+    });
+    await prisma.productUnit.update({
+      where: { id: u.id },
+      data: { quantity: 3, availability: "in_stock" },
+    });
+    return { me, u };
+  }
+
+  it("🔴 by the id and the address the account's own list gives", async () => {
+    const { me, u } = await restocked();
+    // The same product in another language: one of the two is picked, the same in both places.
+    const { contentTypeId } = await prisma.entry.findFirstOrThrow({
+      where: { translationGroupId: u.translationGroupId },
+    });
+    await prisma.entry.create({
+      data: {
+        ...{ contentTypeId, title: "Schal", slug: `s-${uid()}`, locale: "de" },
+        ...{ status: "PUBLISHED", translationGroupId: u.translationGroupId, data: {} },
+      },
+    });
+    const [listed] = (await mine(me.cookie)).json().items;
+    expect(listed.path).toMatch(/^\/product\/p-/);
+
+    expect(await notifyWaitlistForUnit(u.id)).toBe(1);
+    const [, context] = notifyMock.notify.mock.calls[0]!;
+    expect(context).toMatchObject({ productId: listed.productId, path: listed.path });
+    expect(context.shopUrl).toEqual(expect.any(String));
+  });
+
+  it("🔒 in words alone where a visitor may not open it", async () => {
+    const { u } = await restocked({ data: { requires_entitlement: "content.read" } });
+    expect(await notifyWaitlistForUnit(u.id)).toBe(1);
+    const [, context] = notifyMock.notify.mock.calls[0]!;
+    expect(context.product).toBe("Scarf");
+    expect(context).not.toHaveProperty("productId");
+    expect(context).not.toHaveProperty("path");
+  });
+
+  it("reads the product once, however many wait", async () => {
+    const one = await restocked();
+    await notifyWaitlistForUnit(one.u.id); // the caches
+    const alone = await restocked();
+    const forOne = await countQueries(() => notifyWaitlistForUnit(alone.u.id));
+    const several = await restocked();
+    for (let i = 0; i < 2; i += 1) {
+      await join({ productUnitId: several.u.id, consent: true }, (await asUser(app)).cookie);
+    }
+    const forThree = await countQueries(() => notifyWaitlistForUnit(several.u.id));
+    // Each further waiter costs the one write that stamps them told.
+    expect(forThree - forOne).toBe(2);
+    expect(notifyMock.notify).toHaveBeenCalledTimes(5);
+  });
+
+  it("its inbox row carries them, and none of the notice's links to leave", () => {
+    expect(getEventDefinition("inventory.back_in_stock")?.inboxData).toEqual([
+      "shopUrl",
+      "productId",
+      "path",
+    ]);
   });
 });
 

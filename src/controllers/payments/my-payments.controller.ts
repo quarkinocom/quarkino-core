@@ -8,12 +8,15 @@ import {
   listPayableMethods,
   toPaymentRecord,
   type MyPaymentsQuery,
+  type PaymentRecord,
 } from "../../services/payments/my-payments.service.js";
 import { submitReceipt, uploadReceipt } from "../../services/payments/payment-receipt.service.js";
 import {
   completeGatewayReturn,
   returnDestination,
 } from "../../services/payments/payment-return.service.js";
+import { tellPaymentFailure } from "../../services/payments/payment-failure.js";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { reasonReader } from "./payment-reason.js";
 import { gatewayRedirectPage } from "../../services/payments/payment-redirect.service.js";
 import { startPayment } from "../../services/payments/payment-start.service.js";
@@ -28,6 +31,19 @@ import { BadRequestError, MediaTooLargeError, NotFoundError } from "../../utils/
  */
 
 const PRIVATE = "private, no-store";
+
+/** A payment as an answer carries it: what is told in words, in the reader's language. */
+async function paymentReader(request: FastifyRequest) {
+  const [reason, locale] = await Promise.all([
+    reasonReader(request),
+    resolveRequestLocale(request),
+  ]);
+  return (payment: PaymentRecord) => ({
+    ...payment,
+    rejectionReason: reason(payment.rejectionReason),
+    failure: tellPaymentFailure(payment.failure, locale),
+  });
+}
 
 /** Public: the enabled methods that can take a currency, for a kind of record. */
 export async function getPayableMethods(
@@ -70,11 +86,7 @@ export async function getMyPayments(
   reply: FastifyReply,
 ) {
   const page = await listOwnPayments(request.user.userId, request.query);
-  const read = await reasonReader(request);
-  const items = page.items.map((item) => ({
-    ...item,
-    rejectionReason: read(item.rejectionReason),
-  }));
+  const items = page.items.map(await paymentReader(request));
   return reply.header("cache-control", PRIVATE).send({ ...page, items });
 }
 
@@ -84,10 +96,8 @@ export async function getMyPayment(
 ) {
   const payment = await findOwnPayment(request.params.id, { userId: request.user.userId });
   if (!payment) throw new NotFoundError({ messageKey: "payments.payment_not_found" });
-  const read = await reasonReader(request);
-  return reply
-    .header("cache-control", PRIVATE)
-    .send({ payment: { ...payment, rejectionReason: read(payment.rejectionReason) } });
+  const read = await paymentReader(request);
+  return reply.header("cache-control", PRIVATE).send({ payment: read(payment) });
 }
 
 /**
@@ -134,9 +144,10 @@ export async function postMyPaymentReceipt(
     },
     { userId: request.user.userId },
   );
+  const read = await paymentReader(request);
   return reply
     .header("cache-control", PRIVATE)
-    .send({ payment: await toPaymentRecord(transaction) });
+    .send({ payment: read(await toPaymentRecord(transaction)) });
 }
 
 export async function postMyPaymentCancel(
@@ -144,7 +155,8 @@ export async function postMyPaymentCancel(
   reply: FastifyReply,
 ) {
   const payment = await cancelOwnPayment(request.params.id, { userId: request.user.userId });
-  return reply.header("cache-control", PRIVATE).send({ payment });
+  const read = await paymentReader(request);
+  return reply.header("cache-control", PRIVATE).send({ payment: read(payment) });
 }
 
 /**

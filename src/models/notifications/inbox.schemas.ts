@@ -28,8 +28,10 @@ const inboxItemSchema = {
       description:
         "The event's key, such as `order.shipped` or `inventory.back_in_stock`. `data` holds the " +
         "few values of that event a client may use, and nothing it does not have: for " +
-        "`inventory.back_in_stock`, `shopUrl` (the shop's address) alone. The product is named " +
-        "in `title` and `body`, in words.",
+        "`inventory.back_in_stock`, `shopUrl` (the shop's address), `productId` and `path` (the " +
+        "product's address on the site, from the root), as `GET /me/waitlist` gives them. The last " +
+        "two are absent for a product that not every visitor may open: it is named in `title` " +
+        "and `body`, in words.",
     },
     title: { type: "string" },
     body: { type: "string" },

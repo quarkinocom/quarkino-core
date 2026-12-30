@@ -131,9 +131,52 @@ export const redirectsExport = defineExporter({
     type: "object",
     additionalProperties: false,
     properties: {
-      enabled: { type: "boolean" },
-      provenance: { type: "string" },
-      matchKind: { type: "string" },
+      enabled: {
+        type: "boolean",
+        label: "Enabled",
+        labelKey: "content_transfer.filter.enabled.label",
+      },
+      provenance: {
+        type: "string",
+        label: "Origin",
+        labelKey: "content_transfer.filter.origin.label",
+        options: [
+          {
+            value: "MANUAL",
+            label: "Made by a person",
+            labelKey: "content_transfer.filter.origin.option.manual",
+          },
+          {
+            value: "AUTOMATIC",
+            label: "Made by the system",
+            labelKey: "content_transfer.filter.origin.option.automatic",
+          },
+        ],
+        description: "Whether a person made the redirect or the system did.",
+        descriptionKey: "content_transfer.filter.origin.description",
+      },
+      matchKind: {
+        type: "string",
+        label: "Match kind",
+        labelKey: "content_transfer.filter.match_kind.label",
+        options: [
+          {
+            value: "exact",
+            label: "One exact address",
+            labelKey: "content_transfer.filter.match_kind.option.exact",
+          },
+          {
+            value: "pattern",
+            label: "A pattern of addresses",
+            labelKey: "content_transfer.filter.match_kind.option.pattern",
+          },
+          {
+            value: "address",
+            label: "A changed address pattern of a type",
+            labelKey: "content_transfer.filter.match_kind.option.address",
+          },
+        ],
+      },
     },
   },
   scope: {

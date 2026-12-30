@@ -35,4 +35,17 @@ export const enKernelReportLabels: Readonly<Record<string, string>> = {
   "kernel_report.notifications_provider_cost.description":
     "What the instance spent on notification providers in the window, per channel kind and per provider, in the provider's own currency and converted to the instance's — with the exchange rate and the date it took effect. Messages with no recorded cost are counted SEPARATELY as uncosted, never as zero, because zero hides a provider nobody priced. Refused sends are excluded: the kill switch and the rate caps cost nothing.",
   "kernel_report.notifications_provider_cost.label": "Notification provider cost",
+
+  // --- the filters (backlog 1474) ---
+  "kernel_report.filter.channel.description": "Only messages sent this way.",
+  "kernel_report.filter.channel.label": "Channel",
+  "kernel_report.filter.channel.option.chat": "Chat",
+  "kernel_report.filter.channel.option.email": "Email",
+  "kernel_report.filter.channel.option.inbox": "In-app inbox",
+  "kernel_report.filter.channel.option.push": "Push notification",
+  "kernel_report.filter.channel.option.sms": "Text message",
+  "kernel_report.filter.event.description": "Only messages about this event.",
+  "kernel_report.filter.event.label": "Event",
+  "kernel_report.filter.provider.description": "Only messages sent through this provider.",
+  "kernel_report.filter.provider.label": "Provider",
 };

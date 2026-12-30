@@ -74,6 +74,12 @@ x-app-environment: &app-environment
   SMTP_PASS: ${SMTP_PASS:-}
   EMAIL_FROM: ${EMAIL_FROM:-no-reply@example.com}
   GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  # Which modules the instance runs, by id, comma-separated; the API and the
+  # worker must agree, so it is here. Unset: every module but the opt-in ones,
+  # `helpdesk` and `chat_bots`, which run only where this names them, beside the
+  # rest of the list. Change it and redeploy: the `quarkino upgrade` each start
+  # of the API runs brings what a module newly named needs.
+  QUARKINO_MODULES: ${QUARKINO_MODULES:-}
 
 x-app-deploy: &app-deploy
   replicas: 1
@@ -130,10 +136,12 @@ services:
     image: ${QUARKINO_IMAGE}
     # Install, then upgrade, then serve. A step that fails stops the chain, and
     # Swarm starts the container again: that is also how it waits for Postgres.
+    # First, a QUARKINO_MODULES nobody set is taken out of the environment: an
+    # image up to 1.0.0-rc.6 refuses to start on an empty one.
     command:
       - /bin/sh
       - -c
-      - node dist/cli.js install ${QUARKINO_INSTALL_ARGS:-} && node dist/cli.js upgrade --backup-confirmed && exec node dist/server.js
+      - '[ -n "$$QUARKINO_MODULES" ] || unset QUARKINO_MODULES; node dist/cli.js install ${QUARKINO_INSTALL_ARGS:-} && node dist/cli.js upgrade --backup-confirmed && exec node dist/server.js'
     environment:
       <<: *app-environment
       # Read by `install` on an empty database, and by nothing after it.
@@ -178,7 +186,7 @@ services:
     command:
       - /bin/sh
       - -c
-      - until node dist/cli.js doctor; do echo "waiting for the API to install or upgrade"; sleep 5; done; exec node dist/worker.js
+      - '[ -n "$$QUARKINO_MODULES" ] || unset QUARKINO_MODULES; until node dist/cli.js doctor; do echo "waiting for the API to install or upgrade"; sleep 5; done; exec node dist/worker.js'
     environment: *app-environment
     volumes:
       - media:/var/lib/quarkino/media

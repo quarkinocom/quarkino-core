@@ -106,7 +106,8 @@ export default function mePaymentsRoutes(fastify: FastifyInstance) {
         "x-stability": "experimental",
         description:
           "What a client reads after a gateway's return, and while a receipt waits for an " +
-          "operator: the status, and for a refused receipt the reason the operator gave.",
+          "operator: the status, for a refused receipt the reason the operator gave, and in `failure` why " +
+          "it ended without paying (null while it is open and once it is paid).",
         security: secured,
         params: paymentIdParamsSchema,
         response: {

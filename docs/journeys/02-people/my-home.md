@@ -31,7 +31,7 @@ flowchart TD
 **Where they are.** The first page after signing in.
 
 1. → `GET /me/dashboard` → the latest case or null, how many cases, unread notifications and the newest
-   five, how many saved articles they may still read, the profile percentage, up to five announcements
+   five, how many saved articles they may still read (and `savedCountByType`, by content type), the profile percentage, up to five announcements
    and six questions: the instance's own published entries, in the request's language, that the reader
    may see, each with its public fields.
    `Cache-Control: private, no-store`.

@@ -267,7 +267,11 @@ describe("T43.1a AC2 — a registered report needs no route, controller or schem
       { filterSchema: unknown; columns: unknown[] } | undefined;
     // The panel renders the form from THIS, which is why it is on the list at
     // all — a report the panel needs code for is a report nobody adds.
-    expect(entry?.filterSchema).toEqual(countedOrders.filterSchema);
+    // As declared; a filter that names no message is called by its key.
+    expect(entry?.filterSchema).toEqual({
+      ...countedOrders.filterSchema,
+      properties: { note: { type: "string", default: "none", label: "note", labelKey: null } },
+    });
     expect(entry?.columns).toHaveLength(3);
 
     const answer = await run(admin.cookie, countedOrders.key, CLOSED);

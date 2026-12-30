@@ -45,6 +45,15 @@ export function asciiDigits(raw: string): string {
     .replace(/\p{Cf}/gu, "");
 }
 
+/**
+ * What `typed` says in ASCII digits, where that is something else than what was
+ * typed; null otherwise. For a search or a lookup that tries both.
+ */
+export function inAsciiDigits(typed: string): string | null {
+  const written = asciiDigits(typed).trim();
+  return written === "" || written === typed.trim() ? null : written;
+}
+
 /** E.164: `+`, a non-zero country digit, then 7–15 digits in total. */
 const E164_SHAPE = /^\+[1-9]\d{6,14}$/;
 

@@ -156,4 +156,56 @@ export const faCommerceReports: Readonly<Record<string, string>> = {
     "خالص، مالیات و ناخالص در بازه، گروه‌بندی‌شده بر پایهٔ دوره، حوزهٔ مالیاتی و دستهٔ مالیاتی (مشمول، مالیات معکوس، صادرات، معاف)، با مالیات به تفکیک جزء. هر رقم از تصویر ثابت‌شدهٔ سفارش می‌آید، پس تغییر بعدی قاعده هرگز دورهٔ گذشته را جابه‌جا نمی‌کند.",
   "commerce_report.tax_vat_by_period.label":
     "گزارش مالیات: دوره × حوزهٔ مالیاتی × دستهٔ مالیاتی × جزء",
+
+  // --- the filters (backlog 1474) ---
+  "commerce_report.filter.brand.description": "فقط محصولات این برند.",
+  "commerce_report.filter.brand.label": "برند",
+  "commerce_report.filter.category.description": "فقط محصولات این دسته.",
+  "commerce_report.filter.category.label": "دسته",
+  "commerce_report.filter.currency.description":
+    "فقط همین ارز. هیچ مبلغی از ارزی به ارز دیگر تبدیل نمی‌شود.",
+  "commerce_report.filter.currency.label": "ارز",
+  "commerce_report.filter.customer_group.description":
+    "فقط سفارش‌هایی که در این گروه مشتری ثبت شده‌اند.",
+  "commerce_report.filter.customer_group.label": "گروه مشتری",
+  "commerce_report.filter.history_limit.description":
+    "بیشترین تعداد تاریخچه‌ای که گزارش نشان می‌دهد. هر تاریخچه، قیمت یک محصول به یک ارز است.",
+  "commerce_report.filter.history_limit.label": "تعداد تاریخچه‌های قیمت",
+  "commerce_report.filter.limit.description": "بیشترین تعداد ردیفی که گزارش نشان می‌دهد.",
+  "commerce_report.filter.limit.label": "تعداد ردیف",
+  "commerce_report.filter.max_days_in_stock.description":
+    "فقط آنچه حداکثر این تعداد روز در انبار مانده است.",
+  "commerce_report.filter.max_days_in_stock.label": "بیشترین روزهای ماندن در انبار",
+  "commerce_report.filter.max_total.description":
+    "فقط مشتریانی که حداکثر این مبلغ خرید کرده‌اند، به کوچک‌ترین واحد ارز.",
+  "commerce_report.filter.max_total.label": "بیشترین جمع خرید",
+  "commerce_report.filter.max_unit_price.description":
+    "فقط آنچه با این قیمت یا پایین‌تر فروخته شده است، به کوچک‌ترین واحد ارز.",
+  "commerce_report.filter.max_unit_price.label": "بیشترین قیمت",
+  "commerce_report.filter.measure.description":
+    "ترتیب ردیف‌ها بر چه پایه‌ای باشد. هر دو رقم همیشه نشان داده می‌شوند.",
+  "commerce_report.filter.measure.label": "رتبه‌بندی بر اساس",
+  "commerce_report.filter.measure.option.revenue": "درآمد",
+  "commerce_report.filter.measure.option.units": "تعداد فروخته‌شده",
+  "commerce_report.filter.min_days_in_stock.description":
+    "فقط آنچه دست‌کم این تعداد روز در انبار مانده است.",
+  "commerce_report.filter.min_days_in_stock.label": "کمترین روزهای ماندن در انبار",
+  "commerce_report.filter.min_total.description":
+    "فقط مشتریانی که دست‌کم این مبلغ خرید کرده‌اند، به کوچک‌ترین واحد ارز.",
+  "commerce_report.filter.min_total.label": "کمترین جمع خرید",
+  "commerce_report.filter.min_unit_price.description":
+    "فقط آنچه با این قیمت یا بالاتر فروخته شده است، به کوچک‌ترین واحد ارز.",
+  "commerce_report.filter.min_unit_price.label": "کمترین قیمت",
+  "commerce_report.filter.periods.description": "جدول چند دوره پس از دورهٔ نخست را نشان دهد.",
+  "commerce_report.filter.periods.label": "تعداد دوره‌ها",
+  "commerce_report.filter.plan.description": "فقط همین طرح عضویت.",
+  "commerce_report.filter.plan.label": "طرح",
+  "commerce_report.filter.product.description": "فقط همین محصول.",
+  "commerce_report.filter.product.label": "محصول",
+  "commerce_report.filter.product_unit.description":
+    "فقط بهای همین واحد کالا حساب می‌شود. درآمد همچنان درآمد کل فروشگاه است.",
+  "commerce_report.filter.product_unit.label": "واحد کالا",
+  "commerce_report.filter.return_reason.description":
+    "فقط مرجوعی‌هایی که با این دلیل درخواست شده‌اند.",
+  "commerce_report.filter.return_reason.label": "دلیل مرجوعی",
 };

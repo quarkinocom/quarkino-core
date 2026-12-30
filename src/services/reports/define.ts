@@ -211,6 +211,13 @@ export function defineReport(def: ReportDefinition): ReportDefinition {
       throw new Error(`Report "${def.key}" declares an empty alertMetrics entry.`);
     }
   }
+  for (const metric of Object.keys(def.alertMetricLabels ?? {})) {
+    if (!def.alertMetrics?.includes(metric)) {
+      throw new Error(
+        `Report "${def.key}" labels the metric "${metric}", which is not one of its alertMetrics.`,
+      );
+    }
+  }
   validateDrillThrough(def, columnKeys);
   const seriesKeys = new Set<string>();
   for (const series of def.series ?? []) {

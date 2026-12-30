@@ -321,14 +321,21 @@ describe("wallet at checkout (T29.17c)", () => {
       const real = walletApi.hold;
       let arrived = 0;
       let open!: () => void;
+      let atItsHold!: () => void;
       const both = new Promise<void>((resolve) => (open = resolve));
+      const firstArrived = new Promise<void>((resolve) => (atItsHold = resolve));
       const hold = vi.spyOn(walletApi, "hold").mockImplementation(async (...args) => {
         arrived += 1;
+        if (arrived === 1) atItsHold();
         if (arrived === 2) open();
         await both;
         return real(...args);
       });
-      const answers = await Promise.allSettled([pay(user.id), pay(user.id)]);
+      // The second is pressed once the first has its piece: pressed at the very same moment, one of
+      // them may be refused the piece, never come to a hold, and leave the other waiting for it.
+      const first = pay(user.id);
+      await Promise.race([firstArrived, first]);
+      const answers = await Promise.allSettled([first, pay(user.id)]);
       expect(hold.mock.calls.map(([input]) => input.idempotencyKey)).toEqual([next, next]);
       expect(answers.some((answer) => answer.status === "fulfilled")).toBe(true);
       expect(await prisma.walletHold.count()).toBe(10);

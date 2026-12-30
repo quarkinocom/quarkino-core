@@ -56,8 +56,8 @@ counts the same set. Proved in `test/endpoint/dashboard/me-dashboard.test.ts` (S
 | S10 | an entry with a featured image under a type's path pattern, and a plain one                 | `typeKey`, `path` as the sitemap states it, `image` by the rule a shelf uses                                              | happy     |
 | S11 | one saved, then five                                                                        | the same number of statements                                                                                             | contract  |
 
-S8 to S11 are in `test/endpoint/account/saved-articles-r2.test.ts`.
+S8 to S12 are in `test/endpoint/account/saved-articles-r2.test.ts`.
 
 **Not applicable:** `forbidden`, `notfound`, `round-trip` (read-only), `conflict`, `feature-gate`,
-`locale`, `ratelimit` (app default). The list is paged by `page` and `pageSize` (20, at most 50), and the
+`locale`, `ratelimit` (app default). The list is paged by `page` and `pageSize` (20, at most 100), and the
 dashboard reads only its **count**.

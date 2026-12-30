@@ -151,7 +151,8 @@ be added, `PUT /admin/dashboard/layout` saves order, size (`S M L XL`), title, c
   time series, a list, a status, a feed. Show an unknown kind as a plain box.
 - One widget may fail (`error: true`) or be stale (`stale`, `cachedAt`) while the rest are right.
   `unavailable` names placements of the saved layout that could not be shown.
-- `configSchema` in the catalogue is enough to build each widget's settings form.
+- `configSchema` in the catalogue is enough to build each widget's settings form: its properties carry
+  `label`, `description` and `options` in the request's language, as a report's filters do.
 - Titles, descriptions, the catalogue's `categories` (the picker's headings, in order) and a tile's
   fixed row labels come in the request's language (#20 D14). A `titleKey`, `descriptionKey` or
   `labelKey` of null marks a literal: a tile's own title, or a module's widget with no message.
@@ -193,6 +194,11 @@ A setting with `isSecret` has no value to show: draw "set" or "not set" from `is
 type a new one, and "clear" only where `clearable`; leave `value` out of the change to keep it (#349).
 `best_selling_window_days` (group `commerce`, 1 to 365, 90) is how many days of paid orders the shop's
 `best_selling` sort counts; a change shows within the hour (#65).
+`order_number_format` (group `commerce`) is a choice of two: `digits`, the default, eight random digits; and
+`sequence`, `<prefix><year>-<count>-<five characters>`. It applies to orders placed after the change; a number once
+given is kept. Draw `order_number_prefix` under it, and only while `sequence` is chosen: a number of digits has no
+prefix. Do not sort orders by `number` to see them in time order, and do not cut a number into parts: sort by
+`createdAt`.
 
 ### `features`
 
@@ -288,29 +294,29 @@ matches the English label (#20 D14).
 
   Amounts, dates and words arrive in the text's language, and a parameter with no value as `-`.
 
-  | Event                     | Variables a parameter may take                                          |
-  | ------------------------- | ----------------------------------------------------------------------- |
-  | `order.confirmation`      | `orderNumber`, `formattedTotal`                                         |
-  | `order.edited`            | `orderNumber`, `summary`                                                |
-  | `order.handed_to_courier` | `orderNumber`, `courier`                                                |
-  | `order.shipped`           | `orderNumber`, `trackingCode`, `courier`, `estimatedDelivery`           |
-  | `order.out_for_delivery`  | `orderNumber`, `trackingCode`                                           |
-  | `order.delivered`         | `orderNumber`                                                           |
-  | `order.cancelled`         | `orderNumber`, `refundNote`                                             |
-  | `order.state_changed`     | `orderNumber`, `stateName`, `stateKey`                                  |
-  | `order.withdrawal`        | `orderNumber`                                                           |
-  | `order.placed`            | `orderNumber`, `formattedTotal`                                         |
-  | `order.refunded`          | `orderNumber`                                                           |
-  | `claim.raised`            | `claimNumber`, `orderNumber`, `reasonName`                              |
-  | `claim.received`          | `claimNumber`, `orderNumber`                                            |
-  | `claim.finalised`         | `claimNumber`, `orderNumber`, `formattedRefund`                         |
-  | `claim.rejected`          | `claimNumber`, `orderNumber`, `rejectionReason`                         |
-  | `timeline.node_confirmed` | `reference`, `stepLabel`                                                |
-  | `reservation.expiring`    | `title`, `reference`, `expiresAt`, `hoursLeft`                          |
-  | `inventory.back_in_stock` | `product`, `shopUrl`, `leaveUrl`, `unsubscribeToken`                    |
-  | `account.welcome`         | `firstName`                                                             |
-  | `auth.new_device`         | `at`, `ip`, `device`                                                    |
-  | `invoice.overdue`         | `documentNumber`, `orderNumber`, `formattedTotal`, `dueDate`, `ageDays` |
+  | Event                     | Variables a parameter may take                                            |
+  | ------------------------- | ------------------------------------------------------------------------- |
+  | `order.confirmation`      | `orderNumber`, `formattedTotal`                                           |
+  | `order.edited`            | `orderNumber`, `summary`                                                  |
+  | `order.handed_to_courier` | `orderNumber`, `courier`                                                  |
+  | `order.shipped`           | `orderNumber`, `trackingCode`, `courier`, `estimatedDelivery`             |
+  | `order.out_for_delivery`  | `orderNumber`, `trackingCode`                                             |
+  | `order.delivered`         | `orderNumber`                                                             |
+  | `order.cancelled`         | `orderNumber`, `refundNote`                                               |
+  | `order.state_changed`     | `orderNumber`, `stateName`, `stateKey`                                    |
+  | `order.withdrawal`        | `orderNumber`                                                             |
+  | `order.placed`            | `orderNumber`, `formattedTotal`                                           |
+  | `order.refunded`          | `orderNumber`                                                             |
+  | `claim.raised`            | `claimNumber`, `orderNumber`, `reasonName`                                |
+  | `claim.received`          | `claimNumber`, `orderNumber`                                              |
+  | `claim.finalised`         | `claimNumber`, `orderNumber`, `formattedRefund`                           |
+  | `claim.rejected`          | `claimNumber`, `orderNumber`, `rejectionReason`                           |
+  | `timeline.node_confirmed` | `reference`, `stepLabel`                                                  |
+  | `reservation.expiring`    | `title`, `reference`, `expiresAt`, `hoursLeft`                            |
+  | `inventory.back_in_stock` | `product`, `shopUrl`, `leaveUrl`, `unsubscribeToken`, `productId`, `path` |
+  | `account.welcome`         | `firstName`                                                               |
+  | `auth.new_device`         | `at`, `ip`, `device`                                                      |
+  | `invoice.overdue`         | `documentNumber`, `orderNumber`, `formattedTotal`, `dueDate`, `ageDays`   |
 
   An account with a phone and no email hears of itself only by text (#356): the last three, each off until
   switched on. Say beside `auth.new_device` that it is one text a day and account at most, whatever the number of
@@ -1150,7 +1156,8 @@ balance is its own capability and is audited. Deposits (experimental) and top-up
 exists answers 200 with it (201 is a new one). `isDefault: true` takes the place of the owner's default in that
 currency (#348): say so before it is sent. A code of another currency is 409 `wallet.code_taken_other_currency`. A customer's
 wallets list is empty until one is made. A ledger entry about an order has `reference.label`, the
-order's number, beside its `type` and `id`: show the number and link it to the order.
+order's number, beside its `type` and `id`: show the number and link it to the order. An entry's `reason` is ready to
+show: the system's own words come in the operator's language, a person's as they wrote them. Never match on its text; `kind` says what the entry is.
 `GET /admin/wallets/` without `userId` browses every wallet, each
 with its owner in `user`. `GET /admin/wallet/deposits/count` is the deposits' number for the list's filters
 (experimental). A deposit's `reversedMinor` is what was taken back of it; `refundReportedAt` says when the refund of the whole payment was
@@ -1500,7 +1507,12 @@ schedule's recipient must be an active member of its organisation (400
 A schedule says whose it is (`organization {id, name}`): on one of another organisation offer no change, but "act in
 <name>" (a write is 403 `report_schedule.of_another_organization`). Labels, descriptions, columns, series and the catalogue's
 `categories` (the picker's headings, in order) come in the request's language (#20 D14); a `labelKey`
-or `descriptionKey` of null marks a literal.
+or `descriptionKey` of null marks a literal. So do the filters: draw the form from
+`filterSchema.properties`, with `label` over the field, `description` as its hint and, where there
+are `options` (`{ value, label, labelKey }`), a list to choose from. Send the property's own name and
+the option's `value`. The figures a schedule may watch are `alertMetricLabels` (`{ key, label, labelKey }`): send
+the `key` as `anomalyRule.metric`. A refused filter names it by its label, and `details.filter` is its
+property: mark that field.
 
 ### `exports`
 
@@ -1517,7 +1529,8 @@ longer holds the right: offer to make a new one.
 `GET /admin/exports/download/{token}` and hand over the file. 403 `transfer.download_refused`: the file was made for
 another account; 404 `transfer.download_expired`: it is gone.
 
-**Nav** `data.exports`, `data.export_destinations`. Every export is a job. Presets, destinations, schedules, quota (rows taken, and `requestLimit`: how many requests an hour are accepted). A job made from a saved view links back to it (`savedView`; a null `name` means it is gone). Personal columns are marked: ask for
+**Nav** `data.exports`, `data.export_destinations`. Every export is a job. Presets, destinations, schedules, quota (rows taken, and `requestLimit`: how many requests an hour are accepted). A job made from a saved view links back to it (`savedView`; a null `name` means it is gone). The filters are
+`filterSchema.properties`, each with a `label` in the request's language, as in Reports. Personal columns are marked: ask for
 the reason where the API does. Collect a finished file with
 `GET /admin/exports/jobs/{id}/download`: only the requester may, an unfinished job is 403
 `transfer.download_refused`, a file past its seven days 404 `transfer.download_expired`, and one with
@@ -1529,7 +1542,7 @@ headers stay English, and a column's `key` joins the two (#20 D14).
 
 ### `imports`
 
-**Nav** `data.imports`. Template, upload, preview with a result per row, then apply. Never skip the preview. An entry row whose tax
+**Nav** `data.imports`. Template, upload, preview with a result per row, then apply. Ask for each of `columnParams` first, by its `label`. Never skip the preview. An entry row whose tax
 class is not there or is retired is an error on `field:tax_class` (`tax.class_not_found`, `tax.class_inactive`). A customer row
 that changes a phone leaves that number unverified (#253): say so on the preview of such a row. It may carry the
 default address (#66); one the customer made or changed is not overwritten, and the row says so with

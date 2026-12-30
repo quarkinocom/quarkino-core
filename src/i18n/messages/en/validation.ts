@@ -48,4 +48,13 @@ export const enValidation: Readonly<Record<string, string>> = {
   // A config field the instance writes for itself (M81 review A2): a bot's
   // webhook secret, made by `chat:webhook:set`.
   "validation.system_owned": "Set by the system; it cannot be written here.",
+
+  // What a filter or a widget option had to be: the end of a sentence that names it.
+  "validation.value_rule.boolean": "must be yes or no",
+  "validation.value_rule.string": "must be text",
+  "validation.value_rule.number": "must be a number",
+  "validation.value_rule.integer": "must be a whole number",
+  "validation.value_rule.one_of": "must be one of: {allowed}",
+  "validation.value_rule.minimum": "must be {limit} or more",
+  "validation.value_rule.maximum": "must be {limit} or less",
 };

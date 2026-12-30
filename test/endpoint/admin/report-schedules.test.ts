@@ -383,8 +383,11 @@ describe("POST /admin/report-schedules/ — binding a report to a cadence and an
     );
 
     expect(res.statusCode).toBe(400);
-    expect(res.json().error.message).toContain("nope");
-    expect(res.json().error.message).toContain(REPORT);
+    const { message, details } = res.json().error;
+    expect(message).toContain("nope");
+    // The report by its name (#20), and by its key where a screen reads it.
+    expect(message).toContain("Best sellers");
+    expect(details).toEqual({ report: REPORT, filter: "nope" });
   });
 
   it("refuses a granularity the report does not offer", async () => {

@@ -8252,6 +8252,7 @@ endpoints:
     dependsOn: []
     settings:
       - order_desk.draft_ttl_hours
+      - order_number_format
       - order_number_prefix
   - id: GET /admin/orders/drafts/{id}
     method: GET
@@ -8334,6 +8335,7 @@ endpoints:
     dependsOn:
       - PUT /admin/orders/drafts/{id}/shipping
     settings:
+      - order_number_format
       - order_number_prefix
   - id: POST /admin/orders/drafts/{id}/free-lines
     method: POST

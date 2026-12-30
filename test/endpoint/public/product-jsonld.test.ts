@@ -145,6 +145,16 @@ describe("GET /catalog/products/{slug} — what its structured data says", () =>
     });
   });
 
+  it("J6 200 — 🔴 a list resolves no price, so it states no offer; the product's page does", async () => {
+    await publishedProduct(ids, { slug: "lamp" });
+    const { entries } = await get("/content/product");
+    expect(entries.map((entry: { slug: string }) => entry.slug)).toEqual(["lamp"]);
+    const listed = nodeOf(entries[0], "Product");
+    expect(listed.url).toBe(nodeOf(await page("lamp"), "Product").url);
+    expect(listed).not.toHaveProperty("offers");
+    expect(nodeOf(await page("lamp"), "Product")).toHaveProperty("offers");
+  });
+
   it("J5 200 — 🔴 a description is taken from prose, never from a choice's value", async () => {
     await publishedProduct(ids, { slug: "bare" });
     expect((await page("bare")).seo.metaDescription).toBeNull();

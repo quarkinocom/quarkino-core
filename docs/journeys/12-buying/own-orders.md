@@ -96,7 +96,7 @@ stateDiagram-v2
 
 **Where they are.** "Where is my order", no account.
 
-1. Number and email → `POST /orders/lookup` (both in the body, so that neither is in an address or a log) → 200 with the order and its tracker, its `refunds` included as in J1.
+1. Number and email → `POST /orders/lookup` (the number is eight digits unless the shop keeps the older form, and is taken with spaces around it and in Persian or Arabic digits; both in the body, so that neither is in an address or a log) → 200 with the order and its tracker, its `refunds` included as in J1.
 2. Or number and phone → `POST /orders/lookup/phone`, for a buyer who signs in by phone and never reads an email. The phone is the one the order was placed with, or the one on its delivery address (#68), written any way a person writes it: with its country code, `00`, spaces, Persian or Arabic digits, or the national form where the shop has a default calling code. A phone proves less than an email (it is on the parcel label, beside a number that runs in sequence), so it is answered less: `PhoneProofOrder`, the status, the shipping and delivery fields and the lines' titles, quantities and pictures, with the tracker. No address, no email, no price or total, no refund, no invoice, no payment, no code or credit used.
 3. The two routes share ten tries per address per ten minutes. Beside that, each phone has ten failed tries per hour and each email thirty, from any address. Past them every try with that phone or email is the same 404 as a miss, the right pair included, until the hour ends; a right pair costs nothing. A spent budget reads as "not found", so the storefront offers the other form, or signing in, on any not-found: a buyer whose phone is being tried looks the order up by its email instead, and the other way round.
 
@@ -117,7 +117,7 @@ stateDiagram-v2
 
 **Where they are.** Signed in with the phone they bought with as a guest (`checkout_guest_contact`, [checkout](checkout.md) J2). An order placed with an email joins by itself once the address is proved; one placed with a phone does not, because numbers are given out again and the next holder of a number must not open the last one's orders.
 
-1. "Add an order I placed as a guest" → the order number → `POST /me/orders/attach` → 200 with the order, now in the list.
+1. "Add an order I placed as a guest" → the order number, typed as in J3 → `POST /me/orders/attach` → 200 with the order, now in the list.
 
 **If, and else.** One 404 `order.not_found` for every miss: no such order, another phone, a phone that is only on the delivery address, an order somebody has, an account whose phone is not confirmed, a draft. A miss spends one of the phone's ten failed tries an hour, the same ten as `POST /orders/lookup/phone`; past them the right number is a 404 too. The 11th try in ten minutes from one address is 429. Sent again for an order already theirs: 200, the same answer.
 

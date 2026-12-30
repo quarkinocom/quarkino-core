@@ -94,7 +94,15 @@ export const unitsExport = defineExporter({
   filterSchema: {
     type: "object",
     additionalProperties: false,
-    properties: { retired: { type: "boolean" } },
+    properties: {
+      retired: {
+        type: "boolean",
+        label: "Retired",
+        labelKey: "commerce_transfer.filter.retired.label",
+        description: "Yes: only retired units. No: only units still in use. Empty: both.",
+        descriptionKey: "commerce_transfer.filter.retired.description",
+      },
+    },
   },
   scope: {
     model: "ProductUnit",

@@ -19,7 +19,7 @@ import {
 } from "./customer-order-view.js";
 import { NotFoundError } from "../../utils/app-error.js";
 import { findUserById } from "../../repositories/user/user.repository.js";
-import { completePhoneNumber } from "../../utils/phone.js";
+import { completePhoneNumber, inAsciiDigits } from "../../utils/phone.js";
 import { normalise } from "../auth/identifiers.js";
 import { otpPolicy } from "../settings/auth-settings.js";
 import { customerVisibleOrderFilter, isCustomerVisibleOrder } from "./order-visibility.js";
@@ -170,12 +170,23 @@ export async function loadGuestOrder(
   return order;
 }
 
+/**
+ * An order by its number as a person types it: with spaces around it, and in the
+ * digits of a Persian or an Arabic keyboard. As typed first, since a number an
+ * import brought is kept as it was.
+ */
+async function findOrderByTypedNumber(typed: string): Promise<OrderWithDetail | null> {
+  const order = await findOrderByNumber(typed.trim());
+  const folded = order ? null : inAsciiDigits(typed);
+  return folded === null ? order : findOrderByNumber(folded);
+}
+
 /** The order the pair proves, or null for every way of not matching. */
 async function matchGuestOrder(
   orderNumber: string,
   proof: GuestOrderProof,
 ): Promise<OrderWithDetail | null> {
-  const order = await findOrderByNumber(orderNumber.trim());
+  const order = await findOrderByTypedNumber(orderNumber);
   const matches =
     order !== null &&
     (proof.email !== undefined

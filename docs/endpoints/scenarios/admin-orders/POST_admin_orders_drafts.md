@@ -4,7 +4,7 @@ auth: admin
 feature: "—"
 test: test/endpoint/admin/order-desk.test.ts
 dependsOn: []
-settings: [order_desk.draft_ttl_hours, order_number_prefix]
+settings: [order_desk.draft_ttl_hours, order_number_format, order_number_prefix]
 i18n: error messages only
 notes: "🔴 AC3's second half — an abandoned draft leaves no gap in the shop's sequence — was asserted nowhere. The prefix was; the consequence was not. Added here, and the sabotage numbered the first real order 000003."
 ---
@@ -34,7 +34,7 @@ They are not the same claim. The prefix is how it is done; the gap is what goes 
 And the gap is reachable by a change that keeps the prefix looking fine, because `nextOrderNumber`
 numbers by **counting** the rows already carrying the shop's prefix.
 
-S2 opens three drafts, abandons two, finalises one, and asserts the survivor is numbered `…000001`.
+(In the `sequence` format, that is: eight-digit numbers, the default since #364, have no gaps to leave.) S2 opens three drafts, abandons two, finalises one, and asserts the survivor is numbered `…000001`.
 Removing the draft's provisional number so it draws from the shop sequence numbers it **`ORD-2026-000003`** —
 two numbers belonging to orders that were never placed. That is the assertion an accountant would
 make, and it is one line.

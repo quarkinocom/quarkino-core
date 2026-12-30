@@ -343,6 +343,20 @@ describe("a message's parameters are bound where it is thrown (#974)", () => {
         // `params:` belongs to the same object literal, so it is the next one
         // after this property and before the literal closes.
         const after = source.slice(match.index, match.index + 600);
+        // `...namedInRefusal({ filter }, { reason })` binds both of its objects' names: the
+        // placeholder is the property, its words the label (src/i18n/filter-labels.ts).
+        const labelled = after.slice(0, literalEnd(after)).indexOf("...namedInRefusal(");
+        if (labelled !== -1) {
+          const bound = new Set<string>();
+          for (const arg of argumentsAt(after, after.indexOf("(", labelled))) {
+            if (!arg.startsWith("{")) continue;
+            for (const name of propertyNames(objectAt(arg, 0)).names) bound.add(name);
+          }
+          const missing = [...needs].filter((name) => !bound.has(name));
+          if (missing.length)
+            offenders.push(`${rel} :: ${key} — never binds ${missing.join(", ")}`);
+          continue;
+        }
         const at = after.indexOf("params:");
         const body = at === -1 ? "" : objectAt(after, after.indexOf("{", at));
         const { names: given, spread } = propertyNames(body);

@@ -690,9 +690,23 @@ export function readSettingSpecs(): Declared[] {
       config: whole(1, 365),
     },
     {
+      key: "order_number_format",
+      group: "commerce",
+      label: "How new orders are numbered",
+      type: "SELECT",
+      value: "digits",
+      config: {
+        options: [
+          { value: "digits", label: "Eight random digits, easy to read out and type" },
+          { value: "sequence", label: "The prefix, the year, a running count and five characters" },
+        ],
+      },
+    },
+    {
       key: "order_number_prefix",
       group: "commerce",
-      label: "Prefix of every order number (capital letters, digits and hyphens)",
+      label:
+        "Prefix of an order number with a running count (capital letters, digits and hyphens); eight-digit numbers have none",
       type: "TEXT",
       value: "ORD",
       config: { maxLength: 20 },

@@ -1,3 +1,4 @@
+import { localiseFilterSchema } from "../../i18n/filter-labels.js";
 import { grantsSpeakForTheInstance } from "../authz/admin-access.js";
 import { composedMap } from "../../modules/composed.js";
 import { permissionGranted } from "../authz/catalog.js";
@@ -124,7 +125,7 @@ export function exporterCatalog(caller: TransferCaller, locale: string): Exporte
           personal: columnIsPersonal(column),
         })),
       mayIncludePersonal: mayExportPersonal(held, def),
-      filterSchema: def.filterSchema,
+      filterSchema: localiseFilterSchema(def.filterSchema, locale),
       formats: EXPORT_FORMATS,
     }));
 }

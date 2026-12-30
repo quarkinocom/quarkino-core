@@ -468,3 +468,49 @@ export const RETURN_URL_DESCRIPTION =
   "this shop goes to the storefront's result page with `status` alone. Another origin: 422 " +
   "`payments.return_url_not_allowed`, and no attempt is started. Absent: the storefront's " +
   "result page.";
+
+/**
+ * What a report and an exporter declare their filters in, and a dashboard widget
+ * its settings, as the catalogues answer it: a small JSON Schema, each filter with its words (backlog 1474).
+ */
+export const declaredFilterSchema = namedSchema("DeclaredFilters", {
+  ...openResponse(OPEN_REASON.jsonSchema),
+  properties: {
+    type: { type: "string" },
+    properties: {
+      type: "object",
+      description: "One entry for each filter, by the name a request sends it under.",
+      additionalProperties: {
+        ...openResponse(OPEN_REASON.jsonSchema),
+        required: ["label", "labelKey"],
+        properties: {
+          label: { type: "string", description: "In the request's language (backlog 1474)." },
+          labelKey: {
+            type: ["string", "null"],
+            description: "The message `label` came from; null when it is a literal.",
+          },
+          description: { type: "string", description: "In the request's language." },
+          descriptionKey: { type: ["string", "null"] },
+          options: {
+            type: "array",
+            description:
+              "The values to choose from, where the filter has a known list; absent otherwise. " +
+              "`enum`, where there is one, is what a request is held to.",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["value", "label", "labelKey"],
+              properties: {
+                value: { type: "string" },
+                label: { type: "string" },
+                labelKey: { type: ["string", "null"] },
+              },
+            },
+          },
+        },
+      },
+    },
+    required: { type: "array", items: { type: "string" } },
+    additionalProperties: { type: "boolean" },
+  },
+} as const);

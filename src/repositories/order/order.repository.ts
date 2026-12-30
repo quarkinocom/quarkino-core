@@ -7,7 +7,10 @@ import { captureChange } from "../../services/history/capture.js";
 import { whereForOrg } from "../../services/authz/scope.js";
 import { Prisma, type Order } from "../../generated/prisma/client.js";
 import type { DeliveryType, OrderStateCategory } from "../../generated/prisma/enums.js";
-import { getOrderNumberPrefix } from "../../services/settings/site-identity.js";
+import {
+  getOrderNumberFormat,
+  getOrderNumberPrefix,
+} from "../../services/settings/site-identity.js";
 import { reportsChanged } from "../../services/reports/invalidation.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 import { DEFAULT_PRODUCT_KIND } from "../../services/catalog/product-kind.js";
@@ -46,7 +49,7 @@ export type OrderWithDetail = Prisma.OrderGetPayload<{ include: typeof orderIncl
 export const ORDER_DETAIL_INCLUDE = orderInclude;
 
 /**
- * The alphabet the random half of an order number is drawn from (#875).
+ * The alphabet the random end of a `sequence` number is drawn from (#875).
  *
  * Crockford-style: no `I`, `L`, `O`, `U`, `0` or `1`, because this number is
  * read off a screen, typed into a form and dictated over a telephone, and a
@@ -66,51 +69,80 @@ function randomOrderSuffix(): string {
 }
 
 /**
- * `<prefix><year>-<6-digit seq>-<5 random>`, computed inside the create
- * transaction.
+ * How the next orders are numbered: the instance's `order_number_format`.
  *
- * The prefix comes from the `order_number_prefix` setting rather than a literal
- * (#121). Because the sequence counts only rows sharing the SAME prefix, an
- * instance that changes its prefix starts a fresh run under the new one and can
- * never collide with the numbers already issued under the old — the `@unique`
- * constraint on `order_number` still holds across the mix.
+ * - `digits` (the default): eight random digits, the first not a zero, with no
+ *   prefix and no year. A customer reads it out and types it back.
+ * - `sequence`: `<prefix><year>-<6-digit count>-<5 random>`. The count is of the
+ *   rows sharing the SAME prefix, so an instance that changes its prefix starts
+ *   a fresh run under the new one, and numbers of the other form are not in it.
  *
- * ## 🔴 Why the last segment exists (#875)
+ * ## 🔴 Why neither can be derived from a neighbour's (#875)
  *
  * `POST /orders/lookup` authenticates a guest on their email and this number.
  * While the number was a running count, that pair was one address that is not
  * secret plus an INDEX that is not secret: anybody holding one order number held
  * the whole range, and a successful guess returns the full delivery address of a
- * named buyer. The rate limit bounds how fast a range can be walked; it does not
- * make the range unreachable, and a shop with a few thousand orders a year has a
- * range small enough to walk.
+ * named buyer. So `sequence` carries five random characters (~24 million) after
+ * its ordinal, and `digits` is random throughout.
  *
- * The ordinal stays, because operators read these numbers as a sequence and an
- * order placed after another should look like it. What changes is that the
- * WHOLE number is now required to name an order, and the whole number cannot be
- * derived from a neighbour's.
+ * ## The lookup's limits over eight digits
  *
- * 🔴 #875 lists "some jurisdictions want invoice sequences gapless" as the cost
- * of this option. It is not a cost HERE: invoice numbers are a separate sequence
- * in this repository (`nextInvoiceNumber`, its own prefix, counted over
- * `invoice_number`), and they are untouched. That is the fact that made the
- * cheap option available.
+ * There are 9 x 10^7 numbers, nearly four times what the suffix has, and a guess
+ * has to name one order together with ITS email or phone. A guesser gets ten tries
+ * per ten minutes from one address, and from any number of addresses thirty
+ * failures an hour against one email and ten against one phone
+ * (`guest-lookup-budget.ts`). A whole year at the email's limit is 262,800
+ * tries, a chance of about 0.3% at one buyer's one order; at the phone's,
+ * 0.1%, for an answer with no address in it. The limits hold as they are.
+ *
+ * Invoice, credit-note and return numbers are separate sequences and untouched.
  */
-export async function orderNumberPrefix(): Promise<string> {
-  return `${await getOrderNumberPrefix()}${new Date().getFullYear()}-`;
-}
+export type OrderNumbering = { format: "digits" } | { format: "sequence"; prefix: string };
 
 /**
- * 🔴 #126 — `prefix` is read by the CALLER, before its transaction opens (`createOrder` and
- * `finaliseDraftOrder` do). It was
- * read here, through the shared pool, from inside the order's interactive
- * transaction: each concurrent order then held one connection while asking for a
- * second, and with as many of them as the pool has connections every one waited
- * on the others until the transaction timed out and the caller answered 500.
+ * 🔴 #126 — read by the CALLER, before its transaction opens (`createOrder` and
+ * `finaliseDraftOrder` do). It was read through the shared pool, from inside the
+ * order's interactive transaction: each concurrent order then held one connection
+ * while asking for a second, and with as many of them as the pool has connections
+ * every one waited on the others until the transaction timed out and the caller
+ * answered 500.
  */
-async function nextOrderNumber(tx: Prisma.TransactionClient, prefix: string): Promise<string> {
-  const count = await tx.order.count({ where: { orderNumber: { startsWith: prefix } } });
-  return `${prefix}${String(count + 1).padStart(6, "0")}-${randomOrderSuffix()}`;
+export async function orderNumbering(): Promise<OrderNumbering> {
+  if ((await getOrderNumberFormat()) === "digits") return { format: "digits" };
+  return {
+    format: "sequence",
+    prefix: `${await getOrderNumberPrefix()}${new Date().getFullYear()}-`,
+  };
+}
+
+/** Eight digits, the first 1 to 9: `node:crypto`, never `Math.random`. */
+const FIRST_DIGIT_NUMBER = 10_000_000;
+const DIGIT_NUMBERS_END = 100_000_000;
+/** How many random numbers are looked up before giving up: each is taken once in 9 x 10^7 per order. */
+const DIGIT_NUMBER_TRIES = 10;
+
+/**
+ * A number no order has. A random one is looked up before it is written: the
+ * caller's own transaction may be the one this runs in, and there a unique
+ * violation is not a retry, PostgreSQL has aborted the whole of it. The unique
+ * constraint keeps the last word, for two orders that draw one number at once.
+ */
+async function nextOrderNumber(
+  tx: Prisma.TransactionClient,
+  numbering: OrderNumbering,
+): Promise<string> {
+  if (numbering.format === "sequence") {
+    const { prefix } = numbering;
+    const count = await tx.order.count({ where: { orderNumber: { startsWith: prefix } } });
+    return `${prefix}${String(count + 1).padStart(6, "0")}-${randomOrderSuffix()}`;
+  }
+  for (let attempt = 0; attempt < DIGIT_NUMBER_TRIES; attempt += 1) {
+    const orderNumber = String(randomInt(FIRST_DIGIT_NUMBER, DIGIT_NUMBERS_END));
+    const taken = await tx.order.findUnique({ where: { orderNumber }, select: { id: true } });
+    if (!taken) return orderNumber;
+  }
+  throw new Error("Failed to find a free order number.");
 }
 
 export interface CreateOrderLineInput {
@@ -211,11 +243,11 @@ export interface CreateOrderInput {
   walletHoldId?: string | null;
   walletAppliedCents?: number;
   /**
-   * A number to use instead of the next one in the sequence (M39 T39.1b).
+   * A number to use instead of the next one (M39 T39.1b).
    *
    * A DRAFT takes a `DRAFT-…` number rather than a real one, and gets its real
    * one at finalisation. Without this an abandoned draft would burn a number
-   * and leave a gap in a sequence an accountant reads as a deleted order.
+   * and, in the `sequence` format, leave a gap an accountant reads as a deleted order.
    */
   orderNumber?: string;
   /** When an unfinished draft stops being kept (M39 T39.1b). */
@@ -237,18 +269,18 @@ export interface CreateOrderHooks {
 /**
  * Creates an order + its lines + a "created" event in one transaction, with a
  * collision-safe order number (retries if two concurrent creates race for the
- * same sequence). An optional `afterCreate` hook runs in the SAME transaction —
+ * same number). An optional `afterCreate` hook runs in the SAME transaction —
  * checkout books the delivery slot there so both commit or neither does.
  */
 export async function createOrder(
   input: CreateOrderInput,
   hooks: CreateOrderHooks = {},
 ): Promise<OrderWithDetail> {
-  const prefix = input.orderNumber ? "" : await orderNumberPrefix();
+  const numbering = input.orderNumber ? null : await orderNumbering();
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
       const created = await prisma.$transaction(async (tx) => {
-        const orderNumber = input.orderNumber ?? (await nextOrderNumber(tx, prefix));
+        const orderNumber = input.orderNumber ?? (await nextOrderNumber(tx, numbering!));
         const order = await tx.order.create({
           data: {
             organizationId: input.organizationId,
@@ -776,28 +808,28 @@ export async function updateOrder(
 /**
  * The prefix a DRAFT order's provisional number carries (M39 T39.1b).
  *
- * Deliberately not the shop's own prefix: `nextOrderNumber` counts the rows
- * already carrying that prefix, so a draft holding a real number would both
- * consume one and, once abandoned, leave a permanent gap in the sequence.
+ * Deliberately not a real number: under the `sequence` format `nextOrderNumber`
+ * counts the rows already carrying the shop's prefix, so a draft holding one would
+ * both consume it and, once abandoned, leave a permanent gap in the sequence.
  */
 export const DRAFT_ORDER_NUMBER_PREFIX = "DRAFT-";
 
 /**
- * Gives a finalised draft its real number, from the same sequence a storefront
- * order draws from (M39 T39.1g AC7). Idempotent: an order that already has a
+ * Gives a finalised draft its real number, in the same form as a storefront
+ * order's (M39 T39.1g AC7). Idempotent: an order that already has a
  * real number keeps it, so a retried finalisation cannot renumber an order.
  */
 export async function assignOrderNumber(
   orderId: string,
   client?: Prisma.TransactionClient,
   /**
-   * The prefix from {@link orderNumberPrefix}, read BEFORE `client`'s transaction
+   * What {@link orderNumbering} answered, read BEFORE `client`'s transaction
    * opened (#126). Omitted, it is read here, which is right only when no
    * transaction of the caller's is open.
    */
-  knownPrefix?: string,
+  known?: OrderNumbering,
 ): Promise<string> {
-  const prefix = knownPrefix ?? (await orderNumberPrefix());
+  const numbering = known ?? (await orderNumbering());
   const run = async (tx: Prisma.TransactionClient): Promise<string> => {
     const order = await tx.order.findUnique({
       where: { id: orderId },
@@ -805,7 +837,7 @@ export async function assignOrderNumber(
     });
     if (!order) throw new Error("Order not found for numbering.");
     if (!order.orderNumber.startsWith(DRAFT_ORDER_NUMBER_PREFIX)) return order.orderNumber;
-    const orderNumber = await nextOrderNumber(tx, prefix);
+    const orderNumber = await nextOrderNumber(tx, numbering);
     await tx.order.update({ where: { id: orderId }, data: { orderNumber } });
     return orderNumber;
   };

@@ -32,9 +32,8 @@ export interface EntryJsonLdContext {
   /** Site/brand name for Article author/publisher (from SEO defaults). */
   siteName: string | null;
   /**
-   * The RESOLVED price (M29 T29.9). When present it wins over the raw
-   * `price_cents` field, and its currency is what the Offer states — the
-   * hardcoded "EUR" here was the last place a price's currency was assumed.
+   * The RESOLVED price (M29 T29.9): what the Offer states. Without one there is
+   * no Offer: the raw `price_cents` says no currency, and a list resolves none.
    */
   price?: {
     amountMinor: number;
@@ -68,9 +67,6 @@ const SCHEMA = "https://schema.org";
 
 function str(v: unknown): string | null {
   return typeof v === "string" && v.trim() ? v.trim() : null;
-}
-function num(v: unknown): number | null {
-  return typeof v === "number" && Number.isFinite(v) ? v : null;
 }
 
 /**
@@ -123,18 +119,6 @@ function decimalOf(amountMinor: number, minorUnit: number): string {
   if (minorUnit <= 0) return String(amountMinor);
   const divisor = 10 ** minorUnit;
   return (amountMinor / divisor).toFixed(minorUnit);
-}
-
-/**
- * No resolved price supplied (an older caller, or a preview): fall back to the
- * raw field in the instance's own currency, which is what M8 always did.
- */
-function fallbackPrice(
-  d: Record<string, unknown>,
-): { amountMinor: number; currency: { code: string; minorUnit: number } } | null {
-  const amountMinor = num(d.price_cents);
-  if (amountMinor === null) return null;
-  return { amountMinor, currency: { code: "EUR", minorUnit: 2 } };
 }
 
 function availabilityUrl(v: unknown): string {
@@ -210,11 +194,10 @@ const productJsonLd: Builder = (ctx) => {
     return [node];
   }
 
-  const resolved = ctx.price ?? fallbackPrice(d);
-  if (resolved) {
+  if (ctx.price) {
     node.offers = {
       "@type": "Offer",
-      ...offerPrice(resolved),
+      ...offerPrice(ctx.price),
       availability: availabilityUrl(d.availability),
       ...(url ? { url } : {}),
     };

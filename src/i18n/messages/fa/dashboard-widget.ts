@@ -28,6 +28,11 @@ export const faDashboardWidget: Readonly<Record<string, string>> = {
   "dashboard_widget.users_count.title": "شمار کاربران",
   "dashboard_widget.users_count.description":
     "یک شمارش کاربر که می‌توانید آن را به مدیران، مشتریان یا همه محدود کنید.",
+  "dashboard_widget.users_count.option.role.label": "حساب‌ها",
+  "dashboard_widget.users_count.option.role.description": "کدام حساب‌ها شمرده شوند.",
+  "dashboard_widget.users_count.option.role.value.admin": "مدیران",
+  "dashboard_widget.users_count.option.role.value.customer": "مشتریان",
+  "dashboard_widget.users_count.option.role.value.all": "همه",
   "dashboard_widget.users_totals.title": "کاربران در یک نگاه",
   "dashboard_widget.users_totals.description": "شمار کل حساب‌ها، حساب‌های فعال و حساب‌های مدیر.",
   "dashboard_widget.users_recent_signups.title": "ثبت‌نام‌های اخیر",

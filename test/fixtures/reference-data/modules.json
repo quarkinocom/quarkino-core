@@ -1183,7 +1183,7 @@
       "isPublic": true,
       "key": "checkout_guest_contact",
       "label": "What a guest checkout asks for",
-      "sortOrder": 207,
+      "sortOrder": 208,
       "type": "SELECT",
       "value": "email"
     },
@@ -1314,7 +1314,7 @@
       "isPublic": false,
       "key": "helpdesk_auto_close_days",
       "label": "Days a solved helpdesk ticket stays reopenable before it is closed",
-      "sortOrder": 200,
+      "sortOrder": 201,
       "type": "NUMBER",
       "value": 4
     },
@@ -1328,7 +1328,7 @@
       "isPublic": false,
       "key": "helpdesk_chat_idle_minutes",
       "label": "Minutes a live chat may go quiet before it ends",
-      "sortOrder": 203,
+      "sortOrder": 204,
       "type": "NUMBER",
       "value": 30
     },
@@ -1342,7 +1342,7 @@
       "isPublic": false,
       "key": "helpdesk_chat_idle_warning_minutes",
       "label": "Minutes before a quiet chat ends that the visitor is warned",
-      "sortOrder": 204,
+      "sortOrder": 205,
       "type": "NUMBER",
       "value": 5
     },
@@ -1356,7 +1356,7 @@
       "isPublic": false,
       "key": "helpdesk_chat_reopen_minutes",
       "label": "Minutes after a chat ends that the visitor's message reopens it",
-      "sortOrder": 205,
+      "sortOrder": 206,
       "type": "NUMBER",
       "value": 60
     },
@@ -1370,7 +1370,7 @@
       "isPublic": false,
       "key": "helpdesk_email_delay_seconds",
       "label": "Seconds an agent's answer waits before the requester is emailed",
-      "sortOrder": 199,
+      "sortOrder": 200,
       "type": "NUMBER",
       "value": 120
     },
@@ -1384,7 +1384,7 @@
       "isPublic": false,
       "key": "helpdesk_guest_link_days",
       "label": "Days a helpdesk guest link opens its conversation",
-      "sortOrder": 197,
+      "sortOrder": 198,
       "type": "NUMBER",
       "value": 30
     },
@@ -1394,7 +1394,7 @@
       "isPublic": false,
       "key": "helpdesk_guest_tickets_enabled",
       "label": "Visitors without an account can open a helpdesk ticket",
-      "sortOrder": 198,
+      "sortOrder": 199,
       "type": "BOOLEAN",
       "value": true
     },
@@ -1404,7 +1404,7 @@
       "isPublic": false,
       "key": "helpdesk_intake_forms",
       "label": "Forms whose submissions open a helpdesk ticket (form ids, one per line)",
-      "sortOrder": 196,
+      "sortOrder": 197,
       "type": "TEXTAREA",
       "value": ""
     },
@@ -1414,7 +1414,7 @@
       "isPublic": false,
       "key": "helpdesk_link_visitor_on_sign_in",
       "label": "Link a chat visitor's conversations to the account they sign in with",
-      "sortOrder": 202,
+      "sortOrder": 203,
       "type": "BOOLEAN",
       "value": true
     },
@@ -1428,7 +1428,7 @@
       "isPublic": false,
       "key": "helpdesk_pending_auto_solve_days",
       "label": "Days a pending helpdesk ticket waits for an answer before it is solved (0: never)",
-      "sortOrder": 201,
+      "sortOrder": 202,
       "type": "NUMBER",
       "value": 7
     },
@@ -1438,7 +1438,7 @@
       "isPublic": false,
       "key": "helpdesk_push_preview",
       "label": "Show the first words of a visitor's chat message in an operator's push notification",
-      "sortOrder": 206,
+      "sortOrder": 207,
       "type": "BOOLEAN",
       "value": false
     },
@@ -1451,7 +1451,7 @@
       "isPublic": false,
       "key": "helpdesk_retention_days",
       "label": "Days a closed helpdesk conversation is kept (30 or more)",
-      "sortOrder": 194,
+      "sortOrder": 195,
       "type": "NUMBER",
       "value": 730
     },
@@ -1472,7 +1472,7 @@
       "isPublic": false,
       "key": "helpdesk_unrouted_visible_to",
       "label": "Who sees helpdesk conversations routed to no department",
-      "sortOrder": 195,
+      "sortOrder": 196,
       "type": "SELECT",
       "value": "agents"
     },
@@ -1618,6 +1618,27 @@
       "type": "NUMBER",
       "value": null
     },
+    "order_number_format": {
+      "config": {
+        "options": [
+          {
+            "label": "Eight random digits, easy to read out and type",
+            "value": "digits"
+          },
+          {
+            "label": "The prefix, the year, a running count and five characters",
+            "value": "sequence"
+          }
+        ]
+      },
+      "group": "commerce",
+      "isPublic": false,
+      "key": "order_number_format",
+      "label": "How new orders are numbered",
+      "sortOrder": 187,
+      "type": "SELECT",
+      "value": "digits"
+    },
     "order_number_prefix": {
       "config": {
         "maxLength": 20
@@ -1625,8 +1646,8 @@
       "group": "commerce",
       "isPublic": false,
       "key": "order_number_prefix",
-      "label": "Prefix of every order number (capital letters, digits and hyphens)",
-      "sortOrder": 187,
+      "label": "Prefix of an order number with a running count (capital letters, digits and hyphens); eight-digit numbers have none",
+      "sortOrder": 188,
       "type": "TEXT",
       "value": "ORD"
     },
@@ -1636,7 +1657,7 @@
       "isPublic": false,
       "key": "payment_link_path",
       "label": "Page of the shop's site that takes a payment link (e.g. /pay/{token})",
-      "sortOrder": 208,
+      "sortOrder": 209,
       "type": "TEXT",
       "value": ""
     },

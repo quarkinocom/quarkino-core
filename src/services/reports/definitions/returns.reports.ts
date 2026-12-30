@@ -79,8 +79,23 @@ const returnsByReason: ReportDefinition = defineReport({
     type: "object",
     additionalProperties: false,
     properties: {
-      reasonKey: { type: "string", description: "Narrow to one return reason." },
-      limit: { type: "integer", minimum: 1, maximum: 200, default: 50 },
+      reasonKey: {
+        type: "string",
+        label: "Return reason",
+        labelKey: "commerce_report.filter.return_reason.label",
+        description: "Only returns asked for with this reason.",
+        descriptionKey: "commerce_report.filter.return_reason.description",
+      },
+      limit: {
+        type: "integer",
+        minimum: 1,
+        maximum: 200,
+        default: 50,
+        label: "Number of rows",
+        labelKey: "commerce_report.filter.limit.label",
+        description: "The most rows the report shows.",
+        descriptionKey: "commerce_report.filter.limit.description",
+      },
     },
   },
   defaultRangeDays: 90,
@@ -94,6 +109,9 @@ const returnsByReason: ReportDefinition = defineReport({
   // claim's, so a band on it would compare two windows that mean subtly
   // different things.
   alertMetrics: ["claimsRaised"],
+  alertMetricLabels: {
+    claimsRaised: { label: "Claims raised", labelKey: "commerce_report.field.claims_raised" },
+  },
   columns: [
     { key: "reasonKey", label: "Reason", labelKey: "commerce_report.field.reason", type: "text" },
     {
@@ -288,8 +306,23 @@ const returnsByProduct: ReportDefinition = defineReport({
     type: "object",
     additionalProperties: false,
     properties: {
-      reasonKey: { type: "string", description: "Narrow to one return reason." },
-      limit: { type: "integer", minimum: 1, maximum: 500, default: 50 },
+      reasonKey: {
+        type: "string",
+        label: "Return reason",
+        labelKey: "commerce_report.filter.return_reason.label",
+        description: "Only returns asked for with this reason.",
+        descriptionKey: "commerce_report.filter.return_reason.description",
+      },
+      limit: {
+        type: "integer",
+        minimum: 1,
+        maximum: 500,
+        default: 50,
+        label: "Number of rows",
+        labelKey: "commerce_report.filter.limit.label",
+        description: "The most rows the report shows.",
+        descriptionKey: "commerce_report.filter.limit.description",
+      },
     },
   },
   defaultRangeDays: 90,

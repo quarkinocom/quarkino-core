@@ -36,17 +36,22 @@ function ctx(over: Partial<EntryJsonLdContext> = {}): EntryJsonLdContext {
   };
 }
 
+const euros = (amountMinor: number) => ({
+  amountMinor,
+  currency: { code: "EUR", minorUnit: 2 },
+});
+
 describe("buildEntryJsonLd", () => {
   it("builds Product with offers (price, currency, availability) + brand + sku", () => {
     const nodes = buildEntryJsonLd(
       ctx({
         seo: seo({ ogImageUrl: "https://cdn.test/og.webp" }),
         fields: {
-          price_cents: 1500000,
           availability: "in_stock",
           reference: "SKU-1",
           brand: { title: "Example Works" },
         },
+        price: euros(1_500_000),
       }),
     );
     const product = nodes.find((n) => n["@type"] === "Product")!;
@@ -122,7 +127,7 @@ describe("buildEntryJsonLd", () => {
   it("maps availability tokens to schema.org URLs", () => {
     const avail = (v: string) =>
       (
-        buildEntryJsonLd(ctx({ fields: { price_cents: 100, availability: v } })).find(
+        buildEntryJsonLd(ctx({ fields: { availability: v }, price: euros(100) })).find(
           (n) => n["@type"] === "Product",
         )!.offers as { availability: string }
       ).availability;
@@ -131,9 +136,11 @@ describe("buildEntryJsonLd", () => {
     expect(avail("in_stock")).toBe("https://schema.org/InStock");
   });
 
-  it("omits offers when there is no price", () => {
-    const product = buildEntryJsonLd(ctx({ fields: {} })).find((n) => n["@type"] === "Product")!;
-    expect(product).not.toHaveProperty("offers");
+  it("🔴 omits offers when no price was resolved, whatever the raw field holds (#364)", () => {
+    for (const fields of [{}, { price_cents: 100 }]) {
+      const product = buildEntryJsonLd(ctx({ fields })).find((n) => n["@type"] === "Product")!;
+      expect(product).not.toHaveProperty("offers");
+    }
   });
 
   it("builds a BreadcrumbList with the collection trail for a product", () => {
@@ -183,7 +190,7 @@ describe("buildEntryJsonLd", () => {
 
   it("states the address the entry is given", () => {
     const product = buildEntryJsonLd(
-      ctx({ paths: new Map([["e1", "/products/birch"]]), fields: { price_cents: 100 } }),
+      ctx({ paths: new Map([["e1", "/products/birch"]]), price: euros(100) }),
     ).find((n) => n["@type"] === "Product")!;
     expect(product.url).toBe("https://shop.test/products/birch");
   });

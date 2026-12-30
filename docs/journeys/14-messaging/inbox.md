@@ -21,13 +21,14 @@ the order's phone, or to the account's own where the order was placed with an em
 the inbox row to the account, one each; a guest order is its email, its phone or both, with no
 skipped row for what it does not have. The
 row's `data` holds `orderNumber` (and `trackingCode`, `stateKey`, `reference`, `shopUrl` where the
-notice has one). `inventory.back_in_stock` holds `shopUrl` alone, the shop's address: the product is named in
-the title and body, and `GET /me/waitlist` is where its row and its address are. The text kill switch (`sms_notifications`) stops the text and nothing else. On a
+notice has one). `inventory.back_in_stock` holds `shopUrl`, the shop's address, and the product's `productId` and
+`path` (from the site's root), as `GET /me/waitlist` gives them; the two are absent for a product that not
+every visitor may open, which is named in the title and body alone. The text kill switch (`sms_notifications`) stops the text and nothing else. On a
 gateway that sends approved patterns, these texts are a pattern or nothing (`smsForm: pattern`,
 seeded): with none bound the delivery fails, saying why ([approved patterns](approved-patterns.md)).
 The text and inbox copy ship in English and Persian.
 
-Two lists read the same rows. `/me/inbox` is the general one (filters, plain read). `/me/notifications` is the older feed of the customer's home: unread count in the same answer, `read` as a yes or no, at most 50 a page.
+Two lists read the same rows. `/me/inbox` is the general one (filters, plain read). `/me/notifications` is the older feed of the customer's home: unread count in the same answer, `read` as a yes or no, at most 100 a page.
 
 ## The map
 

@@ -44,11 +44,8 @@ describe("order repository (T6.3)", () => {
 
   it("creates an order with lines + a creation event and a snapshot", async () => {
     const order = await createOrder(orderInput());
-    // The prefix is the `order_number_prefix` setting, not a literal (#121); an
-    // unseeded database falls back to the neutral default.
-    // #875 — the ordinal is followed by five random characters, so the whole
-    // number cannot be derived from a neighbour's.
-    expect(order.orderNumber).toMatch(/^ORD-\d{4}-000001-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{5}$/);
+    // Eight digits by default; both forms are in `order-number.test.ts`.
+    expect(order.orderNumber).toMatch(/^[1-9]\d{7}$/);
     expect(order.stateKey).toBe("pending_payment");
     expect(order.paymentStatus).toBe("PENDING");
     expect(order.netCents + order.vatCents).toBe(order.totalCents);
@@ -57,15 +54,8 @@ describe("order repository (T6.3)", () => {
     expect(order.events.map((e) => e.type)).toEqual(["created"]);
   });
 
-  it("numbers orders sequentially and keeps orderNumber unique", async () => {
+  it("keeps orderNumber unique", async () => {
     const a = await createOrder(orderInput());
-    const b = await createOrder(orderInput());
-    // The ORDINAL is still a sequence — operators read these numbers as one —
-    // and it is no longer the whole number (#875).
-    expect(a.orderNumber).toMatch(/-000001-[A-Z2-9]{5}$/);
-    expect(b.orderNumber).toMatch(/-000002-[A-Z2-9]{5}$/);
-    expect(a.orderNumber.split("-").at(-1)).not.toBe(b.orderNumber.split("-").at(-1));
-
     // The unique constraint rejects a hand-crafted duplicate.
     await expect(
       prisma.order.create({

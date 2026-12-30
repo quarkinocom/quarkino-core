@@ -235,9 +235,52 @@ export const stockMovementsExport = defineExporter({
     type: "object",
     additionalProperties: false,
     properties: {
-      kind: { type: "string" },
-      location: { type: "string" },
-      productUnit: { type: "string" },
+      kind: {
+        type: "string",
+        label: "Movement kind",
+        labelKey: "commerce_transfer.filter.movement_kind.label",
+        // The kinds' own names (`GET /admin/inventory/kinds`).
+        options: [
+          {
+            value: "stock_in",
+            label: "Received",
+            labelKey: "inventory.movement_kind.stock_in.label",
+          },
+          { value: "sold_out", label: "Sold", labelKey: "inventory.movement_kind.sold_out.label" },
+          {
+            value: "returned_in",
+            label: "Returned by a customer",
+            labelKey: "inventory.movement_kind.returned_in.label",
+          },
+          {
+            value: "returned_to_supplier",
+            label: "Returned to the supplier",
+            labelKey: "inventory.movement_kind.returned_to_supplier.label",
+          },
+          {
+            value: "written_off",
+            label: "Written off",
+            labelKey: "inventory.movement_kind.written_off.label",
+          },
+          {
+            value: "adjustment",
+            label: "Correction",
+            labelKey: "inventory.movement_kind.adjustment.label",
+          },
+        ],
+      },
+      location: {
+        type: "string",
+        label: "Stock location",
+        labelKey: "commerce_transfer.filter.location.label",
+      },
+      productUnit: {
+        type: "string",
+        label: "Product unit",
+        labelKey: "commerce_transfer.filter.product_unit.label",
+        description: "Only this unit, by its code.",
+        descriptionKey: "commerce_transfer.filter.product_unit.description",
+      },
     },
   },
   scope: {

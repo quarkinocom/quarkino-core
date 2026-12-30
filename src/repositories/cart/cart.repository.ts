@@ -176,13 +176,33 @@ export async function createGuestCart(
   );
 }
 
+/**
+ * The person's cart in the storefront's organisation, made here unless another
+ * request has made it since the caller looked: then that one.
+ */
 export async function createUserCart(
   userId: string,
   organizationId: string,
 ): Promise<CartWithLines> {
-  return splitSaved(
-    await prisma.cart.create({ data: { userId, organizationId }, include: cartInclude }),
-  );
+  return splitSaved(await makeUserCart(prisma, userId, organizationId));
+}
+
+/**
+ * One `INSERT ... ON CONFLICT DO NOTHING`, then a read. A person's first two
+ * requests may both find no cart, and the second insert must neither fail nor,
+ * inside the merge, abort the transaction it is in: so not a caught violation,
+ * and not Prisma's `upsert`, which with an `include` reads and then inserts.
+ */
+async function makeUserCart(
+  client: Prisma.TransactionClient,
+  userId: string,
+  organizationId: string,
+): Promise<LoadedCart> {
+  await client.cart.createMany({ data: [{ userId, organizationId }], skipDuplicates: true });
+  return client.cart.findUniqueOrThrow({
+    where: { userId_organizationId: { userId, organizationId } },
+    include: cartInclude,
+  });
 }
 
 /**
@@ -418,11 +438,15 @@ export function mergeGuestIntoUser(
   claimStateKeys: readonly string[] = [],
 ): Promise<CartWithLines> {
   return prisma.$transaction(async (tx) => {
+    // The guest cart's row first: a page that sends several requests at once
+    // after a sign-in merges it once, and the others wait here, then find it gone
+    // and answer the cart it went into.
+    await tx.$queryRaw`SELECT "id" FROM "carts" WHERE "token" = ${guestToken} FOR UPDATE`;
     let userCart = await tx.cart.findUnique({
       where: { userId_organizationId: { userId, organizationId } },
       include: cartInclude,
     });
-    userCart ??= await tx.cart.create({ data: { userId, organizationId }, include: cartInclude });
+    userCart ??= await makeUserCart(tx, userId, organizationId);
 
     // Only a guest cart from the SAME storefront merges (#1106). Another shop's
     // basket is not this person's basket here, and its lines are not products

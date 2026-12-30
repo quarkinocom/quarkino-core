@@ -155,4 +155,56 @@ export const enCommerceReports: Readonly<Record<string, string>> = {
     "Net, tax and gross over the window, grouped by period, jurisdiction and tax bucket (taxable, reverse charge, export, exempt), with the tax split by component. Every figure comes from the order's frozen snapshot, so a later rule change never moves a past period.",
   "commerce_report.tax_vat_by_period.label":
     "Tax report — period × jurisdiction × bucket × component",
+
+  // --- the filters (backlog 1474) ---
+  "commerce_report.filter.brand.description": "Only products of this brand.",
+  "commerce_report.filter.brand.label": "Brand",
+  "commerce_report.filter.category.description": "Only products of this category.",
+  "commerce_report.filter.category.label": "Category",
+  "commerce_report.filter.currency.description":
+    "Only this currency. Amounts are never converted from one currency to another.",
+  "commerce_report.filter.currency.label": "Currency",
+  "commerce_report.filter.customer_group.description":
+    "Only orders placed under this customer group.",
+  "commerce_report.filter.customer_group.label": "Customer group",
+  "commerce_report.filter.history_limit.description":
+    "The most histories the report shows. Each is one product in one currency.",
+  "commerce_report.filter.history_limit.label": "Number of price histories",
+  "commerce_report.filter.limit.description": "The most rows the report shows.",
+  "commerce_report.filter.limit.label": "Number of rows",
+  "commerce_report.filter.max_days_in_stock.description":
+    "Only what has been in stock at most this many days.",
+  "commerce_report.filter.max_days_in_stock.label": "Most days in stock",
+  "commerce_report.filter.max_total.description":
+    "Only customers who spent at most this much, in the currency's smallest unit.",
+  "commerce_report.filter.max_total.label": "Highest total spend",
+  "commerce_report.filter.max_unit_price.description":
+    "Only what was sold at this price or below, in the currency's smallest unit.",
+  "commerce_report.filter.max_unit_price.label": "Highest price",
+  "commerce_report.filter.measure.description":
+    "What decides the order. Both figures are always shown.",
+  "commerce_report.filter.measure.label": "Rank by",
+  "commerce_report.filter.measure.option.revenue": "Revenue",
+  "commerce_report.filter.measure.option.units": "Units sold",
+  "commerce_report.filter.min_days_in_stock.description":
+    "Only what has been in stock at least this many days.",
+  "commerce_report.filter.min_days_in_stock.label": "Fewest days in stock",
+  "commerce_report.filter.min_total.description":
+    "Only customers who spent at least this much, in the currency's smallest unit.",
+  "commerce_report.filter.min_total.label": "Lowest total spend",
+  "commerce_report.filter.min_unit_price.description":
+    "Only what was sold at this price or above, in the currency's smallest unit.",
+  "commerce_report.filter.min_unit_price.label": "Lowest price",
+  "commerce_report.filter.periods.description":
+    "How many periods after the first the table covers.",
+  "commerce_report.filter.periods.label": "Number of periods",
+  "commerce_report.filter.plan.description": "Only this membership plan.",
+  "commerce_report.filter.plan.label": "Plan",
+  "commerce_report.filter.product.description": "Only this product.",
+  "commerce_report.filter.product.label": "Product",
+  "commerce_report.filter.product_unit.description":
+    "Counts the cost of this unit alone. The revenue is still the whole shop's.",
+  "commerce_report.filter.product_unit.label": "Product unit",
+  "commerce_report.filter.return_reason.description": "Only returns asked for with this reason.",
+  "commerce_report.filter.return_reason.label": "Return reason",
 };

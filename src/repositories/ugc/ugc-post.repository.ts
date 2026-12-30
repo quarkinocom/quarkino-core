@@ -565,10 +565,30 @@ function writeStatusStated(
         entryId: after.entryId,
         organizationId: after.organizationId,
         status: after.status,
+        ...(await livePageOf(tx, after)),
       });
     }
     return after;
   });
+}
+
+/** The address of a live entry's page, as the entry's own events carry it; of a draft or a trashed one, none. */
+async function livePageOf(
+  tx: Prisma.TransactionClient,
+  post: { entryId: string; organizationId: string },
+) {
+  const entry = await tx.entry.findFirst({
+    where: { id: post.entryId, ...whereForOrg("own_org", post.organizationId) },
+    select: {
+      status: true,
+      deletedAt: true,
+      slug: true,
+      locale: true,
+      contentType: { select: { key: true } },
+    },
+  });
+  if (entry?.status !== "PUBLISHED" || entry.deletedAt) return {};
+  return { typeKey: entry.contentType.key, slug: entry.slug, entryLocale: entry.locale };
 }
 
 /**

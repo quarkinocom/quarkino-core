@@ -66,4 +66,12 @@ export const enWallet: Readonly<Record<string, string>> = {
   "wallet.kind.deposit_reversal": "Top-up reversed",
   "wallet.kind.account_merge_out": "Moved to your merged account",
   "wallet.kind.account_merge_in": "Moved from your merged account",
+  // The words the system itself writes as an entry's reason, one for each
+  // sentence of WALLET_ENTRY_REASON (`src/modules/wallet/public/entry-reasons.ts`).
+  "wallet.entry_reason.top_up": "Wallet top-up",
+  "wallet.entry_reason.top_up_refunded": "Top-up refunded",
+  "wallet.entry_reason.transfer": "Transfer between wallets",
+  "wallet.entry_reason.conversion": "Conversion between wallets",
+  "wallet.entry_reason.account_merge": "Accounts merged",
+  "wallet.entry_reason.checkout": "Paid at checkout",
 };

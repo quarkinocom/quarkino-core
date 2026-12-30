@@ -16,7 +16,12 @@ import {
   findReadableProductsForDisplay,
   type ProductDisplayRow,
 } from "../../repositories/catalog/product-display.repository.js";
-import { entryPathsOf, entryReaderGate } from "../../modules/content/public/readers.js";
+import {
+  GUEST_GATE,
+  entryPathsOf,
+  entryReaderGate,
+  type EntryReaderGate,
+} from "../../modules/content/public/readers.js";
 import { getDefaultLocale } from "../i18n/locale-settings.js";
 
 /**
@@ -363,6 +368,7 @@ export async function notifyWaitlistForUnit(
   // list is this API's own route.
   const shopUrl = await getStorefrontUrl(organizationById(unit.organizationId));
   const api = apiBaseUrl();
+  const page = await publicPageOf(unit.translationGroupId);
 
   for (const waiter of queue) {
     // Stamped BEFORE the send, so a notifier that throws cannot leave a waiter
@@ -380,6 +386,8 @@ export async function notifyWaitlistForUnit(
         leaveUrl: `${api}/inventory/waitlist/unsubscribe/${waiter.unsubscribeToken}`,
         // Kept for a template an operator customised before the URLs existed.
         unsubscribeToken: waiter.unsubscribeToken,
+        // The product's id and address, as `/me/waitlist` gives them.
+        ...page,
       },
       {
         // The language the promise was made in, resolved at JOIN time.
@@ -398,6 +406,23 @@ export async function notifyWaitlistForUnit(
     );
   }
   return queue.length;
+}
+
+/**
+ * The product a restock names, as a page anybody may open: the row and the
+ * address `GET /me/waitlist` gives, read once for the whole queue. Empty where
+ * a visitor may not read it. A member who may is told in words, and finds it in
+ * that list: asking what each waiter holds would be a query for each of them.
+ */
+async function publicPageOf(
+  translationGroupId: string,
+): Promise<{ productId: string; path: string } | Record<string, never>> {
+  const product = (await readableProducts([translationGroupId], GUEST_GATE)).get(
+    translationGroupId,
+  );
+  if (!product) return {};
+  const paths = await entryPathsOf([product]);
+  return { productId: product.id, path: paths.get(product.id) ?? `/${product.slug}` };
 }
 
 /** The product's own title, from the oldest sister of its group. */
@@ -498,7 +523,7 @@ export async function listOwnWaitlist(userId: string, baseUrl = ""): Promise<Own
       }
     }
   }
-  const products = await readableProducts(groups, userId);
+  const products = await readableProducts(groups, await entryReaderGate(userId));
   const shown = [...products.values()];
   const [images, paths] = await Promise.all([
     productImagesOf(shown, baseUrl, picturedIn(shown)),
@@ -521,18 +546,17 @@ export async function listOwnWaitlist(userId: string, baseUrl = ""): Promise<Own
 }
 
 /**
- * The product of each group as this person may open it: its row in the language
+ * The product of each group as this reader may open it: its row in the language
  * its page is looked up by, else the oldest they may read.
  */
 async function readableProducts(
   groups: readonly string[],
-  userId: string,
+  gate: EntryReaderGate,
 ): Promise<Map<string, ProductDisplayRow>> {
   const out = new Map<string, ProductDisplayRow>();
   if (groups.length === 0) return out;
   const shown = await getDefaultLocale();
-  const gate = (await entryReaderGate(userId)).sql("e");
-  for (const row of await findReadableProductsForDisplay(groups, gate)) {
+  for (const row of await findReadableProductsForDisplay(groups, gate.sql("e"))) {
     if (!out.has(row.translationGroupId) || row.locale === shown) {
       out.set(row.translationGroupId, row);
     }

@@ -26,7 +26,22 @@ export async function getSiteName(organization?: OrganizationContext | null): Pr
 }
 
 /**
- * The prefix every order number wears (#121).
+ * How new orders are numbered (#364): `digits`, eight random digits a customer
+ * can read out, or `sequence`, the prefix, the year and a running count. Only
+ * orders placed from now on: a number once given is kept. Any other value, and
+ * an instance with no such setting, is `digits`.
+ */
+export const ORDER_NUMBER_FORMAT_KEY = "order_number_format";
+export type OrderNumberFormat = "digits" | "sequence";
+export const DEFAULT_ORDER_NUMBER_FORMAT: OrderNumberFormat = "digits";
+
+export async function getOrderNumberFormat(): Promise<OrderNumberFormat> {
+  const value = await resolveSettingValue(ORDER_NUMBER_FORMAT_KEY);
+  return value === "sequence" ? "sequence" : DEFAULT_ORDER_NUMBER_FORMAT;
+}
+
+/**
+ * The prefix an order number wears in the `sequence` format (#121).
  *
  * This used to be a client's initials, hardcoded in the repository that mints the
  * number — so every

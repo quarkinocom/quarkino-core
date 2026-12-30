@@ -228,10 +228,18 @@ describe("POST /admin/orders/drafts — opening an order at the desk", () => {
     // integration test proves the DRAFT- prefix; the prefix is the mechanism,
     // and this is the consequence an accountant would actually see.
     //
-    // `nextOrderNumber` numbers by COUNTING the rows already carrying the
+    // In the `sequence` format `nextOrderNumber` numbers by COUNTING the rows already carrying the
     // shop's prefix, so a draft holding a real number would take one — and the
     // very first real order would then be numbered 3 with 1 and 2 belonging to
     // orders that were never placed.
+    await prisma.setting.upsert({
+      where: { key: "order_number_format" },
+      create: {
+        ...{ key: "order_number_format", value: "sequence", group: "commerce" },
+        ...{ label: "Format", type: "SELECT" },
+      },
+      update: { value: "sequence" },
+    });
     const abandoned = await openDraft();
     await request(
       "POST",

@@ -90,7 +90,7 @@ stateDiagram-v2
 1. They pay at their bank and come back, maybe days later: `GET /me/payments/` with `status=PENDING`, then `GET /me/payments/{id}` → `awaitingReceipt: true` with the instructions as the method has them **now**.
 2. They choose a photo or a PDF: `POST /me/payments/{id}/receipt/upload`, one file, at most 10 MB → `{assetId, mimeType, originalName}`. It is private and belongs to this payment only.
 3. They type the bank's reference and press "I have paid": `POST /me/payments/{id}/receipt` with `reference` (at most 200) and/or `receiptAssetId`. → `CLAIMED`.
-4. The page says "being checked". `GET /me/payments/{id}` later shows `CONFIRMED`, or `FAILED` with `rejectionReason`.
+4. The page says "being checked". `GET /me/payments/{id}` later shows `CONFIRMED`, or `FAILED` with `rejectionReason` and `failure`.
 
 **Result.** The payment waits in [the review queue](payment-review.md). The record has not changed yet.
 
@@ -122,7 +122,7 @@ stateDiagram-v2
 **Where they are.** "My payments".
 
 1. `GET /me/payments/` (newest first, by cursor: `items`, `nextCursor`, `limit`), narrowed by `status` and `kind`.
-2. They open one: `GET /me/payments/{id}` → code, amount, way, what it was for, times of each step, the reason if it was refused: an operator's own words, or, for an attempt the re-check closed, a sentence in the request's language (#174).
+2. They open one: `GET /me/payments/{id}` → code, amount, way, what it was for, times of each step, the reason if it was refused: an operator's own words, or, for an attempt the re-check closed, a sentence in the request's language (#174). `failure`, there and in the list, is null while the payment is open and once it is paid; else why it ended without paying, as an order's `lastPayment.failure` says it: `reasonKey` (`declined`, `abandoned`, `expired`, `no_answer`, `under_review`, `refused_by_shop`, `not_started`, `withdrawn`), its sentence in `reason`, and the operator's words in `rejectionReason`. A wallet's top-up says it nowhere else.
 
 **Result.** Enough to quote the code to support. No bank reference and no receipt is given back.
 

@@ -4967,6 +4967,41 @@
               "null"
             ]
           },
+          "failure": {
+            "properties": {
+              "reason": {
+                "type": "string"
+              },
+              "reasonKey": {
+                "enum": [
+                  "declined",
+                  "abandoned",
+                  "expired",
+                  "no_answer",
+                  "under_review",
+                  "refused_by_shop",
+                  "not_started",
+                  "withdrawn"
+                ],
+                "type": "string"
+              },
+              "rejectionReason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "reasonKey",
+              "reason",
+              "rejectionReason"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
           "instructions": {
             "type": [
               "string",
@@ -5040,8 +5075,91 @@
           "method",
           "payable",
           "awaitingReceipt",
+          "failure",
           "createdAt"
         ],
+        "type": "object"
+      },
+      "DeclaredFilters": {
+        "additionalProperties": true,
+        "description": "Open by design — a JSON Schema document — its keywords are JSON Schema's, not this API's",
+        "properties": {
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "properties": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "description": "Open by design — a JSON Schema document — its keywords are JSON Schema's, not this API's",
+              "properties": {
+                "description": {
+                  "description": "In the request's language.",
+                  "type": "string"
+                },
+                "descriptionKey": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "label": {
+                  "description": "In the request's language (backlog 1474).",
+                  "type": "string"
+                },
+                "labelKey": {
+                  "description": "The message `label` came from; null when it is a literal.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "options": {
+                  "description": "The values to choose from, where the filter has a known list; absent otherwise. `enum`, where there is one, is what a request is held to.",
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "labelKey": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "value": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "label",
+                      "labelKey"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "label",
+                "labelKey"
+              ],
+              "type": "object"
+            },
+            "description": "One entry for each filter, by the name a request sends it under.",
+            "type": "object"
+          },
+          "required": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "DeliverySlot": {
@@ -38203,9 +38321,7 @@
                             "type": "string"
                           },
                           "configSchema": {
-                            "additionalProperties": true,
-                            "description": "Open by design — a JSON Schema document — its keywords are JSON Schema's, not this API's",
-                            "type": "object"
+                            "$ref": "#/components/schemas/DeclaredFilters"
                           },
                           "configurable": {
                             "type": "boolean"
@@ -52075,27 +52191,7 @@
                             ]
                           },
                           "filterSchema": {
-                            "additionalProperties": true,
-                            "description": "Open by design — a JSON Schema document — its keywords are JSON Schema's, not this API's",
-                            "properties": {
-                              "additionalProperties": {
-                                "type": "boolean"
-                              },
-                              "properties": {
-                                "additionalProperties": true,
-                                "type": "object"
-                              },
-                              "required": {
-                                "items": {
-                                  "type": "string"
-                                },
-                                "type": "array"
-                              },
-                              "type": {
-                                "type": "string"
-                              }
-                            },
-                            "type": "object"
+                            "$ref": "#/components/schemas/DeclaredFilters"
                           },
                           "formats": {
                             "items": {
@@ -71727,6 +71823,17 @@
                               "properties": {
                                 "key": {
                                   "type": "string"
+                                },
+                                "label": {
+                                  "description": "In the request's language (backlog 1474).",
+                                  "type": "string"
+                                },
+                                "labelKey": {
+                                  "description": "The message `label` came from; null when it is a literal.",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
                                 },
                                 "required": {
                                   "type": "boolean"
@@ -112586,6 +112693,35 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "alertMetricLabels": {
+                            "description": "Each of `alertMetrics`, in its order, in the request's language.",
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "key": {
+                                  "description": "What a schedule's `anomalyRule.metric` takes.",
+                                  "type": "string"
+                                },
+                                "label": {
+                                  "type": "string"
+                                },
+                                "labelKey": {
+                                  "description": "The message `label` came from; null when it is a literal.",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "label",
+                                "labelKey"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
                           "alertMetrics": {
                             "items": {
                               "type": "string"
@@ -112708,27 +112844,7 @@
                             ]
                           },
                           "filterSchema": {
-                            "additionalProperties": true,
-                            "description": "Open by design — a JSON Schema document — its keywords are JSON Schema's, not this API's",
-                            "properties": {
-                              "additionalProperties": {
-                                "type": "boolean"
-                              },
-                              "properties": {
-                                "additionalProperties": true,
-                                "type": "object"
-                              },
-                              "required": {
-                                "items": {
-                                  "type": "string"
-                                },
-                                "type": "array"
-                              },
-                              "type": {
-                                "type": "string"
-                              }
-                            },
-                            "type": "object"
+                            "$ref": "#/components/schemas/DeclaredFilters"
                           },
                           "granularities": {
                             "items": {
@@ -166207,6 +166323,13 @@
                     "savedCount": {
                       "type": "integer"
                     },
+                    "savedCountByType": {
+                      "additionalProperties": {
+                        "type": "integer"
+                      },
+                      "description": "`savedCount` by content type, by its key (`product`): each is the `total` of `GET /me/saved-articles?type=` for that key. A type with nothing saved is absent.",
+                      "type": "object"
+                    },
                     "unreadNotifications": {
                       "type": "integer"
                     }
@@ -166217,6 +166340,7 @@
                     "unreadNotifications",
                     "recentNotifications",
                     "savedCount",
+                    "savedCountByType",
                     "profileCompletion",
                     "announcements",
                     "faq"
@@ -168496,7 +168620,7 @@
                             "type": "string"
                           },
                           "kind": {
-                            "description": "The event's key, such as `order.shipped` or `inventory.back_in_stock`. `data` holds the few values of that event a client may use, and nothing it does not have: for `inventory.back_in_stock`, `shopUrl` (the shop's address) alone. The product is named in `title` and `body`, in words.",
+                            "description": "The event's key, such as `order.shipped` or `inventory.back_in_stock`. `data` holds the few values of that event a client may use, and nothing it does not have: for `inventory.back_in_stock`, `shopUrl` (the shop's address), `productId` and `path` (the product's address on the site, from the root), as `GET /me/waitlist` gives them. The last two are absent for a product that not every visitor may open: it is named in `title` and `body`, in words.",
                             "type": "string"
                           },
                           "readAt": {
@@ -173665,7 +173789,7 @@
     },
     "/me/payments/{id}": {
       "get": {
-        "description": "What a client reads after a gateway's return, and while a receipt waits for an operator: the status, and for a refused receipt the reason the operator gave.",
+        "description": "What a client reads after a gateway's return, and while a receipt waits for an operator: the status, for a refused receipt the reason the operator gave, and in `failure` why it ended without paying (null while it is open and once it is paid).",
         "operationId": "getMyPayment",
         "parameters": [
           {
@@ -189698,6 +189822,11 @@
                         "minLength": 1,
                         "type": "string"
                       },
+                      "entryLocale": {
+                        "maxLength": 35,
+                        "minLength": 1,
+                        "type": "string"
+                      },
                       "organizationId": {
                         "maxLength": 64,
                         "minLength": 1,
@@ -189705,6 +189834,11 @@
                       },
                       "postId": {
                         "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "slug": {
+                        "maxLength": 2048,
                         "minLength": 1,
                         "type": "string"
                       },
@@ -189716,6 +189850,11 @@
                           "SPAM"
                         ],
                         "maxLength": 8,
+                        "type": "string"
+                      },
+                      "typeKey": {
+                        "maxLength": 191,
+                        "minLength": 1,
                         "type": "string"
                       }
                     },

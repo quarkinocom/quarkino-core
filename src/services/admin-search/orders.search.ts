@@ -1,5 +1,5 @@
 import { prisma } from "../../database/prisma.js";
-import { phoneSearchDigits } from "../../utils/phone.js";
+import { inAsciiDigits, phoneSearchDigits } from "../../utils/phone.js";
 import { whereForOrg } from "../authz/scope.js";
 import { contactLabel } from "../notifications/record-contact.js";
 import { defineAdminSearchProvider } from "./define.js";
@@ -14,11 +14,14 @@ export const ordersSearchProvider = defineAdminSearchProvider({
   capability: "orders:manage",
   feature: "checkout",
   run: async (query, limit, ctx): Promise<AdminSearchHit[]> => {
+    const folded = inAsciiDigits(query);
     const rows = await prisma.order.findMany({
       where: {
         ...whereForOrg("own_org", ctx.organizationId),
         OR: [
           { orderNumber: { contains: query, mode: "insensitive" } },
+          // Typed on a Persian or an Arabic keyboard.
+          ...(folded ? [{ orderNumber: { contains: folded, mode: "insensitive" as const } }] : []),
           { email: { contains: query, mode: "insensitive" } },
           { phone: { contains: query } },
           ...phoneSearchDigits(query).map((digits) => ({ phone: { contains: digits } })),

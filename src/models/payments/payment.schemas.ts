@@ -7,6 +7,7 @@
 import { RETURN_URL_DESCRIPTION } from "../common.schemas.js";
 import { cursorPageSchema, cursorQueryProperties } from "../../utils/cursor.js";
 import { namedSchema } from "../named-schema.js";
+import { PAYMENT_FAILURE_REASONS } from "../../services/payments/payment-failure.js";
 
 const STATUSES = ["PENDING", "CLAIMED", "CONFIRMED", "FAILED", "CANCELLED"] as const;
 
@@ -99,6 +100,23 @@ export const startPaymentResponseSchema = {
   additionalProperties: false,
 } as const;
 
+/**
+ * Why a payment ended without paying; null while it is open and once it is
+ * paid. `reasonKey` is one of a closed list, `reason` its sentence in the
+ * reader's language, and `rejectionReason` what the operator who refused a
+ * receipt wrote to the payer (null for any other reason). Never a gateway's
+ * code or text. An order's latest payment says it in the same shape.
+ */
+export const paymentFailureSchema = {
+  type: ["object", "null"],
+  required: ["reasonKey", "reason", "rejectionReason"],
+  properties: {
+    reasonKey: { type: "string", enum: PAYMENT_FAILURE_REASONS },
+    reason: { type: "string" },
+    rejectionReason: { type: ["string", "null"] },
+  },
+} as const;
+
 /** One payment as its payer reads it: no bank reference and no gateway id. */
 const paymentRecordSchema = namedSchema("CustomerPayment", {
   type: "object",
@@ -111,6 +129,7 @@ const paymentRecordSchema = namedSchema("CustomerPayment", {
     "method",
     "payable",
     "awaitingReceipt",
+    "failure",
     "createdAt",
   ],
   properties: {
@@ -129,6 +148,7 @@ const paymentRecordSchema = namedSchema("CustomerPayment", {
     awaitingReceipt: { type: "boolean" },
     instructions: { type: ["string", "null"] },
     rejectionReason: { type: ["string", "null"] },
+    failure: paymentFailureSchema,
     createdAt: { type: "string", format: "date-time" },
     claimedAt: { type: ["string", "null"], format: "date-time" },
     confirmedAt: { type: ["string", "null"], format: "date-time" },

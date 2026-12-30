@@ -1,4 +1,5 @@
 import type { PaymentTransaction } from "../../generated/prisma/client.js";
+import { resolveMessage } from "../../i18n/message-catalog.js";
 
 /** What the scheduled re-check writes as the `reason` of an attempt it closes: a catalogue key. */
 export const RECHECK_REASON = {
@@ -48,6 +49,20 @@ export interface PaymentFailure {
 
 /** The message key of a reason's sentence. */
 export const paymentFailureMessageKey = (key: PaymentFailureReason) => `payment.failure.${key}`;
+
+/** A failure as an answer carries it: with its reason's sentence, in the reader's language. */
+export interface ToldPaymentFailure extends PaymentFailure {
+  reason: string;
+}
+
+export const tellPaymentFailure = (
+  failure: PaymentFailure | null,
+  locale: string,
+): ToldPaymentFailure | null =>
+  failure && {
+    ...failure,
+    reason: resolveMessage(paymentFailureMessageKey(failure.reasonKey), locale),
+  };
 
 /**
  * Read from what the ledger row records, so an attempt closed before this

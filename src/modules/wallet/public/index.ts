@@ -51,6 +51,9 @@ export {
   type WalletEntryKind,
 } from "./entry-kinds.js";
 
+// The words the system writes as an entry's reason, each told in the reader's language.
+export { WALLET_ENTRY_REASON, type WalletEntryReason } from "./entry-reasons.js";
+
 // The facts the wallet states, for a module's handlers.
 export {
   WALLET_ENTRY_APPENDED,

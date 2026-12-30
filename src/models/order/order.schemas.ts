@@ -14,7 +14,7 @@ import {
 import { defineListContract } from "../../utils/list-query.js";
 import { listQueryProperties } from "../list.schemas.js";
 import { ORDER_CANCELLATION_REASONS } from "../../services/order/cancellation-reasons.js";
-import { PAYMENT_FAILURE_REASONS } from "../../modules/payments/public/index.js";
+import { paymentFailureSchema } from "../../modules/payments/public/index.js";
 import { LINE_KIND_NAME_MAX_LENGTH } from "../../modules/commerce/public/line-kinds.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 import {
@@ -247,22 +247,7 @@ export const orderViewProperties = {
       },
       failedAt: { type: ["string", "null"], format: "date-time" },
       cancelledAt: { type: ["string", "null"], format: "date-time" },
-      /**
-       * Why it ended without paying; null while it is open and once it is
-       * paid. `reasonKey` is one of a closed list, `reason` its sentence in the
-       * reader's language, and `rejectionReason` what the operator who refused
-       * a receipt wrote to the payer (null for any other reason). Never a
-       * gateway's code or text.
-       */
-      failure: {
-        type: ["object", "null"],
-        required: ["reasonKey", "reason", "rejectionReason"],
-        properties: {
-          reasonKey: { type: "string", enum: PAYMENT_FAILURE_REASONS },
-          reason: { type: "string" },
-          rejectionReason: { type: ["string", "null"] },
-        },
-      },
+      failure: paymentFailureSchema,
     },
   },
   /**
@@ -1671,6 +1656,7 @@ export const orderListContract = defineListContract({
   ownership: { createdBy: "createdByAdminId", ownerId: "userId" },
   search: ["orderNumber", "email", "phone", "trackingCode", "invoiceNumber"],
   searchPhones: ["phone"],
+  searchNumbers: ["orderNumber"],
 });
 
 export const orderAdminListQuerySchema = {

@@ -1,4 +1,4 @@
-import { OPEN_REASON, openResponse } from "../common.schemas.js";
+import { declaredFilterSchema, openResponse } from "../common.schemas.js";
 
 /**
  * OpenAPI/JSON-Schema for the admin dashboard (M19). The endpoints are admin
@@ -9,9 +9,6 @@ import { OPEN_REASON, openResponse } from "../common.schemas.js";
  */
 
 const widgetSizeSchema = { type: "string", enum: ["S", "M", "L", "XL"] } as const;
-
-/** The widget's own settings schema — a small JSON Schema subset (#1096). */
-const configSchemaSchema = openResponse(OPEN_REASON.jsonSchema);
 
 /** A widget's settings, which its own `configSchema` describes (#1096). */
 const WIDGET_CONFIG = "a widget's config follows that widget's own configSchema";
@@ -53,7 +50,8 @@ export const widgetCatalogItemSchema = {
     sizes: { type: "array", items: widgetSizeSchema },
     defaultSize: widgetSizeSchema,
     configurable: { type: "boolean" },
-    configSchema: configSchemaSchema,
+    /** The widget's own settings, declared as a report's filters are. */
+    configSchema: declaredFilterSchema,
     defaultConfig: widgetConfigSchema,
     cacheTtlSeconds: { type: "integer" },
   },

@@ -23,7 +23,7 @@ routes → controllers → services → repositories → Prisma (src/database/pr
 
 ## Data model (Prisma) — current tables
 
-User (role CUSTOMER|ADMIN, passwordHash?, metadata Json), Address, OtpToken, GoogleIdentity, RefreshToken, ShopifySync [remove], OrderCache [replace], NewsletterSubscriber, WebhookLog [Shopify—replace], FormFieldDefinition, Form, FormField, FormSubmission, FormSubmissionReply.
+User (role CUSTOMER|ADMIN, passwordHash?, metadata Json), Address, OtpToken, ExternalIdentity, RefreshToken, ShopifySync [remove], OrderCache [replace], NewsletterSubscriber, WebhookLog [Shopify—replace], FormFieldDefinition, Form, FormField, FormSubmission, FormSubmissionReply.
 
 ## The form-builder is the seed of the CMS content-type engine
 

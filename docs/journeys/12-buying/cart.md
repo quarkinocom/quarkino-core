@@ -79,7 +79,7 @@ flowchart TD
 
 **What else changes.** The entry's own counters, if any, are not told (_unverified_). A cart left alone later brings an abandoned-basket reminder, which the checkout cancels [src/services/checkout/checkout.service.ts:544]. No audit row, no event.
 
-**Order and time.** Two first reads sent at once by a new visitor make two carts; the last cookie wins and the other is never reached. For a customer the pair `(userId, organizationId)` is unique, so one of two concurrent first touches meets the unique index (_unverified_ what it answers). The general ceiling on public routes is 100 a minute by default [src/config/rate-limit-tiers.ts].
+**Order and time.** Two first reads sent at once by a new visitor make two carts; the last cookie wins and the other is never reached. For a customer the pair `(userId, organizationId)` is unique, and two concurrent first touches both answer the one cart. The general ceiling on public routes is 100 a minute by default [src/config/rate-limit-tiers.ts].
 
 **Can it be taken back.** Yes, line by line. There is no "empty the basket".
 
@@ -169,15 +169,15 @@ piece is on the shelf again (F-128). There is no "let go" of the whole basket.
 
 **If, and else.**
 
-| What is different                                | Answer                             | What the person sees                               | What next                                                             |
-| ------------------------------------------------ | ---------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------- |
-| Size M in the account's, size L in the guest's   | 200; both are there                | Two lines                                          | —                                                                     |
-| Three bags in the guest's, none in the account's | 200; one line of three             | Three bags                                         | —                                                                     |
-| The same counted unit in both, 4 and 1           | 200; the account's line, at 1      | The guest's number is gone                         | Set it again (J7). The merge never adds the two: it asks for no stock |
-| The guest cart was of another shop               | 200; not merged, cookie cleared    | That basket is gone from the browser               | —                                                                     |
-| Two calls at the first moment                    | One merges; the other _unverified_ | —                                                  | Read again                                                            |
-| A shared computer                                | 200                                | The stranger's basket is now theirs                | Remove the lines                                                      |
-| Mixed currencies after the merge                 | Not checked at merge               | Found at the checkout (_unverified_ which refusal) | —                                                                     |
+| What is different                                | Answer                                                                 | What the person sees                               | What next                                                             |
+| ------------------------------------------------ | ---------------------------------------------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------- |
+| Size M in the account's, size L in the guest's   | 200; both are there                                                    | Two lines                                          | —                                                                     |
+| Three bags in the guest's, none in the account's | 200; one line of three                                                 | Three bags                                         | —                                                                     |
+| The same counted unit in both, 4 and 1           | 200; the account's line, at 1                                          | The guest's number is gone                         | Set it again (J7). The merge never adds the two: it asks for no stock |
+| The guest cart was of another shop               | 200; not merged, cookie cleared                                        | That basket is gone from the browser               | —                                                                     |
+| Two calls at the first moment                    | One merges; the other waits for it, and both answer the account's cart | —                                                  | —                                                                     |
+| A shared computer                                | 200                                                                    | The stranger's basket is now theirs                | Remove the lines                                                      |
+| Mixed currencies after the merge                 | Not checked at merge                                                   | Found at the checkout (_unverified_ which refusal) | —                                                                     |
 
 **Can it be taken back.** No.
 

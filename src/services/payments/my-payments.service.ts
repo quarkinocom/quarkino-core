@@ -47,6 +47,8 @@ export interface PaymentRecord {
   instructions: string | null;
   /** Why an operator refused it, where one did: what the payer is told. */
   rejectionReason: string | null;
+  /** Why it ended without paying; null while it is open and once it is paid. */
+  failure: PaymentFailure | null;
   createdAt: string;
   claimedAt: string | null;
   confirmedAt: string | null;
@@ -106,13 +108,12 @@ export async function paymentWayNames(keys: readonly string[]): Promise<Map<stri
 /**
  * The latest payment of each of several records of one kind, by the record's
  * id, as their payer reads it: one read of the attempts and one of their
- * methods for the whole page. A record with no attempt is absent. `failure` is
- * why the attempt ended without paying, null for one that is open or paid.
+ * methods for the whole page. A record with no attempt is absent.
  */
 export async function latestPaymentRecordsFor(
   relatedType: string,
   relatedIds: readonly string[],
-): Promise<Map<string, PaymentRecord & { failure: PaymentFailure | null }>> {
+): Promise<Map<string, PaymentRecord>> {
   const latest = await findLatestPaymentTransactionsFor(relatedType, relatedIds);
   const keys = [
     ...new Set([...latest.values()].flatMap((tx) => (tx.methodKey ? [tx.methodKey] : []))),
@@ -120,13 +121,10 @@ export async function latestPaymentRecordsFor(
   const methods = new Map(
     (keys.length > 0 ? await findPaymentMethodsByKeys(keys) : []).map((m) => [m.key, m]),
   );
-  const records = new Map<string, PaymentRecord & { failure: PaymentFailure | null }>();
+  const records = new Map<string, PaymentRecord>();
   for (const [id, tx] of latest) {
     const method = tx.methodKey ? (methods.get(tx.methodKey) ?? null) : null;
-    records.set(id, {
-      ...recordOf(tx, method),
-      failure: paymentFailureOf(tx, isOfflineAttempt(tx, method)),
-    });
+    records.set(id, recordOf(tx, method));
   }
   return records;
 }
@@ -159,6 +157,7 @@ function recordOf(
     awaitingReceipt: offline && open,
     instructions: offline && open ? (method?.description ?? null) : null,
     rejectionReason: transaction.status === "FAILED" ? transaction.reason : null,
+    failure: paymentFailureOf(transaction, offline),
     createdAt: transaction.createdAt.toISOString(),
     claimedAt: transaction.claimedAt?.toISOString() ?? null,
     confirmedAt: transaction.confirmedAt?.toISOString() ?? null,

@@ -1,3 +1,4 @@
+import { namedInRefusal } from "../../i18n/filter-labels.js";
 import { BadRequestError } from "../../utils/app-error.js";
 import { comparableMeta, comparisonWindow } from "./series.js";
 import { runReport } from "./report.service.js";
@@ -140,14 +141,21 @@ export function validateAnomalyRule(def: ReportDefinition, raw: unknown): Anomal
   if (metrics.length === 0) {
     throw new BadRequestError({
       messageKey: "report_schedule.anomaly_not_supported",
-      params: { report: def.key },
+      ...namedInRefusal({ report: def }),
+      details: { report: def.key },
     });
   }
   const metric = raw.metric;
+  const words = def.alertMetricLabels ?? {};
   if (typeof metric !== "string" || !metrics.includes(metric)) {
     throw new BadRequestError({
       messageKey: "report_schedule.anomaly_unknown_metric",
-      params: { report: def.key, metrics: metrics.join(", ") },
+      params: { metrics: metrics.map((key) => words[key]?.label ?? key).join(", ") },
+      // In the reader's language where every one has a message.
+      ...(metrics.every((key) => words[key]?.labelKey)
+        ? { terms: { metrics: metrics.map((key) => words[key]!.labelKey!) } }
+        : {}),
+      details: { report: def.key, metrics },
     });
   }
 

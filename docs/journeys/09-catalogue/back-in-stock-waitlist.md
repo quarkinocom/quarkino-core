@@ -80,7 +80,9 @@ released hold.
    told within the claim window (24 hours unless set) who have neither bought nor left.
 2. It takes that many from the front, marks each told, and sends `inventory.back_in_stock` by e-mail in the language of
    their asking, with two absolute links: `shopUrl`, the storefront of the unit's organisation, and `leaveUrl`, this
-   API's `GET /inventory/waitlist/unsubscribe/{token}`.
+   API's `GET /inventory/waitlist/unsubscribe/{token}`. The inbox row's `data` holds `shopUrl`, `productId` and
+   `path`, the product's id and its address on the site, in the language `GET /me/waitlist` picks; the last two are
+   absent for a product that not every visitor may open.
 3. They open it, buy, and are marked bought in the sale's own transaction, by the order's address or their account.
 
 **Result.** As many people as pieces. If somebody told does not buy in the window, the next is told.

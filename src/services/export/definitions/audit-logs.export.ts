@@ -111,11 +111,35 @@ export const auditLogsExport = defineExporter({
     type: "object",
     additionalProperties: false,
     properties: {
-      action: { type: "string" },
-      targetType: { type: "string" },
-      actorId: { type: "string" },
-      createdFrom: { type: "string" },
-      createdTo: { type: "string" },
+      action: {
+        type: "string",
+        label: "Action",
+        labelKey: "kernel_transfer.filter.action.label",
+      },
+      targetType: {
+        type: "string",
+        label: "Target type",
+        labelKey: "kernel_transfer.filter.target_type.label",
+        description: "What kind of record the action was done to.",
+        descriptionKey: "kernel_transfer.filter.target_type.description",
+      },
+      actorId: {
+        type: "string",
+        label: "Done by",
+        labelKey: "kernel_transfer.filter.actor.label",
+        description: "Only what this account did.",
+        descriptionKey: "kernel_transfer.filter.actor.description",
+      },
+      createdFrom: {
+        type: "string",
+        label: "Recorded from",
+        labelKey: "kernel_transfer.filter.recorded_from.label",
+      },
+      createdTo: {
+        type: "string",
+        label: "Recorded before",
+        labelKey: "kernel_transfer.filter.recorded_to.label",
+      },
     },
   },
   scope: {

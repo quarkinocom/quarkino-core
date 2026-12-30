@@ -8,6 +8,7 @@ import { findLatestExchangeRate } from "../../repositories/currency/currency.rep
 import { getCurrency } from "../currency/currency.service.js";
 import { notifyWalletBalanceChange } from "./wallet-notify.js";
 import { decorated } from "../decoration/registry.js";
+import { WALLET_ENTRY_REASON } from "../../modules/wallet/public/entry-reasons.js";
 import { WALLET_CONVERSION_FEE } from "../../modules/wallet/public/points.js";
 import { Money } from "../../lib/money/money.js";
 import { BadRequestError, NotFoundError, ValidationError } from "../../utils/app-error.js";
@@ -83,7 +84,8 @@ async function notifyBothLegs(
     amountMinor: out.amountMinor,
     balanceMinor: out.balanceMinor,
     currencyCode: fromCurrency,
-    reason: "wallet transfer",
+    kind: "TRANSFER",
+    reason: WALLET_ENTRY_REASON.transfer,
   });
   await notifyWalletBalanceChange({
     entryId: incoming.entry.id,
@@ -92,7 +94,8 @@ async function notifyBothLegs(
     amountMinor: incoming.amountMinor,
     balanceMinor: incoming.balanceMinor,
     currencyCode: toCurrency,
-    reason: "wallet transfer",
+    kind: "TRANSFER",
+    reason: WALLET_ENTRY_REASON.transfer,
   });
 }
 
@@ -131,7 +134,7 @@ export async function transferBetweenWalletsForCustomer(
       fromWalletId: input.fromWalletId,
       toWalletId: input.toWalletId,
       amountMinor: input.amountMinor,
-      reason: "wallet transfer",
+      reason: WALLET_ENTRY_REASON.transfer,
       // The check above read the status before the lock; this one is made under it (F-166).
       requireActive: true,
     });
@@ -190,7 +193,7 @@ export async function transferBetweenWalletsForCustomer(
     creditMinor: creditedMinor,
     feeMinor,
     exchangeRate: rate.rate.toString(),
-    reason: "wallet conversion",
+    reason: WALLET_ENTRY_REASON.conversion,
     requireActive: true,
   });
 

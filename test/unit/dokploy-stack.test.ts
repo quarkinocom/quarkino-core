@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -38,6 +39,9 @@ const { services } = stack;
 const example = read(".env.example");
 /** Every name the example sets or offers in a comment: `NAME=` or `# NAME=`. */
 const offered = new Set([...example.matchAll(/^#? ?([A-Z][A-Z0-9_]*)=/gm)].map((m) => m[1]!));
+
+/** An image up to 1.0.0-rc.6 refuses an empty `QUARKINO_MODULES`: it is unset before anything runs. */
+const NO_EMPTY_MODULES = '[ -n "$$QUARKINO_MODULES" ] || unset QUARKINO_MODULES; ';
 
 describe("the Dokploy stack", () => {
   it("🔴 waits for Postgres before the first dump, so a cold start logs no failure (#190)", () => {
@@ -107,7 +111,8 @@ describe("the Dokploy stack", () => {
   it("installs, then upgrades, then serves, and stops at the first that fails", () => {
     const script = services.api!.command!.at(-1)!;
     expect(services.api!.command!.slice(0, 2)).toEqual(["/bin/sh", "-c"]);
-    expect(script.split(" && ")).toEqual([
+    expect(script.startsWith(NO_EMPTY_MODULES)).toBe(true);
+    expect(script.slice(NO_EMPTY_MODULES.length).split(" && ")).toEqual([
       "node dist/cli.js install ${QUARKINO_INSTALL_ARGS:-}",
       "node dist/cli.js upgrade --backup-confirmed",
       "exec node dist/server.js",
@@ -116,9 +121,27 @@ describe("the Dokploy stack", () => {
 
   it("keeps the worker back until doctor finds the instance installed and current", () => {
     const script = services.worker!.command!.at(-1)!;
-    expect(script).toMatch(
+    expect(script.startsWith(NO_EMPTY_MODULES)).toBe(true);
+    expect(script.slice(NO_EMPTY_MODULES.length)).toMatch(
       /^until node dist\/cli\.js doctor; do .*sleep 5; done; exec node dist\/worker\.js$/,
     );
+  });
+
+  it("🔴 hands QUARKINO_MODULES to the API and the worker, and an unset one as unset (#364)", () => {
+    for (const name of ["api", "worker"]) {
+      const service = services[name]!;
+      expect(service.environment!.QUARKINO_MODULES, name).toBe("${QUARKINO_MODULES:-}");
+      // What a process of the container then sees: the prelude, run by a shell.
+      const prelude = service.command!.at(-1)!.slice(0, NO_EMPTY_MODULES.length);
+      const seen = (value: string) =>
+        execFileSync(
+          "/bin/sh",
+          ["-c", `${prelude.replaceAll("$$", "$")}echo "\${QUARKINO_MODULES-unset}"`],
+          { env: { QUARKINO_MODULES: value }, encoding: "utf8" },
+        ).trim();
+      expect(seen(""), name).toBe("unset");
+      expect(seen("content,helpdesk"), name).toBe("content,helpdesk");
+    }
   });
 
   it("writes a backup on a schedule with the database's own image, and none deletes another", () => {

@@ -1,3 +1,4 @@
+import { localiseFilterSchema } from "../../i18n/filter-labels.js";
 import { composedMap } from "../../modules/composed.js";
 import { holdsReportPermission } from "./permission.js";
 import type { ReportCatalogItem, ReportDefinition } from "./types.js";
@@ -83,7 +84,7 @@ export function toCatalogItem(def: ReportDefinition, locale: string): ReportCata
     ...reportText(def, locale),
     category: def.category,
     permission: def.permission,
-    filterSchema: def.filterSchema,
+    filterSchema: localiseFilterSchema(def.filterSchema, locale),
     defaultRangeDays: def.defaultRangeDays,
     granularities: def.granularities,
     columns: localiseLabelled(def.columns, locale),
@@ -94,6 +95,10 @@ export function toCatalogItem(def: ReportDefinition, locale: string): ReportCata
     // Published so the schedule form can offer the metrics this report actually
     // means something by, rather than a free-text box that accepts a typo.
     alertMetrics: def.alertMetrics ?? [],
+    alertMetricLabels: localiseLabelled(
+      (def.alertMetrics ?? []).map((key) => ({ key, label: key, ...def.alertMetricLabels?.[key] })),
+      locale,
+    ),
     // The declaration, never the machinery: the panel needs to know which
     // columns identify a cell and which figures may be opened. `run`, the
     // record permission and the personal one stay on the server.

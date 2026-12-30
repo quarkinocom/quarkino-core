@@ -72,6 +72,14 @@ Keep this file current: it is the first thing a new contributor or agent reads a
   a sitemap and robots per organisation, overdue invoices are told, and a person's file is not sent off the record.
 - **The document** has 169 named schemas (#20), and the previous tracker's pipeline and scripts are gone (#19).
 
+## On `main` after `1.0.0-rc.6`, for the next candidate
+
+- **An order's number is eight random digits** for every install (`order_number_format`; the old form stays a choice).
+- **What two installs and a shop front found on rc.6** (#364): two first requests for a cart at once, why a top-up
+  failed, the product in the back-in-stock notice, the page in a review's event, saved entries counted by type.
+- **No English word of a registry reaches the panel** (#20): the filters of reports, exports and widgets are labelled.
+- The empty table `google_identities` is dropped (#19).
+
 The panel's designer and then its builder work from what changed: `npm run changes -- --since <tag> --to
 <tag>` lists it by screen.
 

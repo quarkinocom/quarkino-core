@@ -8,4 +8,7 @@ export const faEngagementTransfer: Readonly<Record<string, string>> = {
   "engagement_transfer.field.phone": "تلفن",
   "engagement_transfer.field.status": "وضعیت",
   "engagement_transfer.field.submitted_at": "زمان ارسال",
+
+  // --- the filters (backlog 1474) ---
+  "engagement_transfer.filter.form.label": "فرم",
 };

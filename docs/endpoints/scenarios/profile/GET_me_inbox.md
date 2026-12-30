@@ -47,8 +47,8 @@ refused before it reaches a `LIKE`.
 | S8  | no cookie, then a garbage token                 | 401 both times                                                                 | unauth     |
 
 `data` is what the event lists as `inboxData`, and nothing it did not have. A restock
-(`kind: "inventory.back_in_stock"`) holds `shopUrl` alone; the product is in the words, and its row in
-`GET /me/waitlist`.
+(`kind: "inventory.back_in_stock"`) holds `shopUrl`, `productId` and `path`; the last two are absent for a
+product that not every visitor may open.
 
 **Not applicable:** `round-trip` (read-only), `forbidden` (there is no capability to lack — the
 session IS the authorisation), `conflict`, `notfound` (no id in the path), `feature-gate` (unflagged),

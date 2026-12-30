@@ -36,7 +36,8 @@ only where its module is installed.
 
 ## Choosing the modules of an instance
 
-`QUARKINO_MODULES` is a comma-separated list of module ids. Unset means every first-party module.
+`QUARKINO_MODULES` is a comma-separated list of module ids. Unset or empty means every
+first-party module but the opt-in ones, `helpdesk` and `chat_bots`.
 
 ```bash
 QUARKINO_MODULES=content,commerce
@@ -44,7 +45,7 @@ QUARKINO_MODULES=content,commerce
 
 - The kernel is never named.
 - A dependency is never added for you. `QUARKINO_MODULES=commerce` refuses to boot and says to set
-  `content,wallet,payments,commerce`. An unknown id, an empty value, or `kernel` is refused the same way, and
+  `content,wallet,payments,commerce`. An unknown id, a list that names nothing (`,`), or `kernel` is refused the same way, and
   the message always carries the fix.
 - The one exception is a dependency a module `brings`: one it gained after instances had named it.
   `content,commerce` still boots, with `wallet` and `payments` enabled by the dependency; the boot

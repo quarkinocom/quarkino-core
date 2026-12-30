@@ -143,7 +143,7 @@ path, image, savedAt}], total, page, pageSize}`, newest first: only entries the 
 | Deleted afterwards                    | 200                                        | Left out of the page and of `total`                                          | Nothing: it has no row to remove |
 | Unpublished or restricted afterwards  | 200                                        | Left out of the page and of `total`; it comes back when it is readable again | Nothing                          |
 | Kept in one language, read in another | 200                                        | A separate piece; the bookmark looks empty there                             | Keep it again                    |
-| `pageSize` 51 to 100                  | 200                                        | 50                                                                           | —                                |
+| `pageSize` up to 100                  | 200                                        | As many as asked                                                             | —                                |
 | The switch `cases` or `forms` is off  | 200                                        | Bookmarks work: they depend on no switch                                     | —                                |
 | Not signed in                         | 401                                        | Sign in                                                                      | Press again                      |
 

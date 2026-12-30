@@ -11,6 +11,7 @@ import type { FastifyInstance } from "fastify";
  */
 
 const { buildApp } = await import("../../../src/app.js");
+const { prisma } = await import("../../../src/database/prisma.js");
 const { resetDatabase } = await import("../../helpers/db.js");
 const { asAdmin } = await import("../../helpers/actors.js");
 const { bustFeatureStatesCache } = await import("../../../src/lib/cache/feature-flags-cache.js");
@@ -59,6 +60,26 @@ const tile = (body: { widgets: Tile[] }, key: string): Tile => {
   return found!;
 };
 
+describe("PUT /admin/dashboard/layout — a refused setting in the reader's language", () => {
+  it("🔴 names the widget, the setting and the choices by their labels, with the keys in `details`", async () => {
+    const admin = await asAdmin(app, ["users:manage"] as never);
+    const res = await app.inject({
+      method: "PUT",
+      url: "/admin/dashboard/layout",
+      headers: { cookie: admin.cookie, "accept-language": "en" },
+      payload: { widgets: [{ widgetKey: "users.count", size: "S", config: { role: "ROOT" } }] },
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error).toMatchObject({
+      key: "dashboard.widget_config_invalid",
+      message:
+        'Widget "User count" config "Accounts" must be one of: Administrators, Customers, and Everyone.',
+      details: { widget: "users.count", option: "role" },
+    });
+    expect(await prisma.dashboardWidget.count()).toBe(0);
+  });
+});
+
 describe("GET /admin/dashboard/widgets — the picker in the reader's language", () => {
   it("🔴 L1 (catalogue) — titles, descriptions and the headings are Persian in fa, English in en, with their keys", async () => {
     const admin = await asAdmin(app, ["users:manage", "content:manage"] as never);
@@ -72,6 +93,23 @@ describe("GET /admin/dashboard/widgets — the picker in the reader's language",
       descriptionKey: "dashboard_widget.users_signups.description",
     });
     expect(signups.description).toMatch(PERSIAN);
+
+    const role = (body: { widgets: { key: string; configSchema?: unknown }[] }) =>
+      body.widgets.find((w) => w.key === "users.count")!.configSchema as {
+        properties: { role: { options: { value: string; label: string }[] } };
+      };
+    expect(role(fa.json()).properties.role).toMatchObject({
+      enum: ["ADMIN", "CUSTOMER", "all"],
+      default: "all",
+      label: "حساب‌ها",
+      labelKey: "dashboard_widget.users_count.option.role.label",
+      description: "کدام حساب‌ها شمرده شوند.",
+      options: [
+        { value: "ADMIN", label: "مدیران" },
+        { value: "CUSTOMER", label: "مشتریان" },
+        { value: "all", label: "همه" },
+      ],
+    });
 
     const headings: { key: string; label: string; labelKey: string | null }[] =
       fa.json().categories;
