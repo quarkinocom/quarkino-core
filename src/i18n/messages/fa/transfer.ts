@@ -46,6 +46,8 @@ export const faTransfer: Readonly<Record<string, string>> = {
   "transfer.saved_view_query_invalid": "پالایه‌های ذخیره‌شدهٔ آن نما خوانده نمی‌شود.",
 
   // --- the download (T42.1c) ------------------------------------------------
+  "transfer.download_not_recorded":
+    "این فایل داده شخصی دارد و دریافت آن ثبت نشد، بنابراین فرستاده نشد. کمی بعد دوباره تلاش کنید.",
   "transfer.download_refused": "این پیوند دریافت معتبر نیست.",
   "transfer.inline_export_failed":
     "خروجی‌گیری ناموفق بود و فایلی ساخته نشد. برای دیدن علت، خروجی {jobId} را باز کنید.",

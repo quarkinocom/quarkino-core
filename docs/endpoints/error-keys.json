@@ -1273,6 +1273,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "case.document_not_recorded",
+      "unit": "engagement",
+      "statuses": [503],
+      "codes": ["SERVICE_UNAVAILABLE"]
+    },
+    {
       "key": "case.download_link_expired",
       "unit": "engagement",
       "statuses": [403],
@@ -4762,6 +4768,12 @@
       "unit": "engagement",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "form.submission_file_not_recorded",
+      "unit": "engagement",
+      "statuses": [503],
+      "codes": ["SERVICE_UNAVAILABLE"]
     },
     {
       "key": "form.submission_not_found",
@@ -8750,6 +8762,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "payments.receipt_not_recorded",
+      "unit": "payments",
+      "statuses": [503],
+      "codes": ["SERVICE_UNAVAILABLE"]
+    },
+    {
       "key": "payments.reject_reason_required",
       "unit": "payments",
       "statuses": [422],
@@ -11304,6 +11322,12 @@
       "unit": "kernel",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "transfer.download_not_recorded",
+      "unit": "kernel",
+      "statuses": [503],
+      "codes": ["SERVICE_UNAVAILABLE"]
     },
     {
       "key": "transfer.download_refused",

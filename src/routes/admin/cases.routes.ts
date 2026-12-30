@@ -268,6 +268,9 @@ export default function adminCaseRoutes(fastify: FastifyInstance) {
         tags: ["admin-cases"],
         summary: "Download a case document by redeeming a single-use token (forced-attachment)",
         operationId: "downloadCaseDocument",
+        description:
+          "Audited. When that record cannot be written, 503 and none of the document; the token is " +
+          "spent, so a new one is asked for.",
         security: [{ cookieAuth: [] }],
         response: {
           200: fileResponse(ANY_MEDIA, "The document, as an attachment under its own type."),
@@ -276,6 +279,7 @@ export default function adminCaseRoutes(fastify: FastifyInstance) {
           403: errorRef,
           404: errorRef,
           410: errorRef,
+          503: errorRef,
         },
       },
     },

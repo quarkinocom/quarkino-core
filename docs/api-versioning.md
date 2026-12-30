@@ -11774,3 +11774,11 @@ Without the key, and on an instance with one organisation, both answer as before
 | ---------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `DELETE /admin/storage/locations/{name}` | refusal  | 409 `storage.location_keeps_copies` for a location in `formerMirrors`: it holds copies no row names, and a file deleted after it is removed would stay there. |
 | the same                                 | additive | `?forgetCopies=true` removes it all the same and takes it off `formerMirrors`. It also takes off a former mirror nothing configures any more, which was 404.  |
+
+### A person's file is not opened off the record
+
+| Operation                                          | Change  | Detail                                                                                                                                                        |
+| -------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/submissions/{id}/files/{assetId}`      | refusal | 503 `form.submission_file_not_recorded` and none of the file when the audit row of the download cannot be written. It was sent, and the lost row only logged. |
+| `GET /admin/payments/transactions/{id}/receipt`    | refusal | The same, 503 `payments.receipt_not_recorded`.                                                                                                                |
+| `GET /admin/cases/{id}/documents/{docId}/download` | refusal | The same, 503 `case.document_not_recorded`; the token is spent, so ask for a new one. A person opening their own document is not refused.                     |

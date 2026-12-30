@@ -35,6 +35,7 @@ import {
   ForbiddenError,
   GoneError,
   NotFoundError,
+  ServiceUnavailableError,
 } from "../../utils/app-error.js";
 
 /** How long a minted download token is valid (short-lived by design). */
@@ -357,15 +358,23 @@ export async function redeemDownloadToken(
 
   const consumed = await consumeCaseDownloadToken(grant.id, ip, actor.id);
   if (!consumed) throw new GoneError({ messageKey: "case.download_link_used" });
-  await recordAudit({
-    // #894 — the row could not name who took the bytes. An identity document
-    // downloaded by nobody in particular is an audit trail that cannot answer
-    // the one question it exists for.
-    actorId: actor.id,
-    action: AuditAction.CaseDocumentDownloaded,
-    targetType: "case_document",
-    targetId: doc.id,
-  });
+  await recordAudit(
+    {
+      // #894 — the row could not name who took the bytes. An identity document
+      // downloaded by nobody in particular is an audit trail that cannot answer
+      // the one question it exists for.
+      actorId: actor.id,
+      action: AuditAction.CaseDocumentDownloaded,
+      targetType: "case_document",
+      targetId: doc.id,
+    },
+    undefined,
+    // And an operator does not take it at all where that cannot be written: the
+    // link is spent, and the next one opens it. A person's own paper is theirs.
+    actor.isCaseAdmin
+      ? () => new ServiceUnavailableError({ messageKey: "case.document_not_recorded" })
+      : undefined,
+  );
   return { asset };
 }
 

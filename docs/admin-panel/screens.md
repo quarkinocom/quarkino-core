@@ -1129,7 +1129,8 @@ with `:all_orgs`): anyone else is 403 `wallet.instance_only` and has no menu ite
 **Nav** `engagement.leads`. Read, status, reply, export. A FILE answer carries `file` (`assetId`,
 `name`, `mimeType`, `sizeBytes`, `downloadUrl`, `scan`; null when the file is gone): when `scan.status` is
 `CLEAN` or `SKIPPED` download it, and otherwise say which it is; the address is
-`GET /admin/submissions/{id}/files/{assetId}` (`submissions.view`, an attachment, audited), never by the
+`GET /admin/submissions/{id}/files/{assetId}` (`submissions.view`, an attachment, audited; 503 `form.submission_file_not_recorded` with "Try again" when the
+audit row cannot be written), never by the
 public media address, which answers 404 for a private file. `formSlug` of another organisation's form is
 404 `form.form_not_found`. A lead whose sender gave only a phone has `contactEmail: null` and
 `contactPhone` set, in the list (which now carries `contactPhone`) and the detail: show the phone where the

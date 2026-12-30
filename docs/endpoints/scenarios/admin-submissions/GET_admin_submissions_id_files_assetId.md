@@ -57,3 +57,4 @@ Every successful opening is recorded as `form_submission.file_downloaded` with t
 | S3  | An operator without the leads permission; anonymous; a garbage cookie         | 403; 401                                                                            | `unauth`    |
 | S4  | A file of lead A through lead B; an asset that belongs to no lead             | 404 both                                                                            | `notfound`  |
 | S5  | A file whose scan verdict is `INFECTED` or `FAILED`                           | 404; nothing streamed                                                               | `forbidden` |
+| S6  | 🔴 the audit row cannot be written                                            | 503 `form.submission_file_not_recorded`, no byte; the next read opens it            | failure     |

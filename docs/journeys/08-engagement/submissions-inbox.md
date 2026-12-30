@@ -77,7 +77,8 @@ submission's organisation, that the file is one of this submission's answers and
 cleared it; anything else is 404 `form.submission_file_not_found`. The lead says beforehand what the scan
 found (`file.scan.status`, #349): offer the download for `CLEAN` and `SKIPPED`, and say "being checked", "a
 virus was found" or "the check failed" for the rest. Each download is in the audit log
-as `form_submission.file_downloaded` with the asset id.
+as `form_submission.file_downloaded` with the asset id; when that row cannot be written the answer is 503
+`form.submission_file_not_recorded` and none of the file: say so, with "Try again".
 
 ### J2. Answer the person
 

@@ -4,6 +4,8 @@ export const enCase: Readonly<Record<string, string>> = {
   "case.case_not_found": "Case not found.",
   "case.the_case_is_already_in_that": "The case is already in that status.",
   "case.the_assignee_must_be_an_admin": "The assignee must be an admin who can manage cases.",
+  "case.document_not_recorded":
+    "This document belongs to a person, and opening it could not be recorded, so it was not opened. Open it again in a moment.",
   "case.document_not_found": "Document not found.",
   "case.only_a_pending_document_can_be": "Only a pending document can be deleted.",
   "case.download_token_invalid": "Invalid download token.",

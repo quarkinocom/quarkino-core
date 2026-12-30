@@ -4,7 +4,12 @@ import { storageForTarget } from "../../lib/storage/s3-storage.js";
 import type { MediaStorage } from "../../lib/storage/media-storage.js";
 import { transferRunQueue } from "../../lib/queue/queues.js";
 import { SPREADSHEET_ENCODINGS } from "../../lib/spreadsheet/index.js";
-import { BadRequestError, ForbiddenError, NotFoundError } from "../../utils/app-error.js";
+import {
+  BadRequestError,
+  ForbiddenError,
+  NotFoundError,
+  ServiceUnavailableError,
+} from "../../utils/app-error.js";
 import { resolveSettingValue } from "../settings/setting-resolution.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import {
@@ -437,18 +442,25 @@ async function collectFile(
   // Audited per COLLECTION, distinct from the request and from the completion:
   // an export downloaded three times is three disclosures of the same file, and
   // an entry on the request alone could not say that.
-  await recordAudit({
-    actorId: actor.id,
-    action: AuditAction.TransferDownloaded,
-    targetType: AuditTargetType.Transfer,
-    targetId: job.id,
-    organizationId: job.organizationId,
-    metadata: {
-      definitionKey: job.definitionKey,
-      rowCount: job.rowCount,
-      includesPersonal: job.includesPersonal,
+  await recordAudit(
+    {
+      actorId: actor.id,
+      action: AuditAction.TransferDownloaded,
+      targetType: AuditTargetType.Transfer,
+      targetId: job.id,
+      organizationId: job.organizationId,
+      metadata: {
+        definitionKey: job.definitionKey,
+        rowCount: job.rowCount,
+        includesPersonal: job.includesPersonal,
+      },
     },
-  });
+    undefined,
+    // People's own data does not leave off the record; a price list may.
+    job.includesPersonal
+      ? () => new ServiceUnavailableError({ messageKey: "transfer.download_not_recorded" })
+      : undefined,
+  );
 
   return {
     job,

@@ -79,6 +79,8 @@ export const enTransfer: Readonly<Record<string, string>> = {
   "transfer.saved_view_query_invalid": "That saved view's stored filters cannot be read.",
 
   // --- the download (T42.1c) ------------------------------------------------
+  "transfer.download_not_recorded":
+    "This file holds personal data, and downloading it could not be recorded, so it was not sent. Try again in a moment.",
   "transfer.download_refused": "That download link is not valid.",
   // #1143 — an export URL that answers with a file, when its job produced none.
   // Both name the job, because the operator's next step is to open it.

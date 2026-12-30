@@ -11,9 +11,9 @@ A key marked `field` arrives in `error.details.fieldKeys`, under the path of the
 refuses; one marked `key, field` arrives in either. One with no mark is an `error.key` only.
 A field whose value was refused with a sentence and no key answers `validation.invalid`.
 
-2002 keys, 1719 of them in `error.key`.
+2006 keys, 1723 of them in `error.key`.
 
-## kernel (856)
+## kernel (857)
 
 | Key                                                  | Status   | Code                                      | In         |
 | ---------------------------------------------------- | -------- | ----------------------------------------- | ---------- |
@@ -722,6 +722,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `transfer.destination.in_use`                        | 400      | `BAD_REQUEST`                             |            |
 | `transfer.destination.not_found`                     | 404      | `NOT_FOUND`                               |            |
 | `transfer.download_expired`                          | 404      | `NOT_FOUND`                               |            |
+| `transfer.download_not_recorded`                     | 503      | `SERVICE_UNAVAILABLE`                     |            |
 | `transfer.download_refused`                          | 403      | `FORBIDDEN`                               |            |
 | `transfer.export.entries.type_required`              | 400      | `BAD_REQUEST`                             |            |
 | `transfer.export.entries.unknown_type`               | 400      | `BAD_REQUEST`                             |            |
@@ -1811,7 +1812,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `term.too_many`                                        | 400      | `BAD_REQUEST`                      |            |
 | `term.unknown`                                         | 400      | `BAD_REQUEST`                      |            |
 
-## engagement (74)
+## engagement (76)
 
 | Key                                             | Status   | Code                      | In         |
 | ----------------------------------------------- | -------- | ------------------------- | ---------- |
@@ -1819,6 +1820,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `case.case_form_not_available`                  | 409      | `CONFLICT`                |            |
 | `case.case_not_found`                           | 404      | `NOT_FOUND`               |            |
 | `case.document_not_found`                       | 404      | `NOT_FOUND`               |            |
+| `case.document_not_recorded`                    | 503      | `SERVICE_UNAVAILABLE`     |            |
 | `case.download_link_expired`                    | 403      | `FORBIDDEN`               |            |
 | `case.download_link_network_bound`              | 403      | `FORBIDDEN`               |            |
 | `case.download_link_used`                       | 410      | `GONE`                    |            |
@@ -1851,6 +1853,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `form.questions_are_the_instances`              | 403      | `FORBIDDEN`               |            |
 | `form.reply_needs_an_email`                     | 409      | `CONFLICT`                |            |
 | `form.submission_file_not_found`                | 404      | `NOT_FOUND`               |            |
+| `form.submission_file_not_recorded`             | 503      | `SERVICE_UNAVAILABLE`     |            |
 | `form.submission_not_found`                     | 404      | `NOT_FOUND`               |            |
 | `form.this_form_has_no_such_file`               | 400      | `BAD_REQUEST`             |            |
 | `form.uploaded_file_not_found`                  | 422      | `VALIDATION_FAILED`       | field      |
@@ -1966,7 +1969,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `helpdesk.widget_origin_invalid`       | 422    | `VALIDATION_FAILED`   | field      |
 | `helpdesk.widget_revoked`              | 409    | `CONFLICT`            |            |
 
-## payments (33)
+## payments (34)
 
 | Key                                      | Status        | Code                                                    | In         |
 | ---------------------------------------- | ------------- | ------------------------------------------------------- | ---------- |
@@ -2001,6 +2004,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `payments.payable_not_found`             | 404           | `NOT_FOUND`                                             |            |
 | `payments.payment_not_found`             | 404           | `NOT_FOUND`                                             |            |
 | `payments.receipt_not_found`             | 404           | `NOT_FOUND`                                             |            |
+| `payments.receipt_not_recorded`          | 503           | `SERVICE_UNAVAILABLE`                                   |            |
 | `payments.reject_reason_required`        | 422           | `VALIDATION_FAILED`                                     | key, field |
 | `payments.return_url_not_allowed`        | 422           | `VALIDATION_FAILED`                                     | key, field |
 
