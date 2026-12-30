@@ -52,6 +52,12 @@ language, or the operator's own word once they renamed it; `name` is what is sto
 | `written_off`          | out    | operator, import                 | `damaged`, `lost`, `stolen`                                                                 |
 | `adjustment`           | either | operator, stocktake, transfer    | `correction` (the operator's), `reconciliation`, `stocktake`, `cost_correction`, `transfer` |
 
+**What else it tells.** When what a published product's unit offers changes (in stock, reserved, sold, or no longer
+on sale), `commerce.unit.availabilityChanged` is stated within a minute, whatever wrote the unit: a movement, a
+threshold, a hold, a sale, a variant made or retired, a file. It names the product's page and the units, and never a
+quantity; a piece held and released within the minute says nothing (#295,
+[webhooks](../../webhooks.md#the-events-a-storefront-rebuilds-on)).
+
 ## Journeys
 
 ### J1. See what is low and what is gone

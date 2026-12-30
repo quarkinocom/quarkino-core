@@ -31,6 +31,12 @@ flowchart TD
   O -. "no way to retire the own unit: 409" .-> O
 ```
 
+**What else it tells.** When what a published product's unit offers changes (in stock, reserved, sold, or no longer
+on sale), `commerce.unit.availabilityChanged` is stated within a minute, whatever wrote the unit: a movement, a
+threshold, a hold, a sale, a variant made or retired, a file. It names the product's page and the units, and never a
+quantity; a piece held and released within the minute says nothing (#295,
+[webhooks](../../webhooks.md#the-events-a-storefront-rebuilds-on)).
+
 ## Journeys
 
 ### J1. See what a product is sold as

@@ -46,6 +46,8 @@ const { previewImport } = await import("../../src/services/import/preview.js");
 const { applyImport } = await import("../../src/services/import/apply.js");
 const { resolveExportScope } = await import("../../src/services/export/gate.js");
 const { getExporter } = await import("../../src/services/export/registry.js");
+const { stateUnitOfferChanges } =
+  await import("../../src/services/inventory/unit-offer-changes.service.js");
 const { ensureImplicitUnit } =
   await import("../../src/repositories/catalog/product-unit.repository.js");
 
@@ -217,6 +219,15 @@ describe("a file of variants creates them through the operator's own service", (
     // The first variant IS the unit the product had: its id, and its piece of stock.
     const [first] = await prisma.productUnit.findMany({ where: { code: "SHIRT-M" } });
     expect(first).toMatchObject({ id: own.id, quantity: 1 });
+    // A file is one of the ways a unit is written (#295): the page is told of both, in one event.
+    expect(await stateUnitOfferChanges()).toBe(1);
+    const [event] = await prisma.domainEventOutbox.findMany({
+      where: { eventKey: "commerce.unit.availabilityChanged" },
+    });
+    expect(event!.payload).toMatchObject({
+      slug: "m79-shirt",
+      units: [{ productUnitId: own.id }, { productUnitId: expect.any(String) }],
+    });
   });
 
   it("refuses what the form refuses: an unknown option or value, a narrower set, a missing code", async () => {

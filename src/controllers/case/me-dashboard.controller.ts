@@ -33,12 +33,18 @@ export async function postNotificationsRead(
 }
 
 export async function getSavedArticles(
-  request: FastifyRequest<{ Querystring: { page?: number; pageSize?: number } }>,
+  request: FastifyRequest<{ Querystring: { page?: number; pageSize?: number; type?: string } }>,
   reply: FastifyReply,
 ) {
   return priv(reply)
     .code(200)
-    .send(await listSavedArticlesForUser(uid(request), request.query));
+    .send(
+      await listSavedArticlesForUser(
+        uid(request),
+        request.query,
+        request.server.config.PUBLIC_APP_URL,
+      ),
+    );
 }
 
 export async function postSavedArticle(

@@ -1195,6 +1195,7 @@ export const ERROR_KEYS: readonly string[] = [
   "payments.already_paid",
   "payments.attempt_closed",
   "payments.currency_not_supported",
+  "payments.method_required",
   "payments.method_unavailable",
   "payments.not_awaiting_receipt",
   "payments.not_cancellable",

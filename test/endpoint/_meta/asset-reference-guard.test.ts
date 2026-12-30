@@ -75,11 +75,11 @@ const ASSET_READS: Record<string, Classification> = {
       "the featured image ids are read off product rows the caller already loaded (a buyer's own " +
       "order lines, a published card); it only asks which of them still exist, and no id comes off a request",
   },
-  "src/services/content/collection-read.service.ts::hydrate": {
+  "src/services/content/entry-listing.ts::listedEntriesOf": {
     trust: "internal",
     reason:
-      "the asset ids are the social images of entries the visibility query already proved readable, " +
-      "read inside the collection's organisation; no id comes off a request (F-432)",
+      "the asset ids are the featured and social images of entries the caller's own query already proved " +
+      "readable, read inside each entry's organisation; no id comes off a request (F-432)",
   },
   "src/services/form/form-submission.service.ts::submitForm": {
     trust: "guarded",
@@ -153,10 +153,6 @@ const ASSET_READS: Record<string, Classification> = {
   "src/services/case/case-document.service.ts::redeemDownloadToken": {
     trust: "internal",
     reason: "resolves the asset of a CaseDocument row this system wrote; the id is never a request",
-  },
-  "src/services/catalog/catalog-read.service.ts::cardsFor": {
-    trust: "internal",
-    reason: "a read that resolves ids already stored on catalog rows",
   },
   "src/services/content/content-read.service.ts::assetMap": {
     trust: "internal",

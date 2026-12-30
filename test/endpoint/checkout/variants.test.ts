@@ -119,6 +119,7 @@ describe("POST /checkout — a product sold by variant, from cart to order", () 
 
   it("AC1 — both sizes are two lines of one cart, and checkout holds and orders both", async () => {
     const { productId, m, l } = await shirt();
+    const option = (value: string) => ({ key: "size", label: "Size", value, valueLabel: value });
     const cookie = await newCart();
     expect((await add(cookie, productId, m)).statusCode).toBe(201);
     const second = await add(cookie, productId, l);
@@ -128,8 +129,8 @@ describe("POST /checkout — a product sold by variant, from cart to order", () 
         .json()
         .cart.lines.map((line: Record<string, unknown>) => [line.productId, line.variant]),
     ).toEqual([
-      [productId, { productUnitId: m, optionValues: { size: "m" } }],
-      [productId, { productUnitId: l, optionValues: { size: "l" } }],
+      [productId, { productUnitId: m, optionValues: { size: "m" }, options: [option("m")] }],
+      [productId, { productUnitId: l, optionValues: { size: "l" }, options: [option("l")] }],
     ]);
     expect(second.json().cart.money.subtotalMinor).toBe(2000);
     // The same size twice is still one line.

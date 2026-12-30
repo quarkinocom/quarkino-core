@@ -124,7 +124,7 @@ flowchart TD
 
 **Where they are.** "Deliveries", a day or a week.
 
-1. `GET /admin/orders/deliveries?from=2027-03-05&to=2027-03-05` (and `methodId`, `page`, `pageSize`) → 200: each booked seat by day and hour, with its method, its band, whom and where it goes to (`recipient`, `phone`, `city`, `address`, from the address the order froze; null where it has none, #358; and `secondPhone`, `latitude`, `longitude` for the courier) and the order that holds it (`id`, `orderNumber`, `status`, `paymentStatus`).
+1. `GET /admin/orders/deliveries?from=2027-03-05&to=2027-03-05` (and `methodId`, `page`, `pageSize`) → 200: each booked seat by day and hour, with its method, its band, whom and where it goes to (`recipient`, `phone`, `city`, `address`, from the address the order froze; null where it has none, #358; `secondPhone`, `latitude`, `longitude` for the courier; and `divisionId`, `cityName`, `provinceName`, its place, named in the operator's language) and the order that holds it (`id`, `orderNumber`, `status`, `paymentStatus`).
 2. They open an order for the answers to the method's form.
 
 **Result.** The round is known. Nothing changed.

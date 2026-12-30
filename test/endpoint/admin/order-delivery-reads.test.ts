@@ -11,6 +11,8 @@ const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../../
 const { asAdminWithCapability, asOperatorIn } = await import("../../helpers/actors.js");
 const { expectError } = await import("../../helpers/contract.js");
 const { createOrder } = await import("../../../src/repositories/order/order.repository.js");
+const { nameInPersian, plantDivisionTree } = await import("../../helpers/division-tree.js");
+const { bustEntityTranslations } = await import("../../../src/lib/cache/translation-cache.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../../src/services/organization/constants.js");
 
 /**
@@ -33,8 +35,8 @@ beforeEach(async () => {
 });
 
 const DAY = "2027-03-05";
-const get = (url: string, as = cookie) =>
-  app.inject({ method: "GET", url, headers: { cookie: as } });
+const get = (url: string, as = cookie, headers: Record<string, string> = {}) =>
+  app.inject({ method: "GET", url, headers: { cookie: as, ...headers } });
 
 async function makeOrder(organizationId = ROOT_ORGANIZATION_ID) {
   return createOrder({
@@ -251,9 +253,13 @@ describe("GET /admin/orders/{id} — the money a person has to give back (#348)"
 });
 
 describe("GET /admin/orders/deliveries — the seats booked in a range of days (#348)", () => {
-  const list = (query: string, as = cookie) => get(`/admin/orders/deliveries?${query}`, as);
+  const list = (query: string, as = cookie, headers: Record<string, string> = {}) =>
+    get(`/admin/orders/deliveries?${query}`, as, headers);
 
   it("🔴 by day and hour, on any day, and of the operator's own organisation", async () => {
+    const tree = await plantDivisionTree();
+    await nameInPersian(tree.tehran.id, "تهران");
+    await bustEntityTranslations("division", tree.tehran.id);
     const morning = await makeSlot("09:00");
     const evening = await makeSlot("18:00");
     const late = await makeOrder();
@@ -275,6 +281,7 @@ describe("GET /admin/orders/deliveries — the seats booked in a range of days (
           secondPhone: "+982188776655",
           latitude: 35.699739,
           longitude: 51.338097,
+          divisionId: tree.tajrish.id,
         },
       },
     });
@@ -287,7 +294,7 @@ describe("GET /admin/orders/deliveries — the seats booked in a range of days (
     const theirs = await makeOrder(other.id);
     await book(morning.slot.id, theirs.id);
 
-    const day = await list(`from=${DAY}&to=${DAY}`);
+    const day = await list(`from=${DAY}&to=${DAY}`, cookie, { "accept-language": "fa" });
     expect(day.statusCode, day.body).toBe(200);
     expect(day.json()).toMatchObject({ total: 2, page: 1 });
     expect(day.json().deliveries).toEqual([
@@ -306,6 +313,9 @@ describe("GET /admin/orders/deliveries — the seats booked in a range of days (
         secondPhone: "+982188776655",
         latitude: 35.699739,
         longitude: 51.338097,
+        divisionId: tree.tajrish.id,
+        cityName: "تهران",
+        provinceName: "Tehran",
         order: {
           id: early.id,
           orderNumber: early.orderNumber,
@@ -322,6 +332,9 @@ describe("GET /admin/orders/deliveries — the seats booked in a range of days (
         secondPhone: null,
         latitude: null,
         longitude: null,
+        divisionId: null,
+        cityName: null,
+        provinceName: null,
         order: expect.objectContaining({ id: late.id }),
       }),
     ]);

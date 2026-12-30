@@ -26,10 +26,11 @@ flowchart TD
 ```
 
 **What else it tells.** Making, changing or deleting a campaign states `commerce.campaign.changed`
-with its id, key, scope, switch and window (`startsAt`, `endsAt`), in the same transaction. The
-window opening or closing states nothing, as nothing runs at the boundary: a storefront that caches
-prices rebuilds at those times by its own clock
-([webhooks](../../webhooks.md#the-events-a-storefront-rebuilds-on)).
+with its id, key, scope, switch and window (`startsAt`, `endsAt`), in the same transaction. When
+it begins to run `commerce.campaign.started` is stated, and when it stops `commerce.campaign.ended` (#295):
+by its window, within a minute of the edge; or with the change that did it, when it was made running, moved
+across its own edge, switched off, or deleted while it ran. A storefront that caches prices rebuilds on
+these ([webhooks](../../webhooks.md#the-events-a-storefront-rebuilds-on)).
 
 ## Journeys
 

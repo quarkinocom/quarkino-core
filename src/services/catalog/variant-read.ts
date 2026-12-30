@@ -124,21 +124,24 @@ export function variantPricedEntries(
   }));
 }
 
+/** One option a product type varies by, in the reader's words. */
+export interface OptionAxis {
+  key: string;
+  label: string;
+  /** Every value of the option's list, in its order, to its label. */
+  labels: ReadonlyMap<string, string>;
+}
+
 /**
- * The options a product varies by, from its variants on sale: each axis the
- * variants use, in the type's field order, and each value at least one of them
- * has, in the option list's order. A value is `available` while a variant that
- * has it is in stock and in its season, and its images are the ones an operator gave the value
- * (#1347). Labels are the reader's; values are what the cart takes.
+ * The options among `used` that the type varies by, in its field order, with
+ * their labels and their values' in the reader's language. The one reading of
+ * those words: the product's page and the cart both say them through it.
  */
-async function variantOptions(
+export async function optionAxesOf(
   type: ContentTypeWithFields,
-  variants: readonly LiveVariant[],
+  used: ReadonlySet<string>,
   locale: string,
-  today: string,
-  imagesOf: (option: string, value: string) => AssetDto[],
-): Promise<PublicVariantOption[]> {
-  const used = new Set(variants.flatMap((variant) => Object.keys(variant.optionValues)));
+): Promise<OptionAxis[]> {
   const resolved = resolveFields(type);
   const axes = type.fields
     .map((assignment, index) => ({ assignment, field: resolved[index]! }))
@@ -158,21 +161,45 @@ async function variantOptions(
     }
     const own = translations.get(assignment.field.id) ?? {};
     const labels = resolveOptionLabels(source, own, "options", locale, defaultLocale);
-    const having = (value: string) =>
-      variants.filter((variant) => variant.optionValues[field.key] === value);
     return {
       key: field.key,
       label: resolveField(field.label, own, "label", locale, defaultLocale),
-      values: Object.keys(source)
-        .filter((value) => having(value).length > 0)
-        .map((value) => ({
+      labels: new Map(Object.keys(source).map((value) => [value, labels[value] ?? value])),
+    };
+  });
+}
+
+/**
+ * The options a product varies by, from its variants on sale: each axis the
+ * variants use, in the type's field order, and each value at least one of them
+ * has, in the option list's order. A value is `available` while a variant that
+ * has it is in stock and in its season, and its images are the ones an operator gave the value
+ * (#1347). Labels are the reader's; values are what the cart takes.
+ */
+async function variantOptions(
+  type: ContentTypeWithFields,
+  variants: readonly LiveVariant[],
+  locale: string,
+  today: string,
+  imagesOf: (option: string, value: string) => AssetDto[],
+): Promise<PublicVariantOption[]> {
+  const used = new Set(variants.flatMap((variant) => Object.keys(variant.optionValues)));
+  return (await optionAxesOf(type, used, locale)).map(({ key, label, labels }) => {
+    const having = (value: string) =>
+      variants.filter((variant) => variant.optionValues[key] === value);
+    return {
+      key,
+      label,
+      values: [...labels]
+        .filter(([value]) => having(value).length > 0)
+        .map(([value, valueLabel]) => ({
           value,
-          label: labels[value] ?? value,
+          label: valueLabel,
           available: having(value).some(
             (variant) =>
               variant.availability === "in_stock" && variantSaleWindow(variant, today).open,
           ),
-          images: imagesOf(field.key, value),
+          images: imagesOf(key, value),
         })),
     };
   });

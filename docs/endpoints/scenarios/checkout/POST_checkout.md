@@ -275,3 +275,15 @@ Held by `test/endpoint/checkout/phone-only.test.ts`, through the real `notify()`
 | T7  | 🔴 a guest under `either`: one, the other, both, neither                    | 201, 201, 201 with both; 422 `checkout.contact_required` naming both                                                                 | happy + validation |
 | T8  | a guest with a phone, the text routed, and not routed                       | one text, no other row; no row at all                                                                                                | happy              |
 | T9  | 🔴 a guest with only a phone buys a file (`create.test.ts`)                 | 422 `checkout.email_required_for_download`; no order; with an email, 201                                                             | validation         |
+
+## Store credit, purchase after purchase
+
+A customer's cart is one row for every purchase, and each leaves a resolved wallet hold. Held by
+`test/integration/wallet-checkout.test.ts`.
+
+| #   | Given / When                                                         | Then                                                                                     |
+| --- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| W1  | 🔴 eleven purchases of one customer, each with `useWallet`           | each is placed and paid; the search for the hold's key costs the same from the second on |
+| W2  | a chain of twelve resolved holds made before the cart noted its key  | the next hold continues that chain                                                       |
+| W3  | the noted key is behind the chain (an earlier release ran meanwhile) | walked on from; the same end                                                             |
+| W4  | 🔴 two presses at once, past eight resolved holds                    | one hold between them                                                                    |

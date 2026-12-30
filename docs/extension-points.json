@@ -15,6 +15,20 @@
       "since": "1.0.0"
     },
     {
+      "id": "commerce.campaign.ended",
+      "kind": "event",
+      "owner": "commerce",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "commerce.campaign.started",
+      "kind": "event",
+      "owner": "commerce",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
       "id": "commerce.cartLine.validate",
       "kind": "filter",
       "owner": "commerce",
@@ -94,6 +108,13 @@
     {
       "id": "commerce.shippingRules",
       "kind": "slot",
+      "owner": "commerce",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "commerce.unit.availabilityChanged",
+      "kind": "event",
       "owner": "commerce",
       "stability": "experimental",
       "since": "1.0.0"

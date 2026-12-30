@@ -1,3 +1,4 @@
+import { namePlaces } from "../../plugins/place-names.js";
 import { rateLimitAddress } from "../../services/security/rate-limit-address.js";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import {
@@ -51,6 +52,7 @@ const LOOKUP_ADDRESS_LIMIT = { max: 10, timeWindow: "10 minutes" } as const;
  */
 export function myOrderRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticate);
+  fastify.addHook("preSerialization", namePlaces);
 
   fastify.get<{ Querystring: PageRequest & { category?: string } }>(
     "/",
@@ -312,6 +314,7 @@ export function myOrderRoutes(fastify: FastifyInstance) {
  * per email and per phone (`guest-lookup-budget.ts`).
  */
 export function orderLookupRoutes(fastify: FastifyInstance) {
+  fastify.addHook("preSerialization", namePlaces);
   /**
    * The bucket the two routes share. A route's own `config.rateLimit` counts in
    * a store of that route's alone, so on its own it would give an address ten

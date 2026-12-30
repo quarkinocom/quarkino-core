@@ -21,3 +21,4 @@ the task that implements it.
 | [D-013](D-013-whose-people-an-operator-sees.md)               | Whose people an operator sees: what ties a person to an organisation, and what stays the instance's             | #222      |
 | [D-014](D-014-refresh-token-reuse.md)                         | A refresh token presented twice: which session it ends, the thirty-second window, and what is recorded          | #205      |
 | [D-015](D-015-guest-reviews-are-not-counted-by-person.md)     | A guest's review is not held to one per entry                                                                   | #262      |
+| [D-016](D-016-events-no-write-states.md)                      | Events for what no single write states: a campaign's start and end, and what a unit offers                      | #295      |

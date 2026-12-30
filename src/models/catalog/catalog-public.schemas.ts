@@ -134,7 +134,8 @@ export const slugParamsSchema = {
   additionalProperties: false,
 } as const;
 
-const imageSchema = {
+/** A product's picture as its card shows it; a cart line shows the same one. */
+export const productImageSchema = {
   type: ["object", "null"],
   required: ["url"],
   properties: { url: { type: "string" }, alt: { type: "string" } },
@@ -233,7 +234,7 @@ export const productCardSchema = namedSchema("ProductCard", {
     },
     onSale: { type: "boolean" },
     availability: { type: ["string", "null"] },
-    image: imageSchema,
+    image: productImageSchema,
     featured: { type: "boolean" },
     bestSeller: { type: "boolean" },
   },

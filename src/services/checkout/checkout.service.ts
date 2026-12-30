@@ -3,6 +3,8 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import {
   findProductEntriesByIds,
   type CartWithLines,
+  findCartWalletHoldKey,
+  noteCartWalletHoldKey,
 } from "../../repositories/cart/cart.repository.js";
 import { findUnitsForLines } from "../../repositories/catalog/product-unit.repository.js";
 import {
@@ -116,9 +118,6 @@ export interface CheckoutBody {
   walletId?: string;
 }
 
-/** How many resolved holds a cart's key is chained past before giving up. */
-const CART_HOLD_ATTEMPTS = 8;
-
 /**
  * The key a cart's wallet hold is placed under.
  *
@@ -133,15 +132,25 @@ const CART_HOLD_ATTEMPTS = 8;
  * running, and is never released from here. Past a hold that was resolved, the
  * next key is derived from that hold, so two retries racing derive the same
  * one and still place one hold between them.
+ *
+ * A customer's cart is one row for every purchase, so the chain grows with each.
+ * The cart notes the last key found, and the next search starts there: past the
+ * one hold resolved since. The note is only where to start. The chain links
+ * forward alone, so a search from any key of it ends at the same place: a cart
+ * with no note yet, or one an earlier release moved on without noting it, is
+ * walked to the end once, and two requests noting at one moment do no harm.
  */
 async function cartHoldKey(cartId: string): Promise<string> {
-  let key = `wallet-hold:cart:${cartId}`;
-  for (let attempt = 0; attempt < CART_HOLD_ATTEMPTS; attempt += 1) {
+  const noted = await findCartWalletHoldKey(cartId);
+  let key = noted ?? `wallet-hold:cart:${cartId}`;
+  for (;;) {
     const prior = await walletApi.findHold(key);
-    if (!prior || prior.status === "ACTIVE") return key;
+    if (!prior || prior.status === "ACTIVE") break;
     key = `wallet-hold:cart:${cartId}:after:${prior.id}`;
   }
-  throw new ConflictError({ messageKey: "wallet.hold_not_active" });
+  // Before the hold is placed: a failure here leaves nothing set aside.
+  if (key !== noted) await noteCartWalletHoldKey(cartId, key);
+  return key;
 }
 
 /**

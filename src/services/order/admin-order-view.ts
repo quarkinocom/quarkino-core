@@ -1,3 +1,4 @@
+import { NO_PLACE_NAMES } from "../geo/place-names.js";
 import { toOrderDTO } from "../../models/order/order.mappers.js";
 import type { OperatorOrderDTO } from "../../models/order/order.types.js";
 import {
@@ -121,6 +122,9 @@ function deliveredTo(shipTo: unknown) {
     secondPhone: to.secondPhone || null,
     latitude: to.latitude ?? null,
     longitude: to.longitude ?? null,
+    divisionId: to.divisionId ?? null,
+    // In the reader's language, where the answer is made (`plugins/place-names.ts`).
+    ...NO_PLACE_NAMES,
   };
 }
 

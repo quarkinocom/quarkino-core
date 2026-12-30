@@ -11,7 +11,7 @@ A key marked `field` arrives in `error.details.fieldKeys`, under the path of the
 refuses; one marked `key, field` arrives in either. One with no mark is an `error.key` only.
 A field whose value was refused with a sentence and no key answers `validation.invalid`.
 
-2002 keys, 1718 of them in `error.key`.
+2003 keys, 1719 of them in `error.key`.
 
 ## kernel (855)
 
@@ -1966,7 +1966,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `helpdesk.widget_origin_invalid`       | 422    | `VALIDATION_FAILED`   | field      |
 | `helpdesk.widget_revoked`              | 409    | `CONFLICT`            |            |
 
-## payments (33)
+## payments (34)
 
 | Key                                      | Status        | Code                                                    | In         |
 | ---------------------------------------- | ------------- | ------------------------------------------------------- | ---------- |
@@ -1994,6 +1994,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `payments.already_paid`                  | 409           | `CONFLICT`                                              |            |
 | `payments.attempt_closed`                | 409           | `CONFLICT`                                              |            |
 | `payments.currency_not_supported`        | 422           | `VALIDATION_FAILED`                                     | key, field |
+| `payments.method_required`               | 422           | `VALIDATION_FAILED`                                     | key, field |
 | `payments.method_unavailable`            | 422           | `VALIDATION_FAILED`                                     | key, field |
 | `payments.not_awaiting_receipt`          | 409           | `CONFLICT`                                              |            |
 | `payments.not_cancellable`               | 409           | `CONFLICT`                                              |            |

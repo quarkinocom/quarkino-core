@@ -83,6 +83,8 @@ export function makeQueueMocks() {
     scheduleWatchlistAlerts: vi.fn(),
     scheduleWaitlistSweep: vi.fn(),
     scheduleProductRankings: vi.fn(),
+    scheduleCampaignEdges: vi.fn(),
+    scheduleUnitOffers: vi.fn(),
     scheduleDataExportSweep: vi.fn(),
     scheduleTransferFileSweep: vi.fn(),
     scheduleInvoiceRenderSweep: vi.fn(),

@@ -374,6 +374,9 @@ describe("POST /orders/lookup — a guest finds their order by number and email"
       city: "Turin",
       zip: "10121",
       countryCode: "IT",
+      // Said of every address an answer carries; this one names no place.
+      cityName: null,
+      provinceName: null,
     });
     expect(res.body).not.toContain("usr_leaked");
     expect(res.body).not.toContain("under the mat");

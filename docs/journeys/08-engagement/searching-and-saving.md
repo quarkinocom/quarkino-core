@@ -124,13 +124,14 @@ there, and a right lost since is lost here.
 
 1. Press the bookmark → `POST /me/saved-articles` with `{entryId}` → 204. Pressing again changes
    nothing, not even the order.
-2. Later → `GET /me/saved-articles?page=1&pageSize=20` → `{articles: [{entryId, title, slug, type,
-savedAt}], total, page, pageSize}`, newest first: only entries the person may still read, and `total`
-   counts the same rows. The dashboard shows the number
+2. Later → `GET /me/saved-articles?page=1&pageSize=20` → `{articles: [{entryId, title, slug, typeKey,
+path, image, savedAt}], total, page, pageSize}`, newest first: only entries the person may still read, and
+   `total` counts the same rows. `?type=product` keeps one content type, and `total` counts it alone; a
+   key no type has answers an empty list. The dashboard shows the number
    ([my home](../02-people/my-home.md)).
 3. Take it out → `DELETE /me/saved-articles/{entryId}` → 204, whether it was there or not.
 
-**Result.** A list of titles with enough to make a link: type and slug, without the language.
+**Result.** A list to draw as cards: title, picture and the page's address (`type` is `typeKey`'s older name).
 
 **If, and else.**
 

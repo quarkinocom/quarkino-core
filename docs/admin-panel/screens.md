@@ -887,6 +887,11 @@ also declares `statusCategory`, `statusLabel`, `lastPayment` and, on a line, `va
 `image`, as optional: the customer's reads fill them and the admin's do not, so the panel does not rely
 on them.
 
+**The place's names.** Beside the stored `city` and `province` (text, often the place's base name or a province's
+code), every address has `cityName` and `provinceName` in the operator's language: show them, and the text where
+they are null. The desk's lookup, the deliveries and a person's addresses have `divisionId` too: send it with a
+draft's address. The two names may be sent back and are not read.
+
 **The map pin and the second phone (#66).** An address, on the order (`shipTo`), in the desk's lookup and in
 a person's book (`people`), may have `latitude` and `longitude`, both or neither, and `secondPhone`, often a
 landline. Show the pin on a map or as a link, and copy all three when an address is picked for a draft: both
@@ -898,7 +903,7 @@ day and hours, null without a seat; a draft's is the one chosen, not yet booked,
 also has what was chosen, to redraw the form: `shippingMethodId`, `shippingMethodKey`, `deliverySlotId`,
 `deliveryDate`; a storefront order has its method as a title and courier only. `deliveryFormAnswers` is on
 the page and the draft, not the list. `GET /admin/orders/deliveries?from=&to=` (at most 92 days,
-`methodId`) is the day's round, each with `recipient`, `phone`, `city`, `address`, and for the courier `secondPhone`, `latitude` and `longitude` (#66) (null on an order with no address). **An edit moves what is paid (#79):** read `paymentStatus` and `settlement` again after adding or removing a line or releasing a code. A paid order can become `PARTIALLY_PAID` in the state it is in: offer "Record a payment" for the balance, not a link (409). An unpaid one can become `PAID` and move on. **Money to give back by hand:** the page's `moneyByHand.dueCents`; show it
+`methodId`) is the day's round, each with `recipient`, `phone`, `city`, `address`, and for the courier `secondPhone`, `latitude` and `longitude` (#66), and its place (`divisionId`, `cityName`, `provinceName`) (null on an order with no address). **An edit moves what is paid (#79):** read `paymentStatus` and `settlement` again after adding or removing a line or releasing a code. A paid order can become `PARTIALLY_PAID` in the state it is in: offer "Record a payment" for the balance, not a link (409). An unpaid one can become `PAID` and move on. **Money to give back by hand:** the page's `moneyByHand.dueCents`; show it
 until it is 0, and prefill the return with it.
 
 - **Whom an order is for.** `email` may be null: then `phone` (E.164) is there, and at least one of the

@@ -257,7 +257,8 @@ operator is told once in both cases (`wallet.top_up_reversed`, `wallet.top_up_re
 **A free amount needs a payment path**, and the wallet has none. The route opens the deposit and
 asks `wallet.topUp.payment` to start a payment for it; the payments module answers. On an instance
 without a module that answers, a free amount is 422 `wallet.deposit_amount_unavailable` and nothing
-is opened.
+is opened. Where the module answers and no gateway is set up, the answer is the same and the deposit is
+closed; where another method could take the money it is 422 `payments.method_required`.
 
 **Transfers & conversion (T29.17e)**: same-currency is a value-conserving
 transfer; different currencies convert at the exchange rate in effect,

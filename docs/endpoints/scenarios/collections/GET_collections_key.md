@@ -129,6 +129,13 @@ A locale nobody has enabled degrades to the default (`S13`) rather than emptying
 | S21 | the admin read of the same fixture                                                                                                                                                    | the hidden members returned and marked, agreeing with the storefront  | contract   |
 | S22 | 🔒 entries in early access, behind an entitlement, after a lapsed member's term, of another organisation's members and for a role; a guest, an outsider, three kinds of member (#336) | the items and `total` are what the reader's pages open                | pii        |
 
+`test/endpoint/public/collections-r2.test.ts` holds what an entry member carries beside its title:
+
+| #   | Given / When                                                                   | Then                                                                 | Class |
+| --- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----- |
+| R1  | a product with a featured image, one with a social image too, one with neither | the featured image, as on its card; else the social image; else null | happy |
+| R2  | a type with a path pattern                                                     | `path` follows it, as the sitemap does; a declared path wins         | happy |
+
 **Not applicable:** `round-trip` — read-only. `conflict` — no write. `feature-gate` — no flag; the
 entitlement gate plays that role and is `S14`. `ratelimit` — the route declares none and is covered by
 the `public-unauthenticated` tier like every other tokenless read; see the fixture note below.

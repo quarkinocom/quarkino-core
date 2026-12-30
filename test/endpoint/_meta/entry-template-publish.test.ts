@@ -91,6 +91,7 @@ const CLASSIFIED: Record<string, "write" | "read"> = {
   "entry.repository.ts → findBreadcrumbNodes": "read",
   "entry.repository.ts → findDueUnpublish": "read",
   "entry.repository.ts → findPublishedEntryIds": "read",
+  "unit-offer-change.repository.ts → findPublishedPagesOf": "read",
   "dashboard-ops.repository.ts → contentByStatus": "read",
   "dashboard-ops.repository.ts → recentPublished": "read",
   "me-dashboard.service.ts → saveArticleForUser": "read",

@@ -105,7 +105,7 @@ flowchart TD
 1. `useWallet: true` and enough credit. The server holds the amount, makes the order and settles it in the same request.
 2. 201 with the order `paid`. The page shows "thank you" and must not open a payment.
 
-**If, and else.** Credit covers a part: it is all held, the order waits, the card pays the rest. A `walletId` that is not theirs: 404 `wallet.not_found`. In another currency: 422 `wallet.currency_mismatch`. Frozen: 422 `wallet.frozen`. No wallet named and none usable in this currency: the wish is ignored and the order is made at full price [src/services/wallet/wallet.service.ts:486]. These refusals come after the pieces were held, so the pieces stay kept by the basket. The order never paid: credit is free again when it is cancelled.
+**If, and else.** Credit covers a part: it is all held, the order waits, the card pays the rest. A `walletId` that is not theirs: 404 `wallet.not_found`. In another currency: 422 `wallet.currency_mismatch`. Frozen: 422 `wallet.frozen`. No wallet named and none usable in this currency: the wish is ignored and the order is made at full price [src/services/wallet/wallet.service.ts:486]. These refusals come after the pieces were held, so the pieces stay kept by the basket. The order never paid: credit is free again when it is cancelled. A press repeated while the first still runs is handed the hold the first placed, so the credit is set aside once. **Fixed:** a customer paid this way eight times at most, and the ninth purchase and each one after it was 409 `wallet.hold_not_active` for good, abandoned checkouts counted too; there is no limit now [src/services/checkout/checkout.service.ts, `cartHoldKey`].
 
 **What else changes.** The invoice, the mails and the rest of [paid](paying-an-order.md).
 

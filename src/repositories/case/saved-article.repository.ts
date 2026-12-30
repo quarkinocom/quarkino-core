@@ -1,5 +1,6 @@
 import { prisma } from "../../database/prisma.js";
 import { Prisma } from "../../generated/prisma/client.js";
+import { LISTED_ENTRY_SELECT, type ListedEntryRow } from "../../modules/content/public/readers.js";
 
 /**
  * A user's saved articles (M22 T22.5), served from `user_relations` since
@@ -38,20 +39,22 @@ export function removeSavedArticle(userId: string, entryId: string) {
 export interface SavedArticleRow {
   entryId: string;
   createdAt: Date;
-  entry: {
-    id: string;
-    title: string;
-    slug: string;
-    contentType: { key: string };
-  };
+  entry: ListedEntryRow & { title: string };
 }
 
 /**
  * What a saved article must still be to be listed: the public reader's own
  * predicate (F-055). Raw SQL over `entries`, joined, so the page and its total
- * count the same rows.
+ * count the same rows, and the filter by content type is here for the same reason.
  */
-function readableSavedSql(userId: string, readable: Prisma.Sql): Prisma.Sql {
+function readableSavedSql(
+  userId: string,
+  readable: Prisma.Sql,
+  typeKey: string | undefined,
+): Prisma.Sql {
+  const ofType = typeKey
+    ? Prisma.sql`AND e.content_type_id = (SELECT ct.id FROM content_types ct WHERE ct.key = ${typeKey})`
+    : Prisma.empty;
   return Prisma.sql`
     ur.user_id = ${userId}
     AND ur.target_type = ${FAVOURITE.targetType}
@@ -60,7 +63,8 @@ function readableSavedSql(userId: string, readable: Prisma.Sql): Prisma.Sql {
     AND e.status = 'PUBLISHED'
     AND cardinality(e.visible_to_role_ids) = 0
     AND e.is_template = false
-    AND ${readable}`;
+    AND ${readable}
+    ${ofType}`;
 }
 
 /**
@@ -78,14 +82,14 @@ function readableSavedSql(userId: string, readable: Prisma.Sql): Prisma.Sql {
 export async function listSavedArticles(
   userId: string,
   readable: Prisma.Sql,
-  opts: { skip?: number; take?: number } = {},
+  opts: { skip?: number; take?: number; typeKey?: string | undefined } = {},
 ): Promise<SavedArticleRow[]> {
   // `ur.id` after `created_at` because this read is PAGED (#531 AC9, via #922)
   // and `created_at` alone is not a total order.
   const relations = await prisma.$queryRaw<{ targetId: string; createdAt: Date }[]>(Prisma.sql`
     SELECT ur.target_id AS "targetId", ur.created_at AS "createdAt"
     FROM user_relations ur JOIN entries e ON e.id = ur.target_id
-    WHERE ${readableSavedSql(userId, readable)}
+    WHERE ${readableSavedSql(userId, readable, opts.typeKey)}
     ORDER BY ur.created_at DESC, ur.id DESC
     LIMIT ${opts.take ?? 20} OFFSET ${opts.skip ?? 0}
   `);
@@ -93,12 +97,7 @@ export async function listSavedArticles(
 
   const entries = await prisma.entry.findMany({
     where: { id: { in: relations.map((r) => r.targetId) }, deletedAt: null },
-    select: {
-      id: true,
-      title: true,
-      slug: true,
-      contentType: { select: { key: true } },
-    },
+    select: { ...LISTED_ENTRY_SELECT, title: true },
   });
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
 
@@ -110,11 +109,15 @@ export async function listSavedArticles(
 }
 
 /** How many saved articles the person may still read (F-055): the list's own predicate. */
-export async function countSavedArticles(userId: string, readable: Prisma.Sql): Promise<number> {
+export async function countSavedArticles(
+  userId: string,
+  readable: Prisma.Sql,
+  typeKey?: string,
+): Promise<number> {
   const [row] = await prisma.$queryRaw<{ count: number }[]>(Prisma.sql`
     SELECT COUNT(*)::int AS count
     FROM user_relations ur JOIN entries e ON e.id = ur.target_id
-    WHERE ${readableSavedSql(userId, readable)}
+    WHERE ${readableSavedSql(userId, readable, typeKey)}
   `);
   return row?.count ?? 0;
 }

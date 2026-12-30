@@ -51,6 +51,12 @@ counts the same set. Proved in `test/endpoint/dashboard/me-dashboard.test.ts` (S
 | S5  | no credentials                                                                              | 401                                                                                                                       | unauth    |
 | S6  | 🔒 a saved entry later unpublished, role-restricted or members-only for this person (F-055) | it drops out of the list and `total`; it returns when readable again                                                      | happy     |
 | S7  | 🔴 the two newest saves are in early access (#265)                                          | neither listed nor counted, their titles nowhere; a page of 2 is full of the next two; both return when the window passes | happy     |
+| S8  | 🔴 `?type=` with two types saved, one of the type unpublished since                         | only that type; `total` counts it alone, and only what the person may open                                                | list      |
+| S9  | `?type=` with a key no type has                                                             | 200 with an empty list and `total` 0, as the search and the catalogue answer one                                          | list      |
+| S10 | an entry with a featured image under a type's path pattern, and a plain one                 | `typeKey`, `path` as the sitemap states it, `image` by the rule a shelf uses                                              | happy     |
+| S11 | one saved, then five                                                                        | the same number of statements                                                                                             | contract  |
+
+S8 to S11 are in `test/endpoint/account/saved-articles-r2.test.ts`.
 
 **Not applicable:** `forbidden`, `notfound`, `round-trip` (read-only), `conflict`, `feature-gate`,
 `locale`, `ratelimit` (app default). The list is paged by `page` and `pageSize` (20, at most 50), and the

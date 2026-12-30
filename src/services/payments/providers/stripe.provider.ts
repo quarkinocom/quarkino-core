@@ -89,8 +89,11 @@ export const stripePaymentProvider: PaymentProvider = {
   label: "Stripe",
 
   async startPayment(input: PaymentStartInput): Promise<PaymentStartResult> {
-    const intent = await answered("start", () =>
-      createPaymentIntent({
+    const intent = await answered("start", async () => {
+      // The key the browser finishes with, asked for first: without it the
+      // payment would be begun at Stripe and nobody could pay it.
+      getPublishableKey();
+      return createPaymentIntent({
         amountCents: input.amountMinor,
         currency: input.currencyCode,
         // The order/deposit id travels as metadata; the reference is the fallback
@@ -101,8 +104,8 @@ export const stripePaymentProvider: PaymentProvider = {
         // The customer's agreement to be charged again, recorded ON the
         // authorisation (#891). Nothing added later can stand in for it.
         ...(input.storeMandate ? { setupFutureUsage: "off_session" as const } : {}),
-      }),
-    );
+      });
+    });
     return {
       kind: "client_secret",
       clientSecret: intent.clientSecret,

@@ -11751,3 +11751,67 @@ shapes that are only equal today keep apart.
 
 The document is 6.2 MB on disk, from 8.2 (3.1 from 3.6 served). An app starts as fast as before; the first request for the
 document takes about 0.1 s longer.
+
+### A cart line has its picture, its address and its options in words
+
+| Surface                                                                                                                                                                                                                                                                | Change   | Detail                                                                                                                                                                                                                                                                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every answer with a `cart`: `GET /cart/`, `POST /cart/lines`, `PATCH /cart/lines/{lineKey}`, `DELETE /cart/lines/{productId}`, `POST /cart/gift`, `POST /cart/reserve`, `POST` and `DELETE /cart/coupon`, `DELETE /cart/coupon/{code}`, `POST /me/orders/{id}/reorder` | additive | Each of `lines` and `saved` has `image` (`{url, alt?}` or null, the picture of the product's card in `/catalog/products`) and `path` (the address its canonical and the sitemap state). A variant's line has `variant.options`: `[{key, label, value, valueLabel}]`, in the reader's language. |
+
+`variant.optionValues` stays as it was: `options` is the same choice in words, labelled as `GET /catalog/products/{slug}`
+labels it.
+
+### A shelf shows a product's own picture, and an entry's real address
+
+| Operation                | Change    | Detail                                                                                                                                                                                                                                                                                                                   |
+| ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /collections/{key}` | behaviour | An entry's `image` is the picture its card shows (`featured_image`), else its social image, else null (was: the social image alone, so a product with a picture answered null). A picture is still an asset: a product whose only picture is an old address typed into `product_media` answers its social image or null. |
+| `GET /collections/{key}` | behaviour | `path` is the address the canonical and the sitemap state: a type's path pattern and composed addresses count, and a declared path is normalised (was: `/{slug}` for both, and the declared path as typed).                                                                                                              |
+
+### The saved list by content type, with a picture and an address
+
+| Operation                | Change   | Detail                                                                                                                                                                            |
+| ------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /me/saved-articles` | additive | `type`, a content type's key: only the saved entries of that type, and `total` counts them alone. A key no type has answers 200 with an empty list, as `GET /search?types=` does. |
+| `GET /me/saved-articles` | additive | Each item has `typeKey` (the same as `type`, which stays), `path` and `image`, by the rules of `GET /collections/{key}`.                                                          |
+
+### An address says its city and its province in the reader's language
+
+| Surface                                                                                                                                                                                                                                                                                                   | Change   | Detail                                                                                                                                                                                                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every answer with an address or an order's `shipTo`: `/me/addresses`, `/admin/users/{id}`, `/admin/users/{id}/addresses`, `GET /admin/orders/drafts/lookup/customers/{userId}/addresses`, `GET /admin/orders/deliveries`, and every operation that answers an order, to its customer, a guest or the desk | additive | `cityName` and `provinceName`: the names of the city (or else the town) and the province the address's place (`divisionId`) lies in, in the reader's language, else the default language, else the base name. Null where it names no place, or the place lies in none. |
+| `GET /admin/users/{id}`, `GET /admin/users/{id}/addresses`, `GET /admin/orders/drafts/lookup/customers/{userId}/addresses`, `GET /admin/orders/deliveries`                                                                                                                                                | additive | `divisionId`, null where the address names no place.                                                                                                                                                                                                                   |
+| `POST` and `PATCH /me/addresses`, `POST /checkout`, `POST /checkout/preview`, `PUT /admin/orders/drafts/{id}/address`, `PUT /admin/orders/{id}/address`                                                                                                                                                   | additive | The address may carry the two names as an answer gave them. They are not read and not stored (`readOnly`).                                                                                                                                                             |
+
+`city` and `province` are unchanged: the text that was typed, or the place's base name and the province's ISO code where
+they were left out. The names end in `Name` because the place tree calls the same thing `name`, and stand beside the
+stored fields rather than in their place, so a client that prints the stored text on a label still does. An order keeps
+no name: they are read from the place when the answer is made, and a renamed place is named anew on old orders.
+
+### A top-up where no payment method is set up is refused, and leaves nothing waiting
+
+| Operation                        | Change    | Detail                                                                                                                                                                                                                                                                                                                                                                                         |
+| -------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /me/wallets/{id}/deposits` | behaviour | An amount with no `methodKey`, where the instance's default gateway has no credentials or ones it does not know: 422 `wallet.deposit_amount_unavailable` by `amountMinor`, or 422 `payments.method_required` by `methodKey` where another method can take the currency (was: 400 `payment_gateway.gateway_unavailable`, "try again shortly", with the deposit and its payment left `PENDING`). |
+| `POST /me/wallets/{id}/deposits` | behaviour | A `methodKey` whose gateway is not set up: 422 `payments.method_unavailable` by `methodKey` (was: 400 `payment_gateway.not_configured` or `payment_gateway.gateway_unavailable`, with the deposit left `PENDING`).                                                                                                                                                                             |
+| Every payment by card            | behaviour | An instance with Stripe's secret key and no publishable key begins no payment at Stripe: 400 `payment_gateway.gateway_unavailable` (was: a payment was made there and the answer was 500).                                                                                                                                                                                                     |
+
+In the first two the deposit and its attempt end `FAILED`, and no gateway holds a payment for them. A gateway that did not
+answer (502) still leaves both open: it may hold one.
+
+### A campaign's start and end, and what a product's units offer, are told (#295)
+
+| Surface                                                                                                   | Change    | Detail                                                                                                                                                                     |
+| --------------------------------------------------------------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/webhooks/events`, `POST` and `PATCH /admin/webhooks/` `events`, the API document's `webhooks` | additive  | New events `commerce.campaign.started` and `commerce.campaign.ended`: `campaignId`, `key`, `scope`, `startsAt`, `endsAt`.                                                  |
+| The same three surfaces                                                                                   | additive  | New event `commerce.unit.availabilityChanged`: `entryId`, `organizationId`, `typeKey`, `slug`, `entryLocale`, `units` (`productUnitId`, `availability`). Never a quantity. |
+| `POST /admin/campaigns`, `PATCH` and `DELETE /admin/campaigns/{id}`                                       | behaviour | A change that makes a campaign run, or stops one that ran, states `started` or `ended` beside `commerce.campaign.changed`. No answer changes.                              |
+
+A minute late at most, by the worker, except a campaign an operator changed, which is told with the change. Why a job
+and a trigger, and what is not told: [D-016](decisions/D-016-events-no-write-states.md).
+
+### A customer pays with store credit any number of times
+
+| Operation         | Change    | Detail                                                                                                                                                                                                                                          |
+| ----------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /checkout/` | behaviour | `useWallet: true` from a cart that already left eight resolved holds (a purchase paid with credit, or a checkout that was abandoned or failed, each leaves one) places its hold (was: 409 `wallet.hold_not_active`, at the ninth and for good). |

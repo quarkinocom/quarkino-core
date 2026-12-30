@@ -54,15 +54,17 @@ describe("the reminder worker runs a unit's own job by its name", () => {
     expect(mockQueues.notificationReminderQueue.add).not.toHaveBeenCalled();
   });
 
-  it("finds commerce's four jobs in commerce's manifest, none in the kernel's", () => {
+  it("finds commerce's six jobs in commerce's manifest, none in the kernel's", () => {
     const all = selectModules("all");
     const jobsOf = (id: string) =>
       all.units.find((unit) => unit.id === id)!.jobs.map((job) => `${job.queue}/${job.name}`);
     expect(jobsOf("kernel")).toEqual([]);
     expect(jobsOf("commerce").sort()).toEqual([
+      "notification-reminder/campaign-edges",
       "notification-reminder/claim-sla",
       "notification-reminder/price-sample",
       "notification-reminder/product-rankings",
+      "notification-reminder/unit-offers",
       "notification-reminder/watchlist-alerts",
     ]);
     installJobHandlers(all.units, all.disabled);

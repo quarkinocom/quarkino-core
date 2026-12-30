@@ -128,8 +128,8 @@ touched. The site's call answers 404.
 
 1. `GET /collections/start-here?page=1&pageSize=20` with the reader's language → the collection (`key`,
    `title`; the editor's `purpose` is not published) and items: `ordinal`, and an entry
-   `{id, title, slug, locale, typeKey, path, image}` (`path` its canonical path, else `/{slug}`;
-   `image` its social image as an asset, or null), a term `{id, name, slug, taxonomyKey}`, or a person
+   `{id, title, slug, locale, typeKey, path, image}` (`path` its address as the
+   sitemap states it; `image` the picture its card shows as an asset, else its social image, or null), a term `{id, name, slug, taxonomyKey}`, or a person
    `{id, displayName, avatarUrl, deleted}`; `total`.
 
 **Result.** Only what this reader may see, numbered 1, 2, 3 without gaps, with a total that counts the
@@ -153,8 +153,8 @@ for a minute, separately per language and storefront; a signed-in one never. **C
 
 ## Seen as a product
 
-1. **Fixed (F-432):** an entry member carries `typeKey`, `path` (`declaredCanonicalPathOf`) and `image`
-   (its social image, read in one query for the page) (src/services/content/collection-read.service.ts).
+1. **Fixed (F-432):** an entry member carries `typeKey`, `path` and `image`, by the rule the saved
+   list uses too (src/services/content/entry-listing.ts).
 2. **Fixed (F-433):** `purpose` is left out of `PublicCollection`; the admin read keeps it
    (src/services/content/collection-read.service.ts).
 3. **Fixed (F-434):** adding an entry whose sister (same translation group) is already a member is 409

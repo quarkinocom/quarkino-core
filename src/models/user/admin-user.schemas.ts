@@ -129,6 +129,7 @@ export const addressSchema = {
     countryCode: { type: "string" },
     phone: nullableString,
     ...addressExtrasProperties,
+    divisionId: nullableString,
     isDefault: { type: "boolean" },
   },
 } as const;

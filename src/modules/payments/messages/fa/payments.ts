@@ -8,6 +8,7 @@ export const faPayments: Readonly<Record<string, string>> = {
   "payments.payable_not_found": "اینجا چیزی برای پرداخت وجود ندارد.",
   "payments.payable_expired": "مهلت پرداخت این مورد گذشته است.",
   "payments.method_unavailable": "این روش پرداخت در دسترس نیست.",
+  "payments.method_required": "یک روش پرداخت انتخاب کنید.",
   "payments.currency_not_supported": "این روش پرداخت {currency} را نمی‌پذیرد.",
   "payments.return_url_not_allowed": "این نشانی بازگشت جزو نشانی‌های مجاز این فروشگاه نیست.",
   "payments.already_paid": "این مورد قبلاً پرداخت شده است.",

@@ -9,11 +9,8 @@ import {
 } from "../../repositories/geo/division-public.repository.js";
 import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
 import { pageMeta, resolvePage } from "../../utils/pagination.js";
-import { mergeRecord } from "../../i18n/translatable.js";
-import { divisionTranslatable } from "../i18n/kernel.translatables.js";
-import { getDefaultLocale } from "../i18n/locale-settings.js";
-import { loadEntityTranslations } from "../i18n/translation-store.js";
 import { ancestorIdsFromPath, descendantPrefix } from "../tree/materialized-path.js";
+import { divisionNamer } from "./place-names.js";
 
 /**
  * The place tree for a storefront's address form (docs/proposals/divisions-packs.md §5.8).
@@ -46,25 +43,10 @@ async function present(rows: Division[], locale: string | undefined): Promise<Pu
   const ancestorIds = new Set<string>();
   for (const row of rows) for (const id of ancestorIdsFromPath(row.path)) ancestorIds.add(id);
   const ancestors = await findDivisionsById([...ancestorIds]);
-  const everyone = [...rows, ...ancestors];
-  const [bundle, defaultLocale, withChildren] = await Promise.all([
-    loadEntityTranslations(
-      "division",
-      everyone.map((row) => row.id),
-    ),
-    getDefaultLocale(),
+  const [nameOf, withChildren] = await Promise.all([
+    divisionNamer([...rows, ...ancestors], locale),
     idsWithActiveChildren(rows.map((row) => row.id)),
   ]);
-  const nameOf = (row: Division): string =>
-    locale
-      ? mergeRecord(
-          { name: row.name },
-          bundle.get(row.id) ?? {},
-          divisionTranslatable.fields,
-          locale,
-          defaultLocale,
-        ).name
-      : row.name;
   const byId = new Map(ancestors.map((row) => [row.id, row]));
   return rows.map((row) => ({
     id: row.id,

@@ -13,11 +13,8 @@ import {
   type MemberVisibility,
   type VisibleMemberRow,
 } from "../../repositories/content/collection-read.repository.js";
-import { findAssetsByIdsForOrg } from "../../repositories/media/asset.repository.js";
-import { withPosters } from "../media/posters.js";
-import { toAssetDto, type AssetDto } from "../../models/media/media-view.js";
-import { declaredCanonicalPathOf } from "../seo/canonical-url.js";
-import { validateSeo } from "./seo/seo-validation.js";
+import type { AssetDto } from "../../models/media/media-view.js";
+import { LISTED_ENTRY_SELECT, listedEntriesOf } from "./entry-listing.js";
 import type { CollectionMemberType } from "../../models/content/collection.schemas.js";
 
 /**
@@ -102,9 +99,9 @@ export interface PublicCollectionItem {
     locale: string;
     /** The content type's key, so a client can ask for the entry or route by type (F-432). */
     typeKey: string;
-    /** Where the entry lives on the site: its declared canonical path, else `/{slug}`. */
+    /** Where the entry lives on the site, as its canonical and the sitemap state it. */
     path: string;
-    /** The entry's own picture (its social image), or null when it has none. */
+    /** The picture its card shows (`featured_image`), else its social image, else null. */
     image: AssetDto | null;
   };
   term?: { id: string; name: string; slug: string; taxonomyKey: string };
@@ -187,14 +184,7 @@ async function hydrate(
           // "the ids are safe because of where they came from" is an argument
           // that survives exactly until somebody changes where they come from.
           where: { id: { in: entryIds }, ...whereForOrg("own_org", organizationId) },
-          select: {
-            id: true,
-            title: true,
-            slug: true,
-            locale: true,
-            seo: true,
-            contentType: { select: { key: true } },
-          },
+          select: { ...LISTED_ENTRY_SELECT, title: true, locale: true },
         }),
     termIds.length === 0
       ? []
@@ -205,35 +195,12 @@ async function hydrate(
     userIds.length === 0 ? new Map<string, ActorRef>() : resolvePublicActors(userIds),
   ]);
 
-  const imageIds = [
-    ...new Set(
-      entries
-        .map((e) => validateSeo(e.seo).value?.ogImage)
-        .filter((id): id is string => typeof id === "string" && id !== ""),
-    ),
-  ];
-  const images = new Map(
-    (await withPosters(await findAssetsByIdsForOrg(imageIds, organizationId))).map((asset) => [
-      asset.id,
-      toAssetDto(asset, baseUrl),
-    ]),
-  );
+  const listed = await listedEntriesOf(entries, baseUrl);
   const entryById = new Map(
-    entries.map((e) => {
-      const imageId = validateSeo(e.seo).value?.ogImage;
-      return [
-        e.id,
-        {
-          id: e.id,
-          title: e.title,
-          slug: e.slug,
-          locale: e.locale,
-          typeKey: e.contentType.key,
-          path: declaredCanonicalPathOf(e),
-          image: (imageId ? images.get(imageId) : undefined) ?? null,
-        },
-      ] as const;
-    }),
+    entries.map((e) => [
+      e.id,
+      { id: e.id, title: e.title, slug: e.slug, locale: e.locale, ...listed.get(e.id)! },
+    ]),
   );
   const termById = new Map(terms.map((t) => [t.id, t]));
 
