@@ -11741,3 +11741,14 @@ labels it.
 they were left out. The names end in `Name` because the place tree calls the same thing `name`, and stand beside the
 stored fields rather than in their place, so a client that prints the stored text on a label still does. An order keeps
 no name: they are read from the place when the answer is made, and a renamed place is named anew on old orders.
+
+### A top-up where no payment method is set up is refused, and leaves nothing waiting
+
+| Operation                        | Change    | Detail                                                                                                                                                                                                                                                                                                                                                                                         |
+| -------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /me/wallets/{id}/deposits` | behaviour | An amount with no `methodKey`, where the instance's default gateway has no credentials or ones it does not know: 422 `wallet.deposit_amount_unavailable` by `amountMinor`, or 422 `payments.method_required` by `methodKey` where another method can take the currency (was: 400 `payment_gateway.gateway_unavailable`, "try again shortly", with the deposit and its payment left `PENDING`). |
+| `POST /me/wallets/{id}/deposits` | behaviour | A `methodKey` whose gateway is not set up: 422 `payments.method_unavailable` by `methodKey` (was: 400 `payment_gateway.not_configured` or `payment_gateway.gateway_unavailable`, with the deposit left `PENDING`).                                                                                                                                                                             |
+| Every payment by card            | behaviour | An instance with Stripe's secret key and no publishable key begins no payment at Stripe: 400 `payment_gateway.gateway_unavailable` (was: a payment was made there and the answer was 500).                                                                                                                                                                                                     |
+
+In the first two the deposit and its attempt end `FAILED`, and no gateway holds a payment for them. A gateway that did not
+answer (502) still leaves both open: it may hold one.

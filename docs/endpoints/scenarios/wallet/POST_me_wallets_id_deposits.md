@@ -62,19 +62,24 @@ S2 asserts two separate deposits, deliberately. A customer who abandoned the fir
 able to try again, so this endpoint has no idempotency of its own — the idempotency that matters is
 on the **confirmation**, one layer down.
 
-| #   | Given / When                                           | Then                                                                           | Class              |
-| --- | ------------------------------------------------------ | ------------------------------------------------------------------------------ | ------------------ |
-| S1  | 🔴 a valid top-up on an active wallet                  | 201 with a client secret; a PENDING row; **balance still 0, no ledger entry**  | happy + round-trip |
-| S2  | a second input — a different amount, same wallet       | 201; two separate PENDING deposits; still nothing credited                     | happy              |
-| S3  | 🔴 another customer's wallet                           | 404, and **no deposit opened**; their balance untouched                        | ownership          |
-| S4  | an unknown wallet id                                   | the same 404; nothing opened                                                   | notfound           |
-| S5  | 🔴 a frozen wallet                                     | **422**, not 404 — it exists and is yours; nothing opened                      | conflict           |
-| S6  | amount 0, then −1                                      | refused; no deposit for nothing or for a negative                              | validation         |
-| S7  | an empty body; a string amount; a stray `currencyCode` | 400 each; nothing opened                                                       | validation         |
-| S8  | no cookie, then a garbage token                        | 401 both; nothing opened                                                       | unauth             |
-| S9  | a successful start                                     | `cache-control: private, no-store` — it carries a client secret                | pii                |
-| S10 | 🔴 the `wallet` feature off                            | 404; nothing opened                                                            | feature-gate       |
-| S11 | 🔴 the same start twice with one `Idempotency-Key`     | 201 twice, the second replayed; **one deposit, one payment**; stored encrypted | idempotency        |
+| #   | Given / When                                                    | Then                                                                                                                | Class              |
+| --- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| S1  | 🔴 a valid top-up on an active wallet                           | 201 with a client secret; a PENDING row; **balance still 0, no ledger entry**                                       | happy + round-trip |
+| S2  | a second input — a different amount, same wallet                | 201; two separate PENDING deposits; still nothing credited                                                          | happy              |
+| S3  | 🔴 another customer's wallet                                    | 404, and **no deposit opened**; their balance untouched                                                             | ownership          |
+| S4  | an unknown wallet id                                            | the same 404; nothing opened                                                                                        | notfound           |
+| S5  | 🔴 a frozen wallet                                              | **422**, not 404 — it exists and is yours; nothing opened                                                           | conflict           |
+| S6  | amount 0, then −1                                               | refused; no deposit for nothing or for a negative                                                                   | validation         |
+| S7  | an empty body; a string amount; a stray `currencyCode`          | 400 each; nothing opened                                                                                            | validation         |
+| S8  | no cookie, then a garbage token                                 | 401 both; nothing opened                                                                                            | unauth             |
+| S9  | a successful start                                              | `cache-control: private, no-store` — it carries a client secret                                                     | pii                |
+| S10 | 🔴 the `wallet` feature off                                     | 404; nothing opened                                                                                                 | feature-gate       |
+| S11 | 🔴 the same start twice with one `Idempotency-Key`              | 201 twice, the second replayed; **one deposit, one payment**; stored encrypted                                      | idempotency        |
+| S12 | 🔴 an amount, no `methodKey`, and no payment method set up here | 422 `wallet.deposit_amount_unavailable` by `amountMinor`; the deposit and its attempt are closed, no gateway called | conflict           |
+| S13 | the same, where another method could take the currency          | 422 `payments.method_required` by `methodKey`; nothing waits                                                        | validation         |
+| S14 | a `methodKey` whose gateway was never set up                    | 422 `payments.method_unavailable` by `methodKey`; nothing waits                                                     | validation         |
+
+S12 to S14 are in `test/endpoint/wallet/deposit-no-method.test.ts`, with the gateway's real client and no key.
 
 ## A top-up of a product (M80 T80.5)
 

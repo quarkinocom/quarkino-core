@@ -8707,6 +8707,13 @@
       "in": ["key", "field"]
     },
     {
+      "key": "payments.method_required",
+      "unit": "payments",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
       "key": "payments.method_unavailable",
       "unit": "payments",
       "statuses": [422],
