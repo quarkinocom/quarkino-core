@@ -205,6 +205,55 @@ describe("GET /admin/dashboard/ — the tiles in the reader's language", () => {
     expect(faTotals.data?.items?.[0]?.labelKey).toBe("dashboard_widget.users_totals.item.total");
   });
 
+  it("🔴 what a figure's change is measured against, and a check's name, are in each reader's language (#368)", async () => {
+    const admin = await asAdmin(app, [
+      "users:manage",
+      "audit:read",
+      "orders:manage",
+      "submissions:manage",
+      "settings:manage",
+    ] as never);
+    const against = [
+      "users.signups",
+      "security.failed_logins",
+      "security.lockouts",
+      "sales.revenue",
+    ];
+    const saved = await putLayout(admin.cookie, [
+      ...against.map((widgetKey) => ({ widgetKey, size: "M" })),
+      { widgetKey: "leads.unread", size: "S" },
+      { widgetKey: "system.readiness", size: "S" },
+    ]);
+    expect(saved.statusCode, saved.body).toBe(200);
+    interface Words {
+      deltaLabel?: string;
+      deltaLabelKey?: string;
+      checks?: { name: string; label: string; labelKey: string }[];
+    }
+    const words = (body: { widgets: Tile[] }, key: string) => tile(body, key).data as Words;
+
+    const fa = (await get("/admin/dashboard/?refresh=hard&range=7", admin.cookie, "fa")).json();
+    const en = (await get("/admin/dashboard/?range=7", admin.cookie, "en")).json();
+    for (const key of against) {
+      expect(words(fa, key), key).toMatchObject({
+        deltaLabel: "نسبت به 7 روز پیش از آن",
+        deltaLabelKey: "dashboard_widget.delta.previous_period",
+      });
+      expect(tile(en, key).stale, "the English read must be the cached answer").toBe(true);
+      expect(words(en, key).deltaLabel, key).toBe("vs previous 7d");
+    }
+    expect(words(fa, "leads.unread")).toMatchObject({
+      deltaLabel: "تازه",
+      deltaLabelKey: "engagement_widget.leads_unread.delta",
+    });
+    expect(words(en, "leads.unread").deltaLabel).toBe("new");
+    const checks = words(fa, "system.readiness").checks!;
+    expect(checks.map(({ name, label }) => [name, label])).toEqual([
+      ["Database", "پایگاه داده"],
+      ["Redis", "Redis"],
+    ]);
+  });
+
   it("L2 (dashboard) — a tile's own title is the admin's words in every language, and has no key", async () => {
     const admin = await asAdmin(app, ["users:manage"] as never);
     await putLayout(admin.cookie, [{ widgetKey: "users.totals", size: "S", title: "Our people" }]);

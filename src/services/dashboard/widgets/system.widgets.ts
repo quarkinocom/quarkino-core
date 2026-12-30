@@ -39,8 +39,20 @@ export const systemWidgets: DashboardWidgetDefinition[] = [
         kind: "status",
         state: r.ok ? "ok" : "down",
         checks: [
-          { name: "Database", state: r.db ? "ok" : "down", latencyMs: r.latencyMs.db },
-          { name: "Redis", state: r.redis ? "ok" : "down", latencyMs: r.latencyMs.redis },
+          {
+            name: "Database",
+            label: "Database",
+            labelKey: "dashboard_widget.system_readiness.check.database",
+            state: r.db ? "ok" : "down",
+            latencyMs: r.latencyMs.db,
+          },
+          {
+            name: "Redis",
+            label: "Redis",
+            labelKey: "dashboard_widget.system_readiness.check.redis",
+            state: r.redis ? "ok" : "down",
+            latencyMs: r.latencyMs.redis,
+          },
         ],
       };
     },

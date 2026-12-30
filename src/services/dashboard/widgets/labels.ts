@@ -1,6 +1,6 @@
 import { resolveMessage } from "../../../i18n/message-catalog.js";
 import type { WidgetCategoryDefinition } from "./categories.js";
-import type { DashboardWidgetDefinition, WidgetData } from "./types.js";
+import type { DashboardRange, DashboardWidgetDefinition, WidgetData } from "./types.js";
 
 /**
  * The dashboard's words in the reader's language (#20 D14, D-012 G).
@@ -48,6 +48,15 @@ export function categoryHeading(
   };
 }
 
+/** What a figure's `delta` is measured against: as many days, just before these. */
+export function againstPrevious({ days }: Pick<DashboardRange, "days">) {
+  return {
+    deltaLabel: `vs previous ${days}d`,
+    deltaLabelKey: "dashboard_widget.delta.previous_period",
+    deltaLabelParams: { days: String(days) },
+  };
+}
+
 type Labelled = { label?: unknown; labelKey?: unknown };
 
 function relabel<T extends Labelled>(entry: T, locale: string): T {
@@ -56,14 +65,24 @@ function relabel<T extends Labelled>(entry: T, locale: string): T {
 }
 
 /**
- * A tile's own fixed words (a list's rows, a gauge's segments) in the reader's
- * language. Only an entry that names its `labelKey` changes; what a resolver
+ * A tile's own fixed words (a list's rows, a gauge's segments, a status's checks,
+ * what a figure's change is) in the reader's language. Only an entry that names its `labelKey` changes; what a resolver
  * read from the data (a name, an action) is the data, and stays as it is.
  */
 export function localiseWidgetData(data: WidgetData | null, locale: string): WidgetData | null {
   if (data === null) return null;
   if (data.kind === "list") {
     return { ...data, items: data.items.map((item) => relabel(item as Labelled, locale)) };
+  }
+  if (data.kind === "stat" && data.deltaLabelKey && data.deltaLabel !== undefined) {
+    const deltaLabel = resolveMessage(data.deltaLabelKey, locale, {
+      params: data.deltaLabelParams ?? {},
+      fallback: data.deltaLabel,
+    });
+    return { ...data, deltaLabel };
+  }
+  if (data.kind === "status") {
+    return { ...data, checks: data.checks.map((check) => relabel(check, locale)) };
   }
   if (data.kind === "gauge" && data.segments) {
     return { ...data, segments: data.segments.map((segment) => relabel(segment, locale)) };
