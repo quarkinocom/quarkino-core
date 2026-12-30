@@ -421,6 +421,9 @@ export const CLI: Readonly<Record<string, Mark>> = {
   "division-pack": experimental(
     "new with the division packs: its lines will follow the panel's Packs tab as it settles",
   ),
+  media: experimental(
+    "new: `clean-svg` rewrites stored SVG files; its lines will follow the first runs",
+  ),
 };
 
 /** Feature keys that are not promised. Every other feature key is stable. */

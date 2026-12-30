@@ -450,7 +450,7 @@ function record(
     result.counts.skipped += 1;
     return;
   }
-  result.counts[outcome.action === "create" ? "created" : "updated"] += 1;
+  result.counts[action === "create" ? "created" : "updated"] += 1;
   // Only rows that actually changed something reach the ledger (T42.2e AC4):
   // a skip is a row that matched a record already holding these values, and
   // recording it would be recording an intent rather than a change.
@@ -458,7 +458,7 @@ function record(
     rowNumber: row.rowNumber,
     model: outcome.model,
     recordId: outcome.recordId,
-    action: outcome.action,
+    action,
   });
 }
 

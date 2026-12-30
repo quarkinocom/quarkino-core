@@ -1,11 +1,11 @@
 meta {
-  name: Confirm a pending phone change with the code sent to the new number
+  name: Register this browser for push notifications
   type: http
-  seq: 53
+  seq: 55
 }
 
 post {
-  url: {{baseUrl}}/me/profile/phone/confirm
+  url: {{baseUrl}}/me/push-devices
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  POST /me/profile/phone/confirm
+  POST /me/push-devices
   Tier: authenticated-write · Auth: user
 }

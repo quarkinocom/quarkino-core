@@ -13816,7 +13816,7 @@
             }
           },
           {
-            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "description": "Only the records carrying the label with this key. A label that does not exist matches nothing; one kept for other operators narrows as any other.",
             "in": "query",
             "name": "label",
             "required": false,
@@ -14073,7 +14073,7 @@
         "operationId": "listPendingCaseDocuments",
         "parameters": [
           {
-            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "description": "Only the records carrying the label with this key. A label that does not exist matches nothing; one kept for other operators narrows as any other.",
             "in": "query",
             "name": "label",
             "required": false,
@@ -14831,6 +14831,7 @@
     },
     "/admin/cases/{id}/documents/{docId}/download": {
       "get": {
+        "description": "Audited. When that record cannot be written, 503 and none of the document; the token is spent, so a new one is asked for.",
         "operationId": "downloadCaseDocument",
         "parameters": [
           {
@@ -14920,6 +14921,16 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "security": [
@@ -26461,7 +26472,7 @@
                     "type": "string"
                   },
                   "redirectOldAddresses": {
-                    "description": "Read only when `config.pathPattern` changes. Left out or true: one redirect rule (`GET /admin/links/redirects?matchKind=address`) sends every old address of the type to its page's present one. False: the old addresses stop working.",
+                    "description": "Read when the save moves the type's addresses: `config.pathPattern` changes, or `config.hierarchy.composedUrls` is switched on. Switching that off writes no rule, whatever this says, so the addresses made from the tree stop working. Left out or true: one redirect rule (`GET /admin/links/redirects?matchKind=address`) sends every old address of the type to its page's present one. False: the old addresses stop working.",
                     "type": "boolean"
                   },
                   "searchable": {
@@ -31278,7 +31289,7 @@
             }
           },
           {
-            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "description": "Only the records carrying the label with this key. A label that does not exist matches nothing; one kept for other operators narrows as any other.",
             "in": "query",
             "name": "label",
             "required": false,
@@ -41134,7 +41145,7 @@
             }
           },
           {
-            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "description": "Only the records carrying the label with this key. A label that does not exist matches nothing; one kept for other operators narrows as any other.",
             "in": "query",
             "name": "label",
             "required": false,
@@ -51882,6 +51893,16 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "security": [
@@ -52739,6 +52760,44 @@
                             "failedRows": {
                               "type": "integer"
                             },
+                            "kept": {
+                              "description": "Rows that were written and left something of the record alone, such as an address the customer changed: listed and counted (`keptCounts`) as `skips` are.",
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "action": {
+                                    "enum": [
+                                      "create",
+                                      "update"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "column": {
+                                    "type": "string"
+                                  },
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "rowNumber": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "rowNumber",
+                                  "action",
+                                  "key",
+                                  "column"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "keptCounts": {
+                              "additionalProperties": {
+                                "type": "integer"
+                              },
+                              "type": "object"
+                            },
                             "mode": {
                               "type": "string"
                             },
@@ -52987,7 +53046,7 @@
     },
     "/admin/exports/jobs/{id}/download": {
       "get": {
-        "description": "The way the panel collects the file the worker built: the link's token reaches only the runner that built the file, and a queued export's runner has nobody to hand it to. Only the operator who requested the export may collect it; another operator's job answers 404, as an unknown id does. A job that is not finished is 403 `transfer.download_refused`, and a file past its seven days is 404 `transfer.download_expired`. Each collection is audited.",
+        "description": "The way the panel collects the file the worker built: the link's token reaches only the runner that built the file, and a queued export's runner has nobody to hand it to. Only the operator who requested the export may collect it; another operator's job answers 404, as an unknown id does. A job that is not finished is 403 `transfer.download_refused`, and a file past its seven days is 404 `transfer.download_expired`. Each collection is audited; a file with personal columns is 503 `transfer.download_not_recorded` when that cannot be written.",
         "operationId": "downloadExportJob",
         "parameters": [
           {
@@ -53066,6 +53125,16 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "security": [
@@ -59227,7 +59296,7 @@
             }
           },
           {
-            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "description": "Only the records carrying the label with this key. A label that does not exist matches nothing; one kept for other operators narrows as any other.",
             "in": "query",
             "name": "label",
             "required": false,
@@ -83774,6 +83843,44 @@
                     "failedRows": {
                       "type": "integer"
                     },
+                    "kept": {
+                      "description": "Rows that were written and left something of the record alone, such as an address the customer changed: listed and counted (`keptCounts`) as `skips` are.",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "action": {
+                            "enum": [
+                              "create",
+                              "update"
+                            ],
+                            "type": "string"
+                          },
+                          "column": {
+                            "type": "string"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "rowNumber": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "rowNumber",
+                          "action",
+                          "key",
+                          "column"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "keptCounts": {
+                      "additionalProperties": {
+                        "type": "integer"
+                      },
+                      "type": "object"
+                    },
                     "mode": {
                       "type": "string"
                     },
@@ -95182,6 +95289,13 @@
                     },
                     "appliesTo": {
                       "properties": {
+                        "id": {
+                          "description": "Null once the type or vocabulary is deleted.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "key": {
                           "type": "string"
                         },
@@ -95191,11 +95305,19 @@
                             "vocabulary"
                           ],
                           "type": "string"
+                        },
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
                         "kind",
-                        "key"
+                        "key",
+                        "id",
+                        "name"
                       ],
                       "type": [
                         "object",
@@ -95679,6 +95801,13 @@
                           },
                           "appliesTo": {
                             "properties": {
+                              "id": {
+                                "description": "Null once the type or vocabulary is deleted.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "key": {
                                 "type": "string"
                               },
@@ -95688,11 +95817,19 @@
                                   "vocabulary"
                                 ],
                                 "type": "string"
+                              },
+                              "name": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               }
                             },
                             "required": [
                               "kind",
-                              "key"
+                              "key",
+                              "id",
+                              "name"
                             ],
                             "type": [
                               "object",
@@ -95929,6 +96066,13 @@
                     },
                     "appliesTo": {
                       "properties": {
+                        "id": {
+                          "description": "Null once the type or vocabulary is deleted.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "key": {
                           "type": "string"
                         },
@@ -95938,11 +96082,19 @@
                             "vocabulary"
                           ],
                           "type": "string"
+                        },
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
                         "kind",
-                        "key"
+                        "key",
+                        "id",
+                        "name"
                       ],
                       "type": [
                         "object",
@@ -96208,6 +96360,13 @@
                     },
                     "appliesTo": {
                       "properties": {
+                        "id": {
+                          "description": "Null once the type or vocabulary is deleted.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "key": {
                           "type": "string"
                         },
@@ -96217,11 +96376,19 @@
                             "vocabulary"
                           ],
                           "type": "string"
+                        },
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
                         "kind",
-                        "key"
+                        "key",
+                        "id",
+                        "name"
                       ],
                       "type": [
                         "object",
@@ -96446,6 +96613,13 @@
                     },
                     "appliesTo": {
                       "properties": {
+                        "id": {
+                          "description": "Null once the type or vocabulary is deleted.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "key": {
                           "type": "string"
                         },
@@ -96455,11 +96629,19 @@
                             "vocabulary"
                           ],
                           "type": "string"
+                        },
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
                         "kind",
-                        "key"
+                        "key",
+                        "id",
+                        "name"
                       ],
                       "type": [
                         "object",
@@ -98138,7 +98320,7 @@
             }
           },
           {
-            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "description": "Only the records carrying the label with this key. A label that does not exist matches nothing; one kept for other operators narrows as any other.",
             "in": "query",
             "name": "label",
             "required": false,
@@ -98271,6 +98453,10 @@
                     },
                     "pageSize": {
                       "type": "integer"
+                    },
+                    "scanningEnabled": {
+                      "description": "Whether this instance checks files for malware (`media_scan_enabled`). While false, `POST /admin/media/{id}/rescan` is 409 `media.scanning_off`: offer no \"Check again\".",
+                      "type": "boolean"
                     },
                     "total": {
                       "type": "integer"
@@ -111936,9 +112122,11 @@
                 "additionalProperties": false,
                 "properties": {
                   "audience": {
+                    "description": "`USER` and `ADMIN` find a route for `BOTH` where that audience has none of its own.",
                     "enum": [
                       "USER",
-                      "ADMIN"
+                      "ADMIN",
+                      "BOTH"
                     ],
                     "type": "string"
                   },
@@ -114788,7 +114976,7 @@
             }
           },
           {
-            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "description": "Only the records carrying the label with this key. A label that does not exist matches nothing; one kept for other operators narrows as any other.",
             "in": "query",
             "name": "label",
             "required": false,
@@ -128096,7 +128284,7 @@
     },
     "/admin/payments/transactions/{id}/receipt": {
       "get": {
-        "description": "The uploaded receipt, as a download. It is a private asset and this is the only door to it: the operator must be able to review THIS payment (`payments:review`, or `orders.create` for an order's). A payment with no uploaded receipt, and one whose file did not pass the scan, is 404.",
+        "description": "The uploaded receipt, as a download. It is a private asset and this is the only door to it: the operator must be able to review THIS payment (`payments:review`, or `orders.create` for an order's). A payment with no uploaded receipt, and one whose file did not pass the scan, is 404. Audited; when that record cannot be written, 503 and none of the file.",
         "operationId": "readPaymentTransactionReceipt",
         "parameters": [
           {
@@ -128159,6 +128347,16 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "security": [
@@ -151762,7 +151960,7 @@
             }
           },
           {
-            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "description": "Only the records carrying the label with this key. A label that does not exist matches nothing; one kept for other operators narrows as any other.",
             "in": "query",
             "name": "label",
             "required": false,
@@ -155037,6 +155235,10 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "configured": {
+                            "description": "False: rows, a rule or a setting name it, and neither the panel nor the environment configures it, so nothing in it can be opened.",
+                            "type": "boolean"
+                          },
                           "isPublic": {
                             "type": "boolean"
                           },
@@ -155062,6 +155264,7 @@
                             "type": "boolean"
                           },
                           "source": {
+                            "description": "Who configures it. Says nothing where `configured` is false.",
                             "enum": [
                               "panel",
                               "environment"
@@ -155096,6 +155299,7 @@
                         "required": [
                           "name",
                           "source",
+                          "configured",
                           "kind",
                           "isPublic",
                           "reachable",
@@ -155117,6 +155321,61 @@
                             "activate": {
                               "description": "Makes the target the active location once nothing is left at the source.",
                               "type": "boolean"
+                            },
+                            "activated": {
+                              "anyOf": [
+                                {
+                                  "type": "null"
+                                },
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "activeFrom": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "activeTo": {
+                                      "type": "string"
+                                    },
+                                    "fallbackOff": {
+                                      "description": "The fallback this switched off, because it is the active location now.",
+                                      "type": "string"
+                                    },
+                                    "mirrorOff": {
+                                      "description": "The mirror, switched off the same way.",
+                                      "type": "string"
+                                    },
+                                    "policiesRepointed": {
+                                      "description": "Upload rules that named the source and name the target now.",
+                                      "type": "integer"
+                                    },
+                                    "privateFrom": {
+                                      "description": "The private location that was set; null where it followed the active one.",
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "privateTo": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "activeFrom",
+                                    "activeTo",
+                                    "privateFrom",
+                                    "privateTo",
+                                    "policiesRepointed"
+                                  ],
+                                  "type": "object"
+                                }
+                              ],
+                              "description": "What this migration switched, from the moment it did, whatever its status then became: one that ended `FAILED` in its last sweep has it too. Null where it activated nothing, or ended before this was kept."
                             },
                             "bytesCopied": {
                               "description": "Bytes written to the target, as a decimal string (it can pass 2^53).",
@@ -155251,6 +155510,7 @@
                             "bytesCopied",
                             "tables",
                             "lastError",
+                            "activated",
                             "startedById",
                             "createdAt",
                             "startedAt",
@@ -155758,9 +156018,18 @@
     },
     "/admin/storage/locations/{name}": {
       "delete": {
-        "description": "Refused while any stored object's row names it (409 `storage.location_holds_objects`) or while it is the active, private, fallback or mirror location or an upload rule's target, or while a migration that is not over names it (409 `storage.location_in_use`). Audited.",
+        "description": "Refused while any stored object's row names it (409 `storage.location_holds_objects`) or while it is the active, private, fallback or mirror location or an upload rule's target, or while a migration that is not over names it (409 `storage.location_in_use`). One of the `formerMirrors` still holds copies: 409 `storage.location_keeps_copies`, until `forgetCopies=true` says to go on without them. Audited.",
         "operationId": "deleteStorageLocation",
         "parameters": [
+          {
+            "description": "Delete a location that was the mirror all the same. Its copies stay in that store for good: a file deleted later, an erased person's too, is no longer deleted there. It leaves `formerMirrors`.",
+            "in": "query",
+            "name": "forgetCopies",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
           {
             "in": "path",
             "name": "name",
@@ -156322,6 +156591,61 @@
                             "description": "Makes the target the active location once nothing is left at the source.",
                             "type": "boolean"
                           },
+                          "activated": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "activeFrom": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "activeTo": {
+                                    "type": "string"
+                                  },
+                                  "fallbackOff": {
+                                    "description": "The fallback this switched off, because it is the active location now.",
+                                    "type": "string"
+                                  },
+                                  "mirrorOff": {
+                                    "description": "The mirror, switched off the same way.",
+                                    "type": "string"
+                                  },
+                                  "policiesRepointed": {
+                                    "description": "Upload rules that named the source and name the target now.",
+                                    "type": "integer"
+                                  },
+                                  "privateFrom": {
+                                    "description": "The private location that was set; null where it followed the active one.",
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "privateTo": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "activeFrom",
+                                  "activeTo",
+                                  "privateFrom",
+                                  "privateTo",
+                                  "policiesRepointed"
+                                ],
+                                "type": "object"
+                              }
+                            ],
+                            "description": "What this migration switched, from the moment it did, whatever its status then became: one that ended `FAILED` in its last sweep has it too. Null where it activated nothing, or ended before this was kept."
+                          },
                           "bytesCopied": {
                             "description": "Bytes written to the target, as a decimal string (it can pass 2^53).",
                             "pattern": "^[0-9]+$",
@@ -156455,6 +156779,7 @@
                           "bytesCopied",
                           "tables",
                           "lastError",
+                          "activated",
                           "startedById",
                           "createdAt",
                           "startedAt",
@@ -156604,6 +156929,61 @@
                           "description": "Makes the target the active location once nothing is left at the source.",
                           "type": "boolean"
                         },
+                        "activated": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "activeFrom": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "activeTo": {
+                                  "type": "string"
+                                },
+                                "fallbackOff": {
+                                  "description": "The fallback this switched off, because it is the active location now.",
+                                  "type": "string"
+                                },
+                                "mirrorOff": {
+                                  "description": "The mirror, switched off the same way.",
+                                  "type": "string"
+                                },
+                                "policiesRepointed": {
+                                  "description": "Upload rules that named the source and name the target now.",
+                                  "type": "integer"
+                                },
+                                "privateFrom": {
+                                  "description": "The private location that was set; null where it followed the active one.",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "privateTo": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "activeFrom",
+                                "activeTo",
+                                "privateFrom",
+                                "privateTo",
+                                "policiesRepointed"
+                              ],
+                              "type": "object"
+                            }
+                          ],
+                          "description": "What this migration switched, from the moment it did, whatever its status then became: one that ended `FAILED` in its last sweep has it too. Null where it activated nothing, or ended before this was kept."
+                        },
                         "bytesCopied": {
                           "description": "Bytes written to the target, as a decimal string (it can pass 2^53).",
                           "pattern": "^[0-9]+$",
@@ -156737,6 +157117,7 @@
                         "bytesCopied",
                         "tables",
                         "lastError",
+                        "activated",
                         "startedById",
                         "createdAt",
                         "startedAt",
@@ -156863,6 +157244,61 @@
                           "description": "Makes the target the active location once nothing is left at the source.",
                           "type": "boolean"
                         },
+                        "activated": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "activeFrom": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "activeTo": {
+                                  "type": "string"
+                                },
+                                "fallbackOff": {
+                                  "description": "The fallback this switched off, because it is the active location now.",
+                                  "type": "string"
+                                },
+                                "mirrorOff": {
+                                  "description": "The mirror, switched off the same way.",
+                                  "type": "string"
+                                },
+                                "policiesRepointed": {
+                                  "description": "Upload rules that named the source and name the target now.",
+                                  "type": "integer"
+                                },
+                                "privateFrom": {
+                                  "description": "The private location that was set; null where it followed the active one.",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "privateTo": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "activeFrom",
+                                "activeTo",
+                                "privateFrom",
+                                "privateTo",
+                                "policiesRepointed"
+                              ],
+                              "type": "object"
+                            }
+                          ],
+                          "description": "What this migration switched, from the moment it did, whatever its status then became: one that ended `FAILED` in its last sweep has it too. Null where it activated nothing, or ended before this was kept."
+                        },
                         "bytesCopied": {
                           "description": "Bytes written to the target, as a decimal string (it can pass 2^53).",
                           "pattern": "^[0-9]+$",
@@ -156996,6 +157432,7 @@
                         "bytesCopied",
                         "tables",
                         "lastError",
+                        "activated",
                         "startedById",
                         "createdAt",
                         "startedAt",
@@ -157102,6 +157539,61 @@
                           "description": "Makes the target the active location once nothing is left at the source.",
                           "type": "boolean"
                         },
+                        "activated": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "activeFrom": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "activeTo": {
+                                  "type": "string"
+                                },
+                                "fallbackOff": {
+                                  "description": "The fallback this switched off, because it is the active location now.",
+                                  "type": "string"
+                                },
+                                "mirrorOff": {
+                                  "description": "The mirror, switched off the same way.",
+                                  "type": "string"
+                                },
+                                "policiesRepointed": {
+                                  "description": "Upload rules that named the source and name the target now.",
+                                  "type": "integer"
+                                },
+                                "privateFrom": {
+                                  "description": "The private location that was set; null where it followed the active one.",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "privateTo": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "activeFrom",
+                                "activeTo",
+                                "privateFrom",
+                                "privateTo",
+                                "policiesRepointed"
+                              ],
+                              "type": "object"
+                            }
+                          ],
+                          "description": "What this migration switched, from the moment it did, whatever its status then became: one that ended `FAILED` in its last sweep has it too. Null where it activated nothing, or ended before this was kept."
+                        },
                         "bytesCopied": {
                           "description": "Bytes written to the target, as a decimal string (it can pass 2^53).",
                           "pattern": "^[0-9]+$",
@@ -157235,6 +157727,7 @@
                         "bytesCopied",
                         "tables",
                         "lastError",
+                        "activated",
                         "startedById",
                         "createdAt",
                         "startedAt",
@@ -157351,6 +157844,61 @@
                           "description": "Makes the target the active location once nothing is left at the source.",
                           "type": "boolean"
                         },
+                        "activated": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "activeFrom": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "activeTo": {
+                                  "type": "string"
+                                },
+                                "fallbackOff": {
+                                  "description": "The fallback this switched off, because it is the active location now.",
+                                  "type": "string"
+                                },
+                                "mirrorOff": {
+                                  "description": "The mirror, switched off the same way.",
+                                  "type": "string"
+                                },
+                                "policiesRepointed": {
+                                  "description": "Upload rules that named the source and name the target now.",
+                                  "type": "integer"
+                                },
+                                "privateFrom": {
+                                  "description": "The private location that was set; null where it followed the active one.",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "privateTo": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "activeFrom",
+                                "activeTo",
+                                "privateFrom",
+                                "privateTo",
+                                "policiesRepointed"
+                              ],
+                              "type": "object"
+                            }
+                          ],
+                          "description": "What this migration switched, from the moment it did, whatever its status then became: one that ended `FAILED` in its last sweep has it too. Null where it activated nothing, or ended before this was kept."
+                        },
                         "bytesCopied": {
                           "description": "Bytes written to the target, as a decimal string (it can pass 2^53).",
                           "pattern": "^[0-9]+$",
@@ -157484,6 +158032,7 @@
                         "bytesCopied",
                         "tables",
                         "lastError",
+                        "activated",
                         "startedById",
                         "createdAt",
                         "startedAt",
@@ -157638,6 +158187,10 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "configured": {
+                            "description": "False: rows, a rule or a setting name it, and neither the panel nor the environment configures it, so nothing in it can be opened.",
+                            "type": "boolean"
+                          },
                           "isPublic": {
                             "type": "boolean"
                           },
@@ -157663,6 +158216,7 @@
                             "type": "boolean"
                           },
                           "source": {
+                            "description": "Who configures it. Says nothing where `configured` is false.",
                             "enum": [
                               "panel",
                               "environment"
@@ -157697,6 +158251,7 @@
                         "required": [
                           "name",
                           "source",
+                          "configured",
                           "kind",
                           "isPublic",
                           "reachable",
@@ -157718,6 +158273,61 @@
                             "activate": {
                               "description": "Makes the target the active location once nothing is left at the source.",
                               "type": "boolean"
+                            },
+                            "activated": {
+                              "anyOf": [
+                                {
+                                  "type": "null"
+                                },
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "activeFrom": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "activeTo": {
+                                      "type": "string"
+                                    },
+                                    "fallbackOff": {
+                                      "description": "The fallback this switched off, because it is the active location now.",
+                                      "type": "string"
+                                    },
+                                    "mirrorOff": {
+                                      "description": "The mirror, switched off the same way.",
+                                      "type": "string"
+                                    },
+                                    "policiesRepointed": {
+                                      "description": "Upload rules that named the source and name the target now.",
+                                      "type": "integer"
+                                    },
+                                    "privateFrom": {
+                                      "description": "The private location that was set; null where it followed the active one.",
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "privateTo": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "activeFrom",
+                                    "activeTo",
+                                    "privateFrom",
+                                    "privateTo",
+                                    "policiesRepointed"
+                                  ],
+                                  "type": "object"
+                                }
+                              ],
+                              "description": "What this migration switched, from the moment it did, whatever its status then became: one that ended `FAILED` in its last sweep has it too. Null where it activated nothing, or ended before this was kept."
                             },
                             "bytesCopied": {
                               "description": "Bytes written to the target, as a decimal string (it can pass 2^53).",
@@ -157852,6 +158462,7 @@
                             "bytesCopied",
                             "tables",
                             "lastError",
+                            "activated",
                             "startedById",
                             "createdAt",
                             "startedAt",
@@ -158049,6 +158660,10 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "configured": {
+                            "description": "False: rows, a rule or a setting name it, and neither the panel nor the environment configures it, so nothing in it can be opened.",
+                            "type": "boolean"
+                          },
                           "isPublic": {
                             "type": "boolean"
                           },
@@ -158074,6 +158689,7 @@
                             "type": "boolean"
                           },
                           "source": {
+                            "description": "Who configures it. Says nothing where `configured` is false.",
                             "enum": [
                               "panel",
                               "environment"
@@ -158108,6 +158724,7 @@
                         "required": [
                           "name",
                           "source",
+                          "configured",
                           "kind",
                           "isPublic",
                           "reachable",
@@ -158129,6 +158746,61 @@
                             "activate": {
                               "description": "Makes the target the active location once nothing is left at the source.",
                               "type": "boolean"
+                            },
+                            "activated": {
+                              "anyOf": [
+                                {
+                                  "type": "null"
+                                },
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "activeFrom": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "activeTo": {
+                                      "type": "string"
+                                    },
+                                    "fallbackOff": {
+                                      "description": "The fallback this switched off, because it is the active location now.",
+                                      "type": "string"
+                                    },
+                                    "mirrorOff": {
+                                      "description": "The mirror, switched off the same way.",
+                                      "type": "string"
+                                    },
+                                    "policiesRepointed": {
+                                      "description": "Upload rules that named the source and name the target now.",
+                                      "type": "integer"
+                                    },
+                                    "privateFrom": {
+                                      "description": "The private location that was set; null where it followed the active one.",
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "privateTo": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "activeFrom",
+                                    "activeTo",
+                                    "privateFrom",
+                                    "privateTo",
+                                    "policiesRepointed"
+                                  ],
+                                  "type": "object"
+                                }
+                              ],
+                              "description": "What this migration switched, from the moment it did, whatever its status then became: one that ended `FAILED` in its last sweep has it too. Null where it activated nothing, or ended before this was kept."
                             },
                             "bytesCopied": {
                               "description": "Bytes written to the target, as a decimal string (it can pass 2^53).",
@@ -158263,6 +158935,7 @@
                             "bytesCopied",
                             "tables",
                             "lastError",
+                            "activated",
                             "startedById",
                             "createdAt",
                             "startedAt",
@@ -158431,6 +159104,10 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "configured": {
+                            "description": "False: rows, a rule or a setting name it, and neither the panel nor the environment configures it, so nothing in it can be opened.",
+                            "type": "boolean"
+                          },
                           "isPublic": {
                             "type": "boolean"
                           },
@@ -158456,6 +159133,7 @@
                             "type": "boolean"
                           },
                           "source": {
+                            "description": "Who configures it. Says nothing where `configured` is false.",
                             "enum": [
                               "panel",
                               "environment"
@@ -158490,6 +159168,7 @@
                         "required": [
                           "name",
                           "source",
+                          "configured",
                           "kind",
                           "isPublic",
                           "reachable",
@@ -158511,6 +159190,61 @@
                             "activate": {
                               "description": "Makes the target the active location once nothing is left at the source.",
                               "type": "boolean"
+                            },
+                            "activated": {
+                              "anyOf": [
+                                {
+                                  "type": "null"
+                                },
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "activeFrom": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "activeTo": {
+                                      "type": "string"
+                                    },
+                                    "fallbackOff": {
+                                      "description": "The fallback this switched off, because it is the active location now.",
+                                      "type": "string"
+                                    },
+                                    "mirrorOff": {
+                                      "description": "The mirror, switched off the same way.",
+                                      "type": "string"
+                                    },
+                                    "policiesRepointed": {
+                                      "description": "Upload rules that named the source and name the target now.",
+                                      "type": "integer"
+                                    },
+                                    "privateFrom": {
+                                      "description": "The private location that was set; null where it followed the active one.",
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "privateTo": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "activeFrom",
+                                    "activeTo",
+                                    "privateFrom",
+                                    "privateTo",
+                                    "policiesRepointed"
+                                  ],
+                                  "type": "object"
+                                }
+                              ],
+                              "description": "What this migration switched, from the moment it did, whatever its status then became: one that ended `FAILED` in its last sweep has it too. Null where it activated nothing, or ended before this was kept."
                             },
                             "bytesCopied": {
                               "description": "Bytes written to the target, as a decimal string (it can pass 2^53).",
@@ -158645,6 +159379,7 @@
                             "bytesCopied",
                             "tables",
                             "lastError",
+                            "activated",
                             "startedById",
                             "createdAt",
                             "startedAt",
@@ -158832,7 +159567,7 @@
             }
           },
           {
-            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "description": "Only the records carrying the label with this key. A label that does not exist matches nothing; one kept for other operators narrows as any other.",
             "in": "query",
             "name": "label",
             "required": false,
@@ -159636,7 +160371,7 @@
     },
     "/admin/submissions/{id}/files/{assetId}": {
       "get": {
-        "description": "Opens one of the submission's own FILE answers, whether or not its upload policy is private. Checked on every request: the session, `submissions.view`, the organisation of the submission and that the file belongs to it. Recorded in the audit log.",
+        "description": "Opens one of the submission's own FILE answers, whether or not its upload policy is private. Checked on every request: the session, `submissions.view`, the organisation of the submission and that the file belongs to it. Recorded in the audit log; when that record cannot be written, 503 and none of the file.",
         "operationId": "downloadSubmissionFile",
         "parameters": [
           {
@@ -159708,6 +160443,16 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "security": [
@@ -165874,7 +166619,7 @@
             }
           },
           {
-            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "description": "Only the records carrying the label with this key. A label that does not exist matches nothing; one kept for other operators narrows as any other.",
             "in": "query",
             "name": "label",
             "required": false,
@@ -168459,7 +169204,7 @@
             }
           },
           {
-            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "description": "Only the records carrying the label with this key. A label that does not exist matches nothing; one kept for other operators narrows as any other.",
             "in": "query",
             "name": "label",
             "required": false,
@@ -171789,7 +172534,7 @@
             }
           },
           {
-            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "description": "Only the records carrying the label with this key. A label that does not exist matches nothing; one kept for other operators narrows as any other.",
             "in": "query",
             "name": "label",
             "required": false,
@@ -172302,7 +173047,7 @@
             }
           },
           {
-            "description": "Only the records carrying the label with this key. A label that does not exist, or that is kept for other operators, matches nothing.",
+            "description": "Only the records carrying the label with this key. A label that does not exist matches nothing; one kept for other operators narrows as any other.",
             "in": "query",
             "name": "label",
             "required": false,
@@ -214465,6 +215210,7 @@
                           ]
                         },
                         "pendingPhone": {
+                          "description": "The number a code is out to. The same as `phone` while the present number is being proved.",
                           "type": [
                             "string",
                             "null"
@@ -214481,6 +215227,10 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "phoneVerified": {
+                          "description": "Whether the account proved that it receives messages at `phone`. False without one, and for a number support or an import wrote: `POST /me/profile/phone/code` sends it a code.",
+                          "type": "boolean"
                         },
                         "preferredLocale": {
                           "examples": [
@@ -214700,6 +215450,7 @@
                           ]
                         },
                         "pendingPhone": {
+                          "description": "The number a code is out to. The same as `phone` while the present number is being proved.",
                           "type": [
                             "string",
                             "null"
@@ -214716,6 +215467,10 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "phoneVerified": {
+                          "description": "Whether the account proved that it receives messages at `phone`. False without one, and for a number support or an import wrote: `POST /me/profile/phone/code` sends it a code.",
+                          "type": "boolean"
                         },
                         "preferredLocale": {
                           "examples": [
@@ -215400,9 +216155,99 @@
         "x-rate-limit-tier": "authenticated-write"
       }
     },
+    "/me/profile/phone/code": {
+      "post": {
+        "description": "For a number support or an import wrote, which `PATCH /me/profile` cannot prove: sending the same number changes nothing. `POST /me/profile/phone/confirm` takes the code. It replaces a change that is open. Counted with the changes of number, six an hour. A verified number is 409 `account.phone_already_verified`; no number, 422 `account.phone_not_set`; one no gateway reaches, 422 `account.phone_verification_unavailable`.",
+        "operationId": "requestMyPhoneCode",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "pending": {
+                      "properties": {
+                        "expiresAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "phone": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "phone",
+                        "expiresAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "pending"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Send a code to the account's present, unverified number",
+        "tags": [
+          "profile"
+        ],
+        "x-rate-limit-tier": "metered"
+      }
+    },
     "/me/profile/phone/confirm": {
       "post": {
-        "description": "Commits the pending number to the account and stamps it verified. Answers 200 with an `outcome` of `changed`, `expired`, or `unavailable` — the last when somebody else claimed the number while the change was open. A code that names no pending change, or another account's, is 422 and says nothing about which.",
+        "description": "Commits the pending number to the account and stamps it verified, or stamps the present one where the code was asked for it (`changed` too). Answers 200 with an `outcome` of `changed`, `expired`, or `unavailable` — the last when somebody else claimed the number while the change was open, or the present number was replaced. A code that names no pending change, or another account's, is 422 and says nothing about which.",
         "operationId": "confirmMyPhoneChange",
         "parameters": [
           {
@@ -223292,7 +224137,7 @@
     },
     "/media/private/{token}": {
       "get": {
-        "description": "The link is minted by `POST /admin/media/{id}/private-link` and is the whole credential: no session is asked for. Never cached; audited in the minter's name, and a file a person sent is answered 503 when that record cannot be written. Every failure, an expired, altered or foreign link included, is the same 404.",
+        "description": "The link is minted by `POST /admin/media/{id}/private-link` and is the whole credential: no session is asked for. Never cached; audited in the minter's name, and a file a person sent is answered 503 when that record cannot be written. Every failure, an expired, altered or foreign link included, is the same 404. A browser that asks for `text/html` gets a refusal as a small page in its language, with the same status; every other caller the usual envelope.",
         "operationId": "streamPrivateMedia",
         "parameters": [
           {
@@ -231634,10 +232479,12 @@
     "account.merge_blocked",
     "account.merge_reason_required",
     "account.merge_refused",
+    "account.phone_already_verified",
     "account.phone_changed_too_often",
     "account.phone_code_invalid",
     "account.phone_in_use",
     "account.phone_invalid",
+    "account.phone_not_set",
     "account.phone_override_is_the_instances",
     "account.phone_override_not_your_own",
     "account.phone_required",
@@ -231811,6 +232658,7 @@
     "case.case_form_not_available",
     "case.case_not_found",
     "case.document_not_found",
+    "case.document_not_recorded",
     "case.download_link_expired",
     "case.download_link_network_bound",
     "case.download_link_used",
@@ -232273,6 +233121,7 @@
     "form.questions_are_the_instances",
     "form.reply_needs_an_email",
     "form.submission_file_not_found",
+    "form.submission_file_not_recorded",
     "form.submission_not_found",
     "form.this_form_has_no_such_file",
     "geo.country_code_not_allowed",
@@ -232820,6 +233669,7 @@
     "payments.payable_not_found",
     "payments.payment_not_found",
     "payments.receipt_not_found",
+    "payments.receipt_not_recorded",
     "payments.reject_reason_required",
     "payments.return_url_not_allowed",
     "price.list_currency_mismatch",
@@ -233045,6 +233895,7 @@
     "storage.location_holds_objects",
     "storage.location_in_migration",
     "storage.location_in_use",
+    "storage.location_keeps_copies",
     "storage.location_name_invalid",
     "storage.location_name_taken",
     "storage.location_not_found",
@@ -233125,6 +233976,7 @@
     "transfer.destination.in_use",
     "transfer.destination.not_found",
     "transfer.download_expired",
+    "transfer.download_not_recorded",
     "transfer.download_refused",
     "transfer.export.entries.type_required",
     "transfer.export.entries.unknown_type",

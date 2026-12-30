@@ -2175,6 +2175,15 @@ endpoints:
     dependsOn:
       - PATCH /me/profile
     settings: []
+  - id: POST /me/profile/phone/code
+    method: POST
+    path: /me/profile/phone/code
+    tier: 2
+    area: profile
+    auth: user
+    featureFlag: —
+    dependsOn: []
+    settings: []
   - id: POST /me/profile/phone/confirm
     method: POST
     path: /me/profile/phone/confirm
