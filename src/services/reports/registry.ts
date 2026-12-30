@@ -95,6 +95,10 @@ export function toCatalogItem(def: ReportDefinition, locale: string): ReportCata
     // Published so the schedule form can offer the metrics this report actually
     // means something by, rather than a free-text box that accepts a typo.
     alertMetrics: def.alertMetrics ?? [],
+    alertMetricLabels: localiseLabelled(
+      (def.alertMetrics ?? []).map((key) => ({ key, label: key, ...def.alertMetricLabels?.[key] })),
+      locale,
+    ),
     // The declaration, never the machinery: the panel needs to know which
     // columns identify a cell and which figures may be opened. `run`, the
     // record permission and the personal one stay on the server.

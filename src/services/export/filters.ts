@@ -1,3 +1,4 @@
+import { namedInRefusal } from "../../i18n/filter-labels.js";
 import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
 import { coerceSchemaValue, schemaDefaults, type TinySchema } from "../../utils/tiny-schema.js";
 import {
@@ -118,13 +119,15 @@ export function applyFilterSchema(
       throw new BadRequestError({
         messageKey: "transfer.unknown_filter",
         params: { filter: key },
+        details: { filter: key },
       });
     }
     const coerced = coerceSchemaValue(property, raw);
     if (!coerced.ok) {
       throw new BadRequestError({
         messageKey: "transfer.invalid_filter",
-        params: { filter: key },
+        ...namedInRefusal({ filter: { ...property, key } }),
+        details: { filter: key },
       });
     }
     out[key] = coerced.value;
@@ -134,7 +137,8 @@ export function applyFilterSchema(
     if (out[required] === undefined) {
       throw new BadRequestError({
         messageKey: "transfer.missing_filter",
-        params: { filter: required },
+        ...namedInRefusal({ filter: { ...properties[required], key: required } }),
+        details: { filter: required },
       });
     }
   }

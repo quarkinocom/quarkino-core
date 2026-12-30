@@ -151,7 +151,8 @@ be added, `PUT /admin/dashboard/layout` saves order, size (`S M L XL`), title, c
   time series, a list, a status, a feed. Show an unknown kind as a plain box.
 - One widget may fail (`error: true`) or be stale (`stale`, `cachedAt`) while the rest are right.
   `unavailable` names placements of the saved layout that could not be shown.
-- `configSchema` in the catalogue is enough to build each widget's settings form.
+- `configSchema` in the catalogue is enough to build each widget's settings form: its properties carry
+  `label`, `description` and `options` in the request's language, as a report's filters do.
 - Titles, descriptions, the catalogue's `categories` (the picker's headings, in order) and a tile's
   fixed row labels come in the request's language (#20 D14). A `titleKey`, `descriptionKey` or
   `labelKey` of null marks a literal: a tile's own title, or a module's widget with no message.
@@ -1503,7 +1504,9 @@ A schedule says whose it is (`organization {id, name}`): on one of another organ
 or `descriptionKey` of null marks a literal. So do the filters: draw the form from
 `filterSchema.properties`, with `label` over the field, `description` as its hint and, where there
 are `options` (`{ value, label, labelKey }`), a list to choose from. Send the property's own name and
-the option's `value`.
+the option's `value`. The figures a schedule may watch are `alertMetricLabels` (`{ key, label, labelKey }`): send
+the `key` as `anomalyRule.metric`. A refused filter names it by its label, and `details.filter` is its
+property: mark that field.
 
 ### `exports`
 

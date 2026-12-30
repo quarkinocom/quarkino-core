@@ -109,6 +109,9 @@ const returnsByReason: ReportDefinition = defineReport({
   // claim's, so a band on it would compare two windows that mean subtly
   // different things.
   alertMetrics: ["claimsRaised"],
+  alertMetricLabels: {
+    claimsRaised: { label: "Claims raised", labelKey: "commerce_report.field.claims_raised" },
+  },
   columns: [
     { key: "reasonKey", label: "Reason", labelKey: "commerce_report.field.reason", type: "text" },
     {

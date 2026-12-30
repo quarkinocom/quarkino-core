@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { resolveMessage } from "../../src/i18n/message-catalog.js";
+import { EntryStatus, UserStatus } from "../../src/generated/prisma/enums.js";
 import { runInComposition } from "../../src/modules/composed.js";
 import { firstPartyComposition } from "../../src/modules/first-party-units.js";
+import { redirectListQuerySchema } from "../../src/models/seo/redirect.schemas.js";
+import { MOVEMENT_KINDS } from "../../src/services/inventory/movement-kinds.js";
 import { allExporters } from "../../src/services/export/registry.js";
 import { allImporters } from "../../src/services/import/registry.js";
 import { filterProblems } from "../helpers/filter-words.js";
@@ -66,6 +69,26 @@ describe("the transfer catalogues, each entry", () => {
       expect(filters.length, "no filters composed: the test proves nothing").toBeGreaterThan(20);
       expect(filters.flatMap(([where, filter]) => filterProblems(where, filter, problem))).toEqual(
         [],
+      );
+    }),
+  );
+
+  it(
+    "a filter whose values are a closed list offers exactly that list",
+    inFirstParty(() => {
+      const offered = (exporter: string, filter: string) =>
+        allExporters()
+          .find((def) => def.key === exporter)!
+          .filterSchema.properties[filter]!.options!.map((option) => option.value)
+          .sort();
+      const listed = (values: readonly string[]) => [...values].sort();
+      const redirects = redirectListQuerySchema.properties;
+      expect(offered("people.customers", "status")).toEqual(listed(Object.values(UserStatus)));
+      expect(offered("content.entries", "status")).toEqual(listed(Object.values(EntryStatus)));
+      expect(offered("seo.redirects", "provenance")).toEqual(listed(redirects.provenance.enum));
+      expect(offered("seo.redirects", "matchKind")).toEqual(listed(redirects.matchKind.enum));
+      expect(offered("inventory.stock_movements", "kind")).toEqual(
+        listed(MOVEMENT_KINDS.map((kind) => kind.key)),
       );
     }),
   );

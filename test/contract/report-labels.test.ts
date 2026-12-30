@@ -123,6 +123,22 @@ describe("the reports, each in the catalogue", () => {
   );
 
   it(
+    "every figure a schedule may watch names a label key",
+    inFirstParty(() => {
+      const metrics = allReports().flatMap((def) =>
+        (def.alertMetrics ?? []).map(
+          (key) => [`${def.key} metric ${key}`, def.alertMetricLabels?.[key]] as const,
+        ),
+      );
+      expect(metrics.length, "no metric composed: the test proves nothing").toBeGreaterThan(5);
+      const wrong = metrics
+        .map(([where, word]) => [where, problem(word?.labelKey, word?.label ?? "")] as const)
+        .filter(([, why]) => why !== null);
+      expect(wrong).toEqual([]);
+    }),
+  );
+
+  it(
     "every heading of the picker names a label key",
     inFirstParty(() => {
       const wrong = reportCategories()

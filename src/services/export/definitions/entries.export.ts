@@ -428,6 +428,23 @@ export const entriesExport = defineExporter({
         type: "string",
         label: "Status",
         labelKey: "content_transfer.filter.status.label",
+        options: [
+          {
+            value: "DRAFT",
+            label: "Draft",
+            labelKey: "content_transfer.filter.status.option.draft",
+          },
+          {
+            value: "PUBLISHED",
+            label: "Published",
+            labelKey: "content_transfer.filter.status.option.published",
+          },
+          {
+            value: "ARCHIVED",
+            label: "Archived",
+            labelKey: "content_transfer.filter.status.option.archived",
+          },
+        ],
       },
       updatedFrom: {
         type: "string",

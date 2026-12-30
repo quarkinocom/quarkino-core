@@ -115,4 +115,6 @@ export const faCommerceTransfer: Readonly<Record<string, string>> = {
   "commerce_transfer.filter.status.label": "وضعیت",
   "commerce_transfer.filter.updated_from.label": "تغییرکرده از تاریخ",
   "commerce_transfer.filter.updated_to.label": "تغییرکرده تا تاریخ",
+  "commerce_transfer.filter.status.option.active": "فعال",
+  "commerce_transfer.filter.status.option.disabled": "غیرفعال",
 };

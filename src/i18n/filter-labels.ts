@@ -1,5 +1,11 @@
 import { resolveMessage } from "./message-catalog.js";
-import type { TinySchema, TinySchemaOption, TinySchemaProperty } from "../utils/tiny-schema.js";
+import type { MessageTerm, MessageTerms } from "../utils/app-error.js";
+import type {
+  TinySchema,
+  TinySchemaOption,
+  TinySchemaProperty,
+  TinySchemaRule,
+} from "../utils/tiny-schema.js";
 
 /**
  * The words of a declared filter in the reader's language (backlog 1474).
@@ -89,5 +95,46 @@ export function localiseFilterSchema(schema: TinySchema, locale: string): Answer
         answeredFilter(key, filter, locale),
       ]),
     ),
+  };
+}
+
+/** Something a refusal names: by its message in the reader's language, or by its literal. */
+export interface Named {
+  label?: string;
+  labelKey?: string;
+}
+
+/**
+ * The placeholders of a refusal that names things an operator sees by a label.
+ * A literal goes in `params`, for a term is read as a key and not as text.
+ */
+export function namedInRefusal(
+  names: Readonly<Record<string, Named & { key: string }>>,
+  terms: MessageTerms = {},
+): { params: Record<string, string>; terms: MessageTerms } {
+  const params: Record<string, string> = {};
+  const words: Record<string, MessageTerm | readonly MessageTerm[]> = { ...terms };
+  for (const [placeholder, { key, label, labelKey }] of Object.entries(names)) {
+    params[placeholder] = label ?? key;
+    if (labelKey) words[placeholder] = labelKey;
+  }
+  return { params, terms: words };
+}
+
+/** What a value had to be, as the words that end "The filter X …". */
+export function ruleBroken(filter: TinySchemaProperty, rule: TinySchemaRule): MessageTerm {
+  if (rule === "minimum" || rule === "maximum")
+    return { key: `validation.value_rule.${rule}`, params: { limit: filter[rule]! } };
+  if (rule !== "one_of") return `validation.value_rule.${rule}`;
+  // A choice in words where every one has a message, else the values as they are spelled.
+  const offered = (choices(filter) ?? []).filter(
+    (option) => !filter.enum || filter.enum.some((value) => String(value) === option.value),
+  );
+  const keys = offered.flatMap((option) => (option.labelKey ? [option.labelKey] : []));
+  return {
+    key: "validation.value_rule.one_of",
+    ...(keys.length === offered.length
+      ? { terms: { allowed: keys } }
+      : { params: { allowed: offered.map((option) => option.label).join(", ") } }),
   };
 }

@@ -1,3 +1,4 @@
+import { namedInRefusal, ruleBroken } from "../../../i18n/filter-labels.js";
 import { BadRequestError } from "../../../utils/app-error.js";
 import { coerceSchemaValue } from "../../../utils/tiny-schema.js";
 import type { DashboardWidgetDefinition } from "./types.js";
@@ -37,6 +38,7 @@ export function validateConfig(
     return {};
   }
   const schema = def.configSchema;
+  const widget = { key: def.key, label: def.title, labelKey: def.titleKey };
   const merged: Record<string, unknown> = { ...(def.defaultConfig ?? {}) };
 
   for (const [key, value] of Object.entries(input)) {
@@ -45,7 +47,8 @@ export function validateConfig(
       if (schema.additionalProperties === false) {
         throw new BadRequestError({
           messageKey: "dashboard.widget_unknown_config_option",
-          params: { widget: def.key, option: key },
+          ...namedInRefusal({ widget, option: { key } }),
+          details: { widget: def.key, option: key },
         });
       }
       merged[key] = value;
@@ -55,7 +58,11 @@ export function validateConfig(
     if (!res.ok)
       throw new BadRequestError({
         messageKey: "dashboard.widget_config_invalid",
-        params: { widget: def.key, option: key, reason: res.reason },
+        ...namedInRefusal(
+          { widget, option: { ...prop, key } },
+          { reason: ruleBroken(prop, res.rule) },
+        ),
+        details: { widget: def.key, option: key },
       });
     merged[key] = res.value;
   }
@@ -64,7 +71,8 @@ export function validateConfig(
     if (merged[key] === undefined) {
       throw new BadRequestError({
         messageKey: "dashboard.widget_config_required",
-        params: { widget: def.key, option: key },
+        ...namedInRefusal({ widget, option: { ...schema.properties[key], key } }),
+        details: { widget: def.key, option: key },
       });
     }
   }

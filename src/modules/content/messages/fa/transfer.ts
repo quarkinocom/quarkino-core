@@ -43,4 +43,12 @@ export const faContentTransfer: Readonly<Record<string, string>> = {
   "content_transfer.filter.status.label": "وضعیت",
   "content_transfer.filter.updated_from.label": "تغییرکرده از تاریخ",
   "content_transfer.filter.updated_to.label": "تغییرکرده تا تاریخ",
+  "content_transfer.filter.status.option.draft": "پیش‌نویس",
+  "content_transfer.filter.status.option.published": "منتشرشده",
+  "content_transfer.filter.status.option.archived": "بایگانی‌شده",
+  "content_transfer.filter.origin.option.manual": "ساختهٔ یک نفر",
+  "content_transfer.filter.origin.option.automatic": "ساختهٔ سامانه",
+  "content_transfer.filter.match_kind.option.exact": "یک نشانی دقیق",
+  "content_transfer.filter.match_kind.option.pattern": "الگویی از نشانی‌ها",
+  "content_transfer.filter.match_kind.option.address": "الگوی نشانی تغییرکردهٔ یک نوع محتوا",
 };

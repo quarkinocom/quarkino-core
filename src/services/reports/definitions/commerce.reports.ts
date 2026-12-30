@@ -445,6 +445,11 @@ const revenueOverTime: ReportDefinition = defineReport({
   // Deliberately not `currencies` — a shop that took its first pound sterling
   // is not an anomaly, it is a Tuesday.
   alertMetrics: ["windowGrossMinor", "windowNetMinor", "windowOrders"],
+  alertMetricLabels: {
+    windowGrossMinor: { label: "Gross", labelKey: "commerce_report.field.gross" },
+    windowNetMinor: { label: "Net", labelKey: "commerce_report.field.net" },
+    windowOrders: { label: "Orders", labelKey: "commerce_report.field.orders" },
+  },
   columns: [
     { key: "period", label: "Period", labelKey: "commerce_report.field.period", type: "text" },
     {

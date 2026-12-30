@@ -138,6 +138,26 @@ export const reportCatalogResponseSchema = {
           scoped: { type: "boolean" },
           openPeriodTtlSeconds: { type: "integer" },
           alertMetrics: { type: "array", items: { type: "string" } },
+          alertMetricLabels: {
+            type: "array",
+            description: "Each of `alertMetrics`, in its order, in the request's language.",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["key", "label", "labelKey"],
+              properties: {
+                key: {
+                  type: "string",
+                  description: "What a schedule's `anomalyRule.metric` takes.",
+                },
+                label: { type: "string" },
+                labelKey: {
+                  type: ["string", "null"],
+                  description: "The message `label` came from; null when it is a literal.",
+                },
+              },
+            },
+          },
           drillThrough: drillThroughSpecSchema,
         },
       },

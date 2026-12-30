@@ -483,6 +483,11 @@ const notificationDeliveryAnalytics: ReportDefinition = defineReport({
     },
   ],
   alertMetrics: ["totalSends", "totalFailed", "totalTerminal"],
+  alertMetricLabels: {
+    totalSends: { label: "Sends", labelKey: "kernel_report.field.sends" },
+    totalFailed: { label: "Failed", labelKey: "kernel_report.field.failed" },
+    totalTerminal: { label: "Failed: terminal", labelKey: "kernel_report.field.failed_terminal" },
+  },
   async run(ctx) {
     const rows = await loadNotificationAnalytics({
       from: ctx.window.from,

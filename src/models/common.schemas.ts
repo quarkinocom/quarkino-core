@@ -470,8 +470,8 @@ export const RETURN_URL_DESCRIPTION =
   "result page.";
 
 /**
- * What a report and an exporter declare their filters in, as the catalogues
- * answer it: a small JSON Schema, each filter with its words (backlog 1474).
+ * What a report and an exporter declare their filters in, and a dashboard widget
+ * its settings, as the catalogues answer it: a small JSON Schema, each filter with its words (backlog 1474).
  */
 export const declaredFilterSchema = {
   ...openResponse(OPEN_REASON.jsonSchema),

@@ -7,11 +7,16 @@ import type { DashboardWidgetDefinition, WidgetData } from "./types.js";
 function thrown(fn: () => unknown): {
   messageKey?: string;
   messageParams?: Record<string, unknown>;
+  messageTerms?: Record<string, unknown>;
 } {
   try {
     fn();
   } catch (e) {
-    return e as { messageKey?: string; messageParams?: Record<string, unknown> };
+    return e as {
+      messageKey?: string;
+      messageParams?: Record<string, unknown>;
+      messageTerms?: Record<string, unknown>;
+    };
   }
   throw new Error("expected the call to throw");
 }
@@ -71,17 +76,23 @@ describe("widget config validation (M19 T19.2)", () => {
 
   it("rejects an out-of-enum, wrong-type, out-of-range, or unknown key", () => {
     // The message is keyed (dashboard.widget_config_invalid); the specific reason
-    // travels as the `reason` param.
-    const reasonOf = (input: Record<string, unknown>): string => {
+    // travels as the `reason` term, a phrase of the catalogue.
+    const reasonOf = (input: Record<string, unknown>) => {
       const err = thrown(() => validateConfig(configurable, input));
       expect(err.messageKey).toBe("dashboard.widget_config_invalid");
-      return String(err.messageParams?.reason ?? "");
+      return err.messageTerms?.reason;
     };
-    expect(reasonOf({ role: "ROOT" })).toMatch(/must be one of/);
-    expect(reasonOf({ role: 5 })).toMatch(/must be a string/);
-    expect(reasonOf({ limit: 0 })).toMatch(/≥ 1/);
-    expect(reasonOf({ limit: 999 })).toMatch(/≤ 100/);
-    expect(reasonOf({ limit: 1.5 })).toMatch(/must be an integer/);
+    expect(reasonOf({ role: "ROOT" })).toMatchObject({ key: "validation.value_rule.one_of" });
+    expect(reasonOf({ role: 5 })).toBe("validation.value_rule.string");
+    expect(reasonOf({ limit: 0 })).toEqual({
+      key: "validation.value_rule.minimum",
+      params: { limit: 1 },
+    });
+    expect(reasonOf({ limit: 999 })).toEqual({
+      key: "validation.value_rule.maximum",
+      params: { limit: 100 },
+    });
+    expect(reasonOf({ limit: 1.5 })).toBe("validation.value_rule.integer");
     expect(thrown(() => validateConfig(configurable, { nope: true })).messageKey).toBe(
       "dashboard.widget_unknown_config_option",
     );

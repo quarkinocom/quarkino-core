@@ -115,4 +115,6 @@ export const enCommerceTransfer: Readonly<Record<string, string>> = {
   "commerce_transfer.filter.status.label": "Status",
   "commerce_transfer.filter.updated_from.label": "Changed from",
   "commerce_transfer.filter.updated_to.label": "Changed until",
+  "commerce_transfer.filter.status.option.active": "Active",
+  "commerce_transfer.filter.status.option.disabled": "Disabled",
 };

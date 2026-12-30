@@ -541,6 +541,8 @@ export interface ReportDefinition {
    * one that matters.
    */
   alertMetrics?: string[];
+  /** What each of `alertMetrics` is called: its column's own word, as a rule. */
+  alertMetricLabels?: Readonly<Record<string, { label: string; labelKey?: string }>>;
   /**
    * The records behind this report's numbers (M59 T59.2), or absent.
    *
@@ -579,6 +581,8 @@ export interface ReportCatalogItem {
   openPeriodTtlSeconds: number;
   /** The metrics a schedule may set an anomaly band on; empty when none. */
   alertMetrics: string[];
+  /** The same metrics, in the same order, each in the request's language. */
+  alertMetricLabels: { key: string; label: string; labelKey: string | null }[];
   /**
    * What may be drilled into, or null (M59 T59.2 AC 1).
    *

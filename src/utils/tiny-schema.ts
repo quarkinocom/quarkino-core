@@ -10,9 +10,8 @@
  * on the first edge case one of them met and the other did not.
  *
  * Ajv is deliberately not used here. The declarations are code-owned rather
- * than user-supplied, the subset is five keywords wide, and the error messages
- * this produces name the option and the reason in the shape the i18n catalog
- * already carries.
+ * than user-supplied, the subset is five keywords wide, and a refusal here
+ * names the rule that was broken, which `i18n/filter-labels.ts` puts in words.
  */
 
 /** One of the values a filter offers, in words. */
@@ -50,43 +49,45 @@ export interface TinySchema {
   additionalProperties?: boolean;
 }
 
+/** What a refused value broke: the type it is not, or the keyword it is outside of. */
+export type TinySchemaRule = TinySchemaProperty["type"] | "one_of" | "minimum" | "maximum";
+
 export type TinySchemaResult =
-  { ok: true; value: string | number | boolean } | { ok: false; reason: string };
+  { ok: true; value: string | number | boolean } | { ok: false; rule: TinySchemaRule };
 
 /**
  * Check one value against one declared property.
  *
- * Returns the reason rather than throwing so both callers can decide what a
+ * Returns the rule it broke rather than throwing so both callers can decide what a
  * failure means — strict at save/request time, lenient at read time where a
  * stored value that no longer fits a changed schema must fall back to its
  * default rather than 500 a dashboard.
  */
 export function coerceSchemaValue(prop: TinySchemaProperty, raw: unknown): TinySchemaResult {
   if (prop.type === "boolean") {
-    if (typeof raw !== "boolean") return { ok: false, reason: "must be a boolean" };
+    if (typeof raw !== "boolean") return { ok: false, rule: "boolean" };
     return { ok: true, value: raw };
   }
   if (prop.type === "string") {
-    if (typeof raw !== "string") return { ok: false, reason: "must be a string" };
+    if (typeof raw !== "string") return { ok: false, rule: "string" };
     if (prop.enum && !prop.enum.includes(raw)) {
-      return { ok: false, reason: `must be one of ${prop.enum.join(", ")}` };
+      return { ok: false, rule: "one_of" };
     }
     return { ok: true, value: raw };
   }
   // number | integer
-  if (typeof raw !== "number" || Number.isNaN(raw))
-    return { ok: false, reason: "must be a number" };
+  if (typeof raw !== "number" || Number.isNaN(raw)) return { ok: false, rule: "number" };
   if (prop.type === "integer" && !Number.isInteger(raw)) {
-    return { ok: false, reason: "must be an integer" };
+    return { ok: false, rule: "integer" };
   }
   if (prop.enum && !prop.enum.includes(raw)) {
-    return { ok: false, reason: `must be one of ${prop.enum.join(", ")}` };
+    return { ok: false, rule: "one_of" };
   }
   if (prop.minimum !== undefined && raw < prop.minimum) {
-    return { ok: false, reason: `must be ≥ ${prop.minimum}` };
+    return { ok: false, rule: "minimum" };
   }
   if (prop.maximum !== undefined && raw > prop.maximum) {
-    return { ok: false, reason: `must be ≤ ${prop.maximum}` };
+    return { ok: false, rule: "maximum" };
   }
   return { ok: true, value: raw };
 }

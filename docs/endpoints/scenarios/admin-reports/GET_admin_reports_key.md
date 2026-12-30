@@ -127,6 +127,7 @@ entirely, which is what the old shape did.
 | 17  | 422 🔴     | `from` after `to`                                                                                                                                      | 422 `VALIDATION_FAILED` on `from`, `report.window_reversed`, both days in `fieldParams`; the same day on both ends is a one-day window (#134) |
 | 18  | 503 🔴     | `format=csv` with personal columns, and the audit row of the collection cannot be written (in `test/integration/submissions-export-migration.test.ts`) | 503 `transfer.download_not_recorded` and no file; 200 once it can                                                                             |
 | L1  | 200 🔴     | a run cached by a hard read in `fa`, read soft in `en` and in `fa` (in `test/endpoint/admin/report-labels.test.ts`)                                    | both reads are cache hits, each in its reader's language: the report's label, its columns and its series, with their keys                     |
+| L3  | 400 🔴     | a wrong value and a filter the report does not have, read in `fa` and `en` (in the same file)                                                          | the sentence names the filter, the report and the choices by their labels; what is not declared, as it was sent; the keys in `details`        |
 
 ## The CSV is counted as the file it is — F-080
 

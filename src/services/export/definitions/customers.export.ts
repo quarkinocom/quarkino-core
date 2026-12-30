@@ -246,6 +246,18 @@ export const customersExport = defineExporter({
         type: "string",
         label: "Status",
         labelKey: "commerce_transfer.filter.status.label",
+        options: [
+          {
+            value: "ACTIVE",
+            label: "Active",
+            labelKey: "commerce_transfer.filter.status.option.active",
+          },
+          {
+            value: "DISABLED",
+            label: "Disabled",
+            labelKey: "commerce_transfer.filter.status.option.disabled",
+          },
+        ],
       },
       createdFrom: {
         type: "string",

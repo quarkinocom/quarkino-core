@@ -1,3 +1,4 @@
+import { localiseFilterSchema } from "../../../i18n/filter-labels.js";
 import { composedMap } from "../../../modules/composed.js";
 import { CAPABILITIES, type AnyCapability } from "../../authz/capabilities.js";
 import { grantsSpeakForTheInstance } from "../../authz/admin-access.js";
@@ -144,7 +145,7 @@ export function toCatalogItem(def: DashboardWidgetDefinition, locale: string): W
     sizes: def.sizes,
     defaultSize: def.sizes[0]!,
     configurable: def.configurable,
-    configSchema: def.configSchema,
+    ...(def.configSchema ? { configSchema: localiseFilterSchema(def.configSchema, locale) } : {}),
     defaultConfig: def.defaultConfig,
     cacheTtlSeconds: effectiveCacheTtl(def),
   };

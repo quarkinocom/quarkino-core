@@ -110,6 +110,32 @@ describe("GET /admin/exports/ — the exporters in the reader's language", () =>
   });
 });
 
+describe("POST /admin/exports/ — a refused filter in the reader's language", () => {
+  const refused = async (definitionKey: string, filters: object, locale: string) => {
+    const res = await app.inject({
+      method: "POST",
+      url: "/admin/exports/",
+      headers: { cookie, "accept-language": locale },
+      payload: { definitionKey, format: "csv", filters },
+    });
+    expect(res.statusCode).toBe(400);
+    return res.json().error;
+  };
+
+  it("🔴 L3 — names the filter by its label, with its key in `details`", async () => {
+    expect(await refused("engagement.form_submissions", {}, "fa")).toMatchObject({
+      key: "transfer.missing_filter",
+      message: "این خروجی به صافی «فرم» نیاز دارد.",
+      details: { filter: "formId" },
+    });
+    expect(await refused("seo.redirects", { enabled: "maybe" }, "en")).toMatchObject({
+      key: "transfer.invalid_filter",
+      message: "The value given for the filter “Enabled” is not valid.",
+      details: { filter: "enabled" },
+    });
+  });
+});
+
 describe("GET /admin/imports/ — the importers in the reader's language", () => {
   it("🔴 L1 — an importer's own words are Persian, and its columns carry the exporter's keys", async () => {
     const fa = await get("/admin/imports/", "fa");
