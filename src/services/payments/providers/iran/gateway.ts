@@ -117,9 +117,31 @@ export type VerifyAnswer =
       chargeId?: string;
     }
   | { kind: "cancelled"; status?: string }
-  | { kind: "failed"; reason: "declined" | "configuration" | "amount_mismatch"; status?: string }
+  /**
+   * It ends the attempt, so it is only for an answer that says the payment was
+   * not made or was given back, or that it was made for another amount.
+   */
+  | { kind: "failed"; reason: "declined" | "amount_mismatch"; status?: string }
+  /** Any other answer: see {@link undecided}. */
+  | { kind: "undecided"; configuration: boolean; status?: string }
   /** The gateway does not know this payment: a forged or truncated return. */
   | { kind: "unknown" };
+
+/**
+ * An answer to verify that says nothing of the money: a rate limit, a fault of
+ * the gateway's, a code nobody documents, or our own setup refused (a wrong
+ * merchant, an address not registered). The payer may have paid, so the attempt
+ * stays open, for a second return and for the re-check, and they are told it is
+ * being checked. Unlike no answer at all, it speaks of this attempt alone: the
+ * re-check goes on to the gateway's others.
+ */
+export function undecided(code: string | number | null, configuration = false): VerifyAnswer {
+  return {
+    kind: "undecided",
+    configuration,
+    ...(code === null || code === "" ? {} : { status: String(code) }),
+  };
+}
 
 export interface IranGatewaySpec {
   key: string;
@@ -371,9 +393,16 @@ export function defineIranGateway(spec: IranGatewaySpec): PaymentProvider {
         const context = { method, attempt, providerRef, amount };
         const asked = await outcomeOf(await spec.lookup!(context), { ...context, query: {} });
         // Not paid, by the gateway's word now: closed as what the payer did.
-        return asked.kind === "failed" && asked.reason === "declined"
-          ? { kind: says, providerRef, reason: "declined", status: asked.status ?? "not_paid" }
-          : asked;
+        if (asked.kind === "failed" && asked.reason === "declined") {
+          return {
+            kind: says,
+            providerRef,
+            reason: "declined",
+            status: asked.status ?? "not_paid",
+          };
+        }
+        // Not said: their own page still tells them what their browser carried.
+        return asked.kind === "pending" ? { ...asked, says } : asked;
       } catch (error) {
         return unanswered(error, attempt, providerRef, says);
       }
@@ -450,6 +479,17 @@ export function defineIranGateway(spec: IranGatewaySpec): PaymentProvider {
           providerRef,
           ...(answer.status ? { status: answer.status } : {}),
         };
+      case "undecided":
+        logger[answer.configuration ? "error" : "warn"](
+          {
+            gateway: spec.key,
+            transactionId: attempt.id,
+            code: answer.status,
+            configuration: answer.configuration,
+          },
+          "payment gateway: verify did not say whether it was paid; left for the re-check",
+        );
+        return { kind: "pending", providerRef };
       case "failed":
         if (answer.reason !== "declined") {
           logger.error(
@@ -501,8 +541,7 @@ export function defineIranGateway(spec: IranGatewaySpec): PaymentProvider {
             providerRef,
             reason: "amount_mismatch",
             status: answer.status,
-            // -1 is what a gateway file answers for "it named none".
-            ...(paid !== null && paid >= 0 ? { reportedMinor: paid } : {}),
+            ...(paid !== null ? { reportedMinor: paid } : {}),
             ...(reversalFailed ? { reversalFailed } : {}),
           };
         }

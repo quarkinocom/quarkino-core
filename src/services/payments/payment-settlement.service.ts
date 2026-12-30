@@ -431,6 +431,7 @@ export async function settle(
     await told.kind.afterClosed?.(told.id, closed, {
       transactionId: current.id,
       providerKey: current.providerKey,
+      begun: settled.providerRef !== null,
       actor: actorOf(evidence),
     });
   }

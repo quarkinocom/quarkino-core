@@ -105,11 +105,11 @@ describe("POST /payments/return/{providerKey} — PayPing, start to return", () 
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
   });
 
-  it("a verify refused fails the attempt", async () => {
+  it("🔴 a verify refused with no word on the money leaves the attempt pending", async () => {
     const { deposit } = await started();
     gw.gatewaySays({ status: 400, body: { metaData: { code: 133 } } });
-    expect(gw.resultOf(await gw.returnByPost(app, "payping", callback("555")))).toBe("failed");
-    expect(await gw.attemptStatus(deposit.transactionId)).toBe("FAILED");
+    expect(gw.resultOf(await gw.returnByPost(app, "payping", callback("555")))).toBe("pending");
+    expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
   });
 
   it("🔴 a verify still processing (202) or timing out leaves the attempt pending", async () => {

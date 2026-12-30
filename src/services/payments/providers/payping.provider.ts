@@ -2,6 +2,7 @@ import { credential, type GatewayMethod } from "./iran/config.js";
 import {
   defineIranGateway,
   gatewayRefused,
+  undecided,
   queryValue,
   type VerifyAnswer,
   type VerifyContext,
@@ -165,14 +166,10 @@ export const paypingPaymentProvider = defineIranGateway({
     if (code === 122) return { kind: "unknown" };
     if (code === 137) return { kind: "failed", reason: "amount_mismatch", status: "137" };
     if (code === 121 || code === 127) return { kind: "cancelled", status: String(code) };
-    return {
-      kind: "failed",
-      reason:
-        status === 401 || status === 403 || (code !== null && CONFIGURATION.has(code))
-          ? "configuration"
-          : "declined",
-      status: String(code ?? status),
-    };
+    return undecided(
+      code ?? status,
+      status === 401 || status === 403 || (code !== null && CONFIGURATION.has(code)),
+    );
   },
 
   reverse,

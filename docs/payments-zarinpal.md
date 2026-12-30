@@ -156,15 +156,21 @@ Everything else can be one class.
 | `100`         | success                                                           | first verify — settle                                                                           |
 | `101`         | **already verified**                                              | settle idempotently; **not** an error                                                           |
 | `-9`          | validation (merchant id, callback, description, amount, referrer) | the setup's, if `validations` names fields and `amount` is not one; else this payment's refusal |
-| `-10` / `-11` | merchant id or IP wrong; terminal inactive                        | configuration; an ops alert, not a customer error                                               |
-| `-12`         | too many attempts                                                 | at start: 502, try again; the method is not told to be unavailable                              |
+| `-10` / `-11` | merchant id or IP wrong; terminal inactive                        | configuration; an ops alert. At verify the attempt stays open                                   |
+| `-12`         | too many attempts                                                 | no answer: at start 502, try again; at verify the attempt stays open                            |
 | `-14`         | callback domain mismatch                                          | configuration                                                                                   |
 | `-41`         | over 100,000,000 tomans                                           | refuse before calling                                                                           |
 | `-50`         | amount mismatch at verify                                         | the currency trap, or tampering — never settle                                                  |
 | `-51`         | not a paid session                                                | the ordinary "customer abandoned" path                                                          |
-| `-53`         | session belongs to another merchant                               | 🔒 refuse and alert                                                                             |
+| `-53`         | session belongs to another merchant                               | 🔒 never settle; alert; the attempt stays open                                                  |
 | `-54`         | invalid authority                                                 | refuse                                                                                          |
 | `-60`…`-63`   | reverse-specific                                                  | only if option 2 above is taken                                                                 |
+
+At verify only `-51` says "not paid". `-50` ends the attempt too, flagged for an operator; every other refusal
+leaves it open for the re-check. The codes are ZarinPal's
+[error list](https://www.zarinpal.com/docs/paymentGateway/errorList), read again on 2026-12-30. No public page shows the
+body of a refusal, so the shape of `validations` under `-9` is not documented: a `-9` that cannot be read is taken as
+this payment's refusal.
 
 🔒 **None of ZarinPal's own message strings reach a log, an alert or a ledger row** — the M45 rule
 (record the error **class**, never the provider's words) applies here, and a gateway error string is

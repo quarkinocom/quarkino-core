@@ -104,12 +104,12 @@ describe("GET /payments/return/{providerKey} — NextPay, start to return", () =
     expect(await gw.balanceOf(deposit.walletId)).toBe(0);
   });
 
-  it("a verify refused for the configuration fails the attempt", async () => {
+  it("🔴 a verify refused for the configuration leaves the attempt pending", async () => {
     const { deposit } = await started();
     gw.gatewaySays({ body: { code: -33 } });
 
-    expect(gw.resultOf(await back())).toBe("failed");
-    expect(await gw.attemptStatus(deposit.transactionId)).toBe("FAILED");
+    expect(gw.resultOf(await back())).toBe("pending");
+    expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
   });
 
   it("🔴 a verify that times out leaves the attempt pending", async () => {

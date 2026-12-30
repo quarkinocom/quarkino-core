@@ -3,6 +3,7 @@ import {
   codeOf,
   defineIranGateway,
   gatewayRefused,
+  undecided,
   queryValue,
   type VerifyAnswer,
   type LookupContext,
@@ -132,7 +133,9 @@ async function ask(context: LookupContext): Promise<VerifyAnswer> {
       return { kind: "unknown" };
     case 3:
       return { kind: "failed", reason: "declined", status: "expired" };
+    case 4:
+      return { kind: "failed", reason: "declined", status: "code_4" };
     default:
-      return { kind: "failed", reason: "declined", status: `code_${code ?? "none"}` };
+      return undecided(`code_${code ?? "none"}`);
   }
 }

@@ -1,11 +1,10 @@
 import { failWalletDeposit, type TopUpPaymentRequest } from "../../modules/wallet/public/index.js";
 import { WALLET_DEPOSIT_KIND } from "../../modules/payments/public/payables.js";
 import { findLatestPaymentTransactionFor } from "../../repositories/payments/payment-transaction.repository.js";
-import { AppError, ValidationError } from "../../utils/app-error.js";
+import { ValidationError } from "../../utils/app-error.js";
 import { listPayableMethods } from "./my-payments.service.js";
 import { resolveDefaultPaymentProviderKey } from "./payment-provider.service.js";
-import { settle } from "./payment-settlement.service.js";
-import { startPayment, type PaymentSession } from "./payment-start.service.js";
+import { isRefusedStart, startPayment, type PaymentSession } from "./payment-start.service.js";
 
 /**
  * Paying into a wallet (M29 T29.17d), the half that takes the money.
@@ -49,17 +48,15 @@ export async function startDepositPayment(
     // A method that is not enabled, or cannot take the currency, is refused
     // before an attempt is written. The deposit was opened for this payment
     // alone, so it is closed and not left waiting for money nobody was asked
-    // for. Where an attempt WAS written (the gateway failed after it), the
-    // deposit stays open: whatever confirms that attempt has to find it.
+    // for. Where an attempt WAS written, the start has closed both if the
+    // gateway refused; if it did not answer they stay open, for whatever
+    // confirms that attempt has to find the deposit.
     const attempt = await findLatestPaymentTransactionFor(WALLET_DEPOSIT_KIND, request.depositId);
     if (!attempt) {
       await failWalletDeposit(request.depositId, "CANCELLED");
       throw error;
     }
     if (!notSetUp(error)) throw error;
-    // The gateway holds no payment, and will never confirm one: the attempt is
-    // closed, and the deposit with it.
-    await settle(attempt.id, "FAILED", { source: "gateway-not-set-up" });
     return refusedForWantOfAMethod(request);
   }
 }
@@ -69,10 +66,9 @@ const NOT_SET_UP = new Set([
   "payment_gateway.not_configured",
   "payment_gateway.gateway_unavailable",
 ]);
-// A gateway that did not answer has the second key too, as a 502: it may hold a
-// payment, so that attempt stays open for whatever confirms it.
+// A gateway that did not answer has the second key too, as a 502, which is no refusal.
 const notSetUp = (error: unknown): boolean =>
-  error instanceof AppError && error.statusCode === 400 && NOT_SET_UP.has(error.messageKey ?? "");
+  isRefusedStart(error) && NOT_SET_UP.has(error.messageKey ?? "");
 
 /**
  * What the buyer is told, in terms of what their client can do next. "Try again

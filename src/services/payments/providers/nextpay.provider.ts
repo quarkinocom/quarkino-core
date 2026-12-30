@@ -3,6 +3,7 @@ import {
   codeOf,
   defineIranGateway,
   gatewayRefused,
+  undecided,
   queryValue,
   type LookupContext,
   type VerifyAnswer,
@@ -110,9 +111,5 @@ async function ask({ method, providerRef, amount }: LookupContext): Promise<Veri
   if (code === -2 || code === -4) return { kind: "cancelled", status: String(code) };
   if (code === -34 || code === -37 || code === -38) return { kind: "unknown" };
   if (code === -24) return { kind: "failed", reason: "amount_mismatch", status: "-24" };
-  return {
-    kind: "failed",
-    reason: code !== null && CONFIGURATION.has(code) ? "configuration" : "declined",
-    ...(code !== null ? { status: String(code) } : {}),
-  };
+  return undecided(code, code !== null && CONFIGURATION.has(code));
 }

@@ -79,6 +79,7 @@ describe("GET /payments/return/{providerKey} — Vandar, start to return", () =>
     const res = await gw.tryDeposit(app, "vandar", 250_000);
     expect(res.statusCode).toBe(400);
     expect(res.json()).toMatchObject({ error: { key: "payment_gateway.gateway_refused" } });
+    expect(await gw.depositAndAttempt()).toEqual({ deposits: ["FAILED"], attempts: ["FAILED"] });
   });
 
   it("a verified payment settles the attempt and credits the wallet", async () => {

@@ -253,6 +253,9 @@ export const orderPayableKind = definePayableKind({
             ? { messageKey: CANCELLED_AT_THE_GATEWAY }
             : {}),
         note: closed.reason ?? null,
+        // An attempt that was never begun is not the one the order names: a
+        // card payment still open there stays the one that is resumed.
+        keepAttempt: context.begun === false,
       },
       operator,
     );

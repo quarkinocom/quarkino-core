@@ -76,6 +76,7 @@ describe("GET /payments/return/{providerKey} — BitPay (bitpay.ir), start to re
       const res = await gw.tryDeposit(app, "bitpay_ir", 250_000);
       expect(res.statusCode).toBe(400);
       expect(res.json()).toMatchObject({ error: { key: "payment_gateway.gateway_refused" } });
+      expect(await gw.depositAndAttempt()).toEqual({ deposits: ["FAILED"], attempts: ["FAILED"] });
     },
   );
 
