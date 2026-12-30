@@ -141,6 +141,16 @@ interface Row {
  * control does not reach needs a row of its own below.
  */
 const BY_EXEMPTION: Record<string, Row> = {
+  "store.ts → organizationsWithShards": {
+    control: "instance-wide",
+    reason:
+      "the rebuild a write of content asks for, run apart from the request: which organisations have documents of their own, and each one's spare documents by its id. Nothing of it reaches the caller.",
+  },
+  "store.ts → dropOtherShards": {
+    control: "instance-wide",
+    reason:
+      "the rebuild a write of content asks for, run apart from the request: which organisations have documents of their own, and each one's spare documents by its id. Nothing of it reaches the caller.",
+  },
   "order.repository.ts → findCouponCodesForOrders": {
     control: "access-check",
     via: ["findOrderInOrganization", "listOrders"],
