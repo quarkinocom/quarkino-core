@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const SENT = { accepted: 1, duplicates: 0, skipped: [], notEnqueued: 0, failed: 0 };
 const notifyMock = vi.hoisted(() => ({
-  notify: vi.fn(async (..._args: unknown[]) => ({
+  notify: vi.fn(async (_event: string, _context: unknown, _options: Record<string, unknown>) => ({
     accepted: 1,
     duplicates: 0,
     skipped: [] as string[],
