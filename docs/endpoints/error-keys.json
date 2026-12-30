@@ -818,6 +818,13 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "automation.field_shape.web_address",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "automation.not_configured",
       "unit": "kernel",
       "statuses": [400],
@@ -859,6 +866,12 @@
       "unit": "kernel",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "automation.provider_settings_missing",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "automation.provider_unknown",

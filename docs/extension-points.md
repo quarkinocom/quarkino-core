@@ -700,24 +700,27 @@ deprecated point that goes needs the merge request to be a breaking one.
 
 ## `translationProviders`
 
-| Key         | Owner  |
-| ----------- | ------ |
-| `http_json` | kernel |
-| `echo`      | kernel |
+| Key                 | Owner  |
+| ------------------- | ------ |
+| `openai_compatible` | kernel |
+| `http_json`         | kernel |
+| `echo`              | kernel |
 
 ## `generationProviders`
 
-| Key         | Owner  |
-| ----------- | ------ |
-| `http_json` | kernel |
-| `echo`      | kernel |
+| Key                 | Owner  |
+| ------------------- | ------ |
+| `openai_compatible` | kernel |
+| `http_json`         | kernel |
+| `echo`              | kernel |
 
 ## `visionProviders`
 
-| Key         | Owner  |
-| ----------- | ------ |
-| `http_json` | kernel |
-| `echo`      | kernel |
+| Key                 | Owner  |
+| ------------------- | ------ |
+| `openai_compatible` | kernel |
+| `http_json`         | kernel |
+| `echo`              | kernel |
 
 ## `filterPoints`
 
@@ -1703,6 +1706,7 @@ No entries yet.
 | `newsletter_subscriber.unsubscribe`           | kernel |
 | `media.rescan`                                | kernel |
 | `order.excess_refunded`                       | kernel |
+| `automation_provider.verify`                  | kernel |
 
 ## `clientScopes`
 

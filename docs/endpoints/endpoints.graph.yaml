@@ -3351,6 +3351,18 @@ endpoints:
     dependsOn:
       - POST /admin/automation/providers
     settings: []
+  - id: POST /admin/automation/providers/{id}/verify
+    method: POST
+    path: /admin/automation/providers/{id}/verify
+    tier: 4
+    area: admin-automation
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/automation/providers
+    settings:
+      - automation_actor_calls_per_hour
+      - automation_instance_calls_per_hour
   - id: GET /admin/automation/suggestion-quality
     method: GET
     path: /admin/automation/suggestion-quality

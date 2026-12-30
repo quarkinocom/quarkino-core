@@ -211,17 +211,95 @@ What exists instead, and none of it is the ceiling under another name:
   provider, immediately and for every purpose.
 - **Rate limits**, per actor and instance-wide. The instance-wide one is not redundant: without it,
   twenty operators inside their own allowance are twenty times the allowance.
-- **One ledger** for translation and assist. The monthly figure an alert is measured against has to
+- **One ledger** for translation, assist and vision. The monthly figure an alert is measured against has to
   be the whole spend, and refusals are recorded too — "we declined to spend this" is what an operator
   asking why nothing happened needs.
 - **Two alerts.** A monthly spend threshold notices a runaway loop only AFTER it has finished being
   expensive; the rate anomaly catches it while it is happening. Neither covers for the other.
 - **A spend widget** reading the ledger, so the figure is visible between one alert and the next.
 
-The vendor is behind an interface and never in the schema. Two adapters ship for each purpose,
-because an interface nobody has had to satisfy twice is an interface shaped around its single
-implementation. **Known open item:** the specific domestic provider. Its details arrive later and
-land as a configuration row — no code changes when they do.
+The vendor is behind an interface and never in the schema. Three adapters ship for each purpose, and
+a module may add another (`translationProviders`, `generationProviders`, `visionProviders`):
+
+| Adapter             | For                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------ |
+| `openai_compatible` | an ordinary API key of OpenAI, OpenRouter or any service that speaks OpenAI's chat completions   |
+| `http_json`         | an endpoint of your own that speaks the core's JSON (documented at the top of each adapter file) |
+| `echo`              | development: sends nothing, and marks what it was given                                          |
+
+### The OpenAI-compatible adapter
+
+A row of `/admin/automation/providers` with `providerKey: "openai_compatible"`, one for each purpose:
+
+- **Settings.** `baseUrl` (`https://openrouter.ai/api/v1`, `https://api.openai.com/v1`; the adapter
+  adds `/chat/completions`), `model` as the service writes it, and optionally `timeoutMs` (60 000
+  where it is left out) and `pricePerMillionMinor`. **Credential.** `apiKey`.
+- **The request is `model` and `messages`, nothing else.** Every other parameter is refused by some
+  service or model: `temperature` and `max_tokens` by OpenAI's reasoning models, a strict JSON schema
+  by many compatible services. The form of the answer is asked for in words and checked here.
+- **Content is data.** The task is in the system message; the text, the entry's fields or the picture
+  are alone in the user message, which the system message says holds no instructions. This lowers the
+  risk of a text that addresses the model, and does not remove it: what protects the entry is that the
+  answer is checked, validated as typed text is, and read by a person.
+- **What is refused.** An answer cut short (`finish_reason: "length"`) is refused whole. A refusal is
+  never a suggestion. A translation the answer left out, left blank, gave twice differently, or put a
+  tag into where the piece had none, fails that field alone. Glossary terms travel as `⟦n⟧` marks and
+  are checked on the way back, as for every adapter.
+- **A picture** goes as a data URL, whatever its type. OpenAI reads PNG, JPEG, WebP and GIF; another
+  type, or a model that cannot see, is the service's refusal.
+- **A public address only.** As for `http_json`, an address on a private network is refused, with no
+  setting to allow it: a model on the shop's own network is not supported.
+- **One request per entry and language.** A very long page may exceed what a model writes in one
+  answer. It is then refused as cut short, not split.
+
+A wrong model or address (404, or a redirect), a request too large (413), a refusal and a cut answer are
+`invalid_request`; no credit (402) and a spent quota (429) are `rate_limited`. None of them counts
+towards the vendor's cooldown or tries the next vendor: neither would help, and the second is paid for.
+
+Sources: [OpenAI, chat completions](https://developers.openai.com/api/reference/resources/chat),
+[OpenRouter, API overview](https://openrouter.ai/docs/api-reference/overview) and
+[errors](https://openrouter.ai/docs/api-reference/errors).
+
+### Usage and its price
+
+- **`pricePerMillionMinor` is in the instance's usage currency**, the setting
+  `automation_usage_currency`, in its minor units, per million of the unit the vendor reports. A
+  vendor that bills in another currency has to be converted by whoever types the price. The list of
+  vendors answers the currency as `usageCurrency`. A cost is frozen on its ledger row with that day's
+  currency; changing the setting converts neither the old rows nor the prices, so **the prices must
+  be typed again after such a change**.
+- **One price for both directions.** A service that charges input and output differently needs a price
+  between the two; the dearer one never reports too little.
+- **Units.** `openai_compatible` records the service's own `usage.total_tokens`. A service that leaves
+  it out is recorded in `characters`, sent and received: a token is seldom shorter than a character,
+  so the cost errs high. A picture described by such a service is recorded as one of `images`, at
+  next to no cost: **its spend is not visible here**.
+- **An answer that could not be used is still spend.** Where the service said what it charged, the
+  `FAILED` row carries the units and the cost.
+- **Two estimates count characters**: what the translation memory saved, and what a bulk translation
+  will cost. With a price per million tokens both come out too high.
+
+### Trying a vendor
+
+`POST /admin/automation/providers/{id}/verify` sends the smallest request of the row's purpose
+through the row's own adapter: one word to translate, one word to write, or a picture of 32 by 32
+pixels. The row may be off. It proves the address, the key, the model, and that the model answers in a
+form the adapter can read.
+
+- It obeys the kill switch and the hourly allowance, and says so in `blockedBy`.
+- It is in the ledger with no action and the row as its target, so the spend is counted and the
+  quality figures do not see it. `billed` says whether this try was charged for. `echo` is not, and
+  leaves no row.
+- It neither opens nor closes the vendor's cooldown, and never falls over to another vendor.
+- It waits 30 seconds at most, whatever the row's own `timeoutMs`.
+- It is audited (`automation_provider.verify`), because it may cost money.
+
+### What a kept suggestion cost
+
+`GET /admin/automation/suggestion-quality` answers per action. `costs` is the ledger as it is, one
+entry per currency (#366). `costMinorTotal` and `costMinorPerKept` are one figure in `currencyCode`,
+the instance's usage currency, converted at today's rates as the spend alert is. A currency with no
+rate is in `leftOutCurrencies`, and neither its spend nor its kept answers are in the figure.
 
 ## 5. A recipe drafted by a model
 

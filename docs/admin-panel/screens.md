@@ -130,9 +130,19 @@ it; entries, forms, profile fields and spec forms all need it. `GET /admin/field
 
 Assist (suggestions) is experimental and needs a model vendor. **Model vendors** are configured with
 `/admin/automation/providers` (`settings.*`, the instance's operator only: 403
-`automation.providers_are_the_instances` otherwise). Credentials are write-only, and a vendor is enabled
-only once every credential its adapter declares is present. `GET /admin/automation/suggestion-quality`
-shows, per action, calls, answers kept, edited, discarded and ignored, and the spend per kept answer. A
+`automation.providers_are_the_instances` otherwise). Draw the form from
+`adapters` of that list: for each purpose the adapters there are, each with its `credentialFields` and
+`settingFields` (label, hint, type, range, default), and `settingFields: null` for one that declares
+nothing. `openai_compatible` is the one for an ordinary OpenAI or OpenRouter key. `pricePerMillionMinor`
+is in `usageCurrency` of the same answer. Credentials are write-only, `settings` is replaced whole, and a
+vendor is enabled only once every credential and required setting is present (422, by field). **Test** is
+`POST /admin/automation/providers/{id}/verify`, for a row that is off as well: it is always 200, with
+`ok`, or `blockedBy` (nothing was sent) or `reason` (the vendor was asked), and `error` in words. Say
+before the press that the service may charge for it where the adapter is `metered`; `billed` says whether
+it did. `GET /admin/automation/suggestion-quality`
+shows, per action, calls, answers kept, edited, discarded and ignored, and the spend per kept answer:
+`costs` per currency, and one figure in `currencyCode` that leaves `leftOutCurrencies` out (say so when
+there are any). A
 vendor that fails answers 502 `automation.provider_failed` (`details.errorClass`, never the vendor's
 words): show it as "the service did not answer", and keep what was typed. Accepting an answer on a
 **published** entry takes the page off the site until a person approves it in the review queue and publishes it (`accepted.unpublished`,

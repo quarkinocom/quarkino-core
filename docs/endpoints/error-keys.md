@@ -11,9 +11,9 @@ A key marked `field` arrives in `error.details.fieldKeys`, under the path of the
 refuses; one marked `key, field` arrives in either. One with no mark is an `error.key` only.
 A field whose value was refused with a sentence and no key answers `validation.invalid`.
 
-2017 keys, 1733 of them in `error.key`.
+2019 keys, 1734 of them in `error.key`.
 
-## kernel (860)
+## kernel (862)
 
 | Key                                                  | Status   | Code                                      | In         |
 | ---------------------------------------------------- | -------- | ----------------------------------------- | ---------- |
@@ -125,6 +125,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `authz.organization_unknown_or_not_a_member`         | 403      | `FORBIDDEN`                               |            |
 | `authz.supervision_required`                         | 403      | `FORBIDDEN`                               |            |
 | `automation.disabled`                                | 400      | `BAD_REQUEST`                             |            |
+| `automation.field_shape.web_address`                 | 422      | `VALIDATION_FAILED`                       | field      |
 | `automation.not_configured`                          | 400      | `BAD_REQUEST`                             |            |
 | `automation.provider_cannot_translate`               | 400      | `BAD_REQUEST`                             |            |
 | `automation.provider_credentials_missing`            | 422      | `VALIDATION_FAILED`                       | key, field |
@@ -132,6 +133,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `automation.provider_incomplete`                     | 422      | `VALIDATION_FAILED`                       |            |
 | `automation.provider_key_exists`                     | 409      | `CONFLICT`                                |            |
 | `automation.provider_not_found`                      | 404      | `NOT_FOUND`                               |            |
+| `automation.provider_settings_missing`               | 422      | `VALIDATION_FAILED`                       |            |
 | `automation.provider_unknown`                        | 422      | `VALIDATION_FAILED`                       | key, field |
 | `automation.provider_wrong_purpose`                  | 422      | `VALIDATION_FAILED`                       | key, field |
 | `automation.providers_are_the_instances`             | 403      | `FORBIDDEN`                               |            |

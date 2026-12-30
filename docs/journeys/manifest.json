@@ -295,6 +295,7 @@
       "GET /admin/automation/providers",
       "POST /admin/automation/providers",
       "PATCH /admin/automation/providers/{id}",
+      "POST /admin/automation/providers/{id}/verify",
       "DELETE /admin/automation/providers/{id}"
     ]
   },
