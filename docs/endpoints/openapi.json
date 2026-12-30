@@ -19593,6 +19593,7 @@
           "admin-automation"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "settings.list",
         "x-rate-limit-tier": "authenticated-read"
       },
@@ -19756,6 +19757,7 @@
           "admin-automation"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "settings.create",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -19832,6 +19834,7 @@
           "admin-automation"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "settings.destroy",
         "x-rate-limit-tier": "authenticated-write"
       },
@@ -20009,6 +20012,7 @@
           "admin-automation"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "settings.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -20134,6 +20138,7 @@
           "admin-automation"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "settings.list",
         "x-rate-limit-tier": "authenticated-read"
       }
@@ -21994,7 +21999,7 @@
     },
     "/admin/bulk/{resource}": {
       "post": {
-        "description": "Runs a registered, capability-gated action for each id in isolation. Returns HTTP 200 with per-record `results` even when some ids fail. `dryRun` rehearses: it answers which ids would succeed and which would fail, with the real run's keys, and writes nothing.",
+        "description": "Runs a registered, capability-gated action for each id in isolation. Returns HTTP 200 with per-record `results` even when some ids fail. `dryRun` rehearses: it answers which ids would succeed and which would fail, with the real run's keys, and writes nothing. The resource `users` is the instance's: an operator who does not speak for it is 403 `user.instance_only`.",
         "operationId": "runBulkAction",
         "parameters": [
           {
@@ -22164,6 +22169,7 @@
     },
     "/admin/bulk/{resource}/actions": {
       "get": {
+        "description": "The actions of `users` are the instance's: an operator who does not speak for it is 403 `user.instance_only`. Every other resource answers.",
         "operationId": "listBulkActions",
         "parameters": [
           {
@@ -25013,6 +25019,7 @@
           "admin-chat-bots"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "notifications.edit",
         "x-rate-limit-tier": "authenticated-write",
         "x-stability": "experimental"
@@ -25211,6 +25218,7 @@
           "admin-chat-bots"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "notifications.list",
         "x-rate-limit-tier": "authenticated-read",
         "x-stability": "experimental"
@@ -25325,6 +25333,7 @@
           "admin-chat-bots"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "notifications.edit",
         "x-rate-limit-tier": "authenticated-write",
         "x-stability": "experimental"
@@ -25439,6 +25448,7 @@
           "admin-chat-bots"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "notifications.edit",
         "x-rate-limit-tier": "authenticated-write",
         "x-stability": "experimental"
@@ -26237,6 +26247,7 @@
           "admin-claims"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "claims.config",
         "x-rate-limit-tier": "authenticated-write",
         "x-stability": "experimental"
@@ -26335,6 +26346,7 @@
           "admin-claims"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "claims.config",
         "x-rate-limit-tier": "authenticated-write",
         "x-stability": "experimental"
@@ -26528,6 +26540,7 @@
           "admin-claims"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "claims.config",
         "x-rate-limit-tier": "authenticated-write",
         "x-stability": "experimental"
@@ -31852,6 +31865,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "content_types.create",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -31937,6 +31951,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "content_types.destroy",
         "x-rate-limit-tier": "authenticated-write"
       },
@@ -32231,6 +32246,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "content_types.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -32318,6 +32334,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "content_types.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -33035,6 +33052,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "content_types.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -33253,6 +33271,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "content_types.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -33375,6 +33394,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "content_types.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -33490,6 +33510,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "content_types.destroy",
         "x-rate-limit-tier": "authenticated-write"
       },
@@ -33694,6 +33715,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "content_types.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -34381,6 +34403,7 @@
           "admin-sale-rules"
         ],
         "x-authorization": "target",
+        "x-instance-only": "all_orgs",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -55504,6 +55527,7 @@
           "admin-field-sets"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "content_types.create",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -55599,6 +55623,7 @@
           "admin-field-sets"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "content_types.destroy",
         "x-rate-limit-tier": "authenticated-write"
       },
@@ -55854,6 +55879,7 @@
           "admin-field-sets"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "content_types.edit",
         "x-rate-limit-bespoke": {
           "max": 20,
@@ -57539,6 +57565,7 @@
           "admin"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "forms.create",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -57625,6 +57652,7 @@
           "admin"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "forms.destroy",
         "x-rate-limit-tier": "authenticated-write"
       },
@@ -57933,6 +57961,7 @@
           "admin"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "forms.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -67873,7 +67902,7 @@
     },
     "/admin/history/{targetType}/{targetId}/restore": {
       "post": {
-        "description": "Only for models declared restorable — one at launch, and every refusal says why. The restore is recorded as a NEW change with operation RESTORE; the change it undoes is never removed, because a history that can be rewound is not evidence.",
+        "description": "Only for models declared restorable — one at launch, and every refusal says why. The restore is recorded as a NEW change with operation RESTORE; the change it undoes is never removed, because a history that can be rewound is not evidence. Only from the root organisation: a value that could be restored is 403 `history.restore_belongs_to_the_instance` from inside another.",
         "operationId": "restoreHistoryValue",
         "parameters": [
           {
@@ -69718,6 +69747,7 @@
         ],
         "x-authorization": "capability",
         "x-capability": "locales:manage",
+        "x-instance-only": "all_orgs",
         "x-rate-limit-tier": "authenticated-read"
       },
       "put": {
@@ -69948,6 +69978,7 @@
         ],
         "x-authorization": "capability",
         "x-capability": "locales:manage",
+        "x-instance-only": "all_orgs",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -70092,6 +70123,7 @@
         ],
         "x-authorization": "capability",
         "x-capability": "locales:manage",
+        "x-instance-only": "all_orgs",
         "x-rate-limit-tier": "authenticated-read"
       }
     },
@@ -70309,6 +70341,7 @@
         ],
         "x-authorization": "capability",
         "x-capability": "messages:manage",
+        "x-instance-only": "all_orgs",
         "x-rate-limit-tier": "authenticated-read"
       }
     },
@@ -70416,6 +70449,7 @@
         ],
         "x-authorization": "capability",
         "x-capability": "messages:manage",
+        "x-instance-only": "all_orgs",
         "x-rate-limit-tier": "authenticated-write"
       },
       "get": {
@@ -70531,6 +70565,7 @@
         ],
         "x-authorization": "capability",
         "x-capability": "messages:manage",
+        "x-instance-only": "all_orgs",
         "x-rate-limit-tier": "authenticated-read"
       },
       "put": {
@@ -70658,6 +70693,7 @@
         ],
         "x-authorization": "capability",
         "x-capability": "messages:manage",
+        "x-instance-only": "all_orgs",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -71605,6 +71641,7 @@
         "x-rate-limit-tier": "authenticated-read"
       },
       "put": {
+        "description": "A type every organisation shares (content types and fields, vocabularies and terms, spec forms, form questions) is the instance's to translate: an operator who does not speak for it is 403 `translation.rows_are_the_instances`.",
         "operationId": "saveTranslations",
         "parameters": [
           {
@@ -80475,6 +80512,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "layout_templates.create",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -80561,6 +80599,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "layout_templates.destroy",
         "x-rate-limit-tier": "authenticated-write"
       },
@@ -80802,6 +80841,7 @@
           "admin-content"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "layout_templates.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -92203,6 +92243,7 @@
           "admin-notifications"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "notifications.list",
         "x-rate-limit-tier": "authenticated-read",
         "x-stability": "experimental"
@@ -92492,6 +92533,7 @@
           "admin-notifications"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "notifications.view",
         "x-rate-limit-tier": "authenticated-read",
         "x-stability": "experimental"
@@ -95405,6 +95447,7 @@
           "admin-notifications"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "root",
         "x-permission": "notifications.view",
         "x-rate-limit-tier": "authenticated-read"
       }
@@ -96888,7 +96931,7 @@
     },
     "/admin/orders/drafts/customers": {
       "post": {
-        "description": "Through the SAME service the users screen uses, and no other — a second user-creation path is how an instance ends up with two kinds of person. No password is set, no session is issued, and nothing resembling a token comes back. A duplicate email or phone is refused rather than minting a second account. A phone is kept unproved until its owner signs in with a code sent to it. Business tax facts go through the existing tax-profile service, which format-checks the VAT id and confirms it remotely where a provider is installed — reverse charge then applies only if THAT said so.",
+        "description": "Through the SAME service the users screen uses, and no other — a second user-creation path is how an instance ends up with two kinds of person. No password is set, no session is issued, and nothing resembling a token comes back. A duplicate email or phone is refused rather than minting a second account. A phone is kept unproved until its owner signs in with a code sent to it. Business tax facts go through the existing tax-profile service, which format-checks the VAT id and confirms it remotely where a provider is installed — reverse charge then applies only if THAT said so. `tax` is for an operator who speaks for the instance: with it, anyone else is 403 `user.instance_only`.",
         "operationId": "createDeskCustomer",
         "parameters": [
           {
@@ -103679,6 +103722,7 @@
           "admin-organizations"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "root",
         "x-permission": "organizations.list",
         "x-rate-limit-tier": "authenticated-read"
       },
@@ -109151,6 +109195,7 @@
           "admin-privacy"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "users.list",
         "x-rate-limit-tier": "authenticated-read",
         "x-stability": "experimental"
@@ -117629,6 +117674,7 @@
     },
     "/admin/saved-views/": {
       "get": {
+        "description": "The views of the list `users` are for an operator who speaks for the instance, as that list is: anyone else is 403 `user.instance_only`.",
         "operationId": "listSavedViews",
         "parameters": [
           {
@@ -117862,6 +117908,7 @@
         "x-rate-limit-tier": "authenticated-read"
       },
       "post": {
+        "description": "The views of the list `users` are for an operator who speaks for the instance, as that list is: anyone else is 403 `user.instance_only`.",
         "operationId": "createSavedView",
         "parameters": [
           {
@@ -120919,6 +120966,7 @@
           "admin-settings"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "root",
         "x-permission": "settings.create",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -120993,6 +121041,7 @@
           "admin-settings"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "root",
         "x-permission": "settings.destroy",
         "x-rate-limit-tier": "authenticated-write"
       },
@@ -121084,6 +121133,7 @@
         "x-rate-limit-tier": "authenticated-read"
       },
       "patch": {
+        "description": "Inside an organisation this writes its own answer, and `value` is all it may send: any other field is 403 `settings.only_the_instance_may_define_settings`, and a setting it may not answer for itself is 403 `settings.this_setting_belongs_to_the_instance`.",
         "operationId": "updateSetting",
         "parameters": [
           {
@@ -126736,6 +126786,7 @@
           "admin-specs"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "specs.destroy",
         "x-rate-limit-tier": "authenticated-write"
       },
@@ -127159,6 +127210,7 @@
           "admin-specs"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "specs.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -127287,6 +127339,7 @@
           "admin-specs"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "specs.create",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -127450,6 +127503,7 @@
           "admin-specs"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "specs.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -127532,6 +127586,7 @@
           "admin-specs"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "specs.destroy",
         "x-rate-limit-tier": "authenticated-write"
       },
@@ -127663,6 +127718,7 @@
           "admin-specs"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "specs.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -127918,6 +127974,7 @@
           "admin-specs"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "specs.create",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -128048,6 +128105,7 @@
           "admin-specs"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "specs.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -128138,6 +128196,7 @@
           "admin-specs"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "specs.destroy",
         "x-rate-limit-tier": "authenticated-write"
       },
@@ -128376,6 +128435,7 @@
           "admin-specs"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "specs.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -128537,6 +128597,7 @@
           "admin-specs"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "specs.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -128683,6 +128744,7 @@
           "admin-specs"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "specs.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -128854,6 +128916,7 @@
           "admin-specs"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "specs.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -128977,6 +129040,7 @@
           "admin-storage"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "storage.config",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -129053,6 +129117,7 @@
           "admin-storage"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "storage.view",
         "x-rate-limit-tier": "authenticated-read"
       },
@@ -129216,6 +129281,7 @@
           "admin-storage"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "storage.config",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -129321,6 +129387,7 @@
           "admin-storage"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "storage.config",
         "x-rate-limit-tier": "authenticated-write"
       },
@@ -129671,6 +129738,7 @@
           "admin-storage"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "storage.config",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -129793,6 +129861,7 @@
           "admin-storage"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "storage.view",
         "x-rate-limit-tier": "authenticated-read"
       },
@@ -129933,6 +130002,7 @@
           "admin-storage"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "storage.process",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -130025,6 +130095,7 @@
           "admin-storage"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "storage.view",
         "x-rate-limit-tier": "authenticated-read"
       }
@@ -130127,6 +130198,7 @@
           "admin-storage"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "storage.process",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -130229,6 +130301,7 @@
           "admin-storage"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "storage.destroy",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -130352,6 +130425,7 @@
           "admin-storage"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "storage.config",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -130475,6 +130549,7 @@
           "admin-storage"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "storage.config",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -130539,6 +130614,7 @@
           "admin-storage"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "storage.view",
         "x-rate-limit-tier": "authenticated-read"
       }
@@ -133455,6 +133531,7 @@
           "admin-tax"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "tax.edit",
         "x-rate-limit-tier": "authenticated-write",
         "x-stability": "experimental"
@@ -134762,6 +134839,7 @@
           "admin-tax"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "tax.edit",
         "x-rate-limit-tier": "authenticated-write",
         "x-stability": "experimental"
@@ -136191,6 +136269,7 @@
           "admin-tax"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "tax.create",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -136287,6 +136366,7 @@
           "admin-tax"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "tax.edit",
         "x-rate-limit-tier": "authenticated-write"
       },
@@ -136581,6 +136661,7 @@
           "admin-tax"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "tax.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -137057,6 +137138,7 @@
           "admin-taxonomies"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "taxonomy.destroy",
         "x-rate-limit-tier": "authenticated-write"
       },
@@ -137357,6 +137439,7 @@
           "admin-taxonomies"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "taxonomy.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -137531,6 +137614,7 @@
           "admin-taxonomies"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "taxonomy.create",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -137715,6 +137799,7 @@
           "admin-taxonomies"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "taxonomy.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -137797,6 +137882,7 @@
           "admin-taxonomies"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "taxonomy.destroy",
         "x-rate-limit-tier": "authenticated-write"
       },
@@ -137973,6 +138059,7 @@
           "admin-taxonomies"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "taxonomy.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -138119,6 +138206,7 @@
           "admin-taxonomies"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "taxonomy.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -139476,6 +139564,7 @@
           "admin-ugc"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "ugc.list",
         "x-rate-limit-tier": "authenticated-read"
       }
@@ -139631,6 +139720,7 @@
           "admin-ugc"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "ugc.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -144318,6 +144408,7 @@
           "admin-users"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "users.phone_override.create",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -145065,6 +145156,7 @@
           "admin-users"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "users.second_factor.destroy",
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -148595,6 +148687,7 @@
           "admin-webhooks"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "webhooks.list",
         "x-rate-limit-tier": "authenticated-read",
         "x-stability": "experimental"
@@ -148738,6 +148831,7 @@
           "admin-webhooks"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "webhooks.create",
         "x-rate-limit-tier": "authenticated-write",
         "x-stability": "experimental"
@@ -148861,6 +148955,7 @@
           "admin-webhooks"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "webhooks.view",
         "x-rate-limit-tier": "authenticated-read",
         "x-stability": "experimental"
@@ -148949,6 +149044,7 @@
           "admin-webhooks"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "webhooks.destroy",
         "x-rate-limit-tier": "authenticated-write",
         "x-stability": "experimental"
@@ -149051,6 +149147,7 @@
           "admin-webhooks"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "webhooks.view",
         "x-rate-limit-tier": "authenticated-read",
         "x-stability": "experimental"
@@ -149206,6 +149303,7 @@
           "admin-webhooks"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "webhooks.edit",
         "x-rate-limit-tier": "authenticated-write",
         "x-stability": "experimental"
@@ -149443,6 +149541,7 @@
           "admin-webhooks"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "webhooks.view",
         "x-rate-limit-tier": "authenticated-read",
         "x-stability": "experimental"
@@ -149567,6 +149666,7 @@
           "admin-webhooks"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "webhooks.edit",
         "x-rate-limit-tier": "authenticated-write",
         "x-stability": "experimental"
@@ -149703,6 +149803,7 @@
           "admin-webhooks"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "webhooks.edit",
         "x-rate-limit-tier": "authenticated-write",
         "x-stability": "experimental"
@@ -149817,6 +149918,7 @@
           "admin-webhooks"
         ],
         "x-authorization": "permission",
+        "x-instance-only": "all_orgs",
         "x-permission": "webhooks.edit",
         "x-rate-limit-tier": "authenticated-write",
         "x-stability": "experimental"
