@@ -14,6 +14,14 @@ const addressSchema = {
     { required: ["divisionId"], properties: { divisionId: { type: "string", maxLength: 64 } } },
   ],
   properties: {
+    label: {
+      type: ["string", "null"],
+      maxLength: 50,
+      description:
+        'What the buyer calls the address (`label` of `GET /me/addresses`, such as "Home"): kept ' +
+        "with the order and answered in its `shipTo` to its buyer alone. An address the shop " +
+        "corrects later has none.",
+    },
     firstName: { type: ["string", "null"], maxLength: 100 },
     lastName: { type: ["string", "null"], maxLength: 100 },
     company: { type: ["string", "null"], maxLength: 120 },

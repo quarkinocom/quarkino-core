@@ -557,7 +557,9 @@ export async function setOrderAddress(
   assertPolicyAllows(policy, "mayEditAddress");
   const address = (await checkedAddressExtras(given)) as unknown as Prisma.InputJsonValue;
   // A repeat of the address it already has corrects nothing, so nobody is told.
-  if (isDeepStrictEqual(order.shipTo, address)) return order;
+  // The desk is not shown the buyer's own name for it, so that alone is no difference.
+  const { label: _label, ...current } = (order.shipTo ?? {}) as unknown as AddressSnapshot;
+  if (order.shipTo && isDeepStrictEqual(current, address)) return order;
 
   // Through the repository's own edit path, which reads the before-state inside
   // the write's transaction and captures (#756). `shipTo` is tracked as

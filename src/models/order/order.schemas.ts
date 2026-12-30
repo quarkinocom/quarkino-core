@@ -192,6 +192,13 @@ export const orderAddressComponentSchema = {
 
 const shipToSchema = { $ref: "OrderAddress#" } as const;
 
+/** The delivery address as its buyer reads it: with their own name for it, which no operator is shown. */
+const customerShipToSchema = {
+  type: ["object", "null"],
+  additionalProperties: false,
+  properties: { label: { type: ["string", "null"] }, ...orderAddressComponentSchema.properties },
+} as const;
+
 /** The workflow's state categories, as `statusCategory` names them. */
 export const ORDER_STATUS_CATEGORIES = [
   "PENDING",
@@ -506,6 +513,8 @@ export const customerOrderComponentSchema = {
       CUSTOMER_ORDER_FIELDS.filter((k) => k !== "lines"),
     ),
     ...orderViewProperties,
+    /** The address, with `label`, the buyer's own name for it when their checkout sent one. */
+    shipTo: customerShipToSchema,
     invoiceNumber: {
       type: ["string", "null"],
       description:
