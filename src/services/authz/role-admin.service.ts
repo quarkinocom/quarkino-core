@@ -1,4 +1,5 @@
 import { capabilityLabel } from "./capability-labels.js";
+import { roleDescriptionLabel, roleLabel } from "./role-label.js";
 import { claimed } from "../../database/record-version.js";
 import { refusingStale, versionRead } from "../../utils/stale-write.js";
 import type { Prisma } from "../../generated/prisma/client.js";
@@ -72,6 +73,9 @@ export interface RoleView {
   key: string;
   name: string;
   description: string | null;
+  label: string;
+  labelKey: string | null;
+  localizedDescription: string | null;
   level: number;
   isSystem: boolean;
   sortOrder: number;
@@ -101,6 +105,8 @@ function toView(row: RoleRow): RoleView {
     key: row.key,
     name: row.name,
     description: row.description,
+    ...roleLabel(row),
+    localizedDescription: roleDescriptionLabel(row),
     level: row.level,
     isSystem: row.isSystem,
     sortOrder: row.sortOrder,
@@ -901,7 +907,12 @@ async function readUserRoles(userId: string) {
   return {
     userId,
     roles: assignments
-      .map((a) => ({ ...a.role, expiresAt: a.expiresAt, expired: isExpired(a.expiresAt) }))
+      .map((a) => ({
+        ...a.role,
+        ...roleLabel(a.role),
+        expiresAt: a.expiresAt,
+        expired: isExpired(a.expiresAt),
+      }))
       .sort((a, b) => b.level - a.level),
     capabilities: (await resolveCapabilities(userId)).sort(),
   };

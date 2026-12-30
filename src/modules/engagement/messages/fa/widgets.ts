@@ -10,6 +10,7 @@ export const faEngagementWidgets: Readonly<Record<string, string>> = {
   "engagement_widget.cases_recent.description":
     "تازه‌ترین پرونده‌های باز‌شده، با کد پیگیری و وضعیت.",
   "engagement_widget.leads_unread.title": "پیام‌های دریافتی خوانده‌نشده",
+  "engagement_widget.leads_unread.delta": "تازه",
   "engagement_widget.leads_unread.description":
     "فرم‌های ارسالی خوانده‌نشده، با شمار پیام‌های در وضعیت «جدید».",
   "engagement_widget.forms_submissions_timeseries.title": "روند ارسال فرم‌ها",

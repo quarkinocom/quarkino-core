@@ -384,6 +384,25 @@ describe("POST /admin/upload-policies/{id}/regenerate — rebuilding what the po
     expect(ids).toEqual([`regenerate-${row.id}`, `regenerate-${row.id}`]);
   });
 
+  it("S5 202 — who asked for the rebuild is on record, with what it covers", async () => {
+    const { actor, row } = await policy();
+    await app.inject({
+      method: "POST",
+      url: `/admin/upload-policies/${row.id}/regenerate`,
+      headers: { cookie: actor.cookie },
+      payload: {},
+    });
+    const logs = await prisma.auditLog.findMany({
+      where: { action: "upload_policy.regenerate", targetId: row.id },
+    });
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatchObject({
+      actorId: actor.id,
+      targetType: "upload_policy",
+      metadata: { key: row.key, assetCount: 0 },
+    });
+  });
+
   it("S3 404 — an id that is not a policy, and nothing is queued", async () => {
     const actor = await configurator();
     const response = await app.inject({

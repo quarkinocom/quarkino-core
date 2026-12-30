@@ -28,7 +28,7 @@ stateDiagram-v2
   FAILED --> CANCELLED: "cancel"
 ```
 
-**Audiences.** `all_users`: active accounts with no role. `with_identity` with a provider: those who linked that identity; the list answers the providers it takes (`availableAudiences[].paramOptions.provider`), named in the reader's language. A module may add its own.
+**Audiences.** `all_users`: active accounts with no role. `with_identity` with a provider: those who linked that identity; the list answers the providers it takes (`availableAudiences[].paramOptions.provider`), named in the reader's language, as the audiences and their descriptions are. A module may add its own.
 
 ## Journeys
 
@@ -48,7 +48,7 @@ stateDiagram-v2
 | What is different                                          | Answer                                                                                                   | What the person sees         | What next                                                          |
 | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------ |
 | Channel inactive, gone or without provider                 | 422 `broadcast.channel_unusable`                                                                         | —                            | Another channel                                                    |
-| Audience unknown / its parameters wrong                    | 422 `broadcast.audience_unknown` / `audience_params_invalid`                                             | —                            | —                                                                  |
+| Audience unknown / its parameters wrong                    | 422 `broadcast.audience_unknown` / `audience_params_invalid`                                             | Why, in their language       | Correct it                                                         |
 | The default language has no text                           | 422 `broadcast.default_locale_missing`                                                                   | On that tab                  | Write it: everybody without a language of their own gets it        |
 | A language that is off                                     | 422 `broadcast.locale_not_enabled`                                                                       | —                            | —                                                                  |
 | Empty text / no subject on mail, inbox or push             | 422 `broadcast.text_required` / `subject_required` with the language                                     | On that tab                  | —                                                                  |

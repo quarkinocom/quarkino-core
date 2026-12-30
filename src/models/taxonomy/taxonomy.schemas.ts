@@ -61,6 +61,37 @@ export const termListQuerySchema = {
   },
 } as const;
 
+/** One term with the vocabulary it is in, in a list that spans them. */
+const termRowSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["id", "name", "displayName", "slug", "parentId", "depth", "isActive", "taxonomy"],
+  properties: {
+    id: { type: "string" },
+    name: {
+      type: "string",
+      description: "As it was written. `q` searches this and the slug.",
+    },
+    displayName: { type: "string", description: "The name in the request's language." },
+    slug: { type: "string" },
+    parentId: { type: ["string", "null"] },
+    depth: { type: "integer" },
+    isActive: { type: "boolean" },
+    taxonomy: {
+      type: "object",
+      additionalProperties: false,
+      description: "The vocabulary it belongs to: two terms of one name are told apart by it.",
+      required: ["id", "key", "name", "isActive"],
+      properties: {
+        id: { type: "string" },
+        key: { type: "string" },
+        name: { type: "string" },
+        isActive: { type: "boolean" },
+      },
+    },
+  },
+} as const;
+
 export const termListResponseSchema = {
   type: "object",
   additionalProperties: false,
@@ -68,47 +99,30 @@ export const termListResponseSchema = {
   properties: {
     terms: {
       type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: [
-          "id",
-          "name",
-          "displayName",
-          "slug",
-          "parentId",
-          "depth",
-          "isActive",
-          "taxonomy",
-        ],
-        properties: {
-          id: { type: "string" },
-          name: {
-            type: "string",
-            description: "As it was written. `q` searches this and the slug.",
-          },
-          displayName: { type: "string", description: "The name in the request's language." },
-          slug: { type: "string" },
-          parentId: { type: ["string", "null"] },
-          depth: { type: "integer" },
-          isActive: { type: "boolean" },
-          taxonomy: {
-            type: "object",
-            additionalProperties: false,
-            description:
-              "The vocabulary it belongs to: two terms of one name are told apart by it.",
-            required: ["id", "key", "name", "isActive"],
-            properties: {
-              id: { type: "string" },
-              key: { type: "string" },
-              name: { type: "string" },
-              isActive: { type: "boolean" },
-            },
-          },
-        },
-      },
+      items: termRowSchema,
     },
     ...paginationMetaProperties,
+  },
+} as const;
+
+/** `GET /admin/entries/{id}/terms`: what the PUT beside it replaces. */
+export const entryTermsResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["termIds", "terms", "hasWithheld"],
+  properties: {
+    termIds: {
+      type: "array",
+      items: { type: "string" },
+      description: "The ids of `terms`, as `PUT` takes them.",
+    },
+    terms: { type: "array", items: termRowSchema },
+    hasWithheld: {
+      type: "boolean",
+      description:
+        "True when the entry has terms of a vocabulary whose field the caller may not read: they " +
+        "are left out here, and a `PUT` of this list would remove them.",
+    },
   },
 } as const;
 

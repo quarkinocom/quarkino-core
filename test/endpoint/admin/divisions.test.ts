@@ -122,6 +122,12 @@ describe("GET /admin/divisions/ — a place in the reader's language, and how ma
       { name: "Iran", displayName: "ایران" },
     ]);
     expect((await get(`/${country.id}`, "en")).division).toMatchObject({ displayName: "Iran" });
+
+    // What was written in each language can be read back, whatever the reader's.
+    expect((await get(`/${country.id}`, "en")).division.translations).toEqual({ fa: "ایران" });
+    expect((await get("?parentId=")).divisions[0].translations).toEqual({ fa: "آسیا" });
+    expect((await get("/search?q=iran")).divisions[0].translations).toEqual({ fa: "ایران" });
+    expect(one.translations).toEqual({});
   });
 });
 
@@ -1209,6 +1215,7 @@ describe("GET /admin/divisions/{id} — one place and its breadcrumb", () => {
         "path",
         "sortOrder",
         "sourceKey",
+        "translations",
         "updatedAt",
       ].sort(),
     );

@@ -1,7 +1,20 @@
 import type { ProviderPurpose } from "../usage.service.js";
-import { getTranslationProvider, listTranslationProviderKeys } from "./registry.js";
-import { getGenerationProvider, listGenerationProviderKeys } from "./generation-registry.js";
-import { getVisionProvider, listVisionProviderKeys } from "./vision-registry.js";
+import {
+  getTranslationProvider,
+  listTranslationProviderKeys,
+  listTranslationProviders,
+} from "./registry.js";
+import {
+  getGenerationProvider,
+  listGenerationProviderKeys,
+  listGenerationProviders,
+} from "./generation-registry.js";
+import type { AutomationAdapter } from "./types.js";
+import {
+  getVisionProvider,
+  listVisionProviderKeys,
+  listVisionProviders,
+} from "./vision-registry.js";
 
 /**
  * Which registry answers for which purpose (#1002).
@@ -31,11 +44,7 @@ import { getVisionProvider, listVisionProviderKeys } from "./vision-registry.js"
  */
 
 /** The part of an adapter every purpose's contract shares. */
-export interface PurposeAdapter {
-  key: string;
-  label: string;
-  credentialFields: readonly string[];
-}
+export type PurposeAdapter = AutomationAdapter;
 
 /**
  * The adapter registered for this key under this purpose, or `undefined`.
@@ -67,6 +76,18 @@ export function providerKeysForPurpose(purpose: ProviderPurpose): string[] {
       return listGenerationProviderKeys();
     case "vision":
       return listVisionProviderKeys();
+  }
+}
+
+/** Every adapter registered for a purpose, by key: what a panel's form is drawn from. */
+export function adaptersForPurpose(purpose: ProviderPurpose): PurposeAdapter[] {
+  switch (purpose) {
+    case "translation":
+      return listTranslationProviders();
+    case "assist":
+      return listGenerationProviders();
+    case "vision":
+      return listVisionProviders();
   }
 }
 

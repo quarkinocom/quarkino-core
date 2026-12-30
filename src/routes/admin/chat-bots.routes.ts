@@ -38,6 +38,7 @@ export default function adminChatBotRoutes(fastify: FastifyInstance) {
         ...common,
         summary: "What a messenger posted to the bots, and what became of it",
         operationId: "listChatBotUpdates",
+        "x-instance-only": "all_orgs",
         description:
           "Newest first, kept for thirty days. `status=KEPT` is what an operator looks for: a " +
           "payment notice that settled nothing is there with its amount and its references. " +
@@ -60,6 +61,7 @@ export default function adminChatBotRoutes(fastify: FastifyInstance) {
         ...common,
         summary: "Tell the messenger where to post a bot's updates",
         operationId: "registerChatBotWebhook",
+        "x-instance-only": "all_orgs",
         description:
           "What `quarkino chat:webhook:set` does: a new secret is made, the messenger is told, " +
           "and the channel keeps it boxed. The address is the instance's own (`PUBLIC_APP_URL`) " +
@@ -92,6 +94,7 @@ export default function adminChatBotRoutes(fastify: FastifyInstance) {
         ...common,
         summary: "Give a failed or kept update another go",
         operationId: "retryChatBotUpdate",
+        "x-instance-only": "all_orgs",
         description:
           "A `FAILED` or `KEPT` update goes back to `PENDING` with no attempts, and its chat's " +
           "turn is asked for: it is handled again, in the chat's order. 409 for any other " +
@@ -119,6 +122,7 @@ export default function adminChatBotRoutes(fastify: FastifyInstance) {
         ...common,
         summary: "Close a failed or kept update as looked at",
         operationId: "settleChatBotUpdate",
+        "x-instance-only": "all_orgs",
         description:
           "A `FAILED` or `KEPT` update becomes `SETTLED`, so the next operator does not look at " +
           "it again. The row stays for thirty days like any other. 409 for any other status. " +

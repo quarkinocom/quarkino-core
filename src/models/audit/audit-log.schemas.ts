@@ -140,13 +140,29 @@ export const auditLogListResponseSchema = {
 export const auditActionsResponseSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["actions", "targetTypes"],
+  required: ["actions", "actionLabels", "targetTypes"],
   properties: {
     actions: {
       type: "array",
       items: { type: "string" },
       description:
         "Every action this instance records, as `action` filters it. A row names its own in `actionLabel`.",
+    },
+    actionLabels: {
+      type: "array",
+      description:
+        "The same actions in the same order, each with the name a row gives it in the request's " +
+        "language.",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["action", "actionLabel", "actionLabelKey"],
+        properties: {
+          action: { type: "string", examples: ["user.deactivate"] },
+          actionLabel: { type: "string", examples: ["User deactivate"] },
+          actionLabelKey: { type: ["string", "null"], examples: ["kernel_audit.user.deactivate"] },
+        },
+      },
     },
     targetTypes: {
       type: "array",

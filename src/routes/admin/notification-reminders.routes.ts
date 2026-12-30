@@ -123,6 +123,7 @@ export default function adminNotificationReminderRoutes(fastify: FastifyInstance
         tags: [tag],
         summary: "What became of a reminder's occurrences (paginated)",
         operationId: "listNotificationReminderOccurrences",
+        "x-instance-only": "root",
         description:
           "One row per subject and offset the reminder was due for: `PENDING`, `SENT`, " +
           "`SKIPPED` or `CANCELLED`, with the reason for the last two. Platform " +

@@ -7,6 +7,8 @@ import {
   caseDetailSchema,
   caseDocumentListSchema,
   caseDocumentSchema,
+  caseDocumentDownloadQuerySchema,
+  caseDocumentUploadQuerySchema,
   caseDownloadTokenSchema,
   caseIdParamsSchema,
   caseListSchema,
@@ -167,6 +169,7 @@ export default function meCasesRoutes(fastify: FastifyInstance) {
         }),
         security: [{ cookieAuth: [] }],
         params: caseIdParamsSchema,
+        querystring: caseDocumentUploadQuerySchema,
         response: {
           201: caseDocumentSchema,
           400: errorRef,
@@ -225,6 +228,7 @@ export default function meCasesRoutes(fastify: FastifyInstance) {
         summary: "Download a case document by redeeming a single-use token (forced-attachment)",
         operationId: "downloadMyCaseDocument",
         security: [{ cookieAuth: [] }],
+        querystring: caseDocumentDownloadQuerySchema,
         response: {
           200: fileResponse(ANY_MEDIA, "The document, as an attachment under its own type."),
           400: errorRef,

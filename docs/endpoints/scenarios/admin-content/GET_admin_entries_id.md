@@ -62,6 +62,7 @@ still taken.
 | S5  | any successful read                                    | no `passwordHash` or token material anywhere in the body, at any depth                            | pii       |
 | S6  | no cookie; then a garbage token                        | 401 both times                                                                                    | unauth    |
 | S7  | an admin holding `media:manage`; then a customer       | 403 both times                                                                                    | forbidden |
+| S9  | the same child                                         | `parentId` and `path` as in the list                                                              | happy     |
 
 **Not applicable:** `round-trip` (read-only), `validation` (the only input is a path id, covered by
 S4), `conflict`, `list` (single resource), `ownership` (org-scoped, covered by `entry-scope.test.ts`),

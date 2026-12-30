@@ -27,12 +27,13 @@ the per-endpoint contract was not written anywhere a reader could reach from the
 
 ## Scenarios
 
-| #   | class             | actor          | expectation                                                              |
-| --- | ----------------- | -------------- | ------------------------------------------------------------------------ |
-| S1  | happy · list      | `users:manage` | 200; the page envelope, and every row carries its grant count            |
-| S2  | validation · list | `users:manage` | 400 — `pageSize` beyond the declared maximum is **refused, not clamped** |
-| S3  | forbidden         | bare admin     | 403                                                                      |
-| S4  | unauth            | guest          | 401                                                                      |
+| #   | class             | actor          | expectation                                                                                                                                                            |
+| --- | ----------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1  | happy · list      | `users:manage` | 200; the page envelope, and every row carries its grant count                                                                                                          |
+| S2  | validation · list | `users:manage` | 400 — `pageSize` beyond the declared maximum is **refused, not clamped**                                                                                               |
+| S3  | forbidden         | bare admin     | 403                                                                                                                                                                    |
+| S4  | unauth            | guest          | 401                                                                                                                                                                    |
+| S5  | i18n              | `users:manage` | a system role with its seeded name, in Persian and in English: `label` in each, whichever language the row holds; one an operator renamed: as written, `labelKey` null |
 
 S2 is the pagination contract as this repository writes it: `PAGE_SIZE_MAX` lives in
 `src/models/common.schemas.ts`, and an oversized page is an error rather than a silent truncation, so

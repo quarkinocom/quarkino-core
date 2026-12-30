@@ -9,10 +9,13 @@ import type { AdminAccess } from "../authz/admin-access.js";
 import {
   assignTerms,
   findTaxonomyByKey,
+  findTermsOfEntry,
   listTermIdsForEntry,
   resolveTermTaxonomyKeys,
   unassignTerms,
 } from "../../repositories/taxonomy/taxonomy.repository.js";
+import { withheldFieldsForViewer } from "../content/entry-field-access.js";
+import { termRows } from "./term-admin.service.js";
 import { bustTaxonomy } from "../../lib/cache/taxonomy-cache.js";
 import { BadRequestError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 
@@ -161,6 +164,36 @@ export async function syncEntryTerms(entryId: string): Promise<void> {
     [...toAdd, ...toRemove],
     byField.map((f) => f.taxonomyKey),
   );
+}
+
+/**
+ * An entry's terms, as the PUT beside it replaces them (#368): those its
+ * TAXONOMY fields set and those set directly, to whoever may read the entry. An
+ * entry out of their reach is the 404 an unknown id is.
+ *
+ * 🔒 A TAXONOMY field the reader may not see is withheld from the entry, so the
+ * terms of its vocabulary are withheld here too, and the answer says there are
+ * some: a client that wrote this list back would otherwise remove them unseen.
+ */
+export async function entryTermsForAdmin(entryId: string, access: AdminAccess, locale: string) {
+  const entry = await findEntryInOrganization(entryId, access);
+  if (!entry) throw new NotFoundError({ messageKey: "entry.not_found" });
+  const [type, withheld, assigned] = await Promise.all([
+    findContentTypeById(entry.contentTypeId),
+    withheldFieldsForViewer([entry.contentTypeId], access.viewer),
+    findTermsOfEntry(entry.id),
+  ]);
+  const hidden = (type?.fields ?? []).filter(({ field }) => withheld.has(field.key));
+  const keys = new Set(collectDesiredTermIds(hidden, {}).byField.map((f) => f.taxonomyKey));
+  const terms = await termRows(
+    assigned.filter((term) => !keys.has(term.taxonomy.key)),
+    locale,
+  );
+  return {
+    termIds: terms.map((term) => term.id),
+    terms,
+    hasWithheld: terms.length < assigned.length,
+  };
 }
 
 /**

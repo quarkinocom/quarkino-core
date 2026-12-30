@@ -75,6 +75,7 @@ export default function adminFieldSetRoutes(fastify: FastifyInstance) {
         tags: ["admin-field-sets"],
         summary: "Create a field set",
         operationId: "createFieldSet",
+        "x-instance-only": "all_orgs",
         security: [{ cookieAuth: [] }],
         body: createFieldSetBodySchema,
         response: { 201: fieldSetResponseSchema, ...fieldSetErrors },
@@ -96,6 +97,7 @@ export default function adminFieldSetRoutes(fastify: FastifyInstance) {
         tags: ["admin-field-sets"],
         summary: "Change a field set and re-apply it everywhere it is used",
         operationId: "updateFieldSet",
+        "x-instance-only": "all_orgs",
         description:
           "A member that gains: applied, and existing values stay valid. A member that is " +
           "REMOVED while entries still answer it: refused unless `force`, and the stored values " +
@@ -119,6 +121,7 @@ export default function adminFieldSetRoutes(fastify: FastifyInstance) {
         tags: ["admin-field-sets"],
         summary: "Delete a field set no definition applies",
         operationId: "deleteFieldSet",
+        "x-instance-only": "all_orgs",
         security: [{ cookieAuth: [] }],
         params: fieldSetIdParamsSchema,
         response: { 204: { type: "null" }, ...fieldSetReadErrors, 409: errorRef },

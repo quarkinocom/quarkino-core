@@ -1,4 +1,5 @@
 /** Shared JSON schema for an order DTO (checkout + order read APIs). */
+import { MONEY_AMOUNT_MAX } from "../../lib/money/amount-ceiling.js";
 import { labelFilterQueryProperty } from "../labels/label.schemas.js";
 import { IF_MATCH_DESCRIPTION } from "../openapi-extensions.js";
 import {
@@ -789,10 +790,20 @@ export const adminOrderDetailResponseSchema = {
         "`PATCH /admin/orders/{id}/status` is asked with.",
       items: {
         type: "object",
-        required: ["status", "label", "key"],
+        required: ["status", "label", "localizedLabel", "labelKey", "key"],
         properties: {
           status: { type: "string" },
           label: { type: "string" },
+          localizedLabel: {
+            type: "string",
+            description:
+              "`label` in the request's language while it is the one the move came with; a label " +
+              "an operator wrote, as it is.",
+          },
+          labelKey: {
+            type: ["string", "null"],
+            description: "The message of `localizedLabel`; null for a label an operator wrote.",
+          },
           key: { type: "string" },
         },
       },
@@ -966,7 +977,7 @@ export const draftOrderFreeLineBodySchema = {
     quantity: { type: "integer", minimum: 1, maximum: 10000 },
     // Non-negative: a minus line as a discount is what T39.3's first-class
     // adjustment exists to replace.
-    unitPriceCents: { type: "integer", minimum: 0, maximum: 100_000_000 },
+    unitPriceCents: { type: "integer", minimum: 0, maximum: MONEY_AMOUNT_MAX },
     /**
      * `PHYSICAL`, `DIGITAL`, `SERVICE`, or a kind an enabled module contributes
      * (M76 T76.5). Checked against the kinds composed here, not by the schema:
@@ -1054,7 +1065,7 @@ export const draftOrderAdjustmentBodySchema = {
   type: "object",
   required: ["reason"],
   properties: {
-    amountCents: { type: "integer", minimum: 0, maximum: 100_000_000 },
+    amountCents: { type: "integer", minimum: 0, maximum: MONEY_AMOUNT_MAX },
     percent: { type: "number", minimum: 0, maximum: 100 },
     reason: { type: "string", minLength: 1, maxLength: 500 },
   },
@@ -1066,7 +1077,7 @@ export const draftOrderOverrideBodySchema = {
   type: "object",
   required: ["unitPriceCents"],
   properties: {
-    unitPriceCents: { type: ["integer", "null"], minimum: 0, maximum: 100_000_000 },
+    unitPriceCents: { type: ["integer", "null"], minimum: 0, maximum: MONEY_AMOUNT_MAX },
     reason: { type: "string", maxLength: 500 },
   },
   additionalProperties: false,
@@ -1256,7 +1267,7 @@ export const orderPaymentRecordBodySchema = {
   type: "object",
   required: ["amountCents", "method"],
   properties: {
-    amountCents: { type: "integer", minimum: 1, maximum: 100_000_000 },
+    amountCents: { type: "integer", minimum: 1, maximum: MONEY_AMOUNT_MAX },
     method: { type: "string", minLength: 1, maxLength: 60 },
     effectiveAt: { type: ["string", "null"], maxLength: 40 },
     bankRef: { type: ["string", "null"], maxLength: 120 },
@@ -1340,7 +1351,7 @@ export const orderEditLineBodySchema = {
     productUnitId: { type: "string", minLength: 1, maxLength: 64 },
     title: { type: "string", minLength: 1, maxLength: 200 },
     reference: { type: ["string", "null"], maxLength: 120 },
-    unitPriceCents: { type: "integer", minimum: 0, maximum: 100_000_000 },
+    unitPriceCents: { type: "integer", minimum: 0, maximum: MONEY_AMOUNT_MAX },
     quantity: { type: "integer", minimum: 1, maximum: 10000 },
     /**
      * `PHYSICAL`, `DIGITAL`, `SERVICE`, or a kind an enabled module contributes

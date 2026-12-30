@@ -24,6 +24,9 @@ export default function adminBulkRoutes(fastify: FastifyInstance) {
         tags: ["admin-bulk"],
         summary: "List the bulk actions the admin may run on a resource",
         operationId: "listBulkActions",
+        description:
+          "The actions of `users` are the instance's: an operator who does not speak for it is " +
+          "403 `user.instance_only`. Every other resource answers.",
         security: [{ cookieAuth: [] }],
         params: bulkResourceParamsSchema,
         response: { 200: bulkActionsResponseSchema, 400: errorRef, 401: errorRef, 403: errorRef },
@@ -44,7 +47,9 @@ export default function adminBulkRoutes(fastify: FastifyInstance) {
         operationId: "runBulkAction",
         description:
           "Runs a registered, capability-gated action for each id in isolation. Returns HTTP 200 " +
-          "with per-record `results` even when some ids fail. `dryRun` rehearses: it answers which ids would succeed and which would fail, with the real run's keys, and writes nothing.",
+          "with per-record `results` even when some ids fail. `dryRun` rehearses: it answers which ids would succeed and which would fail, with the real run's keys, and writes nothing. " +
+          "The resource `users` is the instance's: an operator who does not speak for it is 403 " +
+          "`user.instance_only`.",
         security: [{ cookieAuth: [] }],
         params: bulkResourceParamsSchema,
         body: bulkRunBodySchema,

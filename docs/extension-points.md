@@ -271,6 +271,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `notifications.inbox-channel`      | kernel     |
 | `reference.countries`              | kernel     |
 | `reference.divisions`              | kernel     |
+| `reference.continent-names`        | kernel     |
 | `media.upload-policies`            | kernel     |
 | `media.upload-policy-translations` | kernel     |
 | `media.attachment-field-sets`      | kernel     |
@@ -700,24 +701,27 @@ deprecated point that goes needs the merge request to be a breaking one.
 
 ## `translationProviders`
 
-| Key         | Owner  |
-| ----------- | ------ |
-| `http_json` | kernel |
-| `echo`      | kernel |
+| Key                 | Owner  |
+| ------------------- | ------ |
+| `openai_compatible` | kernel |
+| `http_json`         | kernel |
+| `echo`              | kernel |
 
 ## `generationProviders`
 
-| Key         | Owner  |
-| ----------- | ------ |
-| `http_json` | kernel |
-| `echo`      | kernel |
+| Key                 | Owner  |
+| ------------------- | ------ |
+| `openai_compatible` | kernel |
+| `http_json`         | kernel |
+| `echo`              | kernel |
 
 ## `visionProviders`
 
-| Key         | Owner  |
-| ----------- | ------ |
-| `http_json` | kernel |
-| `echo`      | kernel |
+| Key                 | Owner  |
+| ------------------- | ------ |
+| `openai_compatible` | kernel |
+| `http_json`         | kernel |
+| `echo`              | kernel |
 
 ## `filterPoints`
 
@@ -1703,6 +1707,8 @@ No entries yet.
 | `newsletter_subscriber.unsubscribe`           | kernel |
 | `media.rescan`                                | kernel |
 | `order.excess_refunded`                       | kernel |
+| `automation_provider.verify`                  | kernel |
+| `upload_policy.regenerate`                    | kernel |
 
 ## `clientScopes`
 

@@ -110,7 +110,11 @@ describe("content list ?q FTS (T17.2)", () => {
   it("admin listEntries ?q uses FTS (finds a body match, all statuses)", async () => {
     const type = await articleType();
     await seed(type.id);
-    const { items } = await listEntries({ contentTypeId: type.id, q: "zircon", locale: "en" });
+    const { items } = await listEntries({
+      contentTypeId: type.id,
+      q: "zircon",
+      searchLocales: ["en"],
+    });
     const slugs = items.map((e) => e.slug);
     expect(slugs).toContain("bodied"); // body match — ILIKE on title/slug would miss
     expect(slugs).toContain("draft"); // admin sees drafts

@@ -181,6 +181,7 @@ export default function adminOrganizationRoutes(fastify: FastifyInstance) {
         tags: [tag],
         summary: "List organizations (paginated)",
         operationId: "listOrganizations",
+        "x-instance-only": "root",
         description:
           "Platform administrators only — an organization admin enumerating every tenant is the " +
           "disclosure the acting-organization refusal exists to prevent.",

@@ -1,6 +1,6 @@
 import { prisma } from "../../database/prisma.js";
 import { Prisma } from "../../generated/prisma/client.js";
-import { buildSearchQuery, tsQuerySql } from "../../repositories/content/search-sql.js";
+import { buildSearchQuery, entrySearchSql } from "../../repositories/content/search-sql.js";
 import { sqlFor } from "../authz/visibility.js";
 import { sqlForOrg } from "../authz/scope.js";
 import { defineAdminSearchProvider } from "./define.js";
@@ -25,28 +25,17 @@ export const entriesSearchProvider = defineAdminSearchProvider({
     // Every language the instance has, each with its own text-search
     // configuration (F-257): entries in any other language than `en` were
     // never found.
-    const locales = await getEnabledLocales();
-    const matches = locales.map(
-      (locale) =>
-        Prisma.sql`(e.locale = ${locale} AND e.search_vector @@ ${tsQuerySql(locale, tsquery)})`,
-    );
-    const rank = Prisma.join(
-      locales.map(
-        (locale) =>
-          Prisma.sql`WHEN e.locale = ${locale} THEN ts_rank(e.search_vector, ${tsQuerySql(locale, tsquery)})`,
-      ),
-      " ",
-    );
+    const { matches, rank } = entrySearchSql(await getEnabledLocales(), tsquery, "e");
     const rows = await prisma.$queryRaw<
       { id: string; title: string; status: string; type_key: string }[]
     >(Prisma.sql`
       SELECT e.id, e.title, e.status::text AS status, t.key AS type_key
       FROM entries e
       JOIN content_types t ON t.id = e.content_type_id
-      WHERE e.deleted_at IS NULL AND (${Prisma.join(matches, " OR ")})
+      WHERE e.deleted_at IS NULL AND ${matches}
         AND ${sqlFor(ctx.viewer, Prisma.raw('e."visible_to_role_ids"'))}
         AND ${sqlForOrg("own_org", ctx.organizationId, Prisma.raw('e."organization_id"'))}
-      ORDER BY CASE ${rank} ELSE 0 END DESC, e.created_at DESC
+      ORDER BY ${rank} DESC, e.created_at DESC
       LIMIT ${limit}
     `);
     return rows.map((r) => ({

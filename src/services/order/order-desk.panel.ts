@@ -1,3 +1,4 @@
+import { MONEY_AMOUNT_MAX } from "../../lib/money/amount-ceiling.js";
 import { defineSalePanel } from "../commerce/sale-rules/define.js";
 
 /**
@@ -56,9 +57,10 @@ export const orderDeskSalePanel = defineSalePanel({
       type: "money",
       labelKey: "sale_rules.order_desk.free_line_max_unit_cents",
       hintKey: "sale_rules.order_desk.free_line_max_unit_cents_hint",
-      // Minor units. One euro to a million.
+      // Minor units, up to what the columns hold: a currency of large minor
+      // amounts passes a million euros' worth of digits on an ordinary order (#368).
       min: 100,
-      max: 100_000_000,
+      max: MONEY_AMOUNT_MAX,
     },
     {
       key: "order_free_line_max_total_cents",
@@ -66,7 +68,7 @@ export const orderDeskSalePanel = defineSalePanel({
       labelKey: "sale_rules.order_desk.free_line_max_total_cents",
       hintKey: "sale_rules.order_desk.free_line_max_total_cents_hint",
       min: 100,
-      max: 100_000_000,
+      max: MONEY_AMOUNT_MAX,
     },
     {
       key: "order_backdate_max_days",

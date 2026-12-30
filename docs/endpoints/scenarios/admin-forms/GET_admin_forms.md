@@ -62,3 +62,5 @@ author's strings, translated through the entity translation store rather than on
 | S10 | Any successful read                                                 | no credential material at any depth                                     | pii          |
 | S11 | `forms` confirmed on, then off                                      | 200, then 404 `NOT_FOUND`                                               | feature-gate |
 | S12 | An admin acting in organisation A, with a form owned by B           | 200, `forms: []` **and `total: 0`**                                     | list         |
+| S13 | `?slug=contact` beside a form `contact-us`; with `status`; empty    | the one form, `total: 1`; both narrow; 400 naming `slug`                | list         |
+| S14 | `?slug=` of another organisation's form                             | the same body as a slug nobody has                                      | list         |

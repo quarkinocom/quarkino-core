@@ -48,7 +48,7 @@ flowchart TD
    instance's time zone (`timeZone`).
 2. `GET /admin/security/login-attempts`: newest first, filtered by `email` (what was typed), `success`,
    `context` (`admin`, `customer`) and dates. Each row: reason, method, address, browser, signals.
-3. `GET /admin/security/sensitive-actions`: the actions the system counts, with threshold, window,
+3. `GET /admin/security/sensitive-actions`: the actions the system counts, by name in their language, with threshold, window,
    how long the first, second, third block is (15 minutes to 7 days), and `countersDegraded` when the
    counters cannot be trusted.
 

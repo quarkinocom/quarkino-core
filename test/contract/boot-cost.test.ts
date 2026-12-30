@@ -159,7 +159,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/audit-logs": 3,
   "/admin/auth": 6,
   // #14: the model vendors (4) and what their answers cost (1).
-  "/admin/automation": 5,
+  "/admin/automation": 6,
   "/admin/bulk": 2,
   // #129: + one campaign by id.
   "/admin/campaigns": 5,
@@ -183,7 +183,8 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/departments": 9,
   "/admin/divisions": 9,
   "/admin/documents": 7,
-  "/admin/entries": 46,
+  // #368: + an entry's terms, read back.
+  "/admin/entries": 47,
   "/admin/export-destinations": 5,
   "/admin/export-presets": 5,
   "/admin/export-schedules": 6,
@@ -377,7 +378,8 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   // #222: + the terms of every vocabulary.
-  content: 196,
+  // #367: + trying a model vendor. #368: + an entry's terms, read back.
+  content: 198,
   // F-246: + the case documents waiting for review.
   engagement: 77,
   // M81 T81.12: + the operator's merge of two accounts.

@@ -17,6 +17,8 @@
  * one ships with the first.
  */
 
+import type { ChannelConfigField } from "../../notifications/providers/types.js";
+
 /** What the caller must supply so a provider can talk to its vendor. */
 export interface ProviderContext {
   /** Decrypted per-field credentials. Never logged, never returned by an endpoint. */
@@ -26,9 +28,60 @@ export interface ProviderContext {
 }
 
 /**
+ * One non-secret setting an adapter reads, declared the way a notification or a
+ * carrier provider declares a config field (#135, #145): the panel draws the
+ * form from it, and a save is checked against it. A secret is a credential and
+ * is never declared here.
+ */
+export type AutomationSettingField = Pick<
+  ChannelConfigField,
+  | "name"
+  | "labelKey"
+  | "type"
+  | "required"
+  | "pattern"
+  | "patternMessageKey"
+  | "min"
+  | "max"
+  | "default"
+> & {
+  /** Message-catalogue key of the line of help under the field. */
+  hintKey?: string;
+};
+
+/** What every adapter declares, whichever purpose it serves. */
+export interface AutomationAdapter {
+  key: string;
+  /** The adapter's name, for one with no `labelKey`. */
+  label: string;
+  /** Message-catalogue key of the name an operator picks it by. */
+  labelKey?: string;
+  /**
+   * The credential fields this adapter needs.
+   *
+   * Declared so the admin surface can ask for exactly these and the
+   * configuration guard can refuse a row that is missing one: a provider
+   * enabled without its key fails at configuration time rather than on the
+   * first job.
+   */
+  credentialFields: readonly string[];
+  /**
+   * The settings it reads. Once declared, a save is checked against them and a
+   * row is not enabled without the required ones. Leaving it out says nothing,
+   * and the admin API answers `null`.
+   */
+  settingFields?: readonly AutomationSettingField[];
+  /**
+   * Whether a call reaches a vendor that charges for it. True unless declared
+   * otherwise: an adapter that forgot to say must not have its spend hidden.
+   */
+  metered?: boolean;
+}
+
+/**
  * The unit a vendor bills in. Recorded per call so two vendors stay comparable.
- * `images` (M61 T61.8, AC 4): a vision call is priced per image, and a unit of
- * its own is what keeps it from ever being summed with characters or tokens.
+ * `images` (M61 T61.8, AC 4) is for a vendor that prices a picture; one that
+ * prices a picture's tokens reports `tokens`.
  */
 export type UsageUnit = "characters" | "tokens" | "images";
 
@@ -107,18 +160,7 @@ export interface TranslateBatchResult {
  * field are both real, and because a vendor that sees a whole record translates
  * it more consistently than one shown a field at a time.
  */
-export interface TranslationProvider {
-  key: string;
-  label: string;
-  /**
-   * The credential fields this adapter needs.
-   *
-   * Declared so the admin surface can ask for exactly these and the
-   * configuration guard can refuse a row that is missing one — a provider
-   * enabled without its key fails at configuration time rather than on the
-   * first job.
-   */
-  credentialFields: readonly string[];
+export interface TranslationProvider extends AutomationAdapter {
   /**
    * Declares that this vendor has its OWN glossary feature and should receive
    * {@link TranslateBatchInput.glossary} instead of placeholder-protected
@@ -202,6 +244,13 @@ export class ProviderError extends Error {
     readonly errorClass: ProviderErrorClass,
     message: string,
     override readonly cause?: unknown,
+    /**
+     * What the vendor charged for an answer that could not be used (cut short,
+     * refused, not what was asked for). The ledger records it on the FAILED
+     * row: with no spend ceiling, spend nobody sees is the one thing the
+     * accounting may not have.
+     */
+    readonly usage?: ProviderUsage,
   ) {
     super(message);
     this.name = "ProviderError";
@@ -243,10 +292,7 @@ export interface GenerateResult {
  * interface that demanded both would force a vendor to implement a capability
  * it does not have.
  */
-export interface GenerationProvider {
-  key: string;
-  label: string;
-  credentialFields: readonly string[];
+export interface GenerationProvider extends AutomationAdapter {
   generate(input: GenerateInput, context: ProviderContext): Promise<GenerateResult>;
 }
 
@@ -282,9 +328,6 @@ export interface DescribeImageResult {
  * configuration naming the wrong kind must fail at the configuration, not at
  * the first invocation.
  */
-export interface VisionProvider {
-  key: string;
-  label: string;
-  credentialFields: readonly string[];
+export interface VisionProvider extends AutomationAdapter {
   describeImage(input: DescribeImageInput, context: ProviderContext): Promise<DescribeImageResult>;
 }

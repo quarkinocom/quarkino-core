@@ -62,9 +62,11 @@ vi.mock("../../../src/lib/storage/s3-storage.js", async (importOriginal) => {
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
-const { asAdmin, asAdminWithCapability, asGuest, asUser } = await import("../../helpers/actors.js");
+const { ALL_CAPABILITIES, asAdmin, asAdminWithCapability, asGuest, asUser } =
+  await import("../../helpers/actors.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../../src/services/organization/constants.js");
 const { getImporter, allImporters } = await import("../../../src/services/import/registry.js");
+const { parseImportFile } = await import("../../../src/services/import/parse-file.js");
 const { invalidateUser } = await import("../../../src/services/authz/capability-resolver.js");
 const { resolveMessage } = await import("../../../src/i18n/message-catalog.js");
 const { allExporters } = await import("../../../src/services/export/registry.js");
@@ -423,6 +425,45 @@ describe("GET /admin/imports/ — the importers this administrator may run", () 
         `"${forbidden}"`,
       );
     }
+  });
+
+  it("🔴 says a column is required exactly where a file without it is refused (#368)", async () => {
+    const { cookie } = await asAdminWithCapability(app, [...ALL_CAPABILITIES]);
+    const res = await app.inject({ method: "GET", url: "/admin/imports/", headers: { cookie } });
+    const { importers } = res.json() as {
+      importers: {
+        key: string;
+        matchColumns: string[];
+        matchAnyOf: boolean;
+        columns: { key: string; required: boolean }[];
+      }[];
+    };
+    const kinds = new Set<boolean>();
+    for (const { key, columns, matchColumns, matchAnyOf } of importers) {
+      const importer = getImporter(key)!;
+      const refused = async (left: string[]) => {
+        const header = importer.columns
+          .map((c) => c.label)
+          .filter((_, at) => !left.includes(importer.columns[at]!.key));
+        try {
+          await parseImportFile(Buffer.from(`${header.join(",")}\r\n`), "csv", importer);
+          return false;
+        } catch (error) {
+          if (/missing_/.test((error as { key?: string }).key ?? "")) return true;
+          throw error;
+        }
+      };
+      for (const column of columns) {
+        kinds.add(column.required);
+        expect(await refused([column.key]), `${key}: a file without ${column.key}`).toBe(
+          column.required,
+        );
+      }
+      expect(await refused(matchColumns), `${key}: a file that names no record`).toBe(true);
+      if (matchAnyOf) expect(await refused(matchColumns.slice(1)), key).toBe(false);
+    }
+    expect(importers.length).toBeGreaterThan(5);
+    expect(kinds, "both answers were seen").toEqual(new Set([true, false]));
   });
 
   it("accepts an unknown query parameter, because the route declares no schema", async () => {
@@ -1093,6 +1134,17 @@ describe("POST /admin/imports/jobs/{id}/apply — apply the file that was previe
         ...(payload ? { payload } : {}),
       });
     expect((await act("apply", { previewToken })).json().abortedWithoutWriting).toBe(true);
+    // The mode each run was made with, on the list and on the job.
+    const modes = async () => {
+      const read = async (url: string) =>
+        (await app.inject({ method: "GET", url, headers: { cookie } })).json();
+      const { jobs } = (await read("/admin/exports/jobs")) as {
+        jobs: { id: string; applyMode: string | null }[];
+      };
+      const { job: single } = await read(`/admin/exports/jobs/${jobId}`);
+      return [jobs.find((one) => one.id === jobId)!.applyMode, single.applyMode];
+    };
+    expect(await modes()).toEqual(["all_or_nothing", "all_or_nothing"]);
     const failed = await prisma.transferJob.findUniqueOrThrow({ where: { id: jobId } });
     expect(failed.status).toBe("FAILED");
     expect(await prisma.transferRowError.count({ where: { jobId } })).toBe(1);
@@ -1107,10 +1159,12 @@ describe("POST /admin/imports/jobs/{id}/apply — apply the file that was previe
     });
     expect(await prisma.transferRowError.count({ where: { jobId } })).toBe(0);
 
+    expect(await modes(), "previewed again: not applied").toEqual([null, null]);
     const token = again.json().previewToken as string;
     const applied = await act("apply", { previewToken: token, mode: "best_effort" });
     expect(applied.json()).toMatchObject({ counts: { created: 1, failed: 1 } });
     expect(await prisma.redirect.count()).toBe(1);
+    expect(await modes()).toEqual(["best_effort", "best_effort"]);
     // It has written: not again.
     expect((await act("preview")).statusCode).toBe(409);
   });

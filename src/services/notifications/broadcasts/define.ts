@@ -31,15 +31,21 @@ export interface BroadcastAudiencePage {
 export interface BroadcastAudienceParamOption {
   readonly value: string;
   readonly label: string;
+  /** The message `label` came from. */
+  readonly labelKey?: string;
 }
 
 export interface BroadcastAudience<P = Record<string, unknown>> {
   /** The kernel's are bare words (`all_users`); a module's is `<unit>.<name>`. */
   readonly key: string;
-  /** The name an operator picks it by, in English; a panel may localise it. */
+  /** The name an operator picks it by, in English: shown where `labelKey` has no message. */
   readonly label: string;
+  /** The message that names it in the reader's language, in the declaring unit's namespace. */
+  readonly labelKey?: string;
   /** Who is in it, in a sentence an operator decides by. */
   readonly description: string;
+  /** The message `description` is read from in the reader's language. */
+  readonly descriptionKey?: string;
   /**
    * Check what an operator gave and answer it as it is stored. Throws a
    * {@link BroadcastAudienceParamsError} naming the field. Omitted: the
@@ -76,12 +82,24 @@ export interface BroadcastAudience<P = Record<string, unknown>> {
  */
 export type DeclaredBroadcastAudience = BroadcastAudience<unknown>;
 
-/** What an audience says of parameters it does not accept. */
+/**
+ * What an audience says of parameters it does not accept: the end of "The
+ * audience … does not accept these parameters: …", with no full stop.
+ */
 export class BroadcastAudienceParamsError extends Error {
   constructor(
     /** The parameter at fault, as the operator named it. */
     readonly field: string,
+    /** The reason in English: what is shown where `reason` is not given. */
     message: string,
+    /**
+     * The same as a message of the declaring unit's catalogue, with its values,
+     * so that an operator reads it in their own language.
+     */
+    readonly reason?: {
+      readonly key: string;
+      readonly params?: Readonly<Record<string, string | number>>;
+    },
   ) {
     super(message);
     this.name = "BroadcastAudienceParamsError";

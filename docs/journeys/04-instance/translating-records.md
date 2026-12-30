@@ -80,7 +80,7 @@ taken back.** Write the old words; audit does not keep them.
 **Where they are.** Content, Translation: a table, kinds down, languages across.
 
 0. Which kinds → `GET /admin/i18n/translatable` → the kinds this operator may translate, with their
-   fields. A kind translated as `rows` (an entry) has no coverage here.
+   fields, and `locales`, the languages that are on: the columns. A kind translated as `rows` (an entry) has no coverage here.
 1. For each cell → `GET /admin/i18n/coverage?entityType=form&locale=fa` → `total`, `translated`,
    `missing: [{id, name, missingFields}]` up to 1000. `name` is what the record is called in the language it
    was written in.

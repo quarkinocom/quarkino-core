@@ -83,3 +83,61 @@ describe("GET /admin/audit-logs/ — the actions by name in the reader's languag
     });
   });
 });
+
+describe("GET /admin/audit-logs/actions — the filter's codes by name (#368)", () => {
+  interface Vocabulary {
+    actions: string[];
+    actionLabels: Omit<Log, "id">[];
+  }
+
+  it("🔴 names every code, in the order of the codes, as a row of that action is named", async () => {
+    await seed("user.deactivate");
+    const row = ((await get("/admin/audit-logs/", "fa")).json().logs as Log[])[0]!;
+    const res = await get("/admin/audit-logs/actions", "fa");
+    expect(res.statusCode).toBe(200);
+    const { actions, actionLabels } = res.json() as Vocabulary;
+    expect(actionLabels.map((each) => each.action)).toEqual(actions);
+    expect(actionLabels.find((each) => each.action === "user.deactivate")).toEqual({
+      action: row.action,
+      actionLabel: row.actionLabel,
+      actionLabelKey: row.actionLabelKey,
+    });
+    const en = (await get("/admin/audit-logs/actions", "en")).json() as Vocabulary;
+    expect(en.actionLabels.find((each) => each.action === "user.deactivate")!.actionLabel).toBe(
+      "User deactivate",
+    );
+  });
+});
+
+describe("GET /admin/support-visits/{visitId} — what was done, by name (#368)", () => {
+  it("🔴 names each act of a visit as the audit log does", async () => {
+    const operator = await prisma.user.create({ data: { email: "op@x.co", role: "ADMIN" } });
+    const subject = await prisma.user.create({ data: { email: "cu@x.co" } });
+    const inside = { impersonationVisitId: "visit-1", impersonatorId: operator.id };
+    await prisma.auditLog.create({
+      data: {
+        action: "impersonation.start",
+        actorId: operator.id,
+        targetType: "user",
+        targetId: subject.id,
+        impersonationVisitId: "visit-1",
+      },
+    });
+    for (const action of ["user.deactivate", "retired.thing.done"]) {
+      await prisma.auditLog.create({
+        data: { action, actorId: subject.id, targetType: "user", targetId: subject.id, ...inside },
+      });
+    }
+    const res = await get("/admin/support-visits/visit-1", "fa");
+    expect(res.statusCode, res.body.slice(0, 300)).toBe(200);
+    const acts = res.json().actions as Log[];
+    expect(acts.find((act) => act.action === "user.deactivate")).toMatchObject({
+      actionLabel: "غیرفعال‌سازی کاربر",
+      actionLabelKey: "kernel_audit.user.deactivate",
+    });
+    expect(acts.find((act) => act.action === "retired.thing.done")).toMatchObject({
+      actionLabel: "retired.thing.done",
+      actionLabelKey: null,
+    });
+  });
+});

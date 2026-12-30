@@ -47,14 +47,15 @@ busy day.
 
 ## Scenarios
 
-| #   | Given / When                                    | Then                                                                                  | Class            |
-| --- | ----------------------------------------------- | ------------------------------------------------------------------------------------- | ---------------- |
-| S1  | Two cases of two customers                      | 200; both rows, each naming its owner and its type                                    | `happy` · `list` |
-| S2  | `?assignedToId=<officer>` after one is assigned | exactly that one; the other officer's filter returns none                             | `list`           |
-| S3  | `?status=` and an unknown value                 | the filtered set, and an unknown value narrows rather than widens                     | `list`           |
-| S4  | An instance with no cases                       | `200 {items: [], total: 0}` — not a 404                                               | `list`           |
-| S5  | Paging bounds                                   | `total` is the filtered count, not the instance's                                     | `list`           |
-| S6  | 🔒 The body                                     | carries `ownerEmail` **by design**, and no `passwordHash`, `twoFactorSecret` or token | `pii`            |
-| S7  | The `cases` feature disabled                    | 404, to a guest and to an admin alike                                                 | `feature-gate`   |
-| S8  | No cookie, then a garbage token                 | 401 both                                                                              | `unauth`         |
-| S9  | An admin holding `content:manage` only          | 403                                                                                   | `forbidden`      |
+| #   | Given / When                                                                         | Then                                                                                  | Class                    |
+| --- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- | ------------------------ |
+| S1  | Two cases of two customers                                                           | 200; both rows, each naming its owner and its type                                    | `happy` · `list`         |
+| S2  | `?assignedToId=<officer>` after one is assigned                                      | exactly that one; the other officer's filter returns none                             | `list`                   |
+| S3  | `?status=` and an unknown value                                                      | the filtered set, and an unknown value narrows rather than widens                     | `list`                   |
+| S4  | An instance with no cases                                                            | `200 {items: [], total: 0}` — not a 404                                               | `list`                   |
+| S5  | Paging bounds                                                                        | `total` is the filtered count, not the instance's                                     | `list`                   |
+| S6  | 🔒 The body                                                                          | carries `ownerEmail` **by design**, and no `passwordHash`, `twoFactorSecret` or token | `pii`                    |
+| S7  | The `cases` feature disabled                                                         | 404, to a guest and to an admin alike                                                 | `feature-gate`           |
+| S8  | No cookie, then a garbage token                                                      | 401 both                                                                              | `unauth`                 |
+| S9  | An admin holding `content:manage` only                                               | 403                                                                                   | `forbidden`              |
+| S10 | A type that names a form, one that names none, one that names another organisation's | `form` is its `id`, `slug` and `title`; null; null                                    | `happy` · 🔒 `ownership` |

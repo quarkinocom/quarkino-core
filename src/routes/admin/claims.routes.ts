@@ -229,6 +229,7 @@ export default function adminClaimRoutes(fastify: FastifyInstance) {
         "x-stability": "experimental",
         summary: "Add a reason",
         operationId: "createClaimReason",
+        "x-instance-only": "all_orgs",
         description: "The key is for good: claims are filed under it.",
         security: sec,
         body: createClaimReasonBodySchema,
@@ -254,6 +255,7 @@ export default function adminClaimRoutes(fastify: FastifyInstance) {
         "x-stability": "experimental",
         summary: "Change a reason's name or rules",
         operationId: "updateClaimReason",
+        "x-instance-only": "all_orgs",
         description:
           "A claim keeps the deadline it was raised under; whether it restocks is read when it is " +
           "worked, so a change reaches the open claims. The reasons are the instance's: 403 " +
@@ -277,6 +279,7 @@ export default function adminClaimRoutes(fastify: FastifyInstance) {
         "x-stability": "experimental",
         summary: "Delete a reason no claim names",
         operationId: "deleteClaimReason",
+        "x-instance-only": "all_orgs",
         description:
           "409 for a reason a claim names, and for one the core ships: switch those off instead.",
         security: sec,

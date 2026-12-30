@@ -1,4 +1,5 @@
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
+import type { ApplyMode } from "../../services/import/apply.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { orgScopeFor } from "../../services/authz/scope.js";
 import { pageMeta, resolvePage, type PageRequest } from "../../utils/pagination.js";
@@ -65,6 +66,7 @@ function toJobDto(job: TransferJob, savedViewOf: SavedViewOf) {
     progress: job.progress,
     rowCount: job.rowCount,
     failedCount: job.failedCount,
+    applyMode: (job.importResult as { mode?: ApplyMode } | null)?.mode ?? null,
     fileName: job.fileName,
     sizeBytes: job.sizeBytes,
     expiresAt: job.expiresAt?.toISOString() ?? null,

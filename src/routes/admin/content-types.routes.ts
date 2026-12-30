@@ -121,6 +121,7 @@ export default function adminContentTypeRoutes(fastify: FastifyInstance) {
         tags: ["admin-content"],
         summary: "Update a content type (name/description/routable/active — never key or kind)",
         operationId: "updateContentType",
+        "x-instance-only": "all_orgs",
         security: [{ cookieAuth: [] }],
         params: idParamsSchema,
         body: updateContentTypeBodySchema,
@@ -156,6 +157,7 @@ export default function adminContentTypeRoutes(fastify: FastifyInstance) {
         tags: ["admin-content"],
         summary: "Attach a field to a content type",
         operationId: "attachContentTypeField",
+        "x-instance-only": "all_orgs",
         security: [{ cookieAuth: [] }],
         params: idParamsSchema,
         body: attachFieldBodySchema,
@@ -181,6 +183,7 @@ export default function adminContentTypeRoutes(fastify: FastifyInstance) {
         tags: ["admin-content"],
         summary: "Reorder a content type's fields",
         operationId: "reorderContentTypeFields",
+        "x-instance-only": "all_orgs",
         security: [{ cookieAuth: [] }],
         params: idParamsSchema,
         body: reorderFieldsBodySchema,
@@ -204,6 +207,7 @@ export default function adminContentTypeRoutes(fastify: FastifyInstance) {
         tags: ["admin-content"],
         summary: "Change a field where it is attached",
         operationId: "updateContentTypeField",
+        "x-instance-only": "all_orgs",
         description:
           "Whether it is required, its label here, its group, its condition and its two " +
           "permissions, without detaching it, so also when another field's condition, a " +
@@ -235,6 +239,7 @@ export default function adminContentTypeRoutes(fastify: FastifyInstance) {
         tags: ["admin-content"],
         summary: "Detach a field from a content type",
         operationId: "detachContentTypeField",
+        "x-instance-only": "all_orgs",
         description:
           "The values stay. Detaching a field leaves this type's entries holding whatever was " +
           "stored at its key, unreferenced rather than destroyed, and a re-attach reaches them " +

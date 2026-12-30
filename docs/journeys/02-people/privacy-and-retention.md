@@ -117,7 +117,8 @@ copies past their hours, one marks a request unfinished after an hour (`DATA_EXP
 **Where they are.** `system.retention`.
 
 1. → `GET /admin/retention/` → a row per table that may be purged by age: its owner module, its job, the
-   window in days as it really is (a setting below the floor shows the floor), and the last run with its
+   window in days as it really is (a setting below the floor shows the floor), the setting it is read from (`settingKey`, null where the
+   period is fixed in code), and the last run with its
    count. Below it, what the report cannot see, in words, in their language.
 2. → `GET /admin/retention/dry-run` → the same tables with what a sweep **now** would take: the cutoff, the
    count, how many more go with a parent (`cascaded`, by which job), and at most twenty ids of the oldest.

@@ -40,7 +40,8 @@ flowchart TD
 **Where they are.** Places, nothing open.
 
 1. → `GET /admin/divisions/?parentId=` (empty: the roots) → by their order, then name. Each row has
-   its name as written (`name`) and in the reader's language (`displayName`), and how many places are directly
+   its name as written (`name`) and in the reader's language (`displayName`), what is
+   written in each language (`translations`), and how many places are directly
    under it (`childCount`, retired ones too).
 2. They open Iran → `GET /admin/divisions/?parentId=<id>` → provinces. They open one →
    `GET /admin/divisions/{id}` → the place with its ancestors from the root.
@@ -153,7 +154,8 @@ already placed keep their price. **Can it be taken back.** Move it back; the ord
 
 1. → `PUT /admin/divisions/{id}/translations/fa` `{name}` → 200 with the place.
 
-**Result.** It is found by that name in the panel's search. It is shown by it in the public provinces for that language (F-227), and in the panel as `displayName`, beside the base `name` it edits.
+**Result.** It is found by that name in the panel's search. It is shown by it in the public provinces for that language (F-227), and in the panel as `displayName`, beside the base `name` it edits. The form reads back
+what each language has from `translations`. The continents come with their Persian and English names, and one an operator writes over them stays.
 
 **If, and else.**
 

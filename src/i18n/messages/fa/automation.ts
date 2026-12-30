@@ -25,6 +25,55 @@ export const faAutomation: Readonly<Record<string, string>> = {
     "خودکارسازی محتوا در این سامانه خاموش است. تا وقتی خاموش باشد چیزی به ارائه‌دهندهٔ مدل فرستاده نمی‌شود.",
   "automation.rate_limited":
     "در یک ساعت گذشته درخواست‌های بیش از حد به مدل ارسال شده است. صبر کنید یا از مدیر بخواهید سقف را بالا ببرد.",
+  // --- the adapters, what they ask for, and trying one (#367) ---------------
+  "automation.provider_settings_missing":
+    "تا زمانی که همهٔ تنظیمات لازم داده نشوند این ارائه‌دهنده فعال نمی‌شود: {fields}.",
+  "automation.adapter.openai_compatible": "سرویس سازگار با OpenAI (مانند OpenAI و OpenRouter)",
+  "automation.adapter.http_json": "نشانی‌ای که با قالب JSON خود کوارکینو کار می‌کند",
+  "automation.adapter.echo": "پژواک، برای توسعه: چیزی نمی‌فرستد و فقط متن را علامت می‌زند",
+  "automation.credential.apiKey": "کلید API",
+  "automation.field.base_url": "نشانی API",
+  "automation.field_hint.base_url":
+    "نشانی‌ای که مستندات سرویس برای API خود داده است، مانند https://openrouter.ai/api/v1 یا https://api.openai.com/v1.",
+  "automation.field_shape.web_address":
+    "نشانی وب که با http:// یا https:// آغاز شود و پس از مسیرش چیزی نیاید.",
+  "automation.field.endpoint": "نشانی مقصد",
+  "automation.field_hint.endpoint": "نشانی کاملی که همهٔ درخواست‌ها به آن فرستاده می‌شوند.",
+  "automation.field.model": "مدل",
+  "automation.field_hint.model":
+    "نام مدل، همان‌گونه که سرویس می‌نویسد. برای توصیف تصویر، مدلی لازم است که تصویر را ببیند.",
+  "automation.field_hint.model_optional":
+    "همراه هر درخواست فرستاده می‌شود؛ برای نشانی‌ای که بیش از یک مدل دارد.",
+  "automation.field.timeout": "بیشترین زمان انتظار، به میلی‌ثانیه",
+  "automation.field_hint.timeout":
+    "چه مدت برای پاسخ صبر شود، پیش از آنکه درخواست ناموفق به شمار آید.",
+  "automation.field.price_per_million": "قیمت هر یک میلیون واحد، به کوچک‌ترین واحد پول",
+  "automation.field_hint.price_per_million":
+    "هزینه‌ای که سرویس برای یک میلیون از واحدهای گزارش‌شده‌اش (معمولاً توکن) می‌گیرد، به کوچک‌ترین واحد ارزی که مصرف با آن ثبت می‌شود. یک قیمت برای متن فرستاده‌شده و پاسخ است. اگر خالی بماند، مصرف ثبت می‌شود و هزینهٔ آن صفر است.",
+  "automation.verify_blocked_no_provider":
+    "آداپتور این پیکربندی در این سامانه نیست؛ چیزی فرستاده نشد.",
+  "automation.verify_blocked_credentials_missing":
+    "یکی از اعتبارنامه‌های لازم این سرویس تنظیم نشده است؛ چیزی فرستاده نشد.",
+  "automation.verify_blocked_settings_missing":
+    "یکی از تنظیمات لازم این سرویس خالی یا نادرست است؛ چیزی فرستاده نشد.",
+  "automation.verify_blocked_feature_off":
+    "خودکارسازی محتوا در این سامانه خاموش است؛ چیزی فرستاده نشد.",
+  "automation.verify_blocked_rate_limited":
+    "سقف ساعتی درخواست‌های مدل پر شده است؛ چیزی فرستاده نشد. صبر کنید یا از مدیر بخواهید سقف را بالا ببرد.",
+  "automation.verify_failed_auth":
+    "سرویس کلید را نپذیرفت. کلید را بررسی کنید و ببینید اجازهٔ استفاده از این مدل را دارد یا نه.",
+  "automation.verify_failed_connection": "دسترسی به سرویس ممکن نشد. نشانی را بررسی کنید.",
+  "automation.verify_failed_timeout": "سرویس به‌موقع پاسخ نداد.",
+  "automation.verify_failed_refused":
+    "درخواست پذیرفته نشد. نشانی و نام مدل را بررسی کنید و مطمئن شوید نشانی عمومی است.",
+  "automation.verify_failed_rate_limited":
+    "سرویس می‌گوید تعداد درخواست‌ها زیاد بوده یا اعتبار حساب تمام شده است.",
+  "automation.verify_failed_unavailable":
+    "سرویس پاسخ داد که خودش مشکل دارد. بعداً دوباره تلاش کنید.",
+  "automation.verify_failed_unusable_answer":
+    "پاسخی آمد، اما نه در قالب مورد انتظار. نشانی را بررسی کنید و ببینید مدل برای این کار مناسب است یا نه.",
+  "automation.verify_failed_unknown":
+    "آزمایش به دلیلی ناشناخته ناموفق بود. جزئیات با همین شناسهٔ پیگیری در گزارش سامانه ثبت شده است.",
   // --- the translation job (T45.2c) -----------------------------------------
   "automation.providers_are_the_instances":
     "سرویس‌های هوش مصنوعی برای کل سامانه‌اند. تنها مدیرِ خودِ سامانه می‌تواند آن‌ها را ببیند یا تغییر دهد.",

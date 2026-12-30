@@ -105,6 +105,21 @@ export const commerceNavGroup = defineNavGroup({
       order: 18,
     },
     {
+      // Its own item, for everybody who may read the list: whoever only signs
+      // counts off holds no `inventory.view`, so the inventory item is no way in.
+      key: "commerce.stocktakes",
+      label: "Stocktakes",
+      labelKey: "commerce_nav.item.commerce_stocktakes",
+      icon: "clipboard-check",
+      path: "/commerce/stocktakes",
+      creates: "POST /admin/inventory/stocktakes",
+      capability: null,
+      permission: "stocktake.list",
+      creatable: true,
+      createPermission: "stocktake.create",
+      order: 19,
+    },
+    {
       key: "commerce.campaigns",
       feature: "coupons",
       label: "Campaigns",

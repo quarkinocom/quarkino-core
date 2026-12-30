@@ -77,7 +77,8 @@ an organisation's operators see only what the customer gave **that** organisatio
   portal ticket opened from a signed-in account carries the name it was opened under and no email
   or phone; the client must not offer "email the customer" where `email` is null.
 - **A requester's message** has `author: null`, on REST and on the stream: name it by the
-  conversation's `requesterName`, never by an account.
+  conversation's `requesterName`. For an organisation's operator that is what the requester typed, else the
+  name their site gave for them (a `jwt` widget), and never an account's: null where only the account has one.
 - **Opening a ticket for somebody** (`POST /admin/helpdesk/tickets` with `requester.userId`) is
   allowed only for a customer the organisation already knows: one who wrote as the requester in one
   of its conversations, or who accepted an invitation into it. Any other id is the 422

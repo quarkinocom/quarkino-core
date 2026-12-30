@@ -30,6 +30,7 @@ export default function adminPrivacyRoutes(fastify: FastifyInstance) {
         tags: ["admin-privacy"],
         summary: "Privacy requests: data exports and postponed erasures, with status and due date",
         operationId: "listPrivacyRequests",
+        "x-instance-only": "all_orgs",
         description:
           "A person's requests for a copy of their data, and the erasures a retention obligation " +
           "postponed, newest first. An export's due date is when its built file stops being " +

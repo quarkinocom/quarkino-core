@@ -75,6 +75,20 @@ export interface GeoExtract {
 export const GEO: GeoExtract = extract;
 
 /**
+ * What a continent is called, by its code in the extract. Written here: the
+ * extract is generated, and its source has the English names alone.
+ */
+export const CONTINENT_NAMES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  AF: { en: "Africa", fa: "آفریقا" },
+  AN: { en: "Antarctica", fa: "جنوبگان" },
+  AS: { en: "Asia", fa: "آسیا" },
+  EU: { en: "Europe", fa: "اروپا" },
+  NA: { en: "North America", fa: "آمریکای شمالی" },
+  OC: { en: "Oceania", fa: "اقیانوسیه" },
+  SA: { en: "South America", fa: "آمریکای جنوبی" },
+};
+
+/**
  * The 27 EU member states (ISO 3166-1 alpha-2).
  *
  * 🔴 **Written out, never derived.** `isEu` drives VAT treatment and the

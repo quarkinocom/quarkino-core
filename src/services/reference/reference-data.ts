@@ -7,7 +7,8 @@ import {
 } from "../../data/reference/define.js";
 import { tableStore } from "../../data/reference/stores.js";
 import { childPathDepth } from "../tree/materialized-path.js";
-import { EU_CODES, GEO } from "./geo-source.js";
+import { bustEntityTranslations } from "../../lib/cache/translation-cache.js";
+import { CONTINENT_NAMES, EU_CODES, GEO } from "./geo-source.js";
 
 /**
  * Places, as the kernel's reference data (M71 T71.3). The data is the vendored
@@ -232,4 +233,82 @@ export const divisions = defineReferenceData({
   default: ["parentKey", "name"],
   rows: divisionRows,
   store: divisionStore,
+});
+
+/** The continents as they stand, by code; one an operator renamed or deleted is not among them. */
+async function continentIds(tx: ReferenceTx): Promise<Map<string, string>> {
+  const rows = await tx.division.findMany({
+    where: { level: "CONTINENT", name: { in: [...continentCode.keys()] } },
+    select: { id: true, name: true },
+    orderBy: { id: "desc" },
+  });
+  return new Map(rows.map((row) => [continentCode.get(row.name)!, row.id]));
+}
+
+const continentNameAt = (entityId: string, locale: string) => ({
+  entityType: "division",
+  entityId,
+  field: "name",
+  locale,
+});
+
+/** `EU:fa`: one continent's name in one language, a row of the translation store. */
+const continentNameStore: ReferenceStore = {
+  async read(tx, keys) {
+    const wanted = new Set(keys);
+    const codeById = new Map([...(await continentIds(tx))].map(([code, id]) => [id, code]));
+    const rows = await tx.translation.findMany({
+      where: { entityType: "division", field: "name", entityId: { in: [...codeById.keys()] } },
+    });
+    return new Map<string, ReferenceFields>(
+      rows
+        .map(
+          (row) => [`${codeById.get(row.entityId)}:${row.locale}`, { value: row.value }] as const,
+        )
+        .filter(([key]) => wanted.has(key)),
+    );
+  },
+  async create(tx, row) {
+    const [code, locale] = row.key.split(":") as [string, string];
+    const id = (await continentIds(tx)).get(code)!;
+    await tx.translation.create({
+      data: { ...continentNameAt(id, locale), value: row.fields.value as string },
+    });
+  },
+  async update(tx, key, fields) {
+    const [code, locale] = key.split(":") as [string, string];
+    const id = (await continentIds(tx)).get(code)!;
+    await tx.translation.update({
+      where: { entityType_entityId_field_locale: continentNameAt(id, locale) },
+      data: { value: fields.value as string },
+    });
+  },
+  async afterCommit(client) {
+    const ids = (await continentIds(client)).values();
+    for (const id of ids) await bustEntityTranslations("division", id);
+  },
+};
+
+/**
+ * The continents' names, in the store an operator's translations of a place are
+ * in, so the panel lists, finds and edits them as it does any other. Both
+ * languages: with Persian alone, an English reader of a Persian instance would
+ * fall back to the default language's word.
+ */
+export const continentNames = defineReferenceData({
+  key: "reference.continent-names",
+  owner: "kernel",
+  description: "The Persian and the English name of every continent.",
+  dependsOn: ["reference.divisions"],
+  since: SINCE,
+  converge: [],
+  default: ["value"],
+  rows: async (_context, tx) =>
+    [...(await continentIds(tx)).keys()].flatMap((code) =>
+      Object.entries(CONTINENT_NAMES[code] ?? {}).map(([locale, value]) => ({
+        key: `${code}:${locale}`,
+        fields: { value },
+      })),
+    ),
+  store: continentNameStore,
 });

@@ -84,6 +84,7 @@ export default function adminLayoutTemplateRoutes(fastify: FastifyInstance) {
         tags: ["admin-content"],
         summary: "Capture a page's layout as a template (structure only by default)",
         operationId: "captureLayoutTemplate",
+        "x-instance-only": "all_orgs",
         security: [{ cookieAuth: [] }],
         body: captureTemplateBodySchema,
         response: {
@@ -172,6 +173,7 @@ export default function adminLayoutTemplateRoutes(fastify: FastifyInstance) {
         tags: ["admin-content"],
         summary: "Rename a template or change what it applies to",
         operationId: "updateLayoutTemplate",
+        "x-instance-only": "all_orgs",
         security: [{ cookieAuth: [] }],
         params: templateIdParamsSchema,
         body: updateTemplateBodySchema,
@@ -197,6 +199,7 @@ export default function adminLayoutTemplateRoutes(fastify: FastifyInstance) {
         tags: ["admin-content"],
         summary: "Delete a layout template (pages built from it are untouched)",
         operationId: "deleteLayoutTemplate",
+        "x-instance-only": "all_orgs",
         security: [{ cookieAuth: [] }],
         params: templateIdParamsSchema,
         response: {

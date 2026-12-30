@@ -4,6 +4,7 @@ import { anyGrantCovers, grantCovers, parseGrant } from "./actions.js";
 import { CAPABILITIES, type Capability, type CapabilitySet } from "./capabilities.js";
 import { isDeclaredPermission, permissionGranted } from "./catalog.js";
 import { resolveCapabilities, resolveCapabilitiesUncached } from "./capability-resolver.js";
+import { roleLabel } from "./role-label.js";
 import { liveGrantFilter } from "./grant-expiry.js";
 import { permissionsForCapabilities, scopedPermissionsFor } from "./permission-resolver.js";
 import {
@@ -80,6 +81,8 @@ export type DenialReason = (typeof DENIAL_REASONS)[number];
 export interface ExplainedRole {
   key: string;
   name: string;
+  label: string;
+  labelKey: string | null;
   level: number;
   /** The grant string in THIS role that covers the permission, or null. */
   coversVia: string | null;
@@ -366,6 +369,7 @@ async function explainRoles(
     return {
       key: role.key,
       name: role.name,
+      ...roleLabel(role),
       level: role.level,
       coversVia: permissionGranted(grants, permission) ? coveringGrant(grants, permission) : null,
     };

@@ -11,6 +11,7 @@ import { XlsxReadError, readXlsx } from "../../lib/spreadsheet/xlsx-reader.js";
 import { DEFAULT_ZIP_LIMITS, type ZipLimits } from "../../lib/spreadsheet/zip-reader.js";
 import { cellText, coerceCell, isCellError, type SourceCell } from "./coerce.js";
 import type { ResolvedImporter } from "./define.js";
+import { owedToWrite } from "./required-columns.js";
 import type { ImportCellError, ImportValue, RowOutcome } from "./types.js";
 
 /**
@@ -248,15 +249,9 @@ function mapHeader(headerCells: readonly SourceCell[], importer: ResolvedImporte
     positions.push(key);
   }
 
-  // Where any one match column names a record (`match.anyOf`), none of them is
-  // owed for being writable either: the file's debt is one of them, below.
-  const alternatives = new Set(importer.match.anyOf ? importer.match.columns : []);
   const optional = new Set(importer.optional ?? []);
   const missingRequired = importer.writableColumns
-    .filter(
-      (column) =>
-        !seen.has(column.key) && !alternatives.has(column.key) && !optional.has(column.key),
-    )
+    .filter((column) => !seen.has(column.key) && owedToWrite(importer, column))
     .map((column) => column.key);
   if (missingRequired.length > 0) {
     throw new ImportFileError("transfer.import.file.missing_columns", missingRequired.join(", "));

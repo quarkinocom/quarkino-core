@@ -1,4 +1,5 @@
 import { prisma } from "../../database/prisma.js";
+import { SITE_NAME } from "../../services/helpdesk/core/requester-identity.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import type { OperatorScope } from "../../services/helpdesk/core/operator-scope.js";
 import { conversationSql, conversationWhere } from "../../services/helpdesk/core/visibility.js";
@@ -36,6 +37,9 @@ const summarySelect = (userId: string) =>
     isSpam: true,
     tags: true,
     requesterName: true,
+    requesterVisitor: SITE_NAME,
+    // Shown only to an operator who speaks for the instance (`conversation.service.ts`).
+    requesterUser: { select: { firstName: true, lastName: true } },
     lastSeq: true,
     lastPublicSeq: true,
     lastMessageAt: true,
@@ -154,7 +158,7 @@ export async function countOpenConversations(
  * account and the caller's read state.
  */
 export async function readConversationParts(conversationId: string, userId: string) {
-  const [ticket, session, readState] = await Promise.all([
+  const [ticket, session, readState, followed] = await Promise.all([
     prisma.helpdeskTicket.findUnique({
       where: { conversationId },
       select: {
@@ -192,8 +196,10 @@ export async function readConversationParts(conversationId: string, userId: stri
       where: { conversationId_readerKey: { conversationId, readerKey: operatorReaderKey(userId) } },
       select: { readSeq: true },
     }),
+    // A mention or a collaboration is not a following, though it is a row here too.
+    prisma.helpdeskParticipant.count({ where: { conversationId, userId, role: "follower" } }),
   ]);
-  return { ticket, session, readSeq: readState?.readSeq ?? 0 };
+  return { ticket, session, readSeq: readState?.readSeq ?? 0, following: followed > 0 };
 }
 
 /**

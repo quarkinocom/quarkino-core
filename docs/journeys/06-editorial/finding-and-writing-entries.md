@@ -47,7 +47,8 @@ had (`previousSlug`); a draft's saves state nothing
 1. Open a type → `GET /admin/entries/filters?type=article` → the filters of this list and the list's own
    parameters, each with its value's shape; the screen builds the filter bar from it. Surface defaults
    to `admin_entries`.
-2. → `GET /admin/entries/?contentTypeId=…&status=DRAFT&page=1` → rows with title, status, locale, author,
+2. → `GET /admin/entries/?contentTypeId=…&status=DRAFT&page=1` → rows with title, status, locale, author, the entry each hangs
+   from (`parentId`), its address on the site (`path`; a draft's is the one it will have; null for a type with no pages and for a template),
    dates, the pin (`pinnedAt`, `pinnedOrder`, `pinnedUntil`), who copied it from what, marks of machine text. Templates stand among the others unless
    `isTemplate=false` is asked for. `schedule=publish` keeps those with a date to go live, `schedule=unpublish`
    those with a date to be taken down.
@@ -57,19 +58,19 @@ had (`previousSlug`); a draft's saves state nothing
 
 **If, and else.**
 
-| What is different                             | The answer                                   | What the person sees                                 | What they can do                                    |
-| --------------------------------------------- | -------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------- |
-| Nothing yet                                   | 200, empty                                   | "Write the first", with the button if they may       | J2                                                  |
-| Narrowed to their own, all by others          | 200, empty                                   | Must not say "nothing exists"                        | Say "nothing of yours"                              |
-| Asking for another person's without the grant | 403                                          | Hide the author filter                               |                                                     |
-| `q` with `sort`                               | 400 `content.sort_with_search`               | Switch off column sorting while searching            |                                                     |
-| `q` with the template filter                  | 200, templates filtered                      | The search among templates, or without them          | (F-382)                                             |
-| `q` on an instance that is not English        | 200, searched in the default language        | Entries of another language are not found by the box | The panel's global search; see "Seen as a product"  |
-| `q` names a word only in a restricted field   | 200, not found                               | The entry is missing, whatever the operator holds    | Filter, or open the entry: the field is not indexed |
-| Trash without `content.*.destroy`             | 403 `entry.deleted_filter_forbidden`         | Hide the trash                                       |                                                     |
-| Pinned                                        | Lead, with a type chosen, no sort, no search | Rows out of date order                               | Say "pinned"                                        |
-| Unknown surface                               | 400 `content.surface_unknown`                |                                                      |                                                     |
-| Session expired                               | 401 `auth.access_expired`                    | Nothing: refreshed and asked again                   |                                                     |
+| What is different                             | The answer                                                                   | What the person sees                                                              | What they can do                                    |
+| --------------------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Nothing yet                                   | 200, empty                                                                   | "Write the first", with the button if they may                                    | J2                                                  |
+| Narrowed to their own, all by others          | 200, empty                                                                   | Must not say "nothing exists"                                                     | Say "nothing of yours"                              |
+| Asking for another person's without the grant | 403                                                                          | Hide the author filter                                                            |                                                     |
+| `q` with `sort`                               | 400 `content.sort_with_search`                                               | Switch off column sorting while searching                                         |                                                     |
+| `q` with the template filter                  | 200, templates filtered                                                      | The search among templates, or without them                                       | (F-382)                                             |
+| `q` for a word of another language            | 200, every language searched, each by its own rules; with `locale`, that one | The entry, in whatever language it is written; translations are rows of their own | Set the language filter to narrow                   |
+| `q` names a word only in a restricted field   | 200, not found                                                               | The entry is missing, whatever the operator holds                                 | Filter, or open the entry: the field is not indexed |
+| Trash without `content.*.destroy`             | 403 `entry.deleted_filter_forbidden`                                         | Hide the trash                                                                    |                                                     |
+| Pinned                                        | Lead, with a type chosen, no sort, no search                                 | Rows out of date order                                                            | Say "pinned"                                        |
+| Unknown surface                               | 400 `content.surface_unknown`                                                |                                                                                   |                                                     |
+| Session expired                               | 401 `auth.access_expired`                                                    | Nothing: refreshed and asked again                                                |                                                     |
 
 **What else changes.** Nothing. **Order and time.** Offset pages: a new entry shifts them. The default
 order is the manual one, then age, so the newest is last. `q` searches the same index as the public
@@ -152,7 +153,8 @@ this call would fill the 50 versions in minutes. **Can it be taken back.** By th
 
 ### J4. Sort it under terms
 
-1. For a type without a taxonomy field: tick terms → `PUT /admin/entries/{id}/terms` `{termIds}` → 200
+1. What it is under now → `GET /admin/entries/{id}/terms` → its terms by name, each with its vocabulary.
+2. For a type without a taxonomy field: tick terms → `PUT /admin/entries/{id}/terms` `{termIds}` → 200
    with what is set. The set replaces the old.
 
 **Where they are.** The editor's side panel. **Result.** The entry is under them, at once.
@@ -160,6 +162,9 @@ this call would fill the 50 versions in minutes. **Can it be taken back.** By th
 **If, and else.** Unknown term → 400 `term.unknown`; a taxonomy that does not apply to the type → 400
 `term.taxonomy_not_applicable`; entry out of reach → 404. An empty set clears. A term of a taxonomy that
 a TAXONOMY field of the type names → accepted, and replaced by that field's value at the next save.
+
+A vocabulary whose field the operator may not read → its terms are left out and `hasWithheld` is true: a
+save of the list shown removes them.
 
 **What else changes.** Facets and taxonomy pages refreshed. A change of the assignment clears the entry's
 `terms` machine mark. The entry's own page is not refreshed; no version, no audit, no change record.
@@ -189,10 +194,11 @@ one by one or in bulk.
 
 ## Seen as a product
 
-1. **Fixed (F-257):** the panel's list searches `q` in the instance's default language (the service names
-   it; the repository no longer assumes `en`), so the search box finds entries on an instance that is not
-   English. `locale` narrows the list to one language, and with `q` it is the language searched. [src/services/content/entry-admin.service.ts;
-   src/repositories/content/entry.repository.ts]
+1. **Fixed (F-257, and again since 1.0.0-rc.7):** the panel's list searches `q` in every language the
+   instance knows, each with its own text configuration, best match first. It first assumed `en`, then the
+   instance's default language, so a Persian entry on an English site was still not found by the box.
+   With `locale` it searches that language alone. [src/services/content/entry-admin.service.ts;
+   `entrySearchSql` in src/repositories/content/search-sql.ts]
 2. **Fixed (F-382):** the raw search branch maps `isTemplate` to the `is_template` column
    (`SEARCHABLE_COLUMNS` in `src/repositories/content/entry.repository.ts`), so `q` with `isTemplate`
    filters templates instead of answering 500.
@@ -223,5 +229,6 @@ one by one or in bulk.
 | `GET /admin/entries/{id}`            | J3      | [scenario](../../endpoints/scenarios/admin-content/GET_admin_entries_id.md)            |
 | `GET /admin/entries/{id}/effective`  | J3      | [scenario](../../endpoints/scenarios/admin-content/GET_admin_entries_id_effective.md)  |
 | `PATCH /admin/entries/{id}`          | J3      | [scenario](../../endpoints/scenarios/admin-content/PATCH_admin_entries_id.md)          |
+| `GET /admin/entries/{id}/terms`      | J4      | [scenario](../../endpoints/scenarios/admin-content/GET_admin_entries_id_terms.md)      |
 | `PUT /admin/entries/{id}/terms`      | J4      | [scenario](../../endpoints/scenarios/admin-content/PUT_admin_entries_id_terms.md)      |
 | `POST /admin/entries/{id}/duplicate` | J5      | [scenario](../../endpoints/scenarios/admin-content/POST_admin_entries_id_duplicate.md) |

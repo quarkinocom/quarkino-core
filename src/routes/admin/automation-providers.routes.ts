@@ -5,6 +5,7 @@ import {
   getSuggestionQuality,
   patchAutomationProvider,
   postAutomationProvider,
+  verifyAutomationProvider,
 } from "../../controllers/automation/automation-provider.controller.js";
 import {
   automationProviderCreateBodySchema,
@@ -13,6 +14,7 @@ import {
   automationProviderParamsSchema,
   automationProviderResponseSchema,
   automationProviderUpdateBodySchema,
+  automationProviderVerifyResponseSchema,
   suggestionQualityResponseSchema,
 } from "../../models/automation/automation-provider.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
@@ -47,6 +49,11 @@ export default function adminAutomationProviderRoutes(fastify: FastifyInstance) 
         tags: [tag],
         summary: "The configured model vendors (credentials as field names only)",
         operationId: "listAutomationProviders",
+        "x-instance-only": "all_orgs",
+        description:
+          "Beside the rows, `adapters` are what a new row may name: for each purpose, the " +
+          "credentials and the settings its form asks for. `usageCurrency` is the currency a " +
+          "price is given in.",
         security: sec,
         querystring: automationProviderListQuerySchema,
         response: {
@@ -68,10 +75,11 @@ export default function adminAutomationProviderRoutes(fastify: FastifyInstance) 
         tags: [tag],
         summary: "Configure a model vendor for translation, assist or vision",
         operationId: "createAutomationProvider",
+        "x-instance-only": "all_orgs",
         description:
           "The adapter must be registered for the purpose, and a row may be enabled only once " +
-          "every credential its adapter declares is present. Credentials are encrypted on write " +
-          "and never returned.",
+          "every credential and every required setting its adapter declares is present (`adapters` " +
+          "of the list). Credentials are encrypted on write and never returned.",
         security: sec,
         body: automationProviderCreateBodySchema,
         response: {
@@ -95,9 +103,10 @@ export default function adminAutomationProviderRoutes(fastify: FastifyInstance) 
         tags: [tag],
         summary: "Change a model vendor's configuration",
         operationId: "updateAutomationProvider",
+        "x-instance-only": "all_orgs",
         description:
-          "An omitted or empty credential keeps its stored value. Enabling re-checks that every " +
-          "required credential is present.",
+          "An omitted or empty credential keeps its stored value; `settings` is replaced whole. " +
+          "Enabling re-checks that every required credential and setting is present.",
         security: sec,
         params: automationProviderParamsSchema,
         body: automationProviderUpdateBodySchema,
@@ -123,6 +132,7 @@ export default function adminAutomationProviderRoutes(fastify: FastifyInstance) 
         tags: [tag],
         summary: "Remove a model vendor's configuration",
         operationId: "deleteAutomationProvider",
+        "x-instance-only": "all_orgs",
         description:
           "The usage ledger keeps what the vendor cost: its rows hold the provider key as a " +
           "recorded value.",
@@ -134,6 +144,35 @@ export default function adminAutomationProviderRoutes(fastify: FastifyInstance) 
     deleteAutomationProvider,
   );
 
+  fastify.post<{ Params: { id: string } }>(
+    "/providers/:id/verify",
+    {
+      onRequest: can_edit,
+      schema: {
+        tags: [tag],
+        summary: "Try a model vendor's account with the smallest request of its purpose",
+        operationId: "verifyAutomationProvider",
+        "x-instance-only": "all_orgs",
+        description:
+          "Works for a row that is not enabled. One word is translated or written, or one tiny " +
+          "picture described, by the row's own adapter and model, and the answer is thrown away. " +
+          "The vendor may charge for it: `billed` says so, and it is in the usage ledger and " +
+          "counts towards the hourly allowance. Always 200: `blockedBy` when nothing was sent, " +
+          "`reason` when the vendor was asked and it did not work. It neither puts the vendor on " +
+          "cooldown nor takes it off.",
+        security: sec,
+        params: automationProviderParamsSchema,
+        response: {
+          200: automationProviderVerifyResponseSchema,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
+      },
+    },
+    verifyAutomationProvider,
+  );
+
   fastify.get(
     "/suggestion-quality",
     {
@@ -142,10 +181,12 @@ export default function adminAutomationProviderRoutes(fastify: FastifyInstance) 
         tags: [tag],
         summary: "What each assist action cost, and how much of it was kept",
         operationId: "getSuggestionQuality",
+        "x-instance-only": "all_orgs",
         description:
           "Per action key, from the usage ledger: calls, how many answers were accepted, edited " +
-          "or discarded, and how many nobody acted on (counted, never inferred), the total " +
-          "spend in minor units, and the spend per KEPT answer.",
+          "or discarded, and how many nobody acted on (counted, never inferred), and the spend, " +
+          "in total and per KEPT answer: in `costs` per currency as the ledger has it, and as " +
+          "one figure converted into `currencyCode`.",
         security: sec,
         response: { 200: suggestionQualityResponseSchema, 401: errorRef, 403: errorRef },
       },

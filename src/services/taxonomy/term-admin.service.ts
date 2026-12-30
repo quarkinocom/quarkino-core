@@ -14,6 +14,7 @@ import {
   reorderTerms,
   updateTermInTree,
   type TermScalarData,
+  type findTermsOfEntry,
 } from "../../repositories/taxonomy/taxonomy.repository.js";
 import {
   buildTermTree,
@@ -95,6 +96,11 @@ export async function listTermsForAdmin(query: ListTermsQuery, locale: string) {
     skip: page.skip,
     take: page.take,
   });
+  return { terms: await termRows(rows, locale), ...pageMeta(total, page) };
+}
+
+/** Terms of any vocabulary as a list names them, each in the reader's language. */
+export async function termRows(rows: Awaited<ReturnType<typeof findTermsOfEntry>>, locale: string) {
   const [translations, defaultLocale] = await Promise.all([
     loadEntityTranslations(
       "term",
@@ -102,25 +108,22 @@ export async function listTermsForAdmin(query: ListTermsQuery, locale: string) {
     ),
     getDefaultLocale(),
   ]);
-  return {
-    terms: rows.map((row) => ({
-      id: row.id,
-      name: row.name,
-      displayName: resolveField(
-        row.name,
-        translations.get(row.id) ?? {},
-        "name",
-        locale,
-        defaultLocale,
-      ),
-      slug: row.slug,
-      parentId: row.parentId,
-      depth: row.depth,
-      isActive: row.isActive,
-      taxonomy: row.taxonomy,
-    })),
-    ...pageMeta(total, page),
-  };
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    displayName: resolveField(
+      row.name,
+      translations.get(row.id) ?? {},
+      "name",
+      locale,
+      defaultLocale,
+    ),
+    slug: row.slug,
+    parentId: row.parentId,
+    depth: row.depth,
+    isActive: row.isActive,
+    taxonomy: row.taxonomy,
+  }));
 }
 
 async function loadTaxonomy(taxonomyId: string) {

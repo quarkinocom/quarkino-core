@@ -62,6 +62,20 @@ const roleSchema = {
     key: { type: "string" },
     name: { type: "string" },
     description: { type: ["string", "null"] },
+    label: {
+      type: "string",
+      description:
+        "`name` in the request's language while it is the one a system role was made with; a name " +
+        "an operator wrote, as it is. Show this, and edit `name`.",
+    },
+    labelKey: {
+      type: ["string", "null"],
+      description: "The message of `label`; null for a name an operator wrote.",
+    },
+    localizedDescription: {
+      type: ["string", "null"],
+      description: "`description`, by the same rule.",
+    },
     level: { type: "integer" },
     isSystem: { type: "boolean" },
     sortOrder: { type: "integer" },
@@ -234,6 +248,11 @@ export const userRolesResponseSchema = namedSchema("UserRoles", {
           id: { type: "string" },
           key: { type: "string" },
           name: { type: "string" },
+          label: {
+            type: "string",
+            description: "The role's `label`, as `GET /admin/roles` says it.",
+          },
+          labelKey: { type: ["string", "null"] },
           level: { type: "integer" },
           /**
            * When this grant stops applying (#150). Null is the ordinary case.

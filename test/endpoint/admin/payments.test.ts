@@ -653,6 +653,14 @@ describe("GET /admin/payments/methods — what a method still needs (#172)", () 
     expect(of("stripe")).toBeNull();
   });
 
+  it("says of each provider whether an order's refund is asked of it", async () => {
+    const { providers } = (await request("GET", "/admin/payments/methods")).json() as {
+      providers: { key: string; supportsRefund: boolean }[];
+    };
+    const refunds = Object.fromEntries(providers.map((one) => [one.key, one.supportsRefund]));
+    expect(refunds).toMatchObject({ stripe: true, offline: true, zarinpal: false, saman: false });
+  });
+
   it("`trashed=true` answers only the trashed ones, and counts them", async () => {
     const live = (await makeMethod({ key: "live" })).json().method;
     const binned = (await makeMethod({ key: "binned" })).json().method;

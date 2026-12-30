@@ -98,7 +98,7 @@ export default function adminStocktakeRoutes(fastify: FastifyInstance) {
           "one named, or the organisation's default. Stock goes on " +
           "moving while the count runs; the close takes what moved into account.",
         body: openStocktakeBodySchema,
-        response: { 201: stocktakeResponseSchema, ...errors, 409: errorRef, 422: errorRef },
+        response: { 201: stocktakeResponseSchema, ...onOpen },
       },
     },
     postStocktake,

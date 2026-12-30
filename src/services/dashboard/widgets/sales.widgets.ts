@@ -7,6 +7,7 @@ import {
 import { getCurrencyConfig } from "../../currency/currency.service.js";
 import { buildDaySeries, changeFrom, previousRange } from "../range.js";
 import { defineDashboardWidget } from "./define.js";
+import { againstPrevious } from "./labels.js";
 import type { DashboardWidgetDefinition } from "./types.js";
 
 const RECENT_LIMIT = 8;
@@ -71,7 +72,7 @@ export const salesWidgets: DashboardWidgetDefinition[] = [
         unit: "minor_units",
         currency,
         byCurrency: codes.map(figureOf),
-        deltaLabel: `vs previous ${ctx.range.days}d`,
+        ...againstPrevious(ctx.range),
       };
     },
   }),

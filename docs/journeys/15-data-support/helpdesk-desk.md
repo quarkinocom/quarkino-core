@@ -93,7 +93,9 @@ realtime reset.
    `requester.identity` says who vouches for the name and email shown: `account`, `site` (a `jwt`
    widget's site user, named by its token) or `typed`, the weaker of the two, so a chat typed
    at a pre-chat form and linked by a later sign-in still reads `typed` beside its `userId`.
-   The list, the realtime summary and search show the bare `requesterName` with no `identity`:
+   The list and the conversation call the requester what the panel does (`requesterName`): the name
+   they gave, else their site's, else, for an operator of the instance, their account's. The realtime
+   summary, search, a push and a canned reply stop at the site's, for they have no one reader to ask. None carries an `identity`:
    the operator judges who wrote in the conversation itself, so the panel draws no mark on a list row.
 2. The thread → `GET /admin/helpdesk/conversations/{id}/messages` → the newest 50 by `seq`, oldest
    first, notes marked `INTERNAL`, with `lastSeq` and `hasMore`. An operator's message names them
@@ -225,7 +227,8 @@ so a closed tab does not leave a typist on the other side.
 3. A seller's operator cannot see a customer's account email or phone, even when the customer
    wrote without giving one: the account is the instance's (#182 T1). Contact details a seller
    holds on its own orders do not reach the panel yet: the kernel's order port carries none.
-4. The detail does not list participants or who is viewing. Following answers the participants
+4. The detail says whether the reader follows it (`conversation.following`), and does not list the
+   participants or who is viewing. Following answers the participants
    ([helpdesk-desk-writes.md](helpdesk-desk-writes.md), J4); who is viewing is said live (J3), not
    read, so a desk opened between two posts learns it at the next one, within 2 s to 30 s.
 5. There is no typing preview ("sneak peek") of the requester's text: the design gives it a per

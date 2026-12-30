@@ -325,6 +325,33 @@ describe("GET /admin/forms/ — the form list", () => {
       "a total that counts rows the caller cannot see is the same leak",
     ).toBe(0);
   });
+
+  it("S13 200 — `slug` finds the one form that has it, exactly, and the total says one (#368)", async () => {
+    const admin = await editor();
+    await makeForm({ slug: "contact" });
+    await makeForm({ slug: "contact-us", status: "PUBLISHED" });
+    const asked = async (query: string) => {
+      const res = await send("GET", `${BASE}?${query}`, admin.cookie);
+      expect(res.statusCode, res.body.slice(0, 160)).toBe(200);
+      const { forms, total } = res.json() as { forms: { slug: string }[]; total: number };
+      return { slugs: forms.map((form) => form.slug), total };
+    };
+    expect(await asked("slug=contact")).toEqual({ slugs: ["contact"], total: 1 });
+    expect(await asked("slug=nobody-has-it")).toEqual({ slugs: [], total: 0 });
+    // Beside the other filters, not instead of them.
+    expect(await asked("slug=contact-us&status=DRAFT")).toEqual({ slugs: [], total: 0 });
+    expectValidationError(await send("GET", `${BASE}?slug=`, admin.cookie), "slug");
+  });
+
+  it("S14 200 — another organisation's slug is the empty page a slug nobody has is", async () => {
+    const { b, actor, headers } = await twoOrganisations();
+    await prisma.form.create({
+      data: { organizationId: b.id, slug: "b-private", title: "B's form" },
+    });
+    const ask = (slug: string) =>
+      send("GET", `${BASE}?slug=${slug}`, actor.cookie, undefined, headers);
+    expect((await ask("b-private")).json()).toEqual((await ask("nobody")).json());
+  });
 });
 
 // ---------------------------------------------------------------------------

@@ -214,6 +214,7 @@ export default function adminUgcRoutes(fastify: FastifyInstance) {
         tags: ["admin-ugc"],
         summary: "List public profiles awaiting moderation",
         operationId: "listUgcProfiles",
+        "x-instance-only": "all_orgs",
         description:
           "A public profile is one identity shown on every organisation's storefront, so this " +
           "queue is the instance's: an operator acting in root, or holding the permission with " +
@@ -237,6 +238,7 @@ export default function adminUgcRoutes(fastify: FastifyInstance) {
         tags: ["admin-ugc"],
         summary: "Approve / reject a public profile",
         operationId: "moderateUgcProfile",
+        "x-instance-only": "all_orgs",
         description:
           "Moderated by the instance, not a tenant (#957): an operator acting in root, or holding " +
           "the permission with `:all_orgs`. A tenant's moderator gets 403.",

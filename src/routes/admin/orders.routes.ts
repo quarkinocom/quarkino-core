@@ -421,7 +421,8 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
           "until its owner signs in with a code sent to it. Business " +
           "tax facts go through the existing tax-profile service, which format-checks the VAT id " +
           "and confirms it remotely where a provider is installed — reverse charge then applies " +
-          "only if THAT said so.",
+          "only if THAT said so. `tax` is for an operator who speaks for the instance: with it, " +
+          "anyone else is 403 `user.instance_only`.",
         security: sec,
         body: deskCustomerCreateBodySchema,
         response: {

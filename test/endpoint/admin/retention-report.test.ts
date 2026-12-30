@@ -162,6 +162,17 @@ describe("GET /admin/retention/ — what is purgeable, what purges it, and what 
     expect(rowFor(rows, "UploadGrant").windowDays).toBe(400);
   });
 
+  it("S10 200 — each row names the setting its window is read from, and null where none is", async () => {
+    const admin = await operator();
+    const rows = (await rowsOf(admin.cookie)) as (ReportRow & { settingKey: string | null })[];
+
+    expect(rowFor(rows, "UserNotification")).toMatchObject({
+      settingKey: "notifications_inbox_retention_days",
+    });
+    // Fixed in code: there is nothing to link to.
+    expect(rowFor(rows, "OtpToken")).toMatchObject({ windowDays: 7, settingKey: null });
+  });
+
   // ---------------------------------------------------------------------------
   // 🔴 The findings.
   // ---------------------------------------------------------------------------
@@ -251,6 +262,7 @@ describe("GET /admin/retention/ — what is purgeable, what purges it, and what 
       "lastRun",
       "model",
       "owner",
+      "settingKey",
       "windowDays",
     ]);
   });

@@ -173,6 +173,12 @@ export const enCommon: Readonly<Record<string, string>> = {
   // A broadcast (M81 T81.17, `/admin/broadcasts`).
   "broadcast.instance_only":
     "A broadcast writes to the whole instance's audience. Act in the instance's own organisation to work with broadcasts.",
+  "broadcast.audience.all_users.label": "Every customer",
+  "broadcast.audience.all_users.description":
+    "Every active account that holds no role: customers, and not operators. Whether each can be reached on the channel, and has agreed to a marketing message, is decided per person when the broadcast is sent.",
+  "broadcast.audience.with_identity.label": "Accounts known at an identity provider",
+  "broadcast.audience.with_identity.description":
+    "Every active account that holds no role and has an outside identity at one provider: the people a messenger's bot has met, or a partner's sign-on has brought. Choose the provider.",
   "broadcast.not_found": "That broadcast does not exist.",
   "broadcast.not_a_draft": "This broadcast has been sent and can no longer be changed.",
   "broadcast.not_cancellable": "A broadcast that is {status} cannot be cancelled.",
@@ -190,6 +196,10 @@ export const enCommon: Readonly<Record<string, string>> = {
   "broadcast.audience_unknown": 'No audience "{audience}" is declared here.',
   "broadcast.audience_params_invalid":
     'The audience "{audience}" does not accept these parameters: {reason}.',
+  "broadcast.audience_reason.takes_none": "it takes none",
+  "broadcast.audience_reason.parameter_unknown": '"{name}" is not one of them',
+  "broadcast.audience_reason.provider_required": "no identity provider is chosen",
+  "broadcast.audience_reason.provider_unknown": "this instance has no such identity provider",
   "broadcast.class_invalid": "A broadcast is either a service message or marketing.",
   "broadcast.schedule_invalid": "That is not a date and time.",
   "broadcast.default_locale_missing":

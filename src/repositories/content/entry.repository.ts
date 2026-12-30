@@ -25,7 +25,7 @@ import {
 import { decorated } from "../../services/decoration/registry.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import type { EntryStatus } from "../../generated/prisma/enums.js";
-import { buildSearchQuery, tsQuerySql } from "./search-sql.js";
+import { buildSearchQuery, entrySearchSql } from "./search-sql.js";
 
 /**
  * What the public may see (M33 T33.3b): unrestricted rows only. Derived from
@@ -620,8 +620,8 @@ export interface ListEntriesParams {
    * than re-derived per endpoint.
    */
   pinnedFirst?: boolean;
-  /** Locale to scope the FTS `?q` to (default "en"); ignored when `q` is absent. */
-  locale?: string;
+  /** The languages `q` searches, each with its own text configuration; ignored without `q`. */
+  searchLocales?: readonly string[];
   skip?: number;
   take?: number;
   /**
@@ -826,9 +826,9 @@ function contractClauses(filter: Record<string, unknown>): Prisma.Sql[] {
 }
 
 /**
- * The FTS branch of `listEntries`: resolve matching ids (ranked) via raw SQL —
- * locale-scoped so the tsquery config is constant and the GIN index is used —
- * then hydrate full entries preserving rank order. Admin scope: all statuses
+ * The FTS branch of `listEntries`: resolve matching ids (ranked) via raw SQL,
+ * one branch per language searched so each tsquery is constant and the GIN index
+ * is used (`entrySearchSql`), then hydrate full entries preserving rank order. Admin scope: all statuses
  * (optionally narrowed), soft-deleted excluded unless the trash asked for them.
  */
 async function searchEntries(
@@ -837,13 +837,8 @@ async function searchEntries(
 ): Promise<ListEntriesResult> {
   // Named by the caller since F-257: a fixed default found nothing on an
   // instance without English, and the repository has no instance to ask.
-  const locale = params.locale;
-  if (!locale) throw new Error("a full-text search names the language it searches in");
-  const query = tsQuerySql(locale, tsquery);
-  const clauses: Prisma.Sql[] = [
-    deletedSql(params.deleted),
-    Prisma.sql`locale = ${locale} AND search_vector @@ ${query}`,
-  ];
+  const { matches, rank } = entrySearchSql(params.searchLocales ?? [], tsquery);
+  const clauses: Prisma.Sql[] = [deletedSql(params.deleted), matches];
   if (params.contentTypeId) clauses.push(Prisma.sql`content_type_id = ${params.contentTypeId}`);
   if (params.status) clauses.push(Prisma.sql`status::text = ${params.status}`);
   // The contract's predicate, in the form this branch can apply. Kept in
@@ -860,7 +855,7 @@ async function searchEntries(
   const rows = await prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
     SELECT id FROM entries
     WHERE ${where}
-    ORDER BY ts_rank(search_vector, ${query}) DESC, sort_order ASC, created_at ASC, id ASC
+    ORDER BY ${rank} DESC, sort_order ASC, created_at ASC, id ASC
     LIMIT ${params.take ?? 20} OFFSET ${params.skip ?? 0}
   `);
   const totals = await prisma.$queryRaw<{ count: number }[]>(Prisma.sql`

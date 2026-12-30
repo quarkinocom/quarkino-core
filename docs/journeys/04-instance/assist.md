@@ -161,7 +161,30 @@ provider seen" can be answered, failed calls included. **Order and time, taking 
 
 ### J5. An operator sets up a model vendor
 
-The operator lists the vendors (`GET /admin/automation/providers`): each row names its adapter, purpose and whether it is on, and its credentials only by field name. Adding one (`POST`) names a registered adapter for translation, assist or vision; credentials are encrypted on write and never returned, and a row can be switched on only once every credential its adapter declares is there. A change (`PATCH /admin/automation/providers/{id}`) keeps a credential that is left out or empty, and switching on checks them again. Removing one (`DELETE`) leaves the usage ledger as it was: its rows keep the vendor's key as a recorded value.
+**Where they are.** The settings of the instance, with an API key from OpenAI, OpenRouter or a service like them in hand.
+
+1. The list of vendors → `GET /admin/automation/providers`: each row names its adapter, purpose and whether it is on, and its credentials only by field name. Beside the rows, `adapters` are the ones to choose from for each purpose, with the credentials and settings the form asks for, named in the reader's language; `usageCurrency` is the currency a price is typed in.
+2. They choose "OpenAI-compatible service" for one purpose, type the address, the model and the key, and save it switched off → `POST /admin/automation/providers` → 201. Credentials are encrypted on write and never returned.
+3. "Test" → `POST /admin/automation/providers/{id}/verify` → 200 `{ok: true, billed: true}`. The screen says before the press that the service may charge for it (`metered` of the adapter).
+4. They switch it on → `PATCH /admin/automation/providers/{id}` `{enabled: true}`. The other two purposes are two more rows; the same key may serve all three.
+
+**If, and else.**
+
+| What is different                                        | Answer                                                               | What they see                          | What next                                |
+| -------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------- | ---------------------------------------- |
+| Switched on without its key                              | 422 `automation.provider_credentials_missing`                        | Which one is missing                   | Type it                                  |
+| Switched on without its address or model                 | 422 `automation.provider_settings_missing`, by field                 | The same                               | The row may be saved off, half filled in |
+| An address that is none, a wait of 5 ms, a price in text | 422, by field (`settings.baseUrl`)                                   | The field that is wrong                | —                                        |
+| The test: a wrong key                                    | 200 `ok: false`, `reason: "auth"`                                    | A sentence of ours, never the vendor's | `correlationId` finds the log line       |
+| The test: a wrong model or address                       | `reason: "refused"`, or `"unusable_answer"` where a web page answers | The same                               | —                                        |
+| The test: a model that cannot see, for images            | `reason: "refused"` or `"unusable_answer"`                           | The same                               | Another model                            |
+| The test: no credit, too many requests                   | `reason: "rate_limited"`                                             | The same                               | The vendor's own site                    |
+| Automation is off, or the hour's allowance is used up    | 200 `ok: false`, `blockedBy: "feature_off"` or `"rate_limited"`      | Nothing was sent                       | [Features](features.md), or wait         |
+| A company's own operator                                 | 403 `automation.providers_are_the_instances`                         | —                                      | The vendors serve every organisation     |
+
+**What else changes.** A test is a row of the usage ledger and of the audit log. It does not switch the vendor on, touches no cooldown, and is no suggestion in the figures of product 7. **Order and time.** A test waits 30 seconds at most.
+
+A change (`PATCH /admin/automation/providers/{id}`) keeps a credential that is left out or empty and replaces `settings` whole; switching on checks both again. Removing one (`DELETE`) leaves the usage ledger as it was: its rows keep the vendor's key as a recorded value.
 
 ## Seen as a product
 
@@ -182,7 +205,7 @@ The operator lists the vendors (`GET /admin/automation/providers`): each row nam
    term whose taxonomy does not apply to the type).
 5. **Fixed (F-314):** `value` may be empty; `acceptSuggestion` keeps an empty answer for the alt-text actions ("decorative") and refuses it for the others with 422 `assist.value_required` (`src/services/assist/assist.service.ts`).
 6. The access narrowing is the organisation and the restricted-entry rule, not "own entries only" (checked, `src/controllers/assist/assist.controller.ts:28`); the ordinary entry update does the same (`src/controllers/content/content-entry-admin.controller.ts:143`), so this is 06-editorial's question first. What differs is that a media operator with no editorial right may write an entry's `alt` field here.
-7. **Fixed (F-261):** the figure "cost per kept suggestion" is read by `GET /admin/automation/suggestion-quality`, which answers what each assist action cost and how much of it was kept (`suggestionQualityByAction`, `src/services/automation/suggestion-quality.service.ts`).
+7. **Fixed (F-261):** the figure "cost per kept suggestion" is read by `GET /admin/automation/suggestion-quality`, which answers what each assist action cost, per currency and as one converted figure (#366), and how much of it was kept (`suggestionQualityByAction`, `src/services/automation/suggestion-quality.service.ts`).
 8. Alt text goes to the entry's field, one per entry, while a gallery has ten pictures and an image has
    an alt text of its own (07-site): the suggestion cannot reach it.
 9. An action is offered whatever the type; the first sign that it cannot be used is a refusal after the
@@ -192,14 +215,15 @@ The operator lists the vendors (`GET /admin/automation/providers`): each row nam
 
 ## Operations told here
 
-| Operation                                    | Journey              | Scenario document                                                                                 |
-| -------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------- |
-| `GET /admin/assist/actions`                  | J1                   | [scenario](../../endpoints/scenarios/admin-assist/GET_admin_assist_actions.md)                    |
-| `POST /admin/assist/actions/{action}/run`    | J1, J4               | [scenario](../../endpoints/scenarios/admin-assist/POST_admin_assist_actions_action_run.md)        |
-| `POST /admin/assist/actions/{action}/accept` | J2                   | [scenario](../../endpoints/scenarios/admin-assist/POST_admin_assist_actions_action_accept.md)     |
-| `POST /admin/assist/suggestions/discard`     | J3                   | [scenario](../../endpoints/scenarios/admin-assist/POST_admin_assist_suggestions_discard.md)       |
-| `GET /admin/automation/suggestion-quality`   | Seen as a product, 7 | [scenario](../../endpoints/scenarios/admin-automation/GET_admin_automation_suggestion-quality.md) |
-| `GET /admin/automation/providers`            | J5                   | [scenario](../../endpoints/scenarios/admin-automation/GET_admin_automation_providers.md)          |
-| `POST /admin/automation/providers`           | J5                   | [scenario](../../endpoints/scenarios/admin-automation/POST_admin_automation_providers.md)         |
-| `PATCH /admin/automation/providers/{id}`     | J5                   | [scenario](../../endpoints/scenarios/admin-automation/PATCH_admin_automation_providers_id.md)     |
-| `DELETE /admin/automation/providers/{id}`    | J5                   | [scenario](../../endpoints/scenarios/admin-automation/DELETE_admin_automation_providers_id.md)    |
+| Operation                                      | Journey              | Scenario document                                                                                   |
+| ---------------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------- |
+| `GET /admin/assist/actions`                    | J1                   | [scenario](../../endpoints/scenarios/admin-assist/GET_admin_assist_actions.md)                      |
+| `POST /admin/assist/actions/{action}/run`      | J1, J4               | [scenario](../../endpoints/scenarios/admin-assist/POST_admin_assist_actions_action_run.md)          |
+| `POST /admin/assist/actions/{action}/accept`   | J2                   | [scenario](../../endpoints/scenarios/admin-assist/POST_admin_assist_actions_action_accept.md)       |
+| `POST /admin/assist/suggestions/discard`       | J3                   | [scenario](../../endpoints/scenarios/admin-assist/POST_admin_assist_suggestions_discard.md)         |
+| `GET /admin/automation/suggestion-quality`     | Seen as a product, 7 | [scenario](../../endpoints/scenarios/admin-automation/GET_admin_automation_suggestion-quality.md)   |
+| `GET /admin/automation/providers`              | J5                   | [scenario](../../endpoints/scenarios/admin-automation/GET_admin_automation_providers.md)            |
+| `POST /admin/automation/providers`             | J5                   | [scenario](../../endpoints/scenarios/admin-automation/POST_admin_automation_providers.md)           |
+| `PATCH /admin/automation/providers/{id}`       | J5                   | [scenario](../../endpoints/scenarios/admin-automation/PATCH_admin_automation_providers_id.md)       |
+| `POST /admin/automation/providers/{id}/verify` | J5                   | [scenario](../../endpoints/scenarios/admin-automation/POST_admin_automation_providers_id_verify.md) |
+| `DELETE /admin/automation/providers/{id}`      | J5                   | [scenario](../../endpoints/scenarios/admin-automation/DELETE_admin_automation_providers_id.md)      |

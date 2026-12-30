@@ -190,6 +190,18 @@ export const DECLARED_FIELD_SITES: readonly DeclaredSite[] = [
     why: "a resource gated view by view names the field and the key it refuses a query with (#406)",
   },
   {
+    file: "src/services/automation/provider-config.service.ts",
+    expression: "key",
+    from: [
+      { keys: ["validation.invalid", "validation.pattern"] },
+      {
+        property: "patternMessageKey",
+        under: ["src/services/automation/providers/setting-fields.ts"],
+      },
+    ],
+    why: "`settingProblems` returns a key per setting: a type or a range, or the words of its pattern",
+  },
+  {
     file: "src/services/commerce/tax/customer-tax.service.ts",
     expression: '`tax.vat_id_${record.formatReason ?? "invalid"}`',
     from: [{ prefix: "tax.vat_id_" }],

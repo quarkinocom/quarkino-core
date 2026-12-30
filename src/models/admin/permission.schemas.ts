@@ -102,6 +102,8 @@ const explainedRoleSchema = {
   properties: {
     key: { type: "string" },
     name: { type: "string" },
+    label: { type: "string", description: "The role's `label`, as `GET /admin/roles` says it." },
+    labelKey: { type: ["string", "null"] },
     level: { type: "integer" },
     coversVia: {
       type: ["string", "null"],

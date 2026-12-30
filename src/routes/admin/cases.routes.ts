@@ -9,6 +9,7 @@ import {
   caseAssigneeListQuerySchema,
   caseAssigneeListSchema,
   caseDocumentSchema,
+  caseDocumentDownloadQuerySchema,
   caseDownloadTokenSchema,
   pendingCaseDocumentListSchema,
   pendingCaseDocumentQuerySchema,
@@ -272,6 +273,7 @@ export default function adminCaseRoutes(fastify: FastifyInstance) {
           "Audited. When that record cannot be written, 503 and none of the document; the token is " +
           "spent, so a new one is asked for.",
         security: [{ cookieAuth: [] }],
+        querystring: caseDocumentDownloadQuerySchema,
         response: {
           200: fileResponse(ANY_MEDIA, "The document, as an attachment under its own type."),
           400: errorRef,

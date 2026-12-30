@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { InjectBody } from "../helpers/http.js";
-import { giveSystemRole } from "../helpers/actors.js";
+import { asAdminWithCapability, giveSystemRole } from "../helpers/actors.js";
 import type { FastifyInstance } from "fastify";
 
 const mockQueues = vi.hoisted(() => ({ transactionalEmailQueue: { add: vi.fn() } }));
@@ -104,6 +104,33 @@ describe("GET /admin/navigation (M21 T21.1)", () => {
     const qc = res.json().quickCreate as { key: string }[];
     expect(qc.map((q) => q.key)).toContain("people.users");
     expect(qc.map((q) => q.key)).toContain("content.entries");
+  });
+
+  it("🔴 whoever only signs counts off is shown the stocktakes, and no way to open one", async () => {
+    const reviewer = await asAdminWithCapability(app, ["stocktake_review:manage"]);
+    const seen = (await get(reviewer.cookie)).json();
+    const items = (seen.groups as NavGroup[]).find((g) => g.key === "commerce")!.items;
+    expect(items).toEqual([
+      expect.objectContaining({
+        key: "commerce.stocktakes",
+        label: "Stocktakes",
+        path: "/commerce/stocktakes",
+        creatable: false,
+        readOnly: false,
+      }),
+    ]);
+    // The list the item opens on answers them.
+    expect((await get(reviewer.cookie, "/admin/inventory/stocktakes")).statusCode).toBe(200);
+  });
+
+  it("whoever holds both rights has the stocktakes as an item of their own, right after the stock", async () => {
+    const storekeeper = await asAdminWithCapability(app, ["stocktake:manage"]);
+    const seen = (await get(storekeeper.cookie)).json();
+    const items = (seen.groups as NavGroup[]).find((g) => g.key === "commerce")!.items;
+    expect(items.map((item) => [item.key, item.creatable])).toEqual([
+      ["commerce.inventory", false],
+      ["commerce.stocktakes", true],
+    ]);
   });
 
   it("FULFILLMENT sees overview, commerce and its data (empty groups dropped)", async () => {

@@ -60,7 +60,7 @@ flowchart TD
 1. "Hand to courier" → `PATCH /admin/orders/{id}/status` `{status: "handed_to_courier", trackingCode, estimatedDeliveryAt, note, expectedState?}` and an optional `Idempotency-Key` → 200 with the order. `expectedState` is the state the page read; an order no longer in it answers 409 `common.changed_since_read` and nothing is written.
 2. The move snapshots the tracking data, writes one event with the operator's id and the note, and the customer gets `order.handed_to_courier` with the code.
 3. Later: `shipped`, `out_for_delivery`, `delivered`, the same call. `delivered` is the end and credits cash-back to the customer's wallet, where that is configured ([13-money](../13-money/README.md)).
-4. The list of buttons is the read's `availableMoves`: the workflow's moves from the order's state that the operator's capabilities allow, finalising a draft left out. An owner's custom move appears by itself. A guard may still refuse a move that is listed.
+4. The list of buttons is the read's `availableMoves`, each named by `localizedLabel`: the workflow's moves from the order's state that the operator's capabilities allow, finalising a draft left out. An owner's custom move appears by itself. A guard may still refuse a move that is listed.
 
 **Result.** The state, the tracking fields, an event, an audit row `OrderStatusChange`.
 

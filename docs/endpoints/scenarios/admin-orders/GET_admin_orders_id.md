@@ -106,6 +106,7 @@ guards are two adjacent lines in the route file and swapping them is invisible t
 | S7  | 🔴 an event with an operator's note, read in fa and in en | each reader's language for the message; the note beside it; a row from before as stored (**#312**) | locale             |
 | S4  | 🔴 any detail read                                        | no internal annotations in the body                                                                | pii                |
 | S5  | no cookie; an admin without `orders.view`; a customer     | 401, 403, 403                                                                                      | unauth + forbidden |
+| S8  | the page of a paid order, in Persian                      | each of `availableMoves` has its `localizedLabel` in Persian beside the stored `label`             | i18n               |
 
 **Not applicable:** `validation` (an id is the only input), `conflict`, `list`, `ownership`
 (instance-wide), `feature-gate`, `locale`, `ratelimit`.

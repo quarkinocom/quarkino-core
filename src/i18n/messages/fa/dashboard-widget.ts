@@ -1,5 +1,7 @@
 /** Persian catalogue: the dashboard's widget titles, descriptions and headings (#20 D14). */
 export const faDashboardWidget: Readonly<Record<string, string>> = {
+  "dashboard_widget.delta.previous_period": "نسبت به {days} روز پیش از آن",
+  "dashboard_widget.system_readiness.check.database": "پایگاه داده",
   "dashboard_widget.i18n_coverage.title": "پوشش ترجمه",
   "dashboard_widget.i18n_coverage.description":
     "میزان کامل‌بودن هر زبان در محتوای ترجمه‌پذیر و داده‌های مرجع.",

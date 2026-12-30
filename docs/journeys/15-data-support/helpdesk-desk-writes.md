@@ -207,7 +207,8 @@ window on the chat, so a visitor's message a moment later is folded into the nex
 ### J4. Keep it in order: tags, follow, spam, the ticket's fields
 
 1. Tags → `PATCH /admin/helpdesk/conversations/{id} { tags }` with `If-Match: "<version>"`.
-2. Follow → `POST …/participants`; unfollow → `DELETE …/participants`.
+2. Follow → `POST …/participants`; unfollow → `DELETE …/participants`. `conversation.following` of the
+   read says which of the two to offer.
 3. Spam → `POST …/spam { isSpam }` (`moderate`).
 4. Ticket → `PATCH /admin/helpdesk/tickets/{conversationId} { status, priority, subject }` with
    `If-Match: "<updatedAt>"`.

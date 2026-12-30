@@ -56,7 +56,7 @@ stateDiagram-v2
 
 ### J2. Try it
 
-1. A made-up basket and buyer → `POST /admin/coupon-rulebooks/{id}/preview` `{currency, lines: [{unitPriceMinor: 8000, quantity: 2}], customer: {groupKey, isVip, tags}, inAudience: true, globalRedemptions: 480, at}` → `200` `{eligible, reasonKey, discountMinor, freeShipping, giftProductIds}`.
+1. A made-up basket and buyer → `POST /admin/coupon-rulebooks/{id}/preview` `{currency, lines: [{unitPriceMinor: 8000, quantity: 2}], customer: {groupKey, isVip, tags}, inAudience: true, globalRedemptions: 480, at}` → `200` `{eligible, reasonKey, reason, discountMinor, freeShipping, giftProductIds}`; `reason` is the refusal's sentence in the operator's language, there when `reasonKey` is.
 
 **Result.** The **draft** was worked out; nothing was counted or written. Everything the rules ask must be said; a real product's brand or collections are not looked up, a real customer neither.
 

@@ -295,6 +295,7 @@
       "GET /admin/automation/providers",
       "POST /admin/automation/providers",
       "PATCH /admin/automation/providers/{id}",
+      "POST /admin/automation/providers/{id}/verify",
       "DELETE /admin/automation/providers/{id}"
     ]
   },
@@ -403,6 +404,7 @@
       "PATCH /admin/entries/{id}/schedule",
       "GET /admin/entries/{id}/specs",
       "PUT /admin/entries/{id}/specs",
+      "GET /admin/entries/{id}/terms",
       "PUT /admin/entries/{id}/terms",
       "POST /admin/entries/{id}/translate",
       "GET /admin/entries/{id}/translate/{jobId}",

@@ -1,0 +1,28 @@
+meta {
+  name: Try a model vendor's account with the smallest request of its purpose
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/admin/automation/providers/:id/verify
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/automation/providers/{id}/verify
+  Tier: authenticated-write · Auth: admin
+}

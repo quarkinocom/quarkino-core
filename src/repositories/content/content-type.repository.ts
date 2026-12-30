@@ -444,3 +444,11 @@ export async function listTypeKeysOfEntries(entryIds: string[]): Promise<string[
   });
   return types.map((type) => type.key);
 }
+
+/** What decides whether, and where, the entries of these types have a page. */
+export function findContentTypesForAddresses(ids: readonly string[]) {
+  return prisma.contentType.findMany({
+    where: { id: { in: [...ids] } },
+    select: { id: true, key: true, config: true, isRoutable: true },
+  });
+}

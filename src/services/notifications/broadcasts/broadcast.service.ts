@@ -1,3 +1,4 @@
+import { resolveMessage } from "../../../i18n/message-catalog.js";
 import { randomUUID } from "node:crypto";
 import { logger } from "../../../lib/logger.js";
 import type { Prisma } from "../../../generated/prisma/client.js";
@@ -149,25 +150,31 @@ function resolvedAudience(input: { key: string; params?: unknown }): {
     throw refuse("audience.key", "broadcast.audience_unknown", { audience: input.key });
   }
   const given = (input.params ?? {}) as Record<string, unknown>;
+  const refuseParams = (error: BroadcastAudienceParamsError) =>
+    refuse(
+      `audience.params.${error.field}`,
+      "broadcast.audience_params_invalid",
+      { audience: audience.label, reason: error.message },
+      {
+        ...(audience.labelKey ? { audience: audience.labelKey } : {}),
+        ...(error.reason ? { reason: error.reason } : {}),
+      },
+    );
   if (!audience.params) {
     const extra = Object.keys(given)[0];
     if (extra !== undefined) {
-      throw refuse(`audience.params.${extra}`, "broadcast.audience_params_invalid", {
-        audience: input.key,
-        reason: "this audience takes no parameters",
-      });
+      throw refuseParams(
+        new BroadcastAudienceParamsError(extra, "it takes none", {
+          key: "broadcast.audience_reason.takes_none",
+        }),
+      );
     }
     return { audience, params: {} };
   }
   try {
     return { audience, params: (audience.params(given) ?? {}) as Record<string, unknown> };
   } catch (err) {
-    if (err instanceof BroadcastAudienceParamsError) {
-      throw refuse(`audience.params.${err.field}`, "broadcast.audience_params_invalid", {
-        audience: input.key,
-        reason: err.message,
-      });
-    }
+    if (err instanceof BroadcastAudienceParamsError) throw refuseParams(err);
     throw err;
   }
 }
@@ -424,6 +431,19 @@ export async function getBroadcast(id: string) {
   };
 }
 
+/** An audience's words in the reader's language; a null key says the word is a literal. */
+function audienceWords(audience: DeclaredBroadcastAudience, locale: string) {
+  const { label, labelKey, description, descriptionKey } = audience;
+  const word = (key: string | undefined, literal: string) =>
+    key === undefined ? literal : resolveMessage(key, locale, { fallback: literal });
+  return {
+    label: word(labelKey, label),
+    labelKey: labelKey ?? null,
+    description: word(descriptionKey, description),
+    descriptionKey: descriptionKey ?? null,
+  };
+}
+
 export async function listBroadcasts(query: ListQueryInput & { status?: string }, locale: string) {
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
   const { where, orderBy, page } = broadcastListContract.resolve(query, dateContext);
@@ -442,8 +462,7 @@ export async function listBroadcasts(query: ListQueryInput & { status?: string }
     broadcasts: rows.map((row) => broadcastView(row, countsView(row, live.get(row.id)), actors)),
     availableAudiences: declaredBroadcastAudiences().map((audience) => ({
       key: audience.key,
-      label: audience.label,
-      description: audience.description,
+      ...audienceWords(audience, locale),
       takesParams: audience.params !== undefined,
       paramOptions: audience.paramOptions?.(locale) ?? {},
     })),

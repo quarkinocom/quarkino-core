@@ -31,6 +31,7 @@ import {
   type ContentWriteAccess,
 } from "./field-validation.js";
 import { validateSeo } from "./seo/seo-validation.js";
+import { entryAddressFor, entryAddressesFor } from "./entry-addresses.js";
 import { redactEntryData, resolveFields, toEntryDTO } from "./entry-mappers.js";
 import {
   unwritableFieldsForActor,
@@ -108,6 +109,7 @@ import {
 import { resolveSlugTransliteration, slugify } from "./entry-slug.js";
 import { isUniqueViolation, isUniqueViolationOn } from "../../database/unique-violation.js";
 import { listDateContext } from "../settings/report-settings.js";
+import { knownLocaleCodes } from "../../i18n/locales.js";
 import { assertEnabledLocale, localeOrDefault } from "../i18n/locale-settings.js";
 
 /**
@@ -222,8 +224,10 @@ export async function listEntriesForAdmin(
     contentTypeId: query.contentTypeId,
     status: query.status,
     q: query.q,
-    // The language `q` searches: the one asked for, else the instance's own (F-257).
-    ...(query.q ? { locale: query.locale ?? (await localeOrDefault(null)) } : {}),
+    // The languages `q` searches: the one asked for, else every one there is. Not
+    // only the enabled ones: the list shows the entries of a language switched
+    // off since, and the box over it must find what it shows.
+    ...(query.q ? { searchLocales: query.locale ? [query.locale] : knownLocaleCodes() } : {}),
     // The trash (#1103). Its capability is checked by the controller, which
     // holds the grants; here it is a clause like any other.
     ...(query.deleted ? { deleted: query.deleted } : {}),
@@ -233,7 +237,7 @@ export async function listEntriesForAdmin(
     filter: {
       ...where,
       ...(query.isTemplate === undefined ? {} : { isTemplate: query.isTemplate }),
-      // A search already reads one language (below), so the filter is not said twice.
+      // A search names its languages itself (above), so the filter is not said twice.
       ...(query.locale && !query.q ? { locale: query.locale } : {}),
     },
     // A `?q` search keeps its relevance ordering; anything else takes the
@@ -250,6 +254,8 @@ export async function listEntriesForAdmin(
   const authors = await resolveAdminActors(
     items.flatMap((item) => [item.authorId, item.duplicatedByUserId]),
   );
+  // One read of the types for the whole page's addresses, and one of the ancestors.
+  const addresses = await entryAddressesFor(items);
   // One query for the whole page's markers, never one per row.
   const markers = await machineFieldsWithStalenessForEntries(items);
   // 🔒 …and one permission resolution for the whole page, for the same reason.
@@ -258,7 +264,15 @@ export async function listEntriesForAdmin(
     viewer,
   );
   return {
-    entries: items.map((item) => toEntryDTO(item, authors, withheld, markers.get(item.id) ?? [])),
+    entries: items.map((item) =>
+      toEntryDTO(
+        item,
+        authors,
+        withheld,
+        addresses.get(item.id) ?? null,
+        markers.get(item.id) ?? [],
+      ),
+    ),
     ...pageMeta(total, page),
   };
 }
@@ -307,6 +321,7 @@ export async function getEntryForAdmin(
     fieldAccess
       ? await withheldFields([entry.contentTypeId], fieldAccess)
       : await withheldFieldsForViewer([entry.contentTypeId], access.viewer),
+    await entryAddressFor(entry),
     await machineFieldsWithStaleness(entry),
   );
 }
@@ -748,6 +763,7 @@ export async function publishEntryForAdmin(
     published,
     await resolveAdminActors([published.authorId, published.duplicatedByUserId]),
     await withheldFieldsForActor(published.contentTypeId, actorId, access.organizationId),
+    await entryAddressFor(published),
     await machineFieldsWithStaleness(published),
   );
 }
@@ -776,6 +792,7 @@ export async function unpublishEntryForAdmin(
     unpublished,
     await resolveAdminActors([unpublished.authorId, unpublished.duplicatedByUserId]),
     await withheldFieldsForActor(unpublished.contentTypeId, actorId, access.organizationId),
+    await entryAddressFor(unpublished),
     await machineFieldsWithStaleness(unpublished),
   );
 }
@@ -854,6 +871,7 @@ export async function setEntryScheduleForAdmin(
     updated,
     await resolveAdminActors([updated.authorId, updated.duplicatedByUserId]),
     await withheldFieldsForActor(updated.contentTypeId, actorId, access.organizationId),
+    await entryAddressFor(updated),
     await machineFieldsWithStaleness(updated),
   );
 }

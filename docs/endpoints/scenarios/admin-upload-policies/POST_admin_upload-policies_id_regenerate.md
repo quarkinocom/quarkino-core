@@ -17,12 +17,13 @@ notes: "The only endpoint in this bundle no test reached. Queued and answered 20
 
 ## Scenarios
 
-| #   | class     | actor          | expectation                                          |
-| --- | --------- | -------------- | ---------------------------------------------------- |
-| S1  | happy     | `media:manage` | 202; queued, and the answer says how much work it is |
-| S2  | 🔴 happy  | `media:manage` | 202 twice is the SAME job, not a second pass         |
-| S3  | notfound  | `media:manage` | 404, and nothing is queued                           |
-| S4  | forbidden | without media  | 403, and nothing is queued                           |
+| #   | class     | actor          | expectation                                                                         |
+| --- | --------- | -------------- | ----------------------------------------------------------------------------------- |
+| S1  | happy     | `media:manage` | 202; queued, and the answer says how much work it is                                |
+| S2  | 🔴 happy  | `media:manage` | 202 twice is the SAME job, not a second pass                                        |
+| S3  | notfound  | `media:manage` | 404, and nothing is queued                                                          |
+| S4  | forbidden | without media  | 403, and nothing is queued                                                          |
+| S5  | audit     | `media:manage` | 202; one `upload_policy.regenerate` row with the actor, the policy and `assetCount` |
 
 This endpoint is the one the bundle's "Current state" line calls reached by nothing, and it was.
 

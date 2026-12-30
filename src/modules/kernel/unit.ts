@@ -3,7 +3,7 @@ import { platformFeatures } from "../../services/features/platform.features.js";
 import { systemRoles } from "../../services/authz/reference-data.js";
 import { MEDIA_REFERENCE_DATA } from "../../services/media/reference-data.js";
 import { NOTIFICATION_REFERENCE_DATA } from "../../services/notifications/reference-data.js";
-import { countries, divisions } from "../../services/reference/reference-data.js";
+import { continentNames, countries, divisions } from "../../services/reference/reference-data.js";
 import { baseCurrency } from "../../services/currency/reference-data.js";
 import { KERNEL_CURRENCY_USES } from "../../services/currency/uses/kernel.js";
 import { securitySettings } from "../../services/security/reference-data.js";
@@ -38,6 +38,7 @@ export const KERNEL_UNIT = {
       ...NOTIFICATION_REFERENCE_DATA,
       countries,
       divisions,
+      continentNames,
       ...MEDIA_REFERENCE_DATA,
       // M76 T76.2: the base currency, the kernel's as the currencies are (IDEA-76.4).
       baseCurrency,

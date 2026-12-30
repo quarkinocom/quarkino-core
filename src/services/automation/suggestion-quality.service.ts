@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import { prisma } from "../../database/prisma.js";
 import { NotFoundError } from "../../utils/app-error.js";
+import { convertSpend } from "../currency/spend-conversion.js";
+import { getAutomationLimits } from "./settings.js";
 
 /**
  * What the operator did with the machine's answer (M61 T61.4, #457).
@@ -174,61 +176,117 @@ export async function recordAnswerVerdict(args: {
   return { verdict, similarity };
 }
 
+/** What one action spent in one currency, and what a kept answer of it cost. */
+export interface ActionCost {
+  currencyCode: string;
+  costMinorTotal: number;
+  /** Over the answers kept among the calls priced in this currency; null with none. */
+  costMinorPerKept: number | null;
+}
+
+export interface ActionQuality {
+  actionKey: string;
+  calls: number;
+  accepted: number;
+  edited: number;
+  discarded: number;
+  unknown: number;
+  /** The ledger as it is: one entry per currency it recorded, by code. Nothing converted. */
+  costs: ActionCost[];
+  /** The currency the two figures below are in: the one the instance reports spend in. */
+  currencyCode: string;
+  /** `costs` converted into `currencyCode`, without `leftOutCurrencies`. */
+  costMinorTotal: number;
+  /** The same, over the answers kept in the currencies it counts; null with none. */
+  costMinorPerKept: number | null;
+  /** Currencies with no rate into `currencyCode`: in `costs`, in neither figure above. */
+  leftOutCurrencies: string[];
+  /** Mean similarity across edited answers that could be measured. */
+  meanEditedSimilarity: number | null;
+}
+
+function groupBy<T>(rows: readonly T[], keyOf: (row: T) => string): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    const key = keyOf(row);
+    const group = groups.get(key);
+    if (group) group.push(row);
+    else groups.set(key, [row]);
+  }
+  return groups;
+}
+
+const perKept = (costMinor: number, kept: number): number | null =>
+  kept > 0 ? Math.ceil(costMinor / kept) : null;
+
 /**
  * Cost per accepted answer, per action key (AC 5) — the number the milestone
  * exists to produce, derived from the LEDGER and counting the unknowns out
  * loud (AC 3).
+ *
+ * 🔴 Per currency (#366). A row's cost is frozen in the currency the instance
+ * reported in on that day, so an instance that has changed it holds two, and
+ * their sum is money in neither (#686 is the same defect in the alerts).
+ * `costs` says what was spent; the single figure is converted as the spend
+ * alert's is, and names what it could not convert.
  */
-export async function suggestionQualityByAction(): Promise<
-  {
-    actionKey: string;
-    calls: number;
-    accepted: number;
-    edited: number;
-    discarded: number;
-    unknown: number;
-    costMinorTotal: number;
-    /** Total spend over answers KEPT (accepted + edited), or null with none. */
-    costMinorPerKept: number | null;
-    /** Mean similarity across edited answers that could be measured. */
-    meanEditedSimilarity: number | null;
-  }[]
-> {
+export async function suggestionQualityByAction(now = new Date()): Promise<ActionQuality[]> {
+  const { usageCurrency } = await getAutomationLimits();
   const rows = await prisma.modelUsage.findMany({
     where: { purpose: "assist", outcome: "OK", actionKey: { not: null } },
-    select: { actionKey: true, costMinor: true, verdict: true, verdictSimilarity: true },
+    select: {
+      actionKey: true,
+      costMinor: true,
+      currencyCode: true,
+      verdict: true,
+      verdictSimilarity: true,
+    },
   });
-  const byAction = new Map<string, (typeof rows)[number][]>();
-  for (const row of rows) {
-    const list = byAction.get(row.actionKey!) ?? [];
-    list.push(row);
-    byAction.set(row.actionKey!, list);
-  }
-  return [...byAction.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([actionKey, list]) => {
-      const count = (verdict: string | null) =>
-        list.filter((row) => row.verdict === verdict).length;
-      const kept = list.filter((row) => row.verdict === "accepted" || row.verdict === "edited");
-      const costMinorTotal = list.reduce((sum, row) => sum + row.costMinor, 0);
-      const editedSimilarities = list
-        .filter((row) => row.verdict === "edited" && row.verdictSimilarity !== null)
-        .map((row) => row.verdictSimilarity!);
-      return {
-        actionKey,
-        calls: list.length,
-        accepted: count("accepted"),
-        edited: count("edited"),
-        discarded: count("discarded"),
-        unknown: count(null),
-        costMinorTotal,
-        costMinorPerKept: kept.length > 0 ? Math.ceil(costMinorTotal / kept.length) : null,
-        meanEditedSimilarity:
-          editedSimilarities.length > 0
-            ? Math.round(
-                editedSimilarities.reduce((sum, v) => sum + v, 0) / editedSimilarities.length,
-              )
-            : null,
-      };
+  const byAction = groupBy(rows, (row) => row.actionKey!);
+  const isKept = (row: (typeof rows)[number]) =>
+    row.verdict === "accepted" || row.verdict === "edited";
+
+  const actions: ActionQuality[] = [];
+  for (const [actionKey, list] of [...byAction].sort(([a], [b]) => a.localeCompare(b))) {
+    const count = (verdict: string | null) => list.filter((row) => row.verdict === verdict).length;
+    const spent = [...groupBy(list, (row) => row.currencyCode)]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([currencyCode, own]) => ({
+        currencyCode,
+        costMinor: own.reduce((sum, row) => sum + row.costMinor, 0),
+        kept: own.filter(isKept).length,
+      }));
+    const converted = await convertSpend(spent, usageCurrency, now);
+    const leftOutCurrencies = converted.unconvertible.map((spend) => spend.currencyCode);
+    const keptCounted = spent
+      .filter((one) => !leftOutCurrencies.includes(one.currencyCode))
+      .reduce((sum, one) => sum + one.kept, 0);
+    const editedSimilarities = list
+      .filter((row) => row.verdict === "edited" && row.verdictSimilarity !== null)
+      .map((row) => row.verdictSimilarity!);
+    actions.push({
+      actionKey,
+      calls: list.length,
+      accepted: count("accepted"),
+      edited: count("edited"),
+      discarded: count("discarded"),
+      unknown: count(null),
+      costs: spent.map(({ currencyCode, costMinor, kept }) => ({
+        currencyCode,
+        costMinorTotal: costMinor,
+        costMinorPerKept: perKept(costMinor, kept),
+      })),
+      currencyCode: usageCurrency,
+      costMinorTotal: converted.convertedMinor,
+      costMinorPerKept: perKept(converted.convertedMinor, keptCounted),
+      leftOutCurrencies,
+      meanEditedSimilarity:
+        editedSimilarities.length > 0
+          ? Math.round(
+              editedSimilarities.reduce((sum, v) => sum + v, 0) / editedSimilarities.length,
+            )
+          : null,
     });
+  }
+  return actions;
 }

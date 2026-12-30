@@ -344,6 +344,8 @@ describe("M30 bundle map covers the whole surface", () => {
       "T30.261",
       "T30.262",
       "T30.263",
+      // An entry's terms read back: T30.33 beside it is at the cap.
+      "T30.264",
       "T30.69",
       "T30.70",
       // M37 T37.1c: one polymorphic history route. Its scenario class is six

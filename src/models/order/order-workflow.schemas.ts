@@ -59,9 +59,25 @@ const transitionSchema = {
   },
 } as const;
 
-export const orderStateBodySchema = { ...stateSchema, additionalProperties: false } as const;
+/** A name the read adds. Taken and ignored, so that a row read can be written back as it is. */
+const readOnlyName = {
+  type: ["string", "null"],
+  maxLength: 200,
+  description: "Ignored: what the read says of the row, taken so that it can be sent back whole.",
+} as const;
+
+export const orderStateBodySchema = {
+  ...stateSchema,
+  properties: { ...stateSchema.properties, label: readOnlyName, labelKey: readOnlyName },
+  additionalProperties: false,
+} as const;
 export const orderTransitionBodySchema = {
   ...transitionSchema,
+  properties: {
+    ...transitionSchema.properties,
+    localizedLabel: readOnlyName,
+    labelKey: readOnlyName,
+  },
   additionalProperties: false,
 } as const;
 
@@ -85,6 +101,17 @@ export const orderWorkflowResponseSchema = namedSchema("OrderWorkflow", {
           key: { type: "string" },
           name: { type: "string" },
           nameKey: { type: ["string", "null"] },
+          label: {
+            type: "string",
+            description:
+              "What the state is called in the request's language: a translation somebody wrote, " +
+              "else the built-in word while `name` is still the one it came with, else `name`. " +
+              "`name` is what a form edits.",
+          },
+          labelKey: {
+            type: ["string", "null"],
+            description: "The message of `label`; null for a name or a translation somebody wrote.",
+          },
           category: { type: "string" },
           isInitial: { type: "boolean" },
           isTerminal: { type: "boolean" },
@@ -104,6 +131,16 @@ export const orderWorkflowResponseSchema = namedSchema("OrderWorkflow", {
         properties: {
           key: { type: "string" },
           label: { type: "string" },
+          localizedLabel: {
+            type: "string",
+            description:
+              "`label` in the request's language while it is the one the move came with; a label " +
+              "an operator wrote, as it is.",
+          },
+          labelKey: {
+            type: ["string", "null"],
+            description: "The message of `localizedLabel`; null for a label an operator wrote.",
+          },
           fromKey: { type: "string" },
           toKey: { type: "string" },
           requiredCapability: { type: ["string", "null"] },

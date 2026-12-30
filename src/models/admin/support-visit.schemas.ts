@@ -83,10 +83,15 @@ const supportVisitSchema = {
 const supportVisitActionSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["id", "action", "targetType", "targetId", "at"],
+  required: ["id", "action", "actionLabel", "actionLabelKey", "targetType", "targetId", "at"],
   properties: {
     id: { type: "string" },
     action: { type: "string" },
+    actionLabel: {
+      type: "string",
+      description: "The action's name in the request's language, as the audit log's rows give it.",
+    },
+    actionLabelKey: { type: ["string", "null"] },
     targetType: { type: "string" },
     targetId: { type: ["string", "null"] },
     at: { type: "string", format: "date-time" },

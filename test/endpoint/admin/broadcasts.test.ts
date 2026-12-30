@@ -362,6 +362,44 @@ describe("POST /admin/broadcasts/ — a draft is made", () => {
     expect(await prisma.broadcast.count()).toBe(0);
   });
 
+  it("🔴 says why an audience refuses its parameters in the reader's language (#368)", async () => {
+    const admin = await operator();
+    const refused = async (
+      audience: { key: string; params?: Record<string, unknown> },
+      field: string,
+      locale: string,
+    ) => {
+      const headers = { "accept-language": locale };
+      const res = await call("POST", BASE, admin.stale, draftBody({ audience }), headers);
+      const error = expectFieldValidationError(res, `audience.params.${field}`);
+      expect(error.key).toBe("broadcast.audience_params_invalid");
+      const fields = error.details!.fields as Record<string, string>;
+      expect(fields[`audience.params.${field}`]).toBe(error.message);
+      return error.message;
+    };
+    const cases = [
+      [{ key: "all_users", params: { days: 1 } }, "days", "it takes none", "پارامتری نمی‌گیرد"],
+      [{ key: "with_identity" }, "provider", "no identity provider is chosen", "انتخاب نشده"],
+      [
+        { key: "with_identity", params: { provider: "nobody" } },
+        "provider",
+        "this instance has no such identity provider",
+        "در این سامانه نیست",
+      ],
+    ] as const;
+    for (const [audience, field, en, fa] of cases) {
+      const label = audience.key === "all_users" ? "Every customer" : "Accounts known at an";
+      expect.soft(await refused(audience, field, "en")).toContain(en);
+      expect.soft(await refused(audience, field, "en")).toContain(`The audience "${label}`);
+      const persian = await refused(audience, field, "fa");
+      expect.soft(persian).toContain(fa);
+      expect.soft(persian, "no English left in it").not.toMatch(/[a-z]{3}/i);
+    }
+    // A module's own literal, with no message of its catalogue, is said as it was written.
+    const literal = { key: FIXTURE_AUDIENCE_KEY, params: { list: "" } };
+    expect(await refused(literal, "list", "fa")).toContain("names the list");
+  });
+
   it("refuses a channel that cannot send, and content the channel's kind does not carry", async () => {
     const admin = await operator();
     const off = await prisma.notificationChannel.create({
@@ -554,6 +592,34 @@ describe("DELETE /admin/broadcasts/{id} — a draft is removed", () => {
 });
 
 describe("GET /admin/broadcasts/ — the list", () => {
+  it("🔴 names the kernel's audiences in the reader's language; a module's literal has a null key (#368)", async () => {
+    const admin = await operator();
+    const named = async (locale: string) => {
+      const res = await app.inject({
+        method: "GET",
+        url: BASE,
+        headers: { cookie: admin.stale, "accept-language": locale },
+      });
+      expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+      return res.json().availableAudiences as Record<string, string | null>[];
+    };
+    const fa = await named("fa");
+    for (const key of ["all_users", "with_identity"]) {
+      const audience = fa.find((each) => each.key === key)!;
+      expect(audience).toMatchObject({
+        labelKey: `broadcast.audience.${key}.label`,
+        descriptionKey: `broadcast.audience.${key}.description`,
+      });
+      expect(audience.label).toMatch(/[\u0600-\u06FF]/);
+      expect(audience.description).toMatch(/[\u0600-\u06FF]/);
+    }
+    expect(fa.find((each) => each.key === FIXTURE_AUDIENCE_KEY)).toMatchObject({
+      labelKey: null,
+      descriptionKey: null,
+    });
+    expect((await named("en"))[0]!.label).toBe("Every customer");
+  });
+
   it("lists broadcasts newest first with their counts, the audiences that can be named, and filters by status", async () => {
     const admin = await operator();
     const first = await aDraft(admin.stale, { title: "First" });
@@ -587,7 +653,11 @@ describe("GET /admin/broadcasts/ — the list", () => {
       ["all_users", {}],
       [
         "with_identity",
-        { provider: expect.arrayContaining([{ value: "google", label: "Google" }]) },
+        {
+          provider: expect.arrayContaining([
+            { value: "google", label: "Google", labelKey: expect.any(String) },
+          ]),
+        },
       ],
       [FIXTURE_AUDIENCE_KEY, {}],
     ]);

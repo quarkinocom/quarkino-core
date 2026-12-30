@@ -408,6 +408,13 @@
       "match": ["/admin/inventory"]
     },
     {
+      "id": "stocktakes",
+      "phase": 8,
+      "title": "Stocktakes",
+      "navigation": "commerce.stocktakes",
+      "match": ["/admin/inventory/stocktakes"]
+    },
+    {
       "id": "coupons",
       "phase": 8,
       "title": "Coupons and rulebooks",

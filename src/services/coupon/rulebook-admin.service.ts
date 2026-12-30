@@ -1,4 +1,6 @@
 import type { Prisma } from "../../generated/prisma/client.js";
+import { FALLBACK_LOCALE } from "../../i18n/locales.js";
+import { resolveMessage } from "../../i18n/message-catalog.js";
 import { writeReasonParams } from "./reason-params.js";
 import {
   createRulebook,
@@ -353,6 +355,7 @@ export async function previewRulebookForAdmin(
   id: string,
   body: PreviewRulebookBody,
   organizationId: string,
+  locale: string = FALLBACK_LOCALE,
 ): Promise<CouponRulebookPreviewDTO> {
   const rulebook = await loadRulebook(id, organizationId);
 
@@ -410,13 +413,18 @@ export async function previewRulebookForAdmin(
   // live is the coupon's business, and previewing "what would this promotion
   // do" against a switched-off code would answer a question nobody asked.
   const result = evaluateCoupon({ isActive: true, rules: asRules(rulebook.draftRules) }, context);
+  const reasonParams = await writeReasonParams(result.reasonParams, context.currency);
 
   return {
     eligible: result.eligible,
-    ...(result.reasonKey !== undefined ? { reasonKey: result.reasonKey } : {}),
-    ...(result.reasonParams !== undefined
-      ? { reasonParams: await writeReasonParams(result.reasonParams, context.currency) }
+    ...(result.reasonKey !== undefined
+      ? {
+          reasonKey: result.reasonKey,
+          // The sentence the basket shows for the same refusal, in the operator's language.
+          reason: resolveMessage(result.reasonKey, locale, { params: reasonParams ?? {} }),
+        }
       : {}),
+    ...(reasonParams !== undefined ? { reasonParams } : {}),
     discountMinor: result.discountCents,
     freeShipping: result.freeShipping,
     giftProductIds: result.giftProductIds,

@@ -189,6 +189,14 @@ const divisionSchema = namedSchema("Division", {
     id: { type: "string" },
     name: { type: "string", description: "As it was written: what an edit changes." },
     displayName: displayNameSchema,
+    translations: {
+      type: "object",
+      additionalProperties: { type: "string" },
+      description:
+        "The name written in each language, by its code: what `PUT …/translations/{locale}` wrote, " +
+        "or a division pack. A language with none is absent. On the list, the search and the " +
+        "single read.",
+    },
     childCount: {
       type: "integer",
       description:

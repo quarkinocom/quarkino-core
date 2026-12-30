@@ -410,8 +410,12 @@ export interface ImporterCatalogItem {
     labelKey: string | null;
     type: ExportColumnType;
     readOnly: boolean;
+    /** Whether a file without it is refused (`required-columns.ts`). */
+    required: boolean;
   }[];
   matchColumns: string[];
+  /** Whether any one of `matchColumns` is enough. */
+  matchAnyOf: boolean;
   /**
    * The parameters a caller may send, and must send for a required one.
    *

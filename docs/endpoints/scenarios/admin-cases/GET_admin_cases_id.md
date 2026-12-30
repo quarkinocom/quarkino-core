@@ -68,13 +68,14 @@ person rather than matching on an address.
 
 ## Scenarios
 
-| #   | Given / When                           | Then                                                                                   | Class          |
-| --- | -------------------------------------- | -------------------------------------------------------------------------------------- | -------------- |
-| S1  | A submitted case with a document       | 200; `data`, `documents`, `statuses`, `owner` and `timeline` all present               | `happy`        |
-| S2  | The document reviewed, then this read  | the document's row carries the new status and the reviewer's note                      | `happy`        |
-| S3  | 🔴 Assigned, then re-assigned (AC3)    | `assignedToId` is the second officer, and the timeline holds **two** `assigned` events | `happy`        |
-| S4  | An id that names nothing               | 404 in the envelope, not 500                                                           | `notfound`     |
-| S5  | 🔒 The body                            | the owner's identity by design; no `passwordHash`, `twoFactorSecret` or token          | `pii`          |
-| S6  | The `cases` feature disabled           | 404                                                                                    | `feature-gate` |
-| S7  | No cookie, then a garbage token        | 401 both                                                                               | `unauth`       |
-| S8  | An admin holding `content:manage` only | 403                                                                                    | `forbidden`    |
+| #   | Given / When                           | Then                                                                                   | Class                    |
+| --- | -------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------ |
+| S1  | A submitted case with a document       | 200; `data`, `documents`, `statuses`, `owner` and `timeline` all present               | `happy`                  |
+| S2  | The document reviewed, then this read  | the document's row carries the new status and the reviewer's note                      | `happy`                  |
+| S3  | 🔴 Assigned, then re-assigned (AC3)    | `assignedToId` is the second officer, and the timeline holds **two** `assigned` events | `happy`                  |
+| S4  | An id that names nothing               | 404 in the envelope, not 500                                                           | `notfound`               |
+| S5  | 🔒 The body                            | the owner's identity by design; no `passwordHash`, `twoFactorSecret` or token          | `pii`                    |
+| S6  | The `cases` feature disabled           | 404                                                                                    | `feature-gate`           |
+| S7  | No cookie, then a garbage token        | 401 both                                                                               | `unauth`                 |
+| S8  | An admin holding `content:manage` only | 403                                                                                    | `forbidden`              |
+| S9  | The same three types                   | `form` as in the list                                                                  | `happy` · 🔒 `ownership` |

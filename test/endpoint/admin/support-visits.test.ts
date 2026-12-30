@@ -612,7 +612,16 @@ describe("support-visit review", () => {
       // `organizationId`. None of them is a fact about the ACT, and the visit
       // they belong to is the thing the caller already named.
       expect(Object.keys(res.json().actions[0]).sort()).toEqual(
-        ["action", "at", "id", "metadata", "targetId", "targetType"].sort(),
+        [
+          "action",
+          "actionLabel",
+          "actionLabelKey",
+          "at",
+          "id",
+          "metadata",
+          "targetId",
+          "targetType",
+        ].sort(),
       );
       expect(res.body).not.toContain("impersonatorId");
       expect(res.body).not.toContain("organizationId");

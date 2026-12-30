@@ -20,6 +20,7 @@ import {
   findContentTypeById,
   listContentTypes,
 } from "../../repositories/content/content-type.repository.js";
+import { findFormNamesBySlug } from "../../repositories/form/form.repository.js";
 import { findEntriesByIds } from "../../repositories/content/entry.repository.js";
 import { findOperatorCandidates } from "../../repositories/authz/admin-reach.repository.js";
 import { findUserById } from "../../repositories/user/user.repository.js";
@@ -84,6 +85,33 @@ function toAdminSummary(row: CaseRow, actors?: ReadonlyMap<string, ActorRef>) {
 }
 
 /**
+ * The form each case type's answers are filled on, by the type's id: the one
+ * its configuration names NOW, since a case records no form of its own. One
+ * read for the page. 🔒 A form outside the caller's reach is absent, as its own
+ * read refuses it.
+ */
+async function formsOfTypes(
+  types: readonly (Awaited<ReturnType<typeof findContentTypeById>> | null)[],
+  reach: OrgReach,
+) {
+  const slugs = new Map(
+    types.flatMap((type) => {
+      const slug = type ? resolveCaseConfig(type.config)?.formSlug : undefined;
+      return type && slug ? [[type.id, slug] as const] : [];
+    }),
+  );
+  if (slugs.size === 0) return new Map<string, { id: string; slug: string; title: string }>();
+  const forms = await findFormNamesBySlug([...new Set(slugs.values())], reach);
+  const bySlug = new Map(forms.map((form) => [form.slug, form]));
+  return new Map(
+    [...slugs].flatMap(([typeId, slug]) => {
+      const form = bySlug.get(slug);
+      return form ? [[typeId, form] as const] : [];
+    }),
+  );
+}
+
+/**
  * List cases for the CRM with optional filters, enriched with the owner email,
  * assignee email, resolved entry title, and type key. Lookups are batched over
  * the (bounded) page so the list stays index-backed and cheap.
@@ -111,8 +139,13 @@ export async function listCasesForAdminView({
     resolveAdminActors(items.map((c) => c.assignedToId)),
   ]);
   const userMap = new Map(users.filter(Boolean).map((u) => [u!.id, u!.email]));
+  const reached: OrgReach = reach ?? {
+    organizationId: filter.organizationId,
+    orgScope: "own_org",
+  };
+  const forms = await formsOfTypes(types, reached);
   const owners = await emailsShownTo(
-    reach ?? { organizationId: filter.organizationId, orgScope: "own_org" },
+    reached,
     items.map((c) => ({ id: c.userId, email: userMap.get(c.userId) ?? null })),
   );
   const entryMap = new Map(entries.map((e) => [e.id, e.title]));
@@ -126,6 +159,7 @@ export async function listCasesForAdminView({
       assigneeEmail: c.assignedToId ? (userMap.get(c.assignedToId) ?? null) : null,
       entryTitle: c.entryId ? (entryMap.get(c.entryId) ?? null) : null,
       typeKey: typeMap.get(c.contentTypeId) ?? null,
+      form: forms.get(c.contentTypeId) ?? null,
     })),
   };
 }
@@ -152,6 +186,7 @@ export async function getCaseForAdminView(id: string, reach: OrgReach) {
   return {
     ...toAdminSummary(row, actors),
     typeKey: type?.key ?? null,
+    form: (await formsOfTypes([type], reach)).get(row.contentTypeId) ?? null,
     entryTitle: entry[0]?.title ?? null,
     ownerEmail: owner ? ((await emailsShownTo(reach, [owner])).get(owner.id) ?? null) : null,
     ownerUserId: row.userId,
