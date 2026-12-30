@@ -19,7 +19,8 @@ export const enContact: Readonly<Record<string, string>> = {
   // The format refusal NAMES the format. "Invalid phone number" tells somebody
   // who typed their number the way their own phone displays it nothing about
   // what to do next, and the thing they must do is add a country code.
-  "contact.phone_malformed": "This number is not complete.",
+  "contact.phone_malformed":
+    "Write the number in full, starting with + and the country code, for example +393401234567.",
   // Per PERSON, and the wording says so. A message reading "that number is
   // already in use" would describe the instance-wide rule this model exists to
   // not have.

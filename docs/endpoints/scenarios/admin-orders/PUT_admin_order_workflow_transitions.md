@@ -19,10 +19,12 @@ notes: "Upsert by key, and a FULL replace of the transition's effect lists. Ever
 Sending a transition by an existing key replaces it whole. Omit `effectKeys` and the transition keeps
 its key and loses its effects — which is how a refund transition becomes a state change that moves no
 money. The workflow's coherence check catches the specific case where the lost effect was the only
-route into a state's declared category, and answers 422 naming the state:
+route into a state's declared category, and answers 422 naming the state, the move and the effect, by
+their labels (the raw keys stay in `details.fieldParams`):
 
-> The state “refunded” promises something that nothing on the way into it does. Add the missing
-> effect to the way in, or take the promise off the state.
+> The state “Refunded” says that its orders are refunded, but the move “Order refunded” into it lacks
+> the effect “Refunds the settled payment at its gateway, before anything is written”. Add that effect
+> to the move, or change the state.
 
 That refusal is worth knowing about because it is what stopped a mistake of exactly this shape while
 this bundle was being written. S3 pins it. The general lesson — read the transition, edit it, write it
