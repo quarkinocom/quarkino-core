@@ -605,7 +605,7 @@ a zone no rate names is deleted (`DELETE /admin/tax/zones/{id}`).
 
 **Nav** `commerce.order_workflow`. States and transitions of an order. Behaviour follows a state's flags, not its key: show the flags.
 Show a state by `label` and edit `name`; show a transition by `localizedLabel` and edit `label`. Renaming a built-in state sends
-`nameKey: null`, or its shipped name stays in front of the operator's.
+`nameKey: null`: with the key kept, customers go on reading the built-in word.
 Offer a transition only the `effects` the read returns: one the instance does not know is 422
 `order_workflow.unknown_event` on that column. Each of `problems` carries `message`, the problem in the
 viewer's language: show it as it is, and use `code` and `detail` only to point at the state or move (#221).

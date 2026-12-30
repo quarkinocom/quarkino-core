@@ -5479,6 +5479,13 @@
               "null"
             ]
           },
+          "translations": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The name written in each language, by its code: what `PUT …/translations/{locale}` wrote, or a division pack. A language with none is absent. On the list, the search and the single read.",
+            "type": "object"
+          },
           "updatedAt": {
             "format": "date-time",
             "type": "string"
@@ -5794,6 +5801,13 @@
               "null"
             ]
           },
+          "translations": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The name written in each language, by its code: what `PUT …/translations/{locale}` wrote, or a division pack. A language with none is absent. On the list, the search and the single read.",
+            "type": "object"
+          },
           "updatedAt": {
             "format": "date-time",
             "type": "string"
@@ -5869,6 +5883,20 @@
               "$ref": "#/components/schemas/MachineWrittenField"
             },
             "type": "array"
+          },
+          "parentId": {
+            "description": "The entry above it (`PUT /admin/entries/{id}/parent`); null at the top, and in a type whose entries do not nest.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "path": {
+            "description": "Its address on the site, as its canonical and the sitemap state it. On an entry that is not published, the one it will have. Null when its type has no pages of its own (`isRoutable` false), and on a template.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "pinnedAt": {
             "description": "When the piece was pinned, in every language of it. Null: it is not pinned.",
@@ -7629,7 +7657,7 @@
             "type": "integer"
           },
           "requesterName": {
-            "description": "What the requester was called when they wrote.",
+            "description": "What to call the requester, the panel's `requester.name`: the name they gave when they wrote, else the one their site gave for them, else, for an operator of the instance, their account's. Null: none of these, or an account's that the caller may not read.",
             "type": [
               "string",
               "null"
@@ -7843,7 +7871,7 @@
                 "type": "integer"
               },
               "requesterName": {
-                "description": "What the requester was called when they wrote.",
+                "description": "What to call the requester, the panel's `requester.name`: the name they gave when they wrote, else the one their site gave for them, else, for an operator of the instance, their account's. Null: none of these, or an account's that the caller may not read.",
                 "type": [
                   "string",
                   "null"
@@ -11789,6 +11817,17 @@
                 "key": {
                   "type": "string"
                 },
+                "label": {
+                  "description": "What the state is called in the request's language: a translation somebody wrote, else the built-in word while `name` is still the one it came with, else `name`. `name` is what a form edits.",
+                  "type": "string"
+                },
+                "labelKey": {
+                  "description": "The message of `label`; null for a name or a translation somebody wrote.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "name": {
                   "type": "string"
                 },
@@ -11846,6 +11885,17 @@
                   "type": "string"
                 },
                 "label": {
+                  "type": "string"
+                },
+                "labelKey": {
+                  "description": "The message of `localizedLabel`; null for a label an operator wrote.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "localizedLabel": {
+                  "description": "`label` in the request's language while it is the one the move came with; a label an operator wrote, as it is.",
                   "type": "string"
                 },
                 "postEffectKeys": {
@@ -14412,8 +14462,26 @@
           "key": {
             "type": "string"
           },
+          "label": {
+            "description": "`name` in the request's language while it is the one a system role was made with; a name an operator wrote, as it is. Show this, and edit `name`.",
+            "type": "string"
+          },
+          "labelKey": {
+            "description": "The message of `label`; null for a name an operator wrote.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "level": {
             "type": "integer"
+          },
+          "localizedDescription": {
+            "description": "`description`, by the same rule.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "name": {
             "type": "string"
@@ -16991,6 +17059,16 @@
                 },
                 "key": {
                   "type": "string"
+                },
+                "label": {
+                  "description": "The role's `label`, as `GET /admin/roles` says it.",
+                  "type": "string"
+                },
+                "labelKey": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "level": {
                   "type": "integer"
@@ -23399,6 +23477,30 @@
                               "null"
                             ]
                           },
+                          "form": {
+                            "additionalProperties": false,
+                            "description": "The form the case's type names today (`config.case.formSlug`): a case keeps none of its own. Null when the type names none, or one of another organisation.",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "slug": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "slug",
+                              "title"
+                            ],
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
                           "id": {
                             "type": "string"
                           },
@@ -23800,6 +23902,30 @@
                     "entryTitle": {
                       "type": [
                         "string",
+                        "null"
+                      ]
+                    },
+                    "form": {
+                      "additionalProperties": false,
+                      "description": "The form the case's type names today (`config.case.formSlug`): a case keeps none of its own. Null when the type names none, or one of another organisation.",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "slug": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "slug",
+                        "title"
+                      ],
+                      "type": [
+                        "object",
                         "null"
                       ]
                     },
@@ -35540,6 +35666,10 @@
                           },
                           "type": "array"
                         },
+                        "reason": {
+                          "description": "`reasonKey`'s sentence, in the request's language. Present when `reasonKey` is.",
+                          "type": "string"
+                        },
                         "reasonKey": {
                           "type": "string"
                         },
@@ -43039,6 +43169,7 @@
             }
           },
           {
+            "description": "Words of an entry, the best match first. Searches every language, each by its own rules; with `locale`, that one. Two translations of one entry are two rows.",
             "in": "query",
             "name": "q",
             "required": false,
@@ -52219,6 +52350,13 @@
                           },
                           "mayIncludePersonal": {
                             "type": "boolean"
+                          },
+                          "savedViewResource": {
+                            "description": "The `resource` of the saved views whose filters this exporter takes (`savedViewId` on the request), as `GET /admin/saved-views?resource=` names it. Null: it takes none.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "type": "object"
@@ -52354,6 +52492,18 @@
                     "job": {
                       "additionalProperties": false,
                       "properties": {
+                        "applyMode": {
+                          "description": "How an import was applied, as its result records it (`importResult.mode`). Null on an export, before the apply has ended, and where the apply broke off without a result.",
+                          "enum": [
+                            "all_or_nothing",
+                            "best_effort",
+                            null
+                          ],
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "columnKeys": {
                           "items": {
                             "type": "string"
@@ -52743,6 +52893,18 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "applyMode": {
+                            "description": "How an import was applied, as its result records it (`importResult.mode`). Null on an export, before the apply has ended, and where the apply broke off without a result.",
+                            "enum": [
+                              "all_or_nothing",
+                              "best_effort",
+                              null
+                            ],
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "columnKeys": {
                             "items": {
                               "type": "string"
@@ -52983,6 +53145,18 @@
                     "job": {
                       "additionalProperties": false,
                       "properties": {
+                        "applyMode": {
+                          "description": "How an import was applied, as its result records it (`importResult.mode`). Null on an export, before the apply has ended, and where the apply broke off without a result.",
+                          "enum": [
+                            "all_or_nothing",
+                            "best_effort",
+                            null
+                          ],
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "columnKeys": {
                           "items": {
                             "type": "string"
@@ -61024,7 +61198,7 @@
                             "type": "integer"
                           },
                           "requesterName": {
-                            "description": "What the requester was called when they wrote.",
+                            "description": "What to call the requester, the panel's `requester.name`: the name they gave when they wrote, else the one their site gave for them, else, for an operator of the instance, their account's. Null: none of these, or an account's that the caller may not read.",
                             "type": [
                               "string",
                               "null"
@@ -95116,6 +95290,22 @@
                     "pattern": "^[a-z][a-z0-9_]*$",
                     "type": "string"
                   },
+                  "label": {
+                    "description": "Ignored: what the read says of the row, taken so that it can be sent back whole.",
+                    "maxLength": 200,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "labelKey": {
+                    "description": "Ignored: what the read says of the row, taken so that it can be sent back whole.",
+                    "maxLength": 200,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "name": {
                     "maxLength": 120,
                     "minLength": 1,
@@ -95413,6 +95603,22 @@
                     "maxLength": 160,
                     "minLength": 1,
                     "type": "string"
+                  },
+                  "labelKey": {
+                    "description": "Ignored: what the read says of the row, taken so that it can be sent back whole.",
+                    "maxLength": 200,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "localizedLabel": {
+                    "description": "Ignored: what the read says of the row, taken so that it can be sent back whole.",
+                    "maxLength": 200,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "postEffectKeys": {
                     "items": {
@@ -100065,6 +100271,17 @@
                           "label": {
                             "type": "string"
                           },
+                          "labelKey": {
+                            "description": "The message of `localizedLabel`; null for a label an operator wrote.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "localizedLabel": {
+                            "description": "`label` in the request's language while it is the one the move came with; a label an operator wrote, as it is.",
+                            "type": "string"
+                          },
                           "status": {
                             "type": "string"
                           }
@@ -100072,6 +100289,8 @@
                         "required": [
                           "status",
                           "label",
+                          "localizedLabel",
+                          "labelKey",
                           "key"
                         ],
                         "type": "object"
@@ -106280,6 +106499,10 @@
                               }
                             ],
                             "description": "The non-secret `settings` keys it reads; null where it declares nothing."
+                          },
+                          "supportsRefund": {
+                            "description": "Whether an order's refund is asked of this provider. False: a person gives the money back and records it. `offline` takes the refund and moves no money: a person does.",
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -106289,7 +106512,8 @@
                           "localizedLabel",
                           "credentialFields",
                           "settingFields",
-                          "registrations"
+                          "registrations",
+                          "supportsRefund"
                         ],
                         "type": "object"
                       },
@@ -108385,6 +108609,16 @@
                           },
                           "key": {
                             "type": "string"
+                          },
+                          "label": {
+                            "description": "The role's `label`, as `GET /admin/roles` says it.",
+                            "type": "string"
+                          },
+                          "labelKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "level": {
                             "type": "integer"
@@ -115186,6 +115420,13 @@
                           "owner": {
                             "type": "string"
                           },
+                          "settingKey": {
+                            "description": "The setting `windowDays` is read from (`GET /admin/settings/`); null where the period is fixed in code, or nothing purges the table.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "windowDays": {
                             "type": [
                               "integer",
@@ -115198,6 +115439,7 @@
                           "owner",
                           "job",
                           "windowDays",
+                          "settingKey",
                           "lastRun"
                         ],
                         "type": "object"

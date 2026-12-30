@@ -58,7 +58,7 @@ stateDiagram-v2
 
 **Where they are.** The workflow page, "New state".
 
-1. They type a key, a name, choose a category, a colour and flags. `PUT /admin/order-workflow/states` with the whole state → 200 with the new graph. **It replaces, it does not merge**: a flag left out of the body goes back to its default (`customerVisible` and, on a move, `allowAdmin` default to true). The form must send every field it was given; the names the read adds (`label`, `localizedLabel`, `labelKey`) are taken and ignored. A built-in state keeps its translated names while `nameKey` is sent: to rename it, send `nameKey: null`.
+1. They type a key, a name, choose a category, a colour and flags. `PUT /admin/order-workflow/states` with the whole state → 200 with the new graph. **It replaces, it does not merge**: a flag left out of the body goes back to its default (`customerVisible` and, on a move, `allowAdmin` default to true). The form must send every field it was given; the names the read adds (`label`, `localizedLabel`, `labelKey`) are taken and ignored. A built-in state that is renamed shows the new name here at once; a customer goes on reading the built-in word while `nameKey` is kept, so a rename sends `nameKey: null`.
 2. The new state hangs in the air. That is allowed, so that the next step is possible.
 3. `PUT /admin/order-workflow/transitions`, key `to_workshop`, from `paid` to `at_workshop`, with a label and the notification wanted: `post.notify:order.handed_to_courier` style references name an event after the colon. → 200.
 4. A second move from `at_workshop` to `handed_to_courier`.
