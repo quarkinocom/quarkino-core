@@ -546,7 +546,7 @@ export function settingSpecs(): SettingSpec[] {
     {
       key: "media_scan_host",
       group: "media",
-      label: "Virus scanner host (clamd)",
+      label: "Virus scanner host (ClamAV)",
       type: "TEXT",
       value: "127.0.0.1",
       isPublic: false,
@@ -554,7 +554,7 @@ export function settingSpecs(): SettingSpec[] {
     {
       key: "media_scan_port",
       group: "media",
-      label: "Virus scanner port (clamd)",
+      label: "Virus scanner port (ClamAV)",
       type: "NUMBER",
       value: 3310,
       isPublic: false,

@@ -54,7 +54,7 @@ export const enOrder: Readonly<Record<string, string>> = {
     '"{key}" is not a valid key (lower-case letters, digits and underscores).',
   "order_workflow.invalid_category": "That is not one of the available state categories.",
   "order_workflow.unbacked_meaning":
-    'The state "{state}" declares {demand}, and nothing brings that about: the way in ({via}) does not carry `{effectKey}`.',
+    "The state “{state}” promises something that nothing on the way into it does. Add the missing effect to the way in, or take the promise off the state.",
   "order_workflow.unknown_effect": "Unknown workflow effect: {key}.",
   "order_workflow.unknown_event":
     'Unknown notification event in "{key}": this instance sends no event "{event}".',

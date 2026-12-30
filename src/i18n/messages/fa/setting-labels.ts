@@ -105,8 +105,8 @@ export const faKernelSettingLabels: Readonly<Record<string, string>> = {
     "مدت اعتبار پیوند یک فایل خصوصی (۳۰ تا ۶۰۰ ثانیه)",
   "kernel_setting.media_scan_enabled.label":
     "بررسی فایل‌های بارگذاری‌شده برای بدافزار پیش از ارائه",
-  "kernel_setting.media_scan_host.label": "میزبان ویروس‌یاب (`clamd`)",
-  "kernel_setting.media_scan_port.label": "درگاه ویروس‌یاب (`clamd`)",
+  "kernel_setting.media_scan_host.label": "میزبان ویروس‌یاب (ClamAV)",
+  "kernel_setting.media_scan_port.label": "درگاه ویروس‌یاب (ClamAV)",
   "kernel_setting.notifications_breaker_cooldown_seconds.label":
     "ثانیه‌ها پیش از آزمودن دوبارهٔ قطع‌کنندهٔ باز (۱ یا بیشتر)",
   "kernel_setting.notifications_breaker_threshold.label":

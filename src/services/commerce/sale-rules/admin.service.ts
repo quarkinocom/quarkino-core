@@ -146,6 +146,7 @@ function assertMaySwitch(body: SaveSaleRulesBody, actor: SaleRulesActor): void {
     throw new ForbiddenError({
       messageKey: "sale_rules.panel_forbidden",
       params: { fields: "enabled" },
+      terms: { fields: "sale_rules.type_is_a_shop" },
     });
   }
 }

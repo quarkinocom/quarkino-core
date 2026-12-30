@@ -16,7 +16,12 @@ import { usesAudience } from "./rules/gates.js";
 import { validateAudienceQuery } from "./audience.js";
 import { findViewById } from "../../repositories/admin/saved-view.repository.js";
 import { resolveAdminActors } from "../actor/actor.js";
-import { couponRulesDetails, findCouponRulesProblem } from "./registry.js";
+import {
+  couponRulesDetails,
+  couponRulesSentence,
+  couponRulesWords,
+  findCouponRulesProblem,
+} from "./registry.js";
 import { toRulebookDTO, toRulebookVersionDTO } from "../../models/coupon/rulebook.mappers.js";
 import { toCouponDTO } from "../../models/coupon/coupon.mappers.js";
 import type { CouponDTO } from "../../models/coupon/coupon.types.js";
@@ -26,8 +31,8 @@ import type {
   CouponRulebookVersionDTO,
 } from "../../models/coupon/rulebook.types.js";
 import type { CouponContext, CouponLine, CouponRule } from "./types.js";
-import { ERROR_CODES } from "../../i18n/error-codes.js";
-import { AppError, BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
+
+import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
 import { pageMeta } from "../../utils/pagination.js";
 import { rulebookListContract } from "../../models/coupon/rulebook.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
@@ -234,21 +239,20 @@ export async function publishRulebookForAdmin(
 
   // The gate the draft did not have. `details` says which setting of which rule
   // is wrong, by key and in the reader's language (#222); `reason` is the same
-  // in one English sentence, as it has been.
+  // in one sentence, naming the rule by its place and its settings by their labels.
   const published = rulebook.publishedVersion?.rules;
   const invalid = findCouponRulesProblem(
     rulebook.draftRules,
     Array.isArray(published) ? published : [],
   );
   if (invalid) {
-    throw new AppError(
-      400,
-      ERROR_CODES.BAD_REQUEST,
-      invalid.message,
-      couponRulesDetails("draftRules", invalid),
-      "coupon.rulebook_draft_invalid",
-      { reason: invalid.message },
-    );
+    throw new BadRequestError({
+      message: invalid.message,
+      messageKey: "coupon.rulebook_draft_invalid",
+      terms: { reason: couponRulesSentence(invalid) },
+      details: couponRulesDetails("draftRules", invalid),
+      fieldWords: couponRulesWords("draftRules", invalid),
+    });
   }
 
   // The audience is DEREFERENCED here and copied onto the version. After this

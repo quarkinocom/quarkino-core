@@ -249,21 +249,21 @@ export async function deleteTaxClassForAdmin(
 }
 
 async function assertTaxClassUnused(taxClass: { id: string; key: string }): Promise<void> {
-  const uses = await countTaxClassUses(taxClass);
-  const types = uses.typeConfigs.filter(
+  const { typeConfigs, rates, shippingMethods, products, trashedProducts } =
+    await countTaxClassUses(taxClass);
+  const contentTypes = typeConfigs.filter(
     (config) => readContentTypeConfig(config).sale?.values.tax_class === taxClass.key,
   ).length;
-  const blockers = [
-    uses.rates > 0 ? `rates:${uses.rates}` : null,
-    uses.shippingMethods > 0 ? `shippingMethods:${uses.shippingMethods}` : null,
-    uses.products > 0 ? `products:${uses.products}` : null,
-    uses.trashedProducts > 0 ? `trashedProducts:${uses.trashedProducts}` : null,
-    types > 0 ? `contentTypes:${types}` : null,
-  ].filter((entry): entry is string => entry !== null);
-  if (blockers.length > 0) {
+  const uses = { rates, shippingMethods, products, trashedProducts, contentTypes };
+  const held = Object.entries(uses).filter(([, count]) => count > 0);
+  if (held.length > 0) {
     throw new ConflictError({
       messageKey: "tax.class_in_use",
-      params: { key: taxClass.key, blockers: blockers.join(", ") },
+      params: { key: taxClass.key },
+      terms: {
+        blockers: held.map(([use, count]) => ({ key: `tax.class_use.${use}`, params: { count } })),
+      },
+      details: { uses },
     });
   }
 }

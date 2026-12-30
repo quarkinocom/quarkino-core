@@ -350,6 +350,7 @@ describe("PUT /admin/roles/{id}/capabilities — what is this resource's own (M3
       expect(refused.statusCode).toBe(409);
       expect(refused.json().error.key).toBe("role.still_assigned");
       expect(refused.json().error.message).toContain("2 person(s)");
+      expect(refused.json().error.details).toEqual({ count: 2 });
       expect(await roleOf(first.id)).toBe(doomed);
 
       expect((await remove(actor, doomed, successor)).statusCode).toBe(204);

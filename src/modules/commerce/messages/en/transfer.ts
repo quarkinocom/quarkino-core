@@ -10,7 +10,7 @@ export const enCommerceTransfer: Readonly<Record<string, string>> = {
     "One row per line of a PAID order, sharing the order export's column vocabulary so the two reconcile against each other.",
   "commerce_transfer.export.commerce_order_lines.label": "Order lines",
   "commerce_transfer.export.commerce_orders.description":
-    "One row per PAID order, with the frozen totals and the tax split by component. The period is `paid_at`, which is what the tax report reads, so the two reconcile.",
+    "One row per PAID order, with the frozen totals and the tax split by component. The period is the date of payment, which is what the tax report reads, so the two reconcile.",
   "commerce_transfer.export.commerce_orders.label": "Orders",
   "commerce_transfer.export.inventory_stock_movements.description":
     "The stock ledger, one row per movement, with its cost where one was recorded. Quantities are signed and costs are in minor units so a spreadsheet cannot reformat them.",

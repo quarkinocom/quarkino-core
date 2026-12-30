@@ -1,7 +1,7 @@
 /** English catalog — form builder (M27 T27.9 batch D). */
 export const enForm: Readonly<Record<string, string>> = {
   "form.questions_are_the_instances":
-    "Form questions are shared by every organisation, so only the instance's own team (the root organisation), or a holder of the permission with `:all_orgs`, can create, change or delete them.",
+    "Form questions are shared by every organisation, so only the instance's own team, or somebody whose permission covers every organisation, can create, change or delete them.",
   "newsletter.instance_only":
     "Newsletter subscribers are the whole instance's. Act in the instance's own organisation to read them.",
   "newsletter.subscriber_not_found": "Subscriber not found.",

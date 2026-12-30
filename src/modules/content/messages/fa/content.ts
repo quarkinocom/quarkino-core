@@ -1,7 +1,7 @@
 /** Persian catalog — content engine: types, fields, entries, blocks, albums, references (M27 T27.7 batch B). */
 export const faContent: Readonly<Record<string, string>> = {
   "content.sort_with_search":
-    "جست‌وجوی «q» بر اساس ارتباط مرتب می‌شود و نمی‌تواند «sort» هم بگیرد. یکی را حذف کنید.",
+    "نتیجه‌های جست‌وجو بر پایهٔ ارتباط مرتب می‌شوند و مرتب‌سازی دیگری نمی‌پذیرند. جست‌وجو یا مرتب‌سازی را بردارید.",
   // ── content types / fields ─────────────────────────────────────────────
   "content.type_not_found": "نوع محتوا پیدا نشد.",
   "content.field_not_attached": "این فیلد به این نوع محتوا متصل نیست.",
@@ -85,15 +85,20 @@ export const faContent: Readonly<Record<string, string>> = {
   "content.field_range_impossible":
     "کمینه ({min}) از بیشینه ({max}) بزرگ‌تر است، پس هیچ مقداری نمی‌تواند این فیلد را برآورده کند.",
   "content.field_length_range_impossible":
-    "minLength ({min}) از maxLength ({max}) بزرگ‌تر است، پس هیچ مقداری نمی‌تواند این فیلد را برآورده کند.",
-  "content.field_reference_requires_type": "فیلد REFERENCE به refContentTypeKey نیاز دارد.",
-  "content.field_taxonomy_requires_key": "فیلد TAXONOMY به taxonomyKey نیاز دارد.",
+    "کمترین طول ({min}) از بیشترین طول ({max}) بزرگ‌تر است، پس هیچ مقداری نمی‌تواند این فیلد را برآورده کند.",
+  "content.field_reference_requires_type":
+    "نوع محتوایی را که این فیلد به آن پیوند می‌خورد انتخاب کنید.",
+  "content.field_taxonomy_requires_key":
+    "طبقه‌بندی‌ای را که این فیلد دسته‌هایش را از آن می‌گیرد انتخاب کنید.",
   "content.field_group_too_deep": "تودرتویی گروه بیش از حد است (حداکثر ۲ سطح).",
   "content.field_group_requires_subfield": "فیلد GROUP به حداقل یک زیرفیلد نیاز دارد.",
-  "content.field_gallery_asset_kind": "assetKind گالری باید IMAGE یا VIDEO باشد.",
-  "content.field_album_asset_kind": "assetKind آلبوم باید IMAGE، VIDEO یا RAW باشد.",
-  "content.field_album_access": "دسترسی آلبوم باید `public`، `members` یا `lead` باشد.",
-  "content.field_lead_form_slug_context": "leadFormSlug فقط روی آلبوم با دسترسی `lead` معتبر است.",
+  "content.field_gallery_asset_kind":
+    "گالری تصویر یا ویدئو نگه می‌دارد: یکی از این دو را انتخاب کنید.",
+  "content.field_album_asset_kind": "آلبوم تصویر، ویدئو یا فایل نگه می‌دارد: یکی را انتخاب کنید.",
+  "content.field_album_access":
+    "انتخاب کنید چه کسی از این آلبوم دانلود کند: همه، اعضا، یا کسانی که یک فرم را پر می‌کنند.",
+  "content.field_lead_form_slug_context":
+    "فقط آلبومی که فایل‌هایش در برابر پرکردن فرم داده می‌شود می‌تواند فرم داشته باشد.",
   "content.field_unique_requires_shared":
     "یک فیلد تنها زمانی می‌تواند میان ترجمه‌ها یکتا باشد که مشترک هم باشد.",
   "content.field_shared_nested": "تنها یک فیلد سطح‌اول می‌تواند میان ترجمه‌ها مشترک باشد.",
@@ -105,7 +110,7 @@ export const faContent: Readonly<Record<string, string>> = {
   "content.field_variant_nested": "تنها یک فیلد سطح‌اول می‌تواند گزینهٔ تنوع باشد.",
   "content.field_variant_needs_own_options":
     "گزینهٔ تنوع گزینه‌های خودش را نگه می‌دارد و نمی‌تواند آن‌ها را از یک فهرست بگیرد.",
-  "content.field_lead_form_slug_empty": "leadFormSlug باید یک رشتهٔ ناخالی باشد.",
+  "content.field_lead_form_slug_empty": "فرمی را که افراد پیش از دانلود پر می‌کنند انتخاب کنید.",
   // ── inheritance ────────────────────────────────────────────────────────
   "content.inherit_cycle": "ارث‌بری یک حلقه ایجاد می‌کند.",
   // ── list filter parser ─────────────────────────────────────────────────
@@ -142,7 +147,8 @@ export const faContent: Readonly<Record<string, string>> = {
   "entry.slug_exists": "ورودی‌ای با این اسلاگ برای این نوع و زبان از قبل وجود دارد.",
   "entry.duplicate_name_taken_concurrently":
     "نسخهٔ دیگری هم‌زمان همان اسلاگ یا نشانی را گرفت. دوباره تلاش کنید — نام آزاد بعدی انتخاب می‌شود.",
-  "entry.unpublish_after_publish": "unpublishAt باید بعد از publishAt باشد.",
+  "entry.unpublish_after_publish":
+    "زمان پایان انتشار باید بعد از زمان انتشار باشد. یکی از این دو را تغییر دهید.",
   "entry.seo_fields_invalid": "برخی فیلدهای سئو نیاز به بررسی دارند.",
   "entry.schedule_invalid_datetime": "{label} باید یک تاریخ‌-زمان ISO معتبر باشد.",
   "entry.schedule_template": "این یک الگو است و هرگز منتشر نمی‌شود، پس زمان‌بندی نمی‌شود.",
@@ -156,7 +162,7 @@ export const faContent: Readonly<Record<string, string>> = {
   "entry.translation_type_mismatch":
     "برای پیوند به‌عنوان ترجمه، مطالب باید از یک نوع محتوای یکسان باشند.",
   // ── entry blocks (composition) ─────────────────────────────────────────
-  "block.type_invalid": "blockTypeId باید به یک نوع محتوای فعال از نوع BLOCK اشاره کند.",
+  "block.type_invalid": "نوع بلوکی را انتخاب کنید که در کار است. این یکی خاموش است یا بلوک نیست.",
   "block.no_nesting": "نمی‌توان بلوک‌ها را داخل یک ورودی از نوع BLOCK ترکیب کرد.",
   "block.not_found": "بلوک روی این ورودی پیدا نشد.",
   "block.id_set_mismatch":
@@ -190,38 +196,36 @@ export const faContent: Readonly<Record<string, string>> = {
   "content.subfield_key_invalid": 'کلید زیرفیلد نامعتبر "{key}".',
   "content.subfield_key_duplicate": 'کلید زیرفیلد تکراری "{key}".',
   "content.lead_form_slug_unpublished":
-    'leadFormSlug "{slug}" باید به یک فرم واقعیِ منتشرشده اشاره کند.',
+    "فرم «{slug}» منتشر نشده است. آن را منتشر کنید یا فرم دیگری انتخاب کنید.",
   "content.sale_rules_have_their_own_endpoint":
     "قوانین فروش از مسیر قوانین فروشِ همان نوع محتوا تغییر می‌کنند که هر قانون را بررسی و تغییر را ثبت می‌کند.",
   "content.inherits_from_not_reference":
-    'config.inheritsFrom.fieldKey "{fieldKey}" باید یک فیلد REFERENCE از این نوع باشد.',
+    "یک نوشته فقط از راه فیلدی ارث می‌برد که به نوشتهٔ دیگری پیوند دارد، و «{fieldKey}» در این نوع چنین فیلدی نیست. فیلد دیگری انتخاب کنید.",
   "content.card_field_unknown":
-    "config.card.fields فیلد «{fieldKey}» را نام برده که فیلد فعالی از این نوع نیست.",
+    "«{fieldKey}» فیلد فعالی از این نوع نیست، پس کارت نمی‌تواند آن را نشان دهد. آن را از کارت بردارید یا فیلد دیگری انتخاب کنید.",
   "content.card_field_type_not_allowed":
-    "config.card.fields: «{fieldKey}» تصویر، گروه، آلبوم، طبقه‌بندی یا متن غنی است و کارت آن را نمی‌آورد.",
+    "کارت نمی‌تواند «{fieldKey}» را نشان دهد: تصویر، گروه، آلبوم، طبقه‌بندی و متن غنی روی کارت جا نمی‌گیرد. فیلد دیگری انتخاب کنید.",
   "content.card_field_not_public":
-    "config.card.fields: «{fieldKey}» مجوز خواندن دارد یا فقط برای اعضاست، و کارت را همه می‌خوانند.",
+    "کارت را همه می‌بینند، ولی «{fieldKey}» فقط برای اعضاست یا خواندنش مجوز می‌خواهد. فیلد دیگری انتخاب کنید.",
   "content.breadcrumb_parent_not_reference":
-    'config.breadcrumbParentField "{fieldKey}" باید یک فیلد REFERENCE از این نوع باشد.',
+    "والد مسیر راهنما باید فیلدی باشد که به نوشتهٔ دیگری پیوند دارد، و «{fieldKey}» در این نوع چنین فیلدی نیست. فیلد دیگری انتخاب کنید.",
   "content.spec_form_key_unknown":
-    'config.specFormKey "{key}" باید به یک فرم مشخصات فعال واقعی اشاره کند.',
+    "فرم مشخصات «{key}» وجود ندارد یا خاموش است. فرم دیگری انتخاب کنید.",
   "content.case_form_slug_unpublished":
-    'config.case.formSlug "{slug}" باید به یک فرم منتشرشده اشاره کند.',
+    "فرم پروندهٔ «{slug}» منتشر نشده است. آن را منتشر کنید یا فرم دیگری انتخاب کنید.",
   "content.reverse_relation_unknown_type":
     'رابطهٔ معکوس "{relation}" به نوع محتوای ناشناخته "{type}" اشاره می‌کند.',
   "content.reverse_relation_not_reference":
-    'رابطهٔ معکوس "{relation}": "{field}" یک فیلد REFERENCE از "{type}" نیست.',
+    "رابطهٔ معکوس «{relation}» از فیلد «{field}» در «{type}» خوانده می‌شود، که به نوشتهٔ دیگری پیوند ندارد. فیلد دیگری انتخاب کنید.",
   "reference.has_incoming":
     "این ورودی توسط {count} ورودی دیگر ارجاع شده است. ابتدا آن ارجاع‌ها را حذف کنید.",
   "content.field_item_fields_invalid": "مجموعهٔ فیلدهای آیتم باید یک فهرست از فیلدها باشد.",
   "content.item_field_has_values":
-    "حذف «{field}» مقادیر {count} آیتم را دور می‌ریزد. برای ادامه `force` بفرستید.",
+    "با حذف «{field}» آنچه {count} مورد در آن دارند از دست می‌رود. برای ادامه، حذف را تأیید کنید.",
   "content.option_has_values":
-    "حذف {options} باعث می‌شود {count} ورودی گزینه‌ای را نگه دارند که این فیلد دیگر ارائه نمی‌کند. " +
-    "برای حذف `force` بفرستید؛ ورودی‌ها همان مقدار را نگه می‌دارند.",
+    "{count} نوشته {options} را دارند که این فیلد دیگر ارائه نمی‌کند. برای ادامه، حذف را تأیید کنید: نوشته‌ها آنچه دارند نگه می‌دارند.",
   "content.field_key_has_values":
-    "تغییر نام «{key}» باعث می‌شود مقادیر {count} ورودی زیر نشانی‌ای بماند که هیچ تعریفی آن را " +
-    "ادعا نمی‌کند. برای تغییر نام و انتقال همان مقادیر، `force` بفرستید.",
+    "{count} نوشته زیر کلید «{key}» مقدار دارند. برای تغییر نام و انتقال همان مقدارها، تغییر را تأیید کنید.",
   "content.field_widen_with_rename":
     "تغییر همزمان نوع و کلید، دو مهاجرت روی یک داده است و ترتیب آن را ما نباید انتخاب کنیم. یکی‌یکی انجام دهید: {key}.",
   "content.field_type_has_values":

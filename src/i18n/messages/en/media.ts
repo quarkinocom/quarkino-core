@@ -59,7 +59,8 @@ export const enMedia: Readonly<Record<string, string>> = {
   "storage.migration_unknown_table":
     "Files are recorded in tables the migration does not know how to move ({tables}). Nothing was started.",
   "storage.migration_not_found": "No storage migration with that id.",
-  "storage.migration_not_running": "This migration is not queued or running (it is {status}).",
+  "storage.migration_not_running":
+    "This migration is not waiting or running any more: it is {status}.",
   // A migration's status as a refusal names it (#221).
   "storage.migration_status.QUEUED": "waiting to start",
   "storage.migration_status.RUNNING": "still running",

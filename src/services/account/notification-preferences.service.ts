@@ -14,7 +14,7 @@ import {
 } from "../notifications/events/groups.js";
 import { digestWindowMinutesFor } from "../notifications/digest/plan.js";
 import { allNotificationEvents, getEventDefinition } from "../notifications/events/registry.js";
-import { UnauthorizedError, ValidationError } from "../../utils/app-error.js";
+import { UnauthorizedError, ValidationError, type FieldWords } from "../../utils/app-error.js";
 import { findUserById, setUserTrackingOptOut } from "../../repositories/user/user.repository.js";
 import {
   hasMarketingConsent,
@@ -82,6 +82,9 @@ export interface ChannelPreferenceDTO {
 }
 
 /** One group's row on the preference screen. */
+/** Why a mandatory group may not be switched off, for the person who may not: a catalogue key. */
+const reasonKeyOf = (key: NotificationGroupKey): string => `notification.group.${key}_reason`;
+
 export interface GroupPreferenceDTO {
   key: NotificationGroupKey;
   label: string;
@@ -89,7 +92,7 @@ export interface GroupPreferenceDTO {
   /** They may not switch this off, and the API refuses an attempt (#341 AC3). */
   mandatory: boolean;
   /**
-   * Why, when it is mandatory — the group's own declared reason, in plain words.
+   * Why, when it is mandatory, in plain words and in the reader's language.
    *
    * On the group rather than only in the refusal, so a client can show it BESIDE
    * the disabled switch. Somebody who learns why a switch is fixed does not try
@@ -237,7 +240,7 @@ export async function describeNotificationPreferences(
       label: translate(group.labelKey),
       description: translate(group.descriptionKey),
       mandatory: group.mandatory,
-      mandatoryReason: group.mandatory ? group.mandatoryReason : null,
+      mandatoryReason: group.mandatory ? translate(reasonKeyOf(key)) : null,
       marketing: group.marketing,
       consent: group.marketing ? consent : null,
       digestWindowMinutes: group.digestible === false ? null : group.digestible.windowMinutes,
@@ -344,6 +347,7 @@ export async function updateNotificationPreferences(
   const marketingDefault = await marketingDefaultFor(userId);
   const shown = await groupsShownTo(userId);
   const fields: Record<string, string> = {};
+  const fieldWords: Record<string, FieldWords[string]> = {};
   const writes: PreferenceWrite[] = [];
 
   patches.forEach((patch, index) => {
@@ -363,6 +367,7 @@ export async function updateNotificationPreferences(
     // somebody believing they had switched off a security alert.
     if (group.mandatory && patch.enabled === false) {
       fields[`${at}.enabled`] = "notification.preference_mandatory";
+      fieldWords[`${at}.enabled`] = { terms: { reason: reasonKeyOf(patch.groupKey) } };
       return;
     }
     if (patch.cadence !== undefined && !isCadence(patch.cadence)) {
@@ -393,7 +398,10 @@ export async function updateNotificationPreferences(
   });
 
   if (Object.keys(fields).length > 0) {
-    throw new ValidationError(fields, { messageKey: "notification.preference_invalid" });
+    throw new ValidationError(fields, {
+      messageKey: "notification.preference_invalid",
+      fieldWords,
+    });
   }
 
   // 🔒 Switching marketing on is the person asking to be written to, and the

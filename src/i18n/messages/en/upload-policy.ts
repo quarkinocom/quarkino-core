@@ -42,9 +42,9 @@ export const enUploadPolicy: Readonly<Record<string, string>> = {
   // before, and every policy under 512 KB said "0 MB" — a limit no file can
   // satisfy. The keys are literals rather than a built string, so a grep and
   // the reachability guard can both see them.
-  "upload.too_large": "That file is larger than the {mb} MB this policy allows.",
-  "upload.too_large_kb": "That file is larger than the {kb} KB this policy allows.",
-  "upload.too_large_bytes": "That file is larger than the {bytes} bytes this policy allows.",
+  "upload.too_large": "Files here may be at most {mb} MB.",
+  "upload.too_large_kb": "Files here may be at most {kb} KB.",
+  "upload.too_large_bytes": "Files here may be at most {bytes} bytes.",
   "upload.too_small": "That file is smaller than this policy accepts.",
   "upload.type_not_allowed": 'Files of type "{type}" are not accepted here.',
   "upload.extension_not_allowed": 'Files ending in ".{value}" are not accepted here.',
@@ -70,7 +70,7 @@ export const enUploadPolicy: Readonly<Record<string, string>> = {
   "attachment.owner_type_unknown": '"{ownerType}" has no declared media roles.',
   "attachment.duplicate": "That file is already attached here in this role.",
   "attachment.asset_still_attached":
-    "That file is used in {count} place(s). Remove it there first, or delete it with force.",
+    "That file is used in {count} place(s). Remove it there first, or confirm the deletion to go on.",
 
   // Attachment metadata as a field set (T60.10).
   "attachment.field_set_missing":

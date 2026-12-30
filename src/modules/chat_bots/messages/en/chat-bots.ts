@@ -28,4 +28,10 @@ export const enChatBots: Readonly<Record<string, string>> = {
     "Only a failed or kept update can be tried again (this one is {status}).",
   "chat_bots.update.not_settleable":
     "Only a failed or kept update can be settled (this one is {status}).",
+  "chat_bots.update.status_word.PENDING": "waiting for its turn",
+  "chat_bots.update.status_word.HANDLED": "handled already",
+  "chat_bots.update.status_word.FAILED": "failed",
+  "chat_bots.update.status_word.KEPT": "kept",
+  "chat_bots.update.status_word.UNHANDLED": "of a kind nothing handles",
+  "chat_bots.update.status_word.SETTLED": "settled already",
 };

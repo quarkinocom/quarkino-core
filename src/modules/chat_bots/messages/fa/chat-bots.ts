@@ -28,4 +28,10 @@ export const faChatBots: Readonly<Record<string, string>> = {
     "فقط به‌روزرسانی ناموفق یا نگه‌داشته‌شده دوباره امتحان می‌شود (این یکی {status} است).",
   "chat_bots.update.not_settleable":
     "فقط به‌روزرسانی ناموفق یا نگه‌داشته‌شده را می‌شود بسته‌شده کرد (این یکی {status} است).",
+  "chat_bots.update.status_word.PENDING": "در صف",
+  "chat_bots.update.status_word.HANDLED": "انجام‌شده",
+  "chat_bots.update.status_word.FAILED": "ناموفق",
+  "chat_bots.update.status_word.KEPT": "نگه‌داشته‌شده",
+  "chat_bots.update.status_word.UNHANDLED": "بدون رسیدگی‌کننده",
+  "chat_bots.update.status_word.SETTLED": "بسته‌شده",
 };

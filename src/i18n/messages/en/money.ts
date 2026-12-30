@@ -29,7 +29,16 @@ export const enMoney: Readonly<Record<string, string>> = {
   "currency.default_required": "The instance needs a default currency — promote another one first.",
   "currency.default_must_be_active":
     "The default currency must be active — activate it first, or choose another default.",
-  "currency.in_use": "Currency “{code}” is still in use by: {blockers}.",
+  "currency.in_use": "Currency “{code}” is still in use: {blockers}. Change those first.",
+  "currency.use.default": "the default currency",
+  "currency.use.orders": "{count} order(s)",
+  "currency.use.contentType": "the sale settings of {count} content type(s)",
+  "currency.use.orderRefundAttempts": "{count} refund(s) under way",
+  "currency.use.subscriptionChargeAttempts": "{count} membership charge(s) under way",
+  "currency.use.paymentTransactions": "{count} payment(s) under way",
+  "currency.use.wallets": "{count} wallet(s) with a balance",
+  "currency.use.walletDeposits": "{count} top-up(s) under way",
+  "currency.use.walletTopUpProducts": "{count} top-up product(s) on sale",
   "currency.minor_unit_locked":
     "“{code}” already has money recorded in it, so its minor unit can no longer change.",
   "currency.provider_manual": "Entered by an admin",

@@ -957,7 +957,7 @@ describe("POST /admin/shipping/methods — declaring a way to deliver", () => {
     const envelope = expectError(unknownType, 422, "VALIDATION_FAILED");
     // The index is the point: a method can carry several rules and "rules are invalid" would not
     // tell the panel which row to mark.
-    expect(String(envelope.details?.fields?.rules)).toContain("rules[0]");
+    expect(String(envelope.details?.fields?.rules)).toContain("Rule 1");
     // 🔴 #96: and as a key with its values, for a panel in another language.
     expect(unknownType.json().error.details).toMatchObject({
       fieldKeys: { rules: "shipping.rule_type_unknown" },

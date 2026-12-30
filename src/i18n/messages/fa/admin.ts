@@ -1,7 +1,8 @@
 /** Persian catalog — admin (bulk / saved views) (M27 T27.9 batch D). */
 export const faAdmin: Readonly<Record<string, string>> = {
   "admin.provide_at_least_one_id": "حداقل یک شناسه بدهید.",
-  "admin.saved_view_query_is_too_large": "‏`query` نمای ذخیره‌شده بیش از حد بزرگ است.",
+  "admin.saved_view_query_is_too_large":
+    "این نما فیلترهای زیادی دارد و ذخیره نمی‌شود. چند فیلتر را بردارید و دوباره تلاش کنید.",
   "saved_view.sort_invalid": "‏`sort` نمای ذخیره‌شده باید یک رشتهٔ غیرخالی باشد.",
   "saved_view.columns_invalid": "‏`columns` نمای ذخیره‌شده باید فهرستی از کلیدهای ستون باشد.",
   "saved_view.filters_invalid": "‏`filters` نمای ذخیره‌شده باید یک شیء باشد.",
@@ -32,7 +33,7 @@ export const faAdmin: Readonly<Record<string, string>> = {
     "هر دسترسی فقط یک بار قابل اعطاست. بیش از یک بار آمده: {capabilities}",
   "role.unknown_role": "نقش ناشناخته: {roles}",
   "role.still_assigned":
-    "این نقش هنوز در کار است: {count} نفر آن را دارند یا دعوت‌نامهٔ بازی برای آن دارند. ابتدا با `reassignTo` آن‌ها را به نقش دیگری منتقل کنید.",
+    "این نقش هنوز در کار است: {count} نفر آن را دارند یا دعوت‌نامهٔ بازی برای آن دارند. ابتدا نقش دیگری برای آن‌ها انتخاب کنید.",
   "role.system_role_cannot_be_deleted": "نقش سیستمی حذف‌شدنی نیست — سامانه آن را فراهم می‌کند.",
   "role.system_role_edit_would_be_undone":
     "مقدار {fields} در نقش‌های سیستمی را خود سامانه تعیین می‌کند و در به‌روزرسانی بعدی بازگردانده می‌شود. برای تغییر آن‌ها نقش جداگانه‌ای بسازید.",

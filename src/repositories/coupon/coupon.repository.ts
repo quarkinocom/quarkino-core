@@ -17,7 +17,7 @@ import { deleteIfPresent } from "../../database/claim.js";
  * undiagnosable from this API. It is an `include` rather than a second query so
  * the list does not become N+1 to answer it.
  */
-const withRulebook = { rulebook: { select: { publishedVersionId: true } } } as const;
+const withRulebook = { rulebook: { select: { publishedVersionId: true, name: true } } } as const;
 
 /**
  * A code, within the organisation whose basket or order it is for (#1076).

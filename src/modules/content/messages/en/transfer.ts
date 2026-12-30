@@ -1,7 +1,7 @@
 /** English catalogue: the exporters' and importers' names, descriptions and columns, as the catalogues show them (#20 D14). A file keeps the English header. */
 export const enContentTransfer: Readonly<Record<string, string>> = {
   "content_transfer.export.content_entries.description":
-    "Entries of ONE content type, with that type's own fields as columns. `typeKey` is required — an entry's columns are its type's, so the union of every type would be a file whose header changes when an unrelated type gains a field. Group, gallery, album, image and video fields are deliberately absent: a spreadsheet cannot carry them and an asset id means nothing in another instance. Taxonomy, reference and multi-select fields are written as slugs and values joined by “; ”.",
+    "Entries of ONE content type, with that type's own fields as columns. The content type is required — an entry's columns are its type's, so the union of every type would be a file whose header changes when an unrelated type gains a field. Group, gallery, album, image and video fields are deliberately absent: a spreadsheet cannot carry them and an asset id means nothing in another instance. Taxonomy, reference and multi-select fields are written as slugs and values joined by “; ”.",
   "content_transfer.export.content_entries.label": "Content entries",
   "content_transfer.export.seo_redirects.description":
     "Every redirect rule, with the target kind and the hit count as read-only context. Re-import the file to bulk-edit them: the source path is the key, and a row that would close a redirect loop is refused with the chain named.",

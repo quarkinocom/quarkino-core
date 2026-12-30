@@ -24,6 +24,11 @@ export const faNotification: Readonly<Record<string, string>> = {
     "شما در پیام‌رسانی که این کانال با آن کار می‌کند هویتی ندارید، پس کسی برای دریافت پیام آزمایشی نیست.",
   "notification.buttons_not_supported_for_kind":
     "پیام {kind} دکمه ندارد. دکمه مخصوص پیام گفتگو است.",
+  "notification.kind_word.email": "ایمیل",
+  "notification.kind_word.inbox": "درون‌برنامه‌ای",
+  "notification.kind_word.sms": "پیامک",
+  "notification.kind_word.push": "اعلان فوری",
+  "notification.kind_word.chat": "گفتگو",
   "notification.buttons_invalid": "دکمه‌ها پذیرفته نشد: {reason}.",
   "notification.test_render_refused":
     "این کانال نمی‌تواند پیام آزمایشی پیش‌فرض را بفرستد. دروازه‌ای که الگوی تأییدشده می‌خواهد، به یک الگوی آزمایشی روی کانال نیاز دارد.",
@@ -57,7 +62,7 @@ export const faNotification: Readonly<Record<string, string>> = {
   "notification.the_chosen_channel_does_not_exist":
     "کانال انتخاب‌شده وجود ندارد یا نوع نادرستی دارد.",
   "notification.smtp_config_incomplete":
-    "پیکربندی کانال SMTP فاقد `host`، `port` یا `fromEmail` است.",
+    "کانال ایمیل کامل نیست: میزبان SMTP، درگاه SMTP و نشانی فرستنده لازم است.",
   "notification.smtp_user_empty":
     "نام کاربری کانال SMTP خالی است. SMTP_USER (یا `user` کانال) را تنظیم کنید: رله باید ورود با نام کاربری را بپذیرد.",
   "notification.smtp_password_empty":
@@ -79,7 +84,7 @@ export const faNotification: Readonly<Record<string, string>> = {
   "notification.destination_match_invalid":
     'قاعدهٔ مقصد "{rule}" یک پیش‌شمارهٔ تلفن (مثل "+98") یا نشانهٔ فراگیر "*" نیست.',
   "notification.sms_config_incomplete":
-    "پیکربندی کانال پیامک فاقد accountSid، authToken یا fromNumber است.",
+    "کانال پیامک کامل نیست: شناسهٔ حساب، توکن احراز هویت و شمارهٔ فرستنده لازم است.",
   "notification.channel_sends_no_patterns": "درگاهِ این کانال پیامِ پترن نمی‌فرستد.",
   "notification.channel_pattern_not_found": "این پترن روی این کانال ثبت نشده است.",
   "notification.pattern_event_has_no_sms": "این رویداد با پیامک فرستاده نمی‌شود.",
@@ -101,7 +106,7 @@ export const faNotification: Readonly<Record<string, string>> = {
   "notification.route_order_must_list_every_step":
     "بازچینش باید همهٔ گام‌های مسیر را دقیقاً یک‌بار فهرست کند.",
   "notification.push_subscription_invalid":
-    "اشتراک اعلان مرورگر به نشانی `endpoint` و هر دو کلید مرورگر نیاز دارد.",
+    "اشتراک اعلان فوری به یک نشانی و هر دو کلید مرورگر نیاز دارد.",
   "notification.push_subscription_not_found": "اشتراک اعلان مرورگر پیدا نشد.",
   // برچسب فیلدهای پیکربندی کانال — فرم مدیریت از شمای اعلام‌شدهٔ افزونه ساخته می‌شود.
   "notification.provider.email_smtp": "ایمیل (SMTP)",
@@ -125,7 +130,7 @@ export const faNotification: Readonly<Record<string, string>> = {
   "notification.config.sms_price_per_message_minor": "بهای هر بخش (واحد خرد)",
   "notification.config.sms_currency": "واحد پول صورت‌حساب",
   "notification.push_config_incomplete":
-    "پیکربندی کانال اعلان مرورگر فاقد `subject`، کلید عمومی یا کلید خصوصی VAPID است.",
+    "کانال اعلان فوری کامل نیست: نشانی تماس، کلید عمومی و کلید خصوصی VAPID لازم است.",
   "notification.config.fcm_project_id": "شناسهٔ پروژهٔ Firebase",
   "notification.config.fcm_client_email": "ایمیل حساب سرویس",
   "notification.config.fcm_private_key": "کلید خصوصی حساب سرویس (PEM از فایل کلید JSON)",

@@ -72,8 +72,13 @@ export const enNotificationPreferences: Readonly<Record<string, string>> = {
   "notification.preference_unknown_cadence": "Choose realtime, hourly or daily.",
   "notification.preference_not_digestible":
     "This group is always delivered as it happens, so it cannot be batched into a digest.",
-  "notification.preference_mandatory":
-    "This group cannot be switched off. The reason is on the group itself, as `mandatoryReason`.",
+  "notification.preference_mandatory": "This group cannot be switched off. {reason}",
+  "notification.group.account_security_reason":
+    "It carries sign-in codes and warnings about your account: whoever could silence them is who an intruder would silence first.",
+  "notification.group.money_reason":
+    "It tells you when money moves or a payment fails, and an unexpected charge is the first sign that something is wrong.",
+  "notification.group.essential_delivery_reason":
+    "It delivers what you asked for, such as a download you bought or an invitation: without it, that would never reach you.",
   "notification.group.ops_collaboration": "Mentions from colleagues",
   "notification.group.ops_collaboration_hint":
     "Somebody in the team wrote @you in an internal note on a record.",

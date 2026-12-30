@@ -51,7 +51,7 @@ export const faOrder: Readonly<Record<string, string>> = {
   "order_workflow.invalid_key": "«{key}» کلید معتبری نیست (حروف کوچک، رقم و زیرخط).",
   "order_workflow.invalid_category": "این جزو دسته‌های وضعیت موجود نیست.",
   "order_workflow.unbacked_meaning":
-    "وضعیت «{state}» ادعای {demand} دارد اما هیچ چیز آن را محقق نمی‌کند: مسیر ورود ({via}) فاقد «{effectKey}» است.",
+    "وضعیت «{state}» چیزی را وعده می‌دهد که هیچ گامی در مسیر ورود به آن انجام نمی‌دهد. اثر لازم را به مسیر ورود اضافه کنید یا آن وعده را از وضعیت بردارید.",
   "order_workflow.unknown_effect": "اثر ناشناختهٔ گردش‌کار: {key}.",
   "order_workflow.unknown_event":
     "رویداد اعلان ناشناخته در «{key}»: این سامانه رویدادی به نام «{event}» نمی‌فرستد.",

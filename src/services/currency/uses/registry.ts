@@ -18,6 +18,27 @@ const known = composedDerived<CurrencyUse, readonly CurrencyUse[]>(
 
 let reader: ReadOnlyClient | undefined;
 
+/** One kind of thing that holds a currency, and how many of it. */
+export interface CountedUse {
+  readonly use: string;
+  readonly count: number;
+}
+
+/**
+ * The uses a refusal answers (#362), from the names the checks give
+ * (`orders:3`): each kind once, in the order found. A name with no number after
+ * it (`contentType:product`, `default`) is one of its kind.
+ */
+export function countedUses(found: readonly string[]): CountedUse[] {
+  const counts = new Map<string, number>();
+  for (const entry of found) {
+    const [, use, amount] = /^([^:]+)(?::(.*))?$/.exec(entry) ?? [entry, entry];
+    const count = amount !== undefined && /^\d+$/.test(amount) ? Number(amount) : 1;
+    counts.set(use!, (counts.get(use!) ?? 0) + count);
+  }
+  return [...counts].map(([use, count]) => ({ use, count }));
+}
+
 /**
  * What stored data forbids `change` to `code`, in the order the checks were
  * composed (the kernel's, then each module's), each named as the refusal lists

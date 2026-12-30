@@ -333,7 +333,7 @@ describe("POST /admin/coupons/ — authoring a code", () => {
     // cannot mark the offending rule; it can only show the sentence. Recorded
     // on #828, which is the issue that would fix the whole class.
     const envelope = expectError(res, 400, "BAD_REQUEST");
-    expect(String(envelope.message)).toContain("rules[1]");
+    expect(String(envelope.message)).toBe("Rule 2: there is no rule of the type “NOPE”.");
     await expectRowCount("coupon", { code: "BADTYPE" }, 0);
   });
 
@@ -852,7 +852,7 @@ describe("PATCH /admin/coupons/{id} — changing a live promotion", () => {
     const error = expectError(refused, 409, "CONFLICT");
     // The refusal names the rulebook, because a refusal that sends an operator
     // to an endpoint this API never disclosed is a dead end of its own.
-    expect(error.message).toContain(created.rulebookId);
+    expect(refused.json().error.details).toEqual({ rulebookId: created.rulebookId });
 
     // Nothing was written, and the cart still says 50% — the point being that
     // the cart NEVER moved, not that it moved back.
@@ -952,8 +952,10 @@ describe("PATCH /admin/coupons/{id} — changing a live promotion", () => {
     });
 
     const error = expectError(res, 400, "BAD_REQUEST");
-    expect(error.message).toMatch(/unknown key "maxTotall"/);
-    expect(error.message).toMatch(/rules\[0\]/);
+    expect(error.message).toMatch(
+      /no setting “maxTotall”. It takes: “Uses in all”, “Uses per customer”, and “Counted across”/,
+    );
+    expect(error.message).toMatch(/^Rule 1 \(“/);
     const after = await prisma.coupon.findUniqueOrThrow({ where: { id: created.id } });
     expect(after.rules, "a refused edit rewrote the rules anyway").toEqual(before.rules);
   });
@@ -1085,47 +1087,51 @@ describe("POST /admin/coupons/ — a mistyped rule is refused, not obeyed (#828)
    */
   const REFUSED: [string, Record<string, unknown>, RegExp][] = [
     // The issue's own table.
-    ["USAGE_LIMIT", { maxTotal: "5" }, /maxTotal must be a whole number/],
-    ["USAGE_LIMIT", { maxPerCustomer: "1" }, /maxPerCustomer must be a whole number/],
-    ["SCOPE", { includeProducts: "p1" }, /includeProducts must be a non-empty array/],
-    ["MIN_TOTAL", { cents: "5000" }, /cents must be a whole number/],
-    ["MIN_ITEMS", { count: null }, /count must be a whole number/],
-    ["PERCENTAGE", { percent: 120 }, /percent must be a whole number between 0 and 100/],
-    ["CURRENCY", { currency: 5 }, /currency must be a non-empty string/],
-    ["COUNTRY", { in: "IT" }, /in must be a non-empty array/],
-    ["CUSTOMER_ALLOWLIST", {}, /userIds is required/],
-    ["SHIP_TO_DIVISION", { divisionIds: [] }, /divisionIds must be a non-empty array/],
+    ["USAGE_LIMIT", { maxTotal: "5" }, /“Uses in all” must be a whole number/],
+    ["USAGE_LIMIT", { maxPerCustomer: "1" }, /“Uses per customer” must be a whole number/],
+    ["SCOPE", { includeProducts: "p1" }, /Choose at least one value for “Only these products”/],
+    ["MIN_TOTAL", { cents: "5000" }, /“Minimum subtotal” must be a whole number/],
+    ["MIN_ITEMS", { count: null }, /“Minimum pieces” must be a whole number/],
+    ["PERCENTAGE", { percent: 120 }, /“Percent off” must be a whole number between 0 and 100/],
+    ["CURRENCY", { currency: 5 }, /“Currency” must not be empty/],
+    ["COUNTRY", { in: "IT" }, /Choose at least one value for “Shipped to these countries”/],
+    ["CUSTOMER_ALLOWLIST", {}, /“Customers” is required/],
+    ["SHIP_TO_DIVISION", { divisionIds: [] }, /Choose at least one value for “Places”/],
     // AC2 — the row a per-key type check alone would miss: every type check
     // ever written for `maxTotal` passes a payload that never mentions it.
-    ["USAGE_LIMIT", { maxTotall: 5 }, /unknown key "maxTotall"/],
-    ["PERCENTAGE", { percent: 10, percentage: 10 }, /unknown key "percentage"/],
-    ["FREE_SHIPPING", { percent: 10 }, /unknown key "percent": this rule takes no configuration/],
+    ["USAGE_LIMIT", { maxTotall: 5 }, /no setting “maxTotall”. It takes: “Uses in all”, “Uses per customer”, and “Counted across”/],
+    ["PERCENTAGE", { percent: 10, percentage: 10 }, /no setting “percentage”/],
+    ["FREE_SHIPPING", { percent: 10 }, /takes no settings, and “percent” was given/],
     // AC4 — the campaign side has refused this since T29.11 and the coupon side
     // accepted it: two promotion mechanisms disagreeing about one rule.
     [
       "WINDOW",
       { startsAt: "2026-06-01T00:00:00.000Z", endsAt: "2026-01-01T00:00:00.000Z" },
-      /end of the window must come after its start/,
+      /The end must come after the start/,
     ],
-    ["WINDOW", { startsAt: "not-a-date" }, /startsAt must be an ISO date/],
+    ["WINDOW", { startsAt: "not-a-date" }, /“Starts at” must be a date and time/],
     // AC5 — `PERCENTAGE` has always had this bound and `TIERED` had none.
     [
       "TIERED",
       { tiers: [{ minCents: 5000, percent: 120 }] },
-      /tiers\[0\]\.percent must be a whole number between 0 and 100/,
+      /“Percent off” in row 1 of “Tiers” must be a whole number between 0 and 100/,
     ],
     // A tier `readTiers` would have SKIPPED: it matches and pays out nothing.
     [
       "TIERED",
       { tiers: [{ minCents: 5000, percent: "20" }] },
-      /tiers\[0\]\.percent must be a whole number/,
+      /“Percent off” in row 1 of “Tiers” must be a whole number/,
     ],
-    ["TIERED", { tiers: [{ minCents: 5000 }] }, /tiers\[0\] must name a percent or a cents/],
+    [
+      "TIERED",
+      { tiers: [{ minCents: 5000 }] },
+      /row 1 of “Tiers” needs a percentage or an amount off/,
+    ],
     // A restriction that restricts nothing is not a restriction.
-    ["SCOPE", {}, /name at least one include or exclude list/],
-    ["USAGE_LIMIT", { scope: "code" }, /name a maxTotal, a maxPerCustomer, or both/],
-    ["BUY_X_GET_Y", { buy: 2, get: 1 }, /discountPercent is required/],
-    ["GIFT_WITH_PURCHASE", { minCents: 5000 }, /giftProductId is required/],
+    ["SCOPE", {}, /Choose at least one product, collection or brand/],
+    ["USAGE_LIMIT", { scope: "code" }, /Set the uses in all, the uses per customer, or both/],
+    ["BUY_X_GET_Y", { buy: 2, get: 1 }, /“Percent off those pieces” is required/],
+    ["GIFT_WITH_PURCHASE", { minCents: 5000 }, /“Gift product” is required/],
     // F-137: well-formed, and nothing would ever put the gift on an order.
     ["GIFT_WITH_PURCHASE", { giftProductId: "p9", minCents: 5000 }, /is not added to the order/],
   ];
@@ -1153,9 +1159,9 @@ describe("POST /admin/coupons/ — a mistyped rule is refused, not obeyed (#828)
       const [field, key] = Object.entries(details?.fieldKeys ?? {})[0] ?? [];
       expect(field, `${type} ${JSON.stringify(config)}`).toMatch(/^rules\[0\]\.config/);
       expect(key, `${type} ${JSON.stringify(config)}`).toMatch(/^coupon\.rule_/);
-      // The rule INDEX is in the message, because a rule list is ordered and
+      // The rule's PLACE is in the message, because a rule list is ordered and
       // "one of your rules is wrong" is not a correctable sentence.
-      expect(error.message, `${type} ${JSON.stringify(config)}`).toMatch(/rules\[0\]/);
+      expect(error.message, `${type} ${JSON.stringify(config)}`).toMatch(/^Rule 1 \(“/);
     }
     expect(await prisma.coupon.count(), "not one of them was written").toBe(0);
   });
@@ -1200,7 +1206,7 @@ describe("POST /admin/coupons/ — a mistyped rule is refused, not obeyed (#828)
       ],
     });
     expect(expectError(refused, 400, "BAD_REQUEST").message).toMatch(
-      /maxTotal must be a whole number/,
+      /Rule 2 .*“Uses in all” must be a whole number/,
     );
   });
 

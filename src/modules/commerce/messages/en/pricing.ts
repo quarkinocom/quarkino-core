@@ -28,7 +28,13 @@ export const enPricing: Readonly<Record<string, string>> = {
   "tax.rate_not_found": "That tax rate was not found.",
   "tax.rate_overlap":
     "Another active rate ({name}) already covers part of this period — one moment must have exactly one rate.",
-  "tax.class_in_use": "Tax class “{key}” is still named by: {blockers}.",
+  "tax.class_in_use":
+    "Tax class “{key}” is still in use: {blockers}. Give those another class first.",
+  "tax.class_use.rates": "{count} tax rate(s)",
+  "tax.class_use.shippingMethods": "{count} shipping method(s)",
+  "tax.class_use.products": "{count} product(s)",
+  "tax.class_use.trashedProducts": "{count} product(s) in the trash",
+  "tax.class_use.contentTypes": "{count} content type(s)",
   "tax.classes_are_the_instances":
     "The tax classes belong to the instance. Act in its main organisation to delete one.",
   "tax.class_inactive": "That tax class is retired and cannot be chosen for a new product.",
@@ -84,7 +90,7 @@ export const enPricing: Readonly<Record<string, string>> = {
     "Another group was made the default at the same moment. Look at the groups again and retry.",
   "customer_group.invalid_key": "A key is lower-case letters, digits, dashes or underscores.",
   "price_list.has_prices":
-    "This price list still holds {prices} price(s), which would be deleted with it. Delete with force to confirm.",
+    "This price list still holds {prices} price(s), which would be deleted with it. Confirm the deletion to go on.",
   "price_list.not_found": "That price list was not found.",
   "price_list.exists": "A price list with that key already exists.",
   "price_list.window_inverted": "The end of the period must come after its start.",

@@ -167,6 +167,11 @@ export async function deleteCollectionForAdmin(actor: CollectionActor, id: strin
 // Membership (M52 T52.4)
 // ---------------------------------------------------------------------------
 
+/** The kind of member in the reader's words. */
+const memberTerm = (memberType: CollectionMemberType) => ({
+  memberType: `collection.member_kind.${memberType}`,
+});
+
 /**
  * Resolve the member a caller named, or refuse indistinguishably.
  *
@@ -230,7 +235,7 @@ async function resolveMember(
   const missing = () =>
     new ValidationError(
       { memberId: "collection.member_not_found" },
-      { messageKey: "collection.member_not_found", params: { memberType } },
+      { messageKey: "collection.member_not_found", terms: memberTerm(memberType) },
     );
 
   if (memberType === "entry") {
@@ -303,7 +308,7 @@ export async function addCollectionMember(
   if (await collectionHoldsMember(collection.id, member, collection.organizationId)) {
     throw new ConflictError({
       messageKey: "collection.member_exists",
-      params: { memberType: body.memberType },
+      terms: memberTerm(body.memberType),
     });
   }
 
@@ -314,7 +319,7 @@ export async function addCollectionMember(
     if (isUniqueViolation(error) && !isPositionCollision(error)) {
       throw new ConflictError({
         messageKey: "collection.member_exists",
-        params: { memberType: body.memberType },
+        terms: memberTerm(body.memberType),
       });
     }
     throw error;

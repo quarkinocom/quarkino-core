@@ -213,7 +213,7 @@ const cohortRetention: ReportDefinition = defineReport({
   description:
     "Customers grouped by the period of their FIRST order ever, and the share of each cohort " +
     "that ordered again in each period since. Cells a cohort has not lived long enough to fill " +
-    "are marked `not_yet_measurable` \u2014 never zero and never blank, because both of those " +
+    "are marked as not yet measurable \u2014 never zero and never blank, because both of those " +
     "read as a retention collapse that did not happen. A cohort period nobody started in is " +
     "present with a size of zero rather than absent, so a quiet month is distinguishable from " +
     "a gap in the data.",
@@ -320,7 +320,7 @@ const cohortRetention: ReportDefinition = defineReport({
           "2024 becomes a new March customer, and their next purchase becomes retention.",
         incompleteCells:
           "A cell is measured only once its period has entirely passed. The CURRENT period is " +
-          "marked `not_yet_measurable` along with the future ones: a month three days old is " +
+          "marked as not yet measurable along with the future ones: a month three days old is " +
           "not a low-retention month, it is an unfinished one, and printing it beside finished " +
           "months is the same lie as a zero.",
       },

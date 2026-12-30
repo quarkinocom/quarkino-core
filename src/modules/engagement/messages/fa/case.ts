@@ -10,7 +10,7 @@ export const faCase: Readonly<Record<string, string>> = {
   "case.download_link_used": "این لینک دانلود قبلاً استفاده شده است.",
   "case.download_link_expired": "این لینک دانلود منقضی شده است.",
   "case.download_link_network_bound": "این لینک دانلود به شبکهٔ دیگری گره خورده است.",
-  "case.review_status_must_be_approved_or": "وضعیت بازبینی باید `approved` یا `rejected` باشد.",
+  "case.review_status_must_be_approved_or": "سند را تأیید یا رد کنید.",
   "case.this_content_type_is_not_a": "این نوع محتوا یک نوع پرونده نیست.",
   "case.case_form_not_available": "فرم این نوع پرونده در دسترس نیست.",
   "case.this_content_type_does_not_accept": "این نوع محتوا پرونده نمی‌پذیرد.",

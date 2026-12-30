@@ -152,5 +152,5 @@ export const enHistory: Readonly<Record<string, string>> = {
   "label.not_applicable": "This label is not declared for that record type.",
   "label.not_applicable_to": "The label “{key}” cannot be applied to {ownerType}.",
   "label.too_deep": "Labels may be nested at most {max} levels deep.",
-  "label.bulk_requires_label": "A bulk label action needs a `label` parameter.",
+  "label.bulk_requires_label": "Choose a label to put on the selected items.",
 };

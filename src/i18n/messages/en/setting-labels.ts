@@ -106,8 +106,8 @@ export const enKernelSettingLabels: Readonly<Record<string, string>> = {
   "kernel_setting.media_private_link_ttl_seconds.label":
     "How long a link to a private file is good for (30 to 600 seconds)",
   "kernel_setting.media_scan_enabled.label": "Scan uploaded files for malware before serving them",
-  "kernel_setting.media_scan_host.label": "Virus scanner host (clamd)",
-  "kernel_setting.media_scan_port.label": "Virus scanner port (clamd)",
+  "kernel_setting.media_scan_host.label": "Virus scanner host (ClamAV)",
+  "kernel_setting.media_scan_port.label": "Virus scanner port (ClamAV)",
   "kernel_setting.notifications_breaker_cooldown_seconds.label":
     "Seconds before an open breaker is probed again (1 or more)",
   "kernel_setting.notifications_breaker_threshold.label":

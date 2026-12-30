@@ -142,7 +142,10 @@ describe("/admin/currencies on an instance running content alone", () => {
   it("refuses to switch USD off, naming the kept orders", async () => {
     const res = await patch("USD", { isActive: false });
     expect(res.statusCode).toBe(409);
-    expect(res.json().error.message).toBe("Currency “USD” is still in use by: orders:1.");
+    expect(res.json().error.message).toBe(
+      "Currency “USD” is still in use: 1 order(s). Change those first.",
+    );
+    expect(res.json().error.details.uses).toEqual([{ use: "orders", count: 1 }]);
   });
 
   it("changes a currency nothing uses", async () => {

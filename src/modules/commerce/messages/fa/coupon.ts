@@ -9,7 +9,7 @@ export const faCoupon: Readonly<Record<string, string>> = {
     "این یک پیش‌نویس است؛ کد آن هرگز استفاده نشده — آن را از خود پیش‌نویس بردارید.",
   "coupon.code_exists": "کد تخفیفی با این کد از قبل وجود دارد.",
   "coupon.rules_governed_by_rulebook":
-    "شرایط این کد از نسخه منتشرشده قانون‌نامه می‌آید، پس تغییر آن‌ها اینجا اثری ندارد. قانون‌نامه {rulebookId} را ویرایش و نسخه تازه‌ای منتشر کنید.",
+    "شرایط این کد از نسخهٔ منتشرشدهٔ طرح تخفیف «{name}» می‌آید، پس تغییر آن‌ها اینجا اثری ندارد. طرح تخفیف را ویرایش و نسخهٔ تازه‌ای منتشر کنید.",
   "coupon.code_invalid": "این کد معتبر نیست.",
   "coupon.not_eligible_cart": "این کد برای سبد خرید شما واجد شرایط نیست.",
   "coupon.no_longer_available": "این کد دیگر در دسترس نیست.",
@@ -44,33 +44,36 @@ export const faCoupon: Readonly<Record<string, string>> = {
     "نسخه {version} منتشر شده و قابل تغییر نیست. نسخه جدیدی منتشر کنید.",
   // What is wrong with one rule, shown at its setting (#222): the English sentences the
   // refusal has always used, not yet translated.
-  "coupon.rules_not_a_list": "`rules` باید فهرست باشد.",
-  "coupon.rule_malformed": "rules[{index}] باید شیئی با یک `type` متنی باشد.",
-  "coupon.rule_type_unknown": "rules[{index}]: نوع «{type}» شناخته نیست.",
-  "coupon.rule_config_malformed": "rules[{index}].config باید یک شیء باشد.",
+  "coupon.rules_not_a_list": "قانون‌ها باید یک فهرست باشند.",
+  "coupon.rule_malformed": "قانون {place} نوع ندارد. یکی را انتخاب کنید یا قانون را بردارید.",
+  "coupon.rule_type_unknown": "قانون {place}: نوع «{type}» وجود ندارد.",
+  "coupon.rule_at": "قانون {place} («{type}»): {problem}",
+  "coupon.rule_config_malformed":
+    "قانون {place} («{type}»): تنظیماتش خوانده نمی‌شود. آن را بردارید و دوباره اضافه کنید.",
   "coupon.rule_config_invalid": "{reason}",
   "coupon.rule_setting_required": "{field} لازم است.",
   "coupon.rule_setting_unknown":
-    "کلید «{field}» شناخته نیست. این قانون این‌ها را می‌گیرد: {known}.",
-  "coupon.rule_takes_no_settings": "کلید «{field}» شناخته نیست: این قانون تنظیماتی نمی‌گیرد.",
+    "این قانون تنظیمی به نام {field} ندارد. این‌ها را می‌گیرد: {known}.",
+  "coupon.rule_takes_no_settings": "این قانون تنظیماتی نمی‌گیرد، ولی {field} داده شده است.",
   "coupon.rule_setting_one_of": "{field} باید یکی از این‌ها باشد: {options}.",
-  "coupon.rule_setting_text": "{field} باید متنی غیرخالی باشد.",
-  "coupon.rule_setting_text_list": "{field} باید فهرستی غیرخالی از متن‌ها باشد.",
-  "coupon.rule_setting_rows": "{field} باید فهرستی غیرخالی از شیءها باشد.",
+  "coupon.rule_setting_text": "{field} نباید خالی باشد.",
+  "coupon.rule_setting_text_list": "برای {field} دست‌کم یک مقدار انتخاب کنید.",
+  "coupon.rule_setting_rows": "دست‌کم یک ردیف به {field} اضافه کنید.",
   "coupon.rule_setting_whole": "{field} باید عدد صحیح باشد.",
-  "coupon.rule_setting_whole_at_least": "{field} باید عدد صحیحِ دست‌کم {min} باشد.",
+  "coupon.rule_setting_whole_at_least": "{field} باید عددی صحیح و دست‌کم {min} باشد.",
   "coupon.rule_setting_whole_between": "{field} باید عدد صحیحی بین {min} و {max} باشد.",
-  "coupon.rule_setting_date": "{field} باید تاریخی به قالب ISO باشد.",
-  "coupon.rule_scope_empty": "دست‌کم یک فهرست شامل یا مستثنا را نام ببرید.",
-  "coupon.rule_window_inverted": "پایان بازه باید بعد از شروع آن باشد.",
+  "coupon.rule_setting_date": "{field} باید تاریخ و ساعت باشد.",
+  "coupon.rule_scope_empty":
+    "دست‌کم یک محصول، مجموعه یا برند را برای شامل‌شدن یا کنارگذاشتن انتخاب کنید.",
+  "coupon.rule_window_inverted": "پایان باید بعد از شروع باشد.",
   "coupon.rule_limit_empty":
-    "maxTotal یا maxPerCustomer یا هر دو را بدهید؛ USAGE_LIMIT بدون هیچ‌کدام سقفی نمی‌گذارد.",
-  "coupon.rule_currency_empty": "یک ارز، یا فهرستی در `in`، را نام ببرید.",
-  "coupon.rule_group_empty": "فهرستی از گروه‌ها در `in` یا `notIn` را نام ببرید.",
-  "coupon.rule_country_empty": "فهرستی از کشورها در `in` یا `notIn` را نام ببرید.",
-  "coupon.rule_tier_empty": "{field} باید درصد یا مبلغی به سنت را نام ببرد.",
+    "تعداد کل استفاده، تعداد برای هر مشتری یا هر دو را تعیین کنید. بدون هیچ‌کدام، این قانون چیزی را محدود نمی‌کند.",
+  "coupon.rule_currency_empty": "دست‌کم یک ارز انتخاب کنید.",
+  "coupon.rule_group_empty": "دست‌کم یک گروه مشتری را برای پذیرفتن یا کنارگذاشتن انتخاب کنید.",
+  "coupon.rule_country_empty": "دست‌کم یک کشور را برای پذیرفتن یا کنارگذاشتن انتخاب کنید.",
+  "coupon.rule_tier_empty": "برای {field} درصد یا مبلغ تخفیف را وارد کنید.",
   "coupon.rule_gift_not_added":
-    "هدیه خودبه‌خود به سفارش اضافه نمی‌شود؛ برای کالای رایگان از BUY_X_GET_Y با ۱۰۰٪ تخفیف استفاده کنید.",
+    "هدیه خودبه‌خود به سفارش اضافه نمی‌شود. برای کالای رایگان، قانون «بخر X، Y بگیر» را با ۱۰۰٪ تخفیف به کار ببرید.",
   "coupon.rulebook_draft_invalid": "این پیش‌نویس قابل انتشار نیست: {reason}",
   "coupon.not_in_audience":
     "\u0627\u06cc\u0646 \u06a9\u062f \u0645\u062e\u0635\u0648\u0635 \u06af\u0631\u0648\u0647 \u062e\u0627\u0635\u06cc \u0627\u0632 \u0645\u0634\u062a\u0631\u06cc\u0627\u0646 \u0627\u0633\u062a.",
@@ -79,7 +82,7 @@ export const faCoupon: Readonly<Record<string, string>> = {
   "coupon.rulebook_audience_invalid":
     "\u0627\u06cc\u0646 \u0645\u062e\u0627\u0637\u0628 \u0642\u0627\u0628\u0644 \u0627\u0646\u062a\u0634\u0627\u0631 \u0646\u06cc\u0633\u062a: {reason}",
   "coupon.rulebook_audience_missing":
-    "\u0627\u06cc\u0646 \u067e\u06cc\u0634\u200c\u0646\u0648\u06cc\u0633 \u0628\u0631 \u0627\u0633\u0627\u0633 \u0645\u062e\u0627\u0637\u0628 \u0645\u062d\u062f\u0648\u062f \u0634\u062f\u0647 \u0627\u0645\u0627 \u0645\u062e\u0627\u0637\u0628\u06cc \u0645\u0639\u0631\u0641\u06cc \u0646\u06a9\u0631\u062f\u0647\u061b \u067e\u0633 \u0647\u06cc\u0686\u200c\u06a9\u0633 \u0646\u0645\u06cc\u200c\u062a\u0648\u0627\u0646\u062f \u0622\u0646 \u0631\u0627 \u0627\u0633\u062a\u0641\u0627\u062f\u0647 \u06a9\u0646\u062f. \u06cc\u06a9 \u0646\u0645\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u200c\u0634\u062f\u0647 \u0627\u0646\u062a\u062e\u0627\u0628 \u06a9\u0646\u06cc\u062f \u06cc\u0627 \u0642\u0627\u0646\u0648\u0646 AUDIENCE \u0631\u0627 \u0628\u0631\u062f\u0627\u0631\u06cc\u062f.",
+    "این پیش‌نویس قانون مخاطب دارد ولی مخاطبی برایش تعیین نشده است؛ پس هیچ‌کس نمی‌تواند از آن استفاده کند. یک نمای ذخیره‌شده انتخاب کنید یا این قانون را بردارید.",
   "coupon.bulk_code_exists":
     "\u06a9\u062f {code} (\u0634\u0645\u0627\u0631\u0647 {index} \u062f\u0631 \u0627\u06cc\u0646 \u062f\u0633\u062a\u0647) \u0627\u0632 \u0642\u0628\u0644 \u0648\u062c\u0648\u062f \u062f\u0627\u0631\u062f. \u0647\u06cc\u0686 \u06a9\u062f\u06cc \u0633\u0627\u062e\u062a\u0647 \u0646\u0634\u062f.",
   "coupon.bulk_code_duplicated":
@@ -94,7 +97,7 @@ export const faCoupon: Readonly<Record<string, string>> = {
   "coupon.rule_type.MIN_ITEMS.description": "سبد باید دست‌کم این تعداد قطعه داشته باشد.",
   "coupon.rule_type.SCOPE": "دامنهٔ اعمال",
   "coupon.rule_type.SCOPE.description":
-    "محدود می‌کند کد به چه چیزی اعمال شود. فهرست‌ها شناسهٔ ورودی نوع‌های محتوای `product`، `collection` و `brand` را نگه می‌دارند؛ برند شناسهٔ ورودی برند است، نه نام آن. فقط ردیف‌های مطابق تخفیف می‌گیرند و اگر هیچ‌کدام مطابق نباشد کد رد می‌شود.",
+    "محدود می‌کند کد به چه محصول، مجموعه یا برندی اعمال شود. فقط ردیف‌های مطابق تخفیف می‌گیرند و اگر هیچ‌کدام مطابق نباشد کد رد می‌شود.",
   "coupon.rule_type.WINDOW": "بازهٔ زمانی",
   "coupon.rule_type.WINDOW.description": "کد فقط میان دو زمان کار می‌کند.",
   "coupon.rule_type.USAGE_LIMIT": "سقف استفاده",
@@ -157,6 +160,8 @@ export const faCoupon: Readonly<Record<string, string>> = {
   "coupon.rule_setting.USAGE_LIMIT.maxTotal": "تعداد کل استفاده",
   "coupon.rule_setting.USAGE_LIMIT.maxPerCustomer": "تعداد استفاده برای هر مشتری",
   "coupon.rule_setting.USAGE_LIMIT.scope": "شمارش در سطح",
+  "coupon.rule_option.USAGE_LIMIT.scope.code": "فقط همین کد",
+  "coupon.rule_option.USAGE_LIMIT.scope.rulebook": "همهٔ کدهای طرح تخفیف",
   "coupon.rule_setting.CUSTOMER_ALLOWLIST.userIds": "مشتریان",
   "coupon.rule_setting.VIP_ONLY.tag": "برچسب مشتری",
   "coupon.rule_setting.CURRENCY.currency": "ارز",

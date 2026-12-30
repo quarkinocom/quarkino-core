@@ -6,11 +6,16 @@ import {
   listCouponsPage,
   updateCoupon,
 } from "../../repositories/coupon/coupon.repository.js";
-import { couponRulesDetails, findCouponRulesProblem } from "./registry.js";
+import {
+  couponRulesDetails,
+  couponRulesSentence,
+  couponRulesWords,
+  findCouponRulesProblem,
+} from "./registry.js";
 import { toCouponDTO } from "../../models/coupon/coupon.mappers.js";
 import type { CouponDTO } from "../../models/coupon/coupon.types.js";
-import { ERROR_CODES } from "../../i18n/error-codes.js";
-import { AppError, ConflictError, NotFoundError } from "../../utils/app-error.js";
+
+import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
 import { pageMeta } from "../../utils/pagination.js";
 import { couponListContract } from "../../models/coupon/coupon.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
@@ -35,12 +40,12 @@ export interface UpdateCouponBody {
 function assertValidRules(rules: unknown, stored: readonly unknown[] = []): void {
   const problem = findCouponRulesProblem(rules, stored);
   if (!problem) return;
-  throw new AppError(
-    400,
-    ERROR_CODES.BAD_REQUEST,
-    problem.message,
-    couponRulesDetails("rules", problem),
-  );
+  throw new BadRequestError({
+    message: problem.message,
+    says: couponRulesSentence(problem),
+    details: couponRulesDetails("rules", problem),
+    fieldWords: couponRulesWords("rules", problem),
+  });
 }
 
 /** The code list's own filter beside the shared ones: one promotion's codes (#222). */
@@ -114,7 +119,8 @@ export async function updateCouponForAdmin(
     if (existing.rulebook.publishedVersionId !== null) {
       throw new ConflictError({
         messageKey: "coupon.rules_governed_by_rulebook",
-        params: { rulebookId: existing.rulebookId },
+        params: { rulebookId: existing.rulebookId, name: existing.rulebook.name },
+        details: { rulebookId: existing.rulebookId },
       });
     }
   }

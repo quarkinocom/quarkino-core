@@ -1,10 +1,11 @@
 /** Persian catalog — sale rules (M29 T29.2). */
 export const faSaleRules: Readonly<Record<string, string>> = {
   "sale_rules.rules_are_the_instances":
-    "قوانین فروش میان همهٔ سازمان‌ها مشترک‌اند؛ از این رو فقط تیم خود سامانه (سازمان ریشه) یا دارندهٔ این مجوز با «:all_orgs» می‌تواند آن‌ها را تغییر دهد.",
+    "قوانین فروش میان همهٔ سازمان‌ها مشترک‌اند؛ از این رو فقط تیم خود سامانه، یا کسی که مجوزش همهٔ سازمان‌ها را در بر می‌گیرد، می‌تواند آن‌ها را تغییر دهد.",
   "sale_rules.not_enabled": "«{type}» یک گونهٔ محتوای فروشگاهی نیست.",
   "sale_rules.stale_write": "این قوانین بعد از بارگذاری شما تغییر کرده‌اند — دوباره بارگذاری کنید.",
   "sale_rules.panel_forbidden": "اجازهٔ تغییر این قوانین را ندارید: {fields}.",
+  "sale_rules.type_is_a_shop": "فروشگاه‌بودن این نوع محتوا",
   "sale_rules.panel_unavailable": "این قانون به ماژولی تعلق دارد که خاموش است.",
   "sale_rules.field_unknown": "چنین قانونی تعریف نشده است.",
   "sale_rules.field_unavailable": "تا وقتی گزینهٔ وابسته تنظیم نشود، این قانون در دسترس نیست.",

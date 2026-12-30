@@ -147,9 +147,14 @@ describe("DELETE /admin/tax/classes/{id}", () => {
     const res = await call("DELETE", `/admin/tax/classes/${klass.id}`);
     const err = expectError(res, 409);
     expect(err.key).toBe("tax.class_in_use");
-    expect(res.json().error.message).toMatch(/rates:1/);
-    expect(res.json().error.message).toMatch(/shippingMethods:1/);
-    expect(res.json().error.message).toMatch(/products:1/);
+    expect(res.json().error.message).toBe(
+      "Tax class “busy” is still in use: 1 tax rate(s), 1 shipping method(s), and 1 product(s). " +
+        "Give those another class first.",
+    );
+    // 🔴 #362: what the panel links to, without reading the sentence.
+    expect(res.json().error.details).toEqual({
+      uses: { rates: 1, shippingMethods: 1, products: 1, trashedProducts: 0, contentTypes: 0 },
+    });
     expect(await prisma.taxClass.findUnique({ where: { id: klass.id } })).not.toBeNull();
   });
 
@@ -163,8 +168,8 @@ describe("DELETE /admin/tax/classes/{id}", () => {
 
     const res = await call("DELETE", `/admin/tax/classes/${klass.id}`);
     expect(expectError(res, 409).key).toBe("tax.class_in_use");
-    expect(res.json().error.message).toMatch(/trashedProducts:1/);
-    expect(res.json().error.message).not.toMatch(/products:/);
+    expect(res.json().error.message).toContain("1 product(s) in the trash");
+    expect(res.json().error.details.uses).toMatchObject({ products: 0, trashedProducts: 1 });
 
     // Gone from the trash for good, nothing names it any more.
     await prisma.entry.delete({ where: { id } });

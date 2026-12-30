@@ -105,7 +105,16 @@ export const faCommon: Readonly<Record<string, string>> = {
     "پیام همگانی به مخاطبان همهٔ سازمان‌ها فرستاده می‌شود. برای کار با آن در سازمان اصلی سامانه فعالیت کنید.",
   "broadcast.not_found": "چنین پیام همگانی‌ای وجود ندارد.",
   "broadcast.not_a_draft": "این پیام همگانی ارسال شده و دیگر قابل تغییر نیست.",
-  "broadcast.not_cancellable": "پیام همگانی‌ای که در وضعیت {status} است قابل لغو نیست.",
+  "broadcast.not_cancellable": "پیام همگانی‌ای که وضعیتش «{status}» است قابل لغو نیست.",
+  "broadcast.status_word.DRAFT": "پیش‌نویس",
+  "broadcast.status_word.QUEUED": "در صف ارسال",
+  "broadcast.status_word.SENDING": "در حال ارسال",
+  "broadcast.status_word.SENT": "ارسال‌شده",
+  "broadcast.status_word.CANCELLED": "لغوشده",
+  "broadcast.status_word.FAILED": "ناموفق",
+  "broadcast.part.subject": "عنوان",
+  "broadcast.part.buttons": "دکمه",
+  "broadcast.part.assetId": "تصویر یا فایل",
   "broadcast.channel_unusable":
     "این کانال وجود ندارد، خاموش است، یا ارائه‌دهندهٔ آن اینجا در دسترس نیست.",
   "broadcast.audience_unknown": "مخاطبی با نام «{audience}» اینجا تعریف نشده است.",
@@ -116,7 +125,7 @@ export const faCommon: Readonly<Record<string, string>> = {
   "broadcast.locale_not_enabled": "زبان «{locale}» اینجا فعال نیست.",
   "broadcast.text_required": "محتوای زبان «{locale}» متن ندارد.",
   "broadcast.subject_required": "پیام {kind} عنوان می‌خواهد و «{locale}» عنوان ندارد.",
-  "broadcast.content_not_for_kind": "پیام {kind} بخش {field} ندارد.",
+  "broadcast.content_not_for_kind": "این بخش جا نمی‌گیرد: پیام {kind} {field} ندارد.",
   "broadcast.buttons_invalid": "دکمه‌ها قابل ارسال نیستند: {reason}.",
   "broadcast.asset_unknown": "چنین فایلی وجود ندارد.",
   "broadcast.class_switched_off":
@@ -152,5 +161,5 @@ export const faCommon: Readonly<Record<string, string>> = {
   "documents.body_too_long": "متن بیش از حد طولانی است.",
   "documents.locale_invalid": "این یک کد زبان نیست.",
   "broadcast.service_needs_confirmation":
-    "پیام خدماتی چیزی نمی‌فروشد و رضایتی نمی‌پرسد. با `confirmService: true` بگویید که چنین است، یا کلاس را حذف کنید تا بازاریابی فرستاده شود.",
+    "پیام خدماتی چیزی نمی‌فروشد و رضایت نمی‌خواهد. تأیید کنید که این پیام چیزی نمی‌فروشد، یا «بازاریابی» را انتخاب کنید.",
 };

@@ -254,7 +254,7 @@ export async function cancelMigration(id: string): Promise<StorageMigration> {
   if (!asked) {
     throw new ConflictError({
       messageKey: "storage.migration_not_running",
-      params: { status: migration.status },
+      terms: { status: `storage.migration_status.${migration.status}` },
     });
   }
   return (await findStorageMigration(id))!;

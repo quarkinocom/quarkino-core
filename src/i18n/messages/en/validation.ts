@@ -7,6 +7,9 @@
  */
 export const enValidation: Readonly<Record<string, string>> = {
   "validation.required": "This field is required.",
+  "validation.setting_named": "“{name}”",
+  "validation.setting_row": "row {row} of “{list}”",
+  "validation.setting_in_row": "“{name}” in row {row} of “{list}”",
   "validation.type": "Must be {type}.",
   "validation.minLength": "Must be at least {limit} character(s).",
   "validation.maxLength": "Must be at most {limit} character(s).",

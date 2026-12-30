@@ -10,7 +10,7 @@ export const enCase: Readonly<Record<string, string>> = {
   "case.download_link_used": "This download link has already been used.",
   "case.download_link_expired": "This download link has expired.",
   "case.download_link_network_bound": "This download link is bound to another network.",
-  "case.review_status_must_be_approved_or": "Review status must be approved or rejected.",
+  "case.review_status_must_be_approved_or": "Approve the document or reject it.",
   "case.this_content_type_is_not_a": "This content type is not a case type.",
   "case.case_form_not_available": "The form for this case type is not available.",
   "case.this_content_type_does_not_accept": "This content type does not accept cases.",

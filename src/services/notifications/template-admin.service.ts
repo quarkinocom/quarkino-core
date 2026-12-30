@@ -262,7 +262,7 @@ export async function saveTemplateForAdmin(
         { patternRef: "notification.pattern_not_supported_for_kind" },
         {
           messageKey: "notification.pattern_not_supported_for_kind",
-          params: { kind: channelKind },
+          terms: { kind: `notification.kind_word.${channelKind}` },
         },
       );
     }

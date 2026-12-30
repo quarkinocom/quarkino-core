@@ -26,7 +26,13 @@ export const faPricing: Readonly<Record<string, string>> = {
   "tax.rate_not_found": "این نرخ مالیات پیدا نشد.",
   "tax.rate_overlap":
     "نرخ فعال دیگری ({name}) بخشی از این بازه را پوشش می‌دهد — هر لحظه باید دقیقاً یک نرخ داشته باشد.",
-  "tax.class_in_use": "کلاس مالیاتی «{key}» هنوز استفاده می‌شود: {blockers}.",
+  "tax.class_in_use":
+    "کلاس مالیاتی «{key}» هنوز در کار است: {blockers}. ابتدا کلاس دیگری به آن‌ها بدهید.",
+  "tax.class_use.rates": "{count} نرخ مالیات",
+  "tax.class_use.shippingMethods": "{count} روش ارسال",
+  "tax.class_use.products": "{count} محصول",
+  "tax.class_use.trashedProducts": "{count} محصول در سطل زباله",
+  "tax.class_use.contentTypes": "{count} نوع محتوا",
   "tax.classes_are_the_instances":
     "کلاس‌های مالیاتی متعلق به کل سامانه‌اند. برای حذف، در سازمان اصلی کار کنید.",
   "tax.class_inactive": "این کلاس مالیاتی بازنشسته شده و برای محصول تازه قابل انتخاب نیست.",
@@ -78,7 +84,7 @@ export const faPricing: Readonly<Record<string, string>> = {
     "همزمان گروه دیگری پیش‌فرض شد. گروه‌ها را دوباره ببینید و دوباره تلاش کنید.",
   "customer_group.invalid_key": "کلید فقط حروف کوچک، رقم، خط تیره و زیرخط می‌پذیرد.",
   "price_list.has_prices":
-    "این لیست قیمت هنوز {prices} قیمت دارد که همراه آن حذف می‌شوند. برای تأیید، با `force` حذف کنید.",
+    "این لیست قیمت هنوز {prices} قیمت دارد که همراه آن حذف می‌شوند. برای ادامه، حذف را تأیید کنید.",
   "price_list.not_found": "این لیست قیمت پیدا نشد.",
   "price_list.exists": "لیست قیمت با این کلید از قبل وجود دارد.",
   "price_list.window_inverted": "پایان بازه باید بعد از شروع آن باشد.",

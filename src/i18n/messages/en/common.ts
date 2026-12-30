@@ -176,6 +176,15 @@ export const enCommon: Readonly<Record<string, string>> = {
   "broadcast.not_found": "That broadcast does not exist.",
   "broadcast.not_a_draft": "This broadcast has been sent and can no longer be changed.",
   "broadcast.not_cancellable": "A broadcast that is {status} cannot be cancelled.",
+  "broadcast.status_word.DRAFT": "a draft",
+  "broadcast.status_word.QUEUED": "waiting to be sent",
+  "broadcast.status_word.SENDING": "being sent",
+  "broadcast.status_word.SENT": "sent already",
+  "broadcast.status_word.CANCELLED": "cancelled already",
+  "broadcast.status_word.FAILED": "failed",
+  "broadcast.part.subject": "subject",
+  "broadcast.part.buttons": "buttons",
+  "broadcast.part.assetId": "picture or file",
   "broadcast.channel_unusable":
     "That channel does not exist, is switched off, or its provider is not available here.",
   "broadcast.audience_unknown": 'No audience "{audience}" is declared here.',
@@ -188,7 +197,7 @@ export const enCommon: Readonly<Record<string, string>> = {
   "broadcast.locale_not_enabled": 'The language "{locale}" is not enabled here.',
   "broadcast.text_required": 'The content in "{locale}" has no text.',
   "broadcast.subject_required": 'A {kind} message needs a subject, and "{locale}" has none.',
-  "broadcast.content_not_for_kind": "A {kind} message has no {field}.",
+  "broadcast.content_not_for_kind": "This part does not fit: a {kind} message has no {field}.",
   "broadcast.buttons_invalid": "The buttons cannot be sent: {reason}.",
   "broadcast.asset_unknown": "That file does not exist.",
   "broadcast.class_switched_off":
@@ -198,5 +207,5 @@ export const enCommon: Readonly<Record<string, string>> = {
   "broadcast.queue_unavailable":
     "This broadcast could not be queued, so it was not sent and is still a draft. Try again in a moment.",
   "broadcast.service_needs_confirmation":
-    "A service message sells nothing and asks no consent. Say that it is one with confirmService: true, or leave the class out to send marketing.",
+    "A service message sells nothing and asks no consent. Confirm that this message sells nothing, or choose Marketing.",
 };

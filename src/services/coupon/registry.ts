@@ -1,5 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { composedMap } from "../../modules/composed.js";
+import type { FieldWords, MessageTerms, PhraseTerm } from "../../utils/app-error.js";
+import { settingTerm, unknownSettingTerm } from "../commerce/rule-words.js";
 import type { CouponRule, CouponRuleHandler } from "./types.js";
 import { defineCouponRule } from "./rules/define.js";
 import { couponEffects } from "./rules/effects.js";
@@ -54,8 +56,38 @@ export interface CouponRulesProblem {
   path: string;
   key: string;
   params: Record<string, string | number>;
-  /** The whole refusal as an English sentence, naming the index and the type. */
+  /** The whole refusal as an English sentence, naming the index and the type: for a log. */
   message: string;
+  /** What the refusal calls the rule and its settings, for the reader (#362). */
+  words: NonNullable<FieldWords[string]>;
+  /** Whether it is about one rule's settings, so the sentence above the fields has to say which rule. */
+  inConfig?: true;
+}
+
+/** The labels of one setting problem, by the names `describeCouponRuleTypes` gives a form. */
+function settingWords(type: string, problem: CouponRuleProblem): MessageTerms {
+  const { field, known, options } = problem.params ?? {};
+  const at = problem.field ?? "";
+  const labels = `coupon.rule_setting.${type}`;
+  const several = (value: string | number) => String(value).split(", ");
+  const unknown = known !== undefined || problem.key === "coupon.rule_takes_no_settings";
+  // A key of a row is known by its row's labels.
+  const parent = at.includes("].") ? `${at.slice(0, at.lastIndexOf("["))}.` : "";
+  return {
+    ...(field !== undefined
+      ? { field: unknown ? unknownSettingTerm(`${field}`) : settingTerm(labels, `${field}`) }
+      : {}),
+    ...(known !== undefined
+      ? { known: several(known).map((name) => settingTerm(labels, `${parent}${name}`)) }
+      : {}),
+    ...(options !== undefined
+      ? {
+          options: several(options).map(
+            (option) => `coupon.rule_option.${type}.${field}.${option}`,
+          ),
+        }
+      : {}),
+  };
 }
 
 /**
@@ -80,9 +112,11 @@ export function findCouponRulesProblem(
       key: "coupon.rules_not_a_list",
       params: {},
       message: "rules must be an array.",
+      words: {},
     };
   }
   for (let i = 0; i < rules.length; i++) {
+    const place = { place: i + 1 };
     const rule = rules[i] as Partial<CouponRule> | null;
     if (!rule || typeof rule !== "object" || typeof rule.type !== "string") {
       return {
@@ -90,6 +124,7 @@ export function findCouponRulesProblem(
         key: "coupon.rule_malformed",
         params: { index: i },
         message: `rules[${i}] must be an object with a string type.`,
+        words: { params: place },
       };
     }
     const { type } = rule;
@@ -101,8 +136,10 @@ export function findCouponRulesProblem(
         key: "coupon.rule_type_unknown",
         params: at,
         message: `rules[${i}]: unknown rule type "${type}".`,
+        words: { params: place },
       };
     }
+    const typeTerm = { type: handler.labelKey ?? `coupon.rule_type.${type}` };
     const config = rule.config ?? {};
     if (typeof config !== "object" || Array.isArray(config)) {
       return {
@@ -110,6 +147,7 @@ export function findCouponRulesProblem(
         key: "coupon.rule_config_malformed",
         params: at,
         message: `rules[${i}].config must be an object.`,
+        words: { params: place, terms: typeTerm },
       };
     }
     const inConfig = (problem: CouponRuleProblem): CouponRulesProblem => ({
@@ -117,6 +155,8 @@ export function findCouponRulesProblem(
       key: problem.key,
       params: { ...problem.params, ...at },
       message: `rules[${i}] (${type}): ${problem.message}`,
+      words: { params: place, terms: { ...typeTerm, ...settingWords(type, problem) } },
+      inConfig: true,
     });
     // The declaration first, then the handler's cross-key checks (#828). In
     // this order because `validate` may assume every key it reads is present
@@ -144,6 +184,22 @@ export function validateCouponRules(
   return findCouponRulesProblem(rules, stored)?.message ?? null;
 }
 
+/** The same answer as one sentence of the catalogue, for the reader: which rule, then what is wrong. */
+export function couponRulesSentence(problem: CouponRulesProblem): PhraseTerm {
+  const { params, terms } = problem.words;
+  const said = {
+    key: problem.key,
+    params: { ...problem.params, ...params },
+    ...(terms ? { terms } : {}),
+  };
+  if (!problem.inConfig) return said;
+  return {
+    key: "coupon.rule_at",
+    ...(params ? { params } : {}),
+    terms: { type: terms!.type!, problem: said },
+  };
+}
+
 /**
  * The refusal's `details`: the problem at its place in the body, by key, for the
  * error handler to write in the reader's language (#222).
@@ -155,6 +211,12 @@ export function couponRulesDetails(
   const field = `${body}${problem.path}`;
   return { fields: { [field]: problem.key }, fieldParams: { [field]: problem.params } };
 }
+
+/** The labels those `details` are told in, by the same field. */
+export const couponRulesWords = (
+  body: "rules" | "draftRules",
+  problem: CouponRulesProblem,
+): FieldWords => ({ [`${body}${problem.path}`]: problem.words });
 
 /**
  * Test seam: a rule type every composition answers with as well, so a test can

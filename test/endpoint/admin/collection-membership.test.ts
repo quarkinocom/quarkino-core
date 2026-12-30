@@ -43,6 +43,12 @@ describe("admin collection membership", () => {
 
   const uid = () => Math.random().toString(36).slice(2, 10);
   const BASE = "/admin/collections";
+  /** What a refusal calls each kind of member. */
+  const WORD_OF: Record<string, string> = {
+    entry: "The entry",
+    term: "The term",
+    user: "The person",
+  };
 
   const messageOf = (res: { json: () => unknown }) =>
     (res.json() as { error?: { message?: string } }).error?.message ?? "";
@@ -148,7 +154,9 @@ describe("admin collection membership", () => {
         const again = await add(actor.cookie, id, type, memberId);
         expect(again.statusCode).toBe(409);
         // Names the TYPE, so an editor is told what they duplicated.
-        expect(messageOf(again)).toBe(`That ${type} is already in this collection.`);
+        expect(messageOf(again)).toBe(
+          `${WORD_OF[type]} you chose is already in this collection.`,
+        );
       }
       // Three rows, not six and not three-with-a-silent-overwrite.
       expect(await positionsOf(id)).toEqual([0, 1, 2]);
@@ -344,7 +352,7 @@ describe("admin collection membership", () => {
         const res = await add(actor.cookie, id, type, `nope-${uid()}`);
         expect(res.statusCode).toBe(422);
         expect(res.json().error.details.fields).toHaveProperty("memberId");
-        expect(messageOf(res)).toBe(`That ${type} does not exist.`);
+        expect(messageOf(res)).toBe(`${WORD_OF[type]} you chose does not exist any more.`);
         // Not a 500 and not a Prisma message leaking a constraint name.
         expect(messageOf(res)).not.toMatch(/foreign key|constraint|prisma/i);
       }
@@ -584,10 +592,8 @@ describe("admin collection membership", () => {
       });
       expectError(again, 409, "CONFLICT");
       expect(again.headers["content-language"]).toBe("fa");
-      // Translated, and still naming the member TYPE — the `{memberType}`
-      // parameter is an API token and stays untranslated inside the sentence.
-      expect(messageOf(again)).not.toBe("That entry is already in this collection.");
-      expect(messageOf(again)).toContain("entry");
+      // The kind of member is a word of the reader's language as well (#362).
+      expect(messageOf(again)).toBe("نوشته‌ای که انتخاب کردید از قبل در این مجموعه هست.");
     });
 
     it("🔒 a user member is added by id and nothing about the person is echoed", async () => {

@@ -445,13 +445,13 @@ describe("POST /admin/coupon-rulebooks/{id}/publish — and the rulebook surface
       // version may not, because a version is what a customer's code is worth.
       expect(res.statusCode).toBe(400);
       const message = JSON.stringify(res.json());
-      // The INDEX and the TYPE: a draft has many rules and "one of them is
-      // wrong" is not an actionable refusal. `rules[1]` rather than a bare "1",
+      // The PLACE and the TYPE: a draft has many rules and "one of them is
+      // wrong" is not an actionable refusal. "Rule 2" rather than a bare "2",
       // which any JSON body contains by accident.
       expect(message).toContain("NOT_A_RULE");
-      expect(message, "the refusal does not say WHICH rule is wrong").toContain("rules[1]");
+      expect(message, "the refusal does not say WHICH rule is wrong").toContain("Rule 2");
       // And it names the offender rather than the first rule, which is valid.
-      expect(message).not.toContain("rules[0]");
+      expect(message).not.toContain("Rule 1");
       expect(await prisma.couponRulebookVersion.count({ where: { rulebookId: rulebook.id } })).toBe(
         0,
       );
@@ -483,7 +483,7 @@ describe("POST /admin/coupon-rulebooks/{id}/publish — and the rulebook surface
       expect(res.statusCode).toBe(400);
       const message = JSON.stringify(res.json());
       expect(message, "the refusal does not name the key").toContain("maxTotal");
-      expect(message, "the refusal does not say WHICH rule is wrong").toContain("rules[1]");
+      expect(message, "the refusal does not say WHICH rule is wrong").toContain("Rule 2");
       expect(await prisma.couponRulebookVersion.count({ where: { rulebookId: rulebook.id } })).toBe(
         0,
       );

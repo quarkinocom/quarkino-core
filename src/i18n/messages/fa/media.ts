@@ -41,7 +41,8 @@ export const faMedia: Readonly<Record<string, string>> = {
   "storage.migration_unknown_table":
     "فایل‌ها در جدول‌هایی ثبت شده‌اند که جابه‌جایی راه جابه‌جا کردنشان را نمی‌داند ({tables}). چیزی آغاز نشد.",
   "storage.migration_not_found": "جابه‌جایی ذخیره‌سازی با این شناسه وجود ندارد.",
-  "storage.migration_not_running": "این جابه‌جایی در صف یا در حال اجرا نیست (وضعیتش {status} است).",
+  "storage.migration_not_running":
+    "این جابه‌جایی دیگر در صف یا در حال اجرا نیست: وضعیتش «{status}» است.",
   "storage.migration_status.QUEUED": "در صف شروع",
   "storage.migration_status.RUNNING": "هنوز در حال اجرا",
   "storage.migration_status.COMPLETED": "کامل",

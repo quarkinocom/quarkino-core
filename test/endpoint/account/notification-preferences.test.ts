@@ -166,7 +166,7 @@ describe("GET /me/notification-preferences — reading what reaches me", () => {
     const list = groups(await get(me.cookie));
     const security = group(list, "account_security");
     expect(security.mandatory).toBe(true);
-    expect(security.mandatoryReason).toBe(NOTIFICATION_GROUPS.account_security.mandatoryReason);
+    expect(security.mandatoryReason).toMatch(/^It carries sign-in codes/);
     expect(group(list, "order_lifecycle").mandatory).toBe(false);
     expect(group(list, "order_lifecycle").mandatoryReason).toBeNull();
 

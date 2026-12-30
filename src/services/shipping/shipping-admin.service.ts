@@ -42,7 +42,7 @@ import { assertMoneyFits } from "../../lib/money/amount-ceiling.js";
 import { resolveBookableDates, todayInTimezone } from "./windows.js";
 import { slotRunsOn } from "../../utils/weekday.js";
 import { ZONE_MATCH_DIMENSIONS, zoneCanMatch } from "./zone-match.js";
-import { validateShippingRules } from "./rules/registry.js";
+import { shippingRuleWords, validateShippingRules } from "./rules/registry.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { pageMeta } from "../../utils/pagination.js";
 import { isRecordNotFound } from "../../database/record-not-found.js";
@@ -85,6 +85,7 @@ function assertRulesValid(rules: unknown): void {
       {
         messageKey: "shipping.rules_invalid",
         ...(problem.params ? { fieldParams: { rules: problem.params } } : {}),
+        fieldWords: { rules: shippingRuleWords(problem) },
       },
     );
   }

@@ -42,7 +42,7 @@ export const faContentSettingLabels: Readonly<Record<string, string>> = {
   "content_setting.seo_default_og_image.label": "تصویر پیش‌فرض Open Graph",
   "content_setting.seo_default_title.label": "عنوان پیش‌فرض صفحه",
   "content_setting.seo_title_template.label": "الگوی عنوان (%s یعنی عنوان صفحه)",
-  "content_setting.seo_twitter_handle.label": "نام کاربری توییتر/ایکس (مثلاً `@brand`)",
+  "content_setting.seo_twitter_handle.label": "نام کاربری توییتر/ایکس (مثلاً «@brand»)",
   "content_setting.slug_transliteration.label": "برگردان نامک برای عنوان‌های غیرلاتین",
   "content_setting.slug_transliteration.option.keep":
     "نگه‌داشتن خط، هر خطی (در نشانی رمزگذاری می‌شود)",

@@ -522,7 +522,11 @@ const openInvitationOf = (roleId: string, now: Date) => ({
 });
 
 const stillAssigned = (count: number) =>
-  new ConflictError({ messageKey: "role.still_assigned", params: { count: String(count) } });
+  new ConflictError({
+    messageKey: "role.still_assigned",
+    params: { count: String(count) },
+    details: { count },
+  });
 
 /**
  * Delete a role.

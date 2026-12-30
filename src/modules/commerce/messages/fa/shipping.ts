@@ -26,19 +26,20 @@ export const faShipping: Readonly<Record<string, string>> = {
   "shipping.window_invalid": "تنظیمات بازهٔ تحویل نامعتبر است.",
   "shipping.slot_invalid": "تنظیمات اسلات تحویل نامعتبر است.",
   // What is wrong with one field of a rule, a window or a slot (#96, F-636).
-  "shipping.rules_not_a_list": "قانون‌ها باید یک فهرست باشند.",
-  "shipping.rule_malformed": "rules[{index}] باید یک شیء با نوع مشخص باشد.",
-  "shipping.rule_type_unknown": "rules[{index}]: نوع قانون «{type}» وجود ندارد.",
-  "shipping.rule_config_malformed": "rules[{index}] ({type}): پیکربندی باید یک شیء باشد.",
-  "shipping.rule_field_required": "rules[{index}] ({type}): مقدار {field} لازم است.",
-  "shipping.rule_one_of_required": "rules[{index}] ({type}): یکی از {first} یا {second} لازم است.",
-  "shipping.rule_tiers_required": "rules[{index}] ({type}): دست‌کم یک پله با مبلغ لازم است.",
+  "shipping.rules_not_a_list": "قاعده‌ها باید یک فهرست باشند.",
+  "shipping.rule_malformed": "قاعدهٔ {place} نوع ندارد. یکی را انتخاب کنید یا قاعده را بردارید.",
+  "shipping.rule_type_unknown": "قاعدهٔ {place}: نوع «{type}» وجود ندارد.",
+  "shipping.rule_config_malformed":
+    "قاعدهٔ {place} («{type}»): تنظیماتش خوانده نمی‌شود. آن را بردارید و دوباره اضافه کنید.",
+  "shipping.rule_field_required": "قاعدهٔ {place} («{type}»): {field} لازم است.",
+  "shipping.rule_one_of_required": "قاعدهٔ {place} («{type}»): یکی از {first} یا {second} لازم است.",
+  "shipping.rule_tiers_required": "قاعدهٔ {place} («{type}»): دست‌کم یک پله با هزینه‌اش اضافه کنید.",
   "shipping.rule_positive_integer":
-    "rules[{index}] ({type}): مقدار {field} باید عددی صحیح و بزرگ‌تر از صفر باشد.",
-  "shipping.rule_field_unknown": "rules[{index}] ({type}): {field} از تنظیمات این قاعده نیست.",
+    "قاعدهٔ {place} («{type}»): {field} باید عددی صحیح و بزرگ‌تر از صفر باشد.",
+  "shipping.rule_field_unknown": "قاعدهٔ {place} («{type}»): تنظیمی به نام {field} ندارد.",
   "shipping.rule_field_not_whole":
-    "rules[{index}] ({type}): {field} باید عدد صحیح و صفر یا بیشتر باشد.",
-  "shipping.rule_config_invalid": "`rules[{index}]` ({type}): {reason}",
+    "قاعدهٔ {place} («{type}»): {field} باید عددی صحیح و صفر یا بیشتر باشد.",
+  "shipping.rule_config_invalid": "قاعدهٔ {place} («{type}»): {reason}",
   "shipping.window_lead_days": "باید تعداد روز به‌صورت عدد صحیح و صفر یا بیشتر باشد.",
   "shipping.window_max_advance_days": "باید تعداد روز به‌صورت عدد صحیح و یک یا بیشتر باشد.",
   "shipping.window_never_opens":

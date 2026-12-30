@@ -214,7 +214,8 @@ describe("the kernel's currency administration asks every known unit (enabled or
       ).rejects.toMatchObject({
         statusCode: 409,
         messageKey: "currency.in_use",
-        messageParams: { code: "USD", blockers: "orders:1" },
+        messageParams: { code: "USD" },
+        details: { uses: [{ use: "orders", count: 1 }] },
       });
     });
 

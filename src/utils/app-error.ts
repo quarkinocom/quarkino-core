@@ -21,12 +21,41 @@ export interface AppErrorInit {
    * joined as the reader's language joins a list (#358).
    */
   terms?: MessageTerms;
+  /**
+   * What each field's own message says beside `fieldParams`, by field name: words
+   * of the catalogue, and values only a sentence needs (a place counted from one).
+   * Read by the error handler and never answered, so `fieldParams` stays what a
+   * client reads.
+   */
+  fieldWords?: FieldWords;
+  /**
+   * The whole sentence, where the refusal has no key of its own and answers its
+   * class's default one: a catalogue key with what it says.
+   */
+  says?: PhraseTerm;
   /** Structured extras for the client, serialised under `error.details` (only where a class passes them on). */
   details?: Record<string, unknown>;
 }
 
-/** A placeholder's catalogue key, or several (`AppErrorInit.terms`). */
-export type MessageTerms = Readonly<Record<string, string | readonly string[]>>;
+/** A catalogue phrase with values, or words, of its own ("3 orders", "tier 2, Fee"). */
+export interface PhraseTerm {
+  readonly key: string;
+  readonly params?: Readonly<Record<string, string | number>>;
+  readonly terms?: MessageTerms;
+}
+
+/** One word or phrase of the catalogue. */
+export type MessageTerm = string | PhraseTerm;
+
+/** A placeholder's catalogue word, or several (`AppErrorInit.terms`). */
+export interface MessageTerms {
+  readonly [placeholder: string]: MessageTerm | readonly MessageTerm[];
+}
+
+/** What a field's message says that its `fieldParams` do not, by field name. */
+export type FieldWords = Readonly<
+  Record<string, { readonly params?: PhraseTerm["params"]; readonly terms?: MessageTerms }>
+>;
 
 /** What each field's own message interpolates, by field name. */
 export type FieldParams = Readonly<Record<string, Record<string, string | number>>>;
@@ -58,6 +87,10 @@ export class AppError extends Error {
   public readonly messageParams?: Record<string, string | number>;
   /** Placeholders named by catalogue key (`AppErrorInit.terms`), resolved for the reader. */
   public readonly messageTerms?: MessageTerms;
+  /** Words of the fields' messages (`AppErrorInit.fieldWords`): never answered. */
+  public readonly fieldWords?: FieldWords;
+  /** The sentence of a refusal without a key of its own (`AppErrorInit.says`). */
+  public readonly says?: PhraseTerm;
 
   constructor(
     statusCode: number,
@@ -67,6 +100,7 @@ export class AppError extends Error {
     messageKey?: string,
     messageParams?: Record<string, string | number>,
     messageTerms?: MessageTerms,
+    wording?: Pick<AppErrorInit, "fieldWords" | "says">,
   ) {
     super(message);
     this.name = "AppError";
@@ -76,6 +110,8 @@ export class AppError extends Error {
     this.messageKey = messageKey;
     this.messageParams = messageParams;
     this.messageTerms = messageTerms;
+    this.fieldWords = wording?.fieldWords;
+    this.says = wording?.says;
   }
 }
 
@@ -161,14 +197,14 @@ export class UnauthorizedError extends AppError {
 export class BadRequestError extends AppError {
   constructor(init?: string | AppErrorInit) {
     const o = toInit(init, "Bad request.");
-    super(400, ERROR_CODES.BAD_REQUEST, o.message!, o.details, o.messageKey, o.params, o.terms);
+    super(400, ERROR_CODES.BAD_REQUEST, o.message!, o.details, o.messageKey, o.params, o.terms, o);
   }
 }
 
 export class ForbiddenError extends AppError {
   constructor(init?: string | AppErrorInit) {
     const o = toInit(init, "You do not have permission to perform this action.");
-    super(403, ERROR_CODES.FORBIDDEN, o.message!, undefined, o.messageKey, o.params);
+    super(403, ERROR_CODES.FORBIDDEN, o.message!, undefined, o.messageKey, o.params, o.terms);
   }
 }
 
@@ -378,6 +414,7 @@ export class ValidationError extends AppError {
       o.messageKey ?? (o.message === VALIDATION_FAILED_MESSAGE ? "validation.failed" : undefined),
       o.params,
       o.terms,
+      o,
     );
     this.fields = fields;
   }
