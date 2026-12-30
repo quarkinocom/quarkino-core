@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { baseMessage, catalogKeys } from "../../src/i18n/message-catalog.js";
 import { persianProblem, WORDS_THAT_STAY } from "../../src/i18n/persian-text.js";
@@ -120,6 +122,50 @@ describe("the Persian catalogue", () => {
       );
     }),
   );
+
+  it("shipped copy outside the catalogue says them too: templates, upload policies, titles", () => {
+    const root = join(import.meta.dirname, "../..");
+    const walk = (dir: string): string[] =>
+      readdirSync(dir).flatMap((entry) => {
+        const path = join(dir, entry);
+        return statSync(path).isDirectory() ? walk(path) : [path];
+      });
+    const wrong: string[] = [];
+    const read = new Set<string>();
+    for (const path of ["src", "scripts/dummy"].flatMap((dir) => walk(join(root, dir)))) {
+      const file = relative(root, path);
+      if (
+        !/\.(ts|json)$/.test(file) ||
+        /\.test\.ts$|\/messages\/|\/generated\/|geo\/packs\/data\//.test(file)
+      )
+        continue;
+      // A place keeps its name («کوپن» is a village). The strings only: a comment may say what a word used to be.
+      for (const [text] of readFileSync(path, "utf8").matchAll(
+        /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g,
+      )) {
+        if (!/[ا-ی]{2}/.test(text)) continue;
+        read.add(file);
+        for (const [word, right] of Object.entries(NEVER)) {
+          if (text.includes(word)) wrong.push(`${file}: «${word}» is «${right}» in ${text}`);
+        }
+      }
+      // In a template or an upload policy a file is never a user's case.
+      if (
+        /notifications\/reference-data|media\/policy-defaults|requester\/attachments/.test(file)
+      ) {
+        if (/["'`>].*پرونده/.test(readFileSync(path, "utf8")))
+          wrong.push(`${file}: «پرونده» is «فایل»`);
+      }
+    }
+    for (const seed of [
+      "src/services/notifications/reference-data.ts",
+      "src/services/media/policy-defaults.ts",
+      "src/services/helpdesk/requester/attachments.service.ts",
+    ]) {
+      expect([...read], "the reader no longer sees this copy").toContain(seed);
+    }
+    expect(wrong, "docs/persian-glossary.md has the word for each thing").toEqual([]);
+  });
 
   it("the words that stay are few", () => {
     expect(WORDS_THAT_STAY.size).toBeLessThanOrEqual(10);

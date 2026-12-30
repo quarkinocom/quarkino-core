@@ -309,7 +309,7 @@ export const ordersExport = defineExporter({
   labelKey: "commerce_transfer.export.commerce_orders.label",
   description:
     "One row per PAID order, with the frozen totals and the tax split by component. The period " +
-    "is `paid_at`, which is what the tax report reads, so the two reconcile.",
+    "is the date of payment, which is what the tax report reads, so the two reconcile.",
   descriptionKey: "commerce_transfer.export.commerce_orders.description",
   permission: "orders.export",
   fileStem: "orders",

@@ -404,7 +404,7 @@ describe("DELETE /admin/storage/locations/{name} — S6, removal", () => {
     expect(inUse.json().error.key).toBe("storage.location_in_use");
     // What it is used as, in words, and as keys in `details` (#358).
     expect(inUse.json().error.message).toBe(
-      '"archive" is still the target of an upload rule. Choose another location for that first.',
+      '"archive" is still the target of an upload policy. Choose another location for that first.',
     );
     expect(inUse.json().error.details).toEqual({ by: ["upload_policies"] });
     await prisma.storageConfig.updateMany({
@@ -412,7 +412,7 @@ describe("DELETE /admin/storage/locations/{name} — S6, removal", () => {
     });
     const several = await send(admin.cookie, "DELETE", `${BASE}/locations/archive`);
     expect(several.json().error.message).toContain(
-      "where private files are stored, the mirror, and the target of an upload rule",
+      "where private files are stored, the mirror, and the target of an upload policy",
     );
     await prisma.storageConfig.updateMany({
       data: { privateLocation: null, mirrorLocation: null },

@@ -74,11 +74,19 @@ function groupsInvokedIn(block: string): string[] {
 
 /**
  * A package script that is part of the gate by its shape: anything that checks
- * a generated artefact is current, plus the five named steps. `audit:bounds`
+ * a generated artefact is current, plus the named steps. `audit:bounds`
  * and `perf:bench` are deliberately NOT here — they are tools somebody runs,
  * not commands a change must pass.
  */
-const NAMED_GATE_SCRIPTS = ["typecheck", "lint", "build", "test", "spec:diff"];
+const NAMED_GATE_SCRIPTS = [
+  "typecheck",
+  "lint",
+  "build",
+  "test",
+  "spec:diff",
+  "spec:release",
+  "release:hygiene",
+];
 
 /**
  * A `*:check` that is an operator's tool, not a gate step, each with why. The

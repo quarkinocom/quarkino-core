@@ -5,6 +5,7 @@ import {
   addTestShippingRule,
   listShippingRuleTypes,
   removeTestShippingRule,
+  shippingRuleWords,
   validateShippingRules,
 } from "./rules/registry.js";
 import { resolveMessage } from "../../i18n/message-catalog.js";
@@ -473,10 +474,13 @@ describe("validateShippingRules (AC9/AC10 write path)", () => {
         const problem = validateShippingRules([{ type, config }]);
         if (!problem) continue;
         seen.add(problem.key);
+        const words = shippingRuleWords(problem);
         for (const locale of ["en", "fa"]) {
-          const said = runInComposition(composition, () =>
-            resolveMessage(problem.key, locale, { params: { ...problem.params }, fallback: "" }),
-          );
+          const said = runInComposition(composition, () => {
+            const terms = Object.keys(words.terms ?? {}).map((name) => [name, "a label"]);
+            const params = { ...problem.params, ...words.params, ...Object.fromEntries(terms) };
+            return resolveMessage(problem.key, locale, { params, fallback: "" });
+          });
           expect(said, `${type} in ${locale}: ${problem.key}`).not.toBe("");
           expect(said, `${type} in ${locale} leaves a value out`).not.toMatch(/\{\w+\}/);
         }

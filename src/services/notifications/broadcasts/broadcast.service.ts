@@ -188,7 +188,7 @@ async function checkedContent(content: BroadcastContent, kind: ChannelKind) {
   const out: BroadcastContent = {};
   for (const locale of locales) {
     const at = `content.${locale}`;
-    const kindTerm = { kind: `notification.kind_word.${kind}` };
+    const kindWord = `notification.kind_word.${kind}`;
     if (!(await isEnabledLocale(locale))) {
       throw refuse(at, "broadcast.locale_not_enabled", { locale });
     }
@@ -197,11 +197,11 @@ async function checkedContent(content: BroadcastContent, kind: ChannelKind) {
     if (text === "") throw refuse(`${at}.text`, "broadcast.text_required", { locale });
     const subject = given.subject?.trim() ?? "";
     if (KIND_HAS_TITLE[kind] && subject === "") {
-      throw refuse(`${at}.subject`, "broadcast.subject_required", { locale }, kindTerm);
+      throw refuse(`${at}.subject`, "broadcast.subject_required", { locale }, { kind: kindWord });
     }
     const notForKind = (field: string) =>
       refuse(`${at}.${field}`, "broadcast.content_not_for_kind", undefined, {
-        ...kindTerm,
+        kind: kindWord,
         field: `broadcast.part.${field}`,
       });
     if (!KIND_HAS_TITLE[kind] && subject !== "") throw notForKind("subject");
