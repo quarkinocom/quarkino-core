@@ -31,6 +31,7 @@ const provider = vi.hoisted(() => ({
 }));
 vi.mock("../../src/services/payments/payment-provider.service.js", () => ({
   DEFAULT_PAYMENT_PROVIDER: "stripe",
+  providerSupportsRefund: () => true,
   requirePaymentProvider: () => ({
     refund: (input: { amountMinor: number }) => {
       if (provider.refundShouldFail) throw new Error("provider refused the refund");

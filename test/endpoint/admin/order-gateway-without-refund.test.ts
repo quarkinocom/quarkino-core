@@ -169,7 +169,8 @@ describe("an order paid at a gateway that has no refund", () => {
     const id = await paid();
     const both = await Promise.all([giveBack(id, 600), giveBack(id, 600)]);
     expect(both.map((res) => res.statusCode).sort()).toEqual([201, 422]);
-    expect((await page(id)).refundedCents).toBe(600);
+    // It is still paid, so the part returned is not asked for again.
+    expect(await page(id)).toMatchObject({ refundedCents: 600, settlement: NOTHING });
     expect(answer(await giveBack(id, 401))).toEqual([422, "order_payment.return_exceeds_held"]);
   });
 
@@ -272,7 +273,10 @@ describe("an order paid at a gateway that has no refund", () => {
     const id = await paid();
     await takeTheBag(id);
     expect((await giveBack(id, 400)).statusCode).toBe(201);
-    await prisma.order.update({ where: { id }, data: { totalCents: 850 } });
+    await prisma.order.update({
+      where: { id },
+      data: { totalCents: 850, paymentStatus: "PARTIALLY_PAID" },
+    });
     expect((await page(id)).settlement).toMatchObject({ owedCents: 250, refundableCents: 0 });
   });
 

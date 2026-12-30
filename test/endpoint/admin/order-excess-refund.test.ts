@@ -123,7 +123,12 @@ describe("what an edit left above the total", () => {
     });
     const res = await giveBack(id);
     expect(res.statusCode, res.body).toBe(201);
-    const square = { owedCents: 0, refundableCents: 0, gatewayRefundableCents: 0 };
+    const square = {
+      owedCents: 0,
+      refundableCents: 0,
+      gatewayRefundableCents: 0,
+      handReturnableCents: 0,
+    };
     expect(res.json()).toEqual({ amountCents: 400, status: "PAID", settlement: square });
     expect(sent()).toEqual([400]);
     expect(await page(id)).toMatchObject({

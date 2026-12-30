@@ -37,7 +37,10 @@ export function settlementOf(order: {
  * what is refundable is never more than what is still held past the total.
  */
 export async function settlementOfOrder(order: ChargedOrder): Promise<OrderSettlement> {
-  const { owedCents, refundableCents } = settlementOf(order);
+  const { owedCents: short, refundableCents } = settlementOf(order);
+  // `paidCents` falls with what a person gave back. An order that says it is paid, or
+  // refunded, asks nobody for that again: only a changed total makes it owe.
+  const owedCents = ["PAID", "REFUNDED"].includes(order.paymentStatus) ? 0 : short;
   if (refundableCents === 0) {
     return { owedCents, refundableCents, gatewayRefundableCents: 0, handReturnableCents: 0 };
   }
