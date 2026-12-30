@@ -297,6 +297,11 @@ export const rulebookPreviewResponseSchema = {
       properties: {
         eligible: { type: "boolean" },
         reasonKey: { type: "string" },
+        reason: {
+          type: "string",
+          description:
+            "`reasonKey`'s sentence, in the request's language. Present when `reasonKey` is.",
+        },
         reasonParams: openResponse(
           "the parameters of `reasonKey`'s message, which differ per reason and are only " +
             "interpolated, never interpreted",

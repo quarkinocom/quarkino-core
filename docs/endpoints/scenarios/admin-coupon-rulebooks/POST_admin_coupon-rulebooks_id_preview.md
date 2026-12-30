@@ -37,15 +37,16 @@ nothing" is trivially true of a handler that does nothing at all.
 
 ## Scenarios
 
-| #   | Given / When                                                                      | Then                                                                   | Class              |
-| --- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------ |
-| S1  | a rulebook published at 10% whose draft is then 50%, previewed                    | 200; the discount is **50%** — the draft, not what is live (AC5)       | 🔒 happy           |
-| S2  | two carts of different sizes                                                      | 200; different figures — one golden cart would pass against a constant | happy              |
-| S3  | a furnished cart, with a whole-database fingerprint either side                   | 200 with a real figure, and **no row anywhere changed** (AC5)          | 🔒 round-trip      |
-| S4  | a preview call                                                                    | no audit entry at all — a read is not an act (AC8)                     | audit              |
-| S5  | no `lines`; an empty `lines`; a four-letter currency; an undeclared line property | 400 `REQUEST_VALIDATION` for each                                      | validation         |
-| S6  | a rulebook in another organisation                                                | 404                                                                    | 🔒 security        |
-| S7  | a guest, then an operator holding `media:manage`                                  | 401, then 403                                                          | unauth · forbidden |
+| #   | Given / When                                                                      | Then                                                                                                        | Class              |
+| --- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------ |
+| S1  | a rulebook published at 10% whose draft is then 50%, previewed                    | 200; the discount is **50%** — the draft, not what is live (AC5)                                            | 🔒 happy           |
+| S2  | two carts of different sizes                                                      | 200; different figures — one golden cart would pass against a constant                                      | happy              |
+| S3  | a furnished cart, with a whole-database fingerprint either side                   | 200 with a real figure, and **no row anywhere changed** (AC5)                                               | 🔒 round-trip      |
+| S4  | a preview call                                                                    | no audit entry at all — a read is not an act (AC8)                                                          | audit              |
+| S5  | no `lines`; an empty `lines`; a four-letter currency; an undeclared line property | 400 `REQUEST_VALIDATION` for each                                                                           | validation         |
+| S6  | a rulebook in another organisation                                                | 404                                                                                                         | 🔒 security        |
+| S7  | a guest, then an operator holding `media:manage`                                  | 401, then 403                                                                                               | unauth · forbidden |
+| S8  | a basket under the least total, in English and in Persian                         | 200; `reason` is `reasonKey`'s sentence in that language with the amount in it; an eligible basket has none | i18n               |
 
 **Not applicable.** `conflict` — it is a read with a body. `ownership` — the organisation is the
 scope. `list`, `locale` — one evaluation of one cart. `pii` — the cart is the operator's own

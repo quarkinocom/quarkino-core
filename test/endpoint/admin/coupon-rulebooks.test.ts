@@ -607,6 +607,32 @@ describe("POST /admin/coupon-rulebooks/{id}/publish — and the rulebook surface
       );
     });
 
+    it("tells a refusal in the reader's language beside its key, with the figure in it", async () => {
+      const admin = await asAdmin(app);
+      const rulebook = await makeRulebook("org_root", [
+        { type: "MIN_TOTAL", config: { cents: 5_000 } },
+        ...PERCENT_10,
+      ]);
+      const preview = async (unitPriceMinor: number, locale: string) =>
+        (
+          await app.inject({
+            method: "POST",
+            url: `/admin/coupon-rulebooks/${rulebook.id}/preview`,
+            headers: { cookie: admin.cookie, "accept-language": locale },
+            payload: { currency: "EUR", lines: [{ unitPriceMinor }] },
+          })
+        ).json().preview;
+
+      const en = await preview(1_000, "en");
+      expect(en).toMatchObject({ eligible: false, reasonKey: "coupon.min_subtotal" });
+      expect(en.reason).toBe(`Spend at least ${en.reasonParams.amount} to use this code.`);
+      const fa = await preview(1_000, "fa");
+      expect(fa.reason).toMatch(/[\u0600-\u06FF]/);
+      expect(fa.reason).toContain(fa.reasonParams.amount);
+      // Nothing is refused, so there is no sentence to show.
+      expect(await preview(9_000, "en")).not.toHaveProperty("reason");
+    });
+
     it("does not record a preview — a read is not an act (AC10)", async () => {
       const admin = await asAdmin(app);
       const rulebook = await makeRulebook();

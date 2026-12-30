@@ -1134,6 +1134,7 @@ unchanged is kept. `atLeastOneOf` (on a type, or on a list of rows) and `increas
 owe each other. A refused rule is marked at its setting from `details.fieldKeys`
 (`rules[0].config.maxTotal`, `draftRules[…]` on publish). A rulebook says `hasUnpublishedChanges` and names
 its publisher in `publishedVersion.publishedBy`; its codes are `GET /admin/coupons/?rulebookId=`.
+A preview that is refused says why in `reason`, a sentence: show it as it is.
 
 ### `campaigns`
 
