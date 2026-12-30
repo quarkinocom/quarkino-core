@@ -212,8 +212,16 @@ const PERIOD_FILTERS = {
   type: "object" as const,
   additionalProperties: false,
   properties: {
-    paidFrom: { type: "string" as const },
-    paidTo: { type: "string" as const },
+    paidFrom: {
+      type: "string" as const,
+      label: "Paid from",
+      labelKey: "commerce_transfer.filter.paid_from.label",
+    },
+    paidTo: {
+      type: "string" as const,
+      label: "Paid until",
+      labelKey: "commerce_transfer.filter.paid_to.label",
+    },
   },
 };
 

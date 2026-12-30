@@ -114,7 +114,13 @@ const membershipMetrics: ReportDefinition = defineReport({
     type: "object",
     additionalProperties: false,
     properties: {
-      planKey: { type: "string", description: "Narrow to one plan." },
+      planKey: {
+        type: "string",
+        label: "Plan",
+        labelKey: "commerce_report.filter.plan.label",
+        description: "Only this membership plan.",
+        descriptionKey: "commerce_report.filter.plan.description",
+      },
     },
   },
   defaultRangeDays: 365,

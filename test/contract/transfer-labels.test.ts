@@ -4,14 +4,15 @@ import { runInComposition } from "../../src/modules/composed.js";
 import { firstPartyComposition } from "../../src/modules/first-party-units.js";
 import { allExporters } from "../../src/services/export/registry.js";
 import { allImporters } from "../../src/services/import/registry.js";
+import { filterProblems } from "../helpers/filter-words.js";
 
 /**
  * Every word the transfer catalogues show has a message (#20 D14, D-012 G).
  *
  * The rule the sidebar, the dashboard and the reports are held to: each core
  * entry names its key, the key's `en` message is the literal, and its `fa`
- * message is Persian. An exporter is its label, its description and each
- * static column; an importer is its own label and description, and inherits
+ * message is Persian. An exporter is its label, its description, each static
+ * column and each filter; an importer is its own label and description, and inherits
  * its columns, keys included, from the exporter it pairs with.
  */
 
@@ -51,6 +52,21 @@ describe("the transfer catalogues, each entry", () => {
           .filter(([, why]) => why !== null),
       ]);
       expect(wrong).toEqual([]);
+    }),
+  );
+
+  it(
+    "every exporter's filter names its messages, and every value an `enum` allows has a word",
+    inFirstParty(() => {
+      const filters = allExporters().flatMap((def) =>
+        Object.entries(def.filterSchema.properties).map(
+          ([key, filter]) => [`exporter ${def.key} filter ${key}`, filter] as const,
+        ),
+      );
+      expect(filters.length, "no filters composed: the test proves nothing").toBeGreaterThan(20);
+      expect(filters.flatMap(([where, filter]) => filterProblems(where, filter, problem))).toEqual(
+        [],
+      );
     }),
   );
 

@@ -52082,7 +52082,66 @@
                                 "type": "boolean"
                               },
                               "properties": {
-                                "additionalProperties": true,
+                                "additionalProperties": {
+                                  "additionalProperties": true,
+                                  "description": "Open by design — a JSON Schema document — its keywords are JSON Schema's, not this API's",
+                                  "properties": {
+                                    "description": {
+                                      "description": "In the request's language.",
+                                      "type": "string"
+                                    },
+                                    "descriptionKey": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "label": {
+                                      "description": "In the request's language (backlog 1474).",
+                                      "type": "string"
+                                    },
+                                    "labelKey": {
+                                      "description": "The message `label` came from; null when it is a literal.",
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "options": {
+                                      "description": "The values to choose from, where the filter has a known list; absent otherwise. `enum`, where there is one, is what a request is held to.",
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "label": {
+                                            "type": "string"
+                                          },
+                                          "labelKey": {
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ]
+                                          },
+                                          "value": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "value",
+                                          "label",
+                                          "labelKey"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "type": "array"
+                                    }
+                                  },
+                                  "required": [
+                                    "label",
+                                    "labelKey"
+                                  ],
+                                  "type": "object"
+                                },
+                                "description": "One entry for each filter, by the name a request sends it under.",
                                 "type": "object"
                               },
                               "required": {
@@ -71727,6 +71786,17 @@
                               "properties": {
                                 "key": {
                                   "type": "string"
+                                },
+                                "label": {
+                                  "description": "In the request's language (backlog 1474).",
+                                  "type": "string"
+                                },
+                                "labelKey": {
+                                  "description": "The message `label` came from; null when it is a literal.",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
                                 },
                                 "required": {
                                   "type": "boolean"
@@ -112715,7 +112785,66 @@
                                 "type": "boolean"
                               },
                               "properties": {
-                                "additionalProperties": true,
+                                "additionalProperties": {
+                                  "additionalProperties": true,
+                                  "description": "Open by design — a JSON Schema document — its keywords are JSON Schema's, not this API's",
+                                  "properties": {
+                                    "description": {
+                                      "description": "In the request's language.",
+                                      "type": "string"
+                                    },
+                                    "descriptionKey": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "label": {
+                                      "description": "In the request's language (backlog 1474).",
+                                      "type": "string"
+                                    },
+                                    "labelKey": {
+                                      "description": "The message `label` came from; null when it is a literal.",
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "options": {
+                                      "description": "The values to choose from, where the filter has a known list; absent otherwise. `enum`, where there is one, is what a request is held to.",
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "label": {
+                                            "type": "string"
+                                          },
+                                          "labelKey": {
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ]
+                                          },
+                                          "value": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "value",
+                                          "label",
+                                          "labelKey"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "type": "array"
+                                    }
+                                  },
+                                  "required": [
+                                    "label",
+                                    "labelKey"
+                                  ],
+                                  "type": "object"
+                                },
+                                "description": "One entry for each filter, by the name a request sends it under.",
                                 "type": "object"
                               },
                               "required": {

@@ -235,9 +235,23 @@ export const stockMovementsExport = defineExporter({
     type: "object",
     additionalProperties: false,
     properties: {
-      kind: { type: "string" },
-      location: { type: "string" },
-      productUnit: { type: "string" },
+      kind: {
+        type: "string",
+        label: "Movement kind",
+        labelKey: "commerce_transfer.filter.movement_kind.label",
+      },
+      location: {
+        type: "string",
+        label: "Stock location",
+        labelKey: "commerce_transfer.filter.location.label",
+      },
+      productUnit: {
+        type: "string",
+        label: "Product unit",
+        labelKey: "commerce_transfer.filter.product_unit.label",
+        description: "Only this unit, by its code.",
+        descriptionKey: "commerce_transfer.filter.product_unit.description",
+      },
     },
   },
   scope: {

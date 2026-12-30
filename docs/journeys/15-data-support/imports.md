@@ -40,7 +40,7 @@ stateDiagram-v2
 
 **Where they are.** "Imports".
 
-1. `GET /admin/imports/` → the importers this person may run, with columns, which are required, which are read-only, and the parameters some need.
+1. `GET /admin/imports/` → the importers this person may run, with columns, which are required, which are read-only, and the parameters some need (`columnParams`, each with a `label` in the request's language).
 2. `GET /admin/imports/{key}/template` with `format` (default `csv`) and, for entries, `params={"typeKey":"article"}` → a file with the headers and one example row, as an attachment.
 
 **Result.** A file whose headers the upload will accept. Taking the matching [export](exporting-a-list.md) and editing it is the other way: its headers are the same, and an unedited export imports as "nothing to change".

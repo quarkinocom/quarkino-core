@@ -15,13 +15,32 @@
  * already carries.
  */
 
+/** One of the values a filter offers, in words. */
+export interface TinySchemaOption {
+  value: string;
+  /** The English word: what is shown where `labelKey` has no message. */
+  label: string;
+  labelKey?: string;
+}
+
 export interface TinySchemaProperty {
   type: "string" | "number" | "integer" | "boolean";
   enum?: (string | number | boolean)[];
   default?: string | number | boolean;
   minimum?: number;
   maximum?: number;
+  /** What the property is called on a form, in English. Read by `i18n/filter-labels.ts`. */
+  label?: string;
+  /** The label's message, in the namespace of the unit that contributes the declaration. */
+  labelKey?: string;
   description?: string;
+  /** The description's message, as `labelKey`. */
+  descriptionKey?: string;
+  /**
+   * The values to choose from, in words. An offer and not a rule: what is
+   * refused is what `enum` says, and an `enum` that has these has them all.
+   */
+  options?: readonly TinySchemaOption[];
 }
 
 export interface TinySchema {

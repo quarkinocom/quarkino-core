@@ -1,3 +1,4 @@
+import { localiseFilterSchema } from "../../i18n/filter-labels.js";
 import { composedMap } from "../../modules/composed.js";
 import { holdsReportPermission } from "./permission.js";
 import type { ReportCatalogItem, ReportDefinition } from "./types.js";
@@ -83,7 +84,7 @@ export function toCatalogItem(def: ReportDefinition, locale: string): ReportCata
     ...reportText(def, locale),
     category: def.category,
     permission: def.permission,
-    filterSchema: def.filterSchema,
+    filterSchema: localiseFilterSchema(def.filterSchema, locale),
     defaultRangeDays: def.defaultRangeDays,
     granularities: def.granularities,
     columns: localiseLabelled(def.columns, locale),

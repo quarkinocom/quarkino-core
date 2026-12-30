@@ -30,4 +30,20 @@ export const faContentReports: Readonly<Record<string, string>> = {
   "content_report.links_short_link_campaigns.description":
     "کلیک‌ها برای هر پیوند کوتاه در هر کمپین، جمع‌شده از شمارنده‌های روزانه. دو دسته اعلام می‌شوند تا خالی نمانند: کمپین خالی یعنی پیوند بی هیچ کمپینی دنبال شده است (حالت معمول پیوندی که در پیامی هم‌رسانی شده) و «(other)» همهٔ آن چیزی است که از سقف تنوع روزانه گذشته است.\n\nاین اندازه‌گیری ذاتاً تجمیعی است. پشت این ارقام هیچ سابقه‌ای برای هر کلیک نیست و جدولی هم نیست که بتواند آن را نگه دارد، پس پرسش‌هایی دربارهٔ این‌که چه کسی، از کجا یا روی چه چیزی کلیک کرده از این گزارش پرسیده نمی‌شوند: به عمد، نه از سر غفلت.\n\nروزها از نیمه‌شب UTC‌اند، هم‌خوان با شمارنده، پس با تغییر تنظیم منطقهٔ زمانی سری جابه‌جا نمی‌شود.",
   "content_report.links_short_link_campaigns.label": "کمپین‌های پیوند کوتاه",
+
+  // --- the filters (backlog 1474) ---
+  "content_report.filter.campaign.description":
+    "فقط همین کمپین. مقدار خالی یعنی کلیک‌هایی که از هیچ کمپینی نیامده‌اند.",
+  "content_report.filter.campaign.label": "کمپین",
+  "content_report.filter.entry.description": "فقط همین نوشته.",
+  "content_report.filter.entry.label": "نوشته",
+  "content_report.filter.language.description": "فقط همین زبان.",
+  "content_report.filter.language.label": "زبان",
+  "content_report.filter.limit.description": "بیشترین تعداد ردیفی که گزارش نشان می‌دهد.",
+  "content_report.filter.limit.label": "تعداد ردیف",
+  "content_report.filter.short_link.description": "فقط همین پیوند کوتاه، با کد آن.",
+  "content_report.filter.short_link.label": "پیوند کوتاه",
+  "content_report.filter.unused_only.description":
+    "فقط نوع بلوک‌هایی که هنوز کسی به کار نبرده است و می‌توان کنارشان گذاشت.",
+  "content_report.filter.unused_only.label": "فقط بلوک‌های بی‌استفاده",
 };

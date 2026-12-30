@@ -83,7 +83,15 @@ const importerSchema = {
       items: {
         type: "object",
         additionalProperties: false,
-        properties: { key: { type: "string" }, required: { type: "boolean" } },
+        properties: {
+          key: { type: "string" },
+          label: { type: "string", description: "In the request's language (backlog 1474)." },
+          labelKey: {
+            type: ["string", "null"],
+            description: "The message `label` came from; null when it is a literal.",
+          },
+          required: { type: "boolean" },
+        },
       },
     },
   },

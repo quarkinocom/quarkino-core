@@ -70,12 +70,11 @@ also assume a filter parameter added later would be checked, and it would not be
 | S5  | A signed-in **customer**                                                                                       | 403 — they are authenticated and are not an administrator                                                                                                      | forbidden  |
 | S6  | An unknown query parameter is supplied                                                                         | 200 — the route declares no querystring, so nothing is validated. Recorded, not repaired                                                                       | validation |
 | L1  | 🔴 The catalogue read with `Accept-Language: fa`, then `en` (in `test/endpoint/admin/transfer-labels.test.ts`) | Each exporter's `label`, `description` and every column's `label` in Persian, then English, each with its `labelKey` or `descriptionKey`; null marks a literal | locale     |
+| L2  | 🔴 The same two reads, in the same file                                                                        | Every filter's `label` and `description` in Persian, then English, each with its key; its type and what is required as declared                                | locale     |
 
 **Not applicable.** `notfound` — the route takes no id or slug. `round-trip` — a read. `conflict` —
 no write. `feature-gate` — exports are not behind a flag; an exporter's absence from the catalogue is
-a permission answer, not a flag one. `locale` — the labels come from the definitions as static
-strings and are not translated today; recorded here rather than asserted, because asserting the
-current answer would pin an accident. `list` — a catalogue rather than a paged collection, and short
+a permission answer, not a flag one. `list` — a catalogue rather than a paged collection, and short
 by construction (one row per registered exporter). `ratelimit` — not rate-limited.
 
 ## Perf

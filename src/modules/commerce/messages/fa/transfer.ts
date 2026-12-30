@@ -97,4 +97,22 @@ export const faCommerceTransfer: Readonly<Record<string, string>> = {
   "commerce_transfer.import.people_customers.description":
     "نام، شمارهٔ تلفن و زبان مشتریان را از صفحه‌گسترده اصلاح کنید و مشتریان تازه بیاورید. وضعیت حساب نوشته نمی‌شود: آن را در پنل مسدود یا آزاد کنید. نشانی ایمیل حساب را می‌شناساند و هرگز نوشته نمی‌شود؛ ردیفی بی‌ایمیل با شمارهٔ تلفنش شناخته می‌شود. رضایت خبرنامه در فایل می‌آید و آن هم هرگز نوشته نمی‌شود. نشانی پیش‌فرض هم می‌تواند در فایل باشد: نشانی‌ای که مشتری تغییر داده دست نمی‌خورد.",
   "commerce_transfer.import.people_customers.label": "مشتریان",
+
+  // --- the filters (backlog 1474) ---
+  "commerce_transfer.filter.created_from.label": "ساخته‌شده از تاریخ",
+  "commerce_transfer.filter.created_to.label": "ساخته‌شده تا تاریخ",
+  "commerce_transfer.filter.currency.label": "ارز",
+  "commerce_transfer.filter.location.label": "محل انبار",
+  "commerce_transfer.filter.movement_kind.label": "نوع جابه‌جایی",
+  "commerce_transfer.filter.paid_from.label": "پرداخت‌شده از تاریخ",
+  "commerce_transfer.filter.paid_to.label": "پرداخت‌شده تا تاریخ",
+  "commerce_transfer.filter.price_list.label": "فهرست قیمت",
+  "commerce_transfer.filter.product_unit.description": "فقط همین واحد کالا، با کد آن.",
+  "commerce_transfer.filter.product_unit.label": "واحد کالا",
+  "commerce_transfer.filter.retired.description":
+    "بله: فقط واحدهای بازنشسته. خیر: فقط واحدهایی که هنوز به کار می‌روند. خالی: هر دو.",
+  "commerce_transfer.filter.retired.label": "بازنشسته",
+  "commerce_transfer.filter.status.label": "وضعیت",
+  "commerce_transfer.filter.updated_from.label": "تغییرکرده از تاریخ",
+  "commerce_transfer.filter.updated_to.label": "تغییرکرده تا تاریخ",
 };

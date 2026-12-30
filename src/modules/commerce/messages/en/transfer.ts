@@ -97,4 +97,22 @@ export const enCommerceTransfer: Readonly<Record<string, string>> = {
   "commerce_transfer.import.people_customers.description":
     "Correct customer names, phone numbers and language from a spreadsheet, and bring new customers in. An account's status is not written: block or unblock it in the panel. The email address identifies the account and is never written; a row with no email is identified by its phone number. Newsletter consent is carried in the file and never written either. The default address may be carried too: one the customer changed is left as it is.",
   "commerce_transfer.import.people_customers.label": "Customers",
+
+  // --- the filters (backlog 1474) ---
+  "commerce_transfer.filter.created_from.label": "Created from",
+  "commerce_transfer.filter.created_to.label": "Created until",
+  "commerce_transfer.filter.currency.label": "Currency",
+  "commerce_transfer.filter.location.label": "Stock location",
+  "commerce_transfer.filter.movement_kind.label": "Movement kind",
+  "commerce_transfer.filter.paid_from.label": "Paid from",
+  "commerce_transfer.filter.paid_to.label": "Paid until",
+  "commerce_transfer.filter.price_list.label": "Price list",
+  "commerce_transfer.filter.product_unit.description": "Only this unit, by its code.",
+  "commerce_transfer.filter.product_unit.label": "Product unit",
+  "commerce_transfer.filter.retired.description":
+    "Yes: only retired units. No: only units still in use. Empty: both.",
+  "commerce_transfer.filter.retired.label": "Retired",
+  "commerce_transfer.filter.status.label": "Status",
+  "commerce_transfer.filter.updated_from.label": "Changed from",
+  "commerce_transfer.filter.updated_to.label": "Changed until",
 };

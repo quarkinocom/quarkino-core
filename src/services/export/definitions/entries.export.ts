@@ -414,11 +414,31 @@ export const entriesExport = defineExporter({
     // must be refused with a message an operator can act on rather than with a
     // schema error naming a JSON path. `requireTypeKey` does it.
     properties: {
-      typeKey: { type: "string" },
-      locale: { type: "string" },
-      status: { type: "string" },
-      updatedFrom: { type: "string" },
-      updatedTo: { type: "string" },
+      typeKey: {
+        type: "string",
+        label: "Content type",
+        labelKey: "content_transfer.filter.content_type.label",
+      },
+      locale: {
+        type: "string",
+        label: "Language",
+        labelKey: "content_transfer.filter.language.label",
+      },
+      status: {
+        type: "string",
+        label: "Status",
+        labelKey: "content_transfer.filter.status.label",
+      },
+      updatedFrom: {
+        type: "string",
+        label: "Changed from",
+        labelKey: "content_transfer.filter.updated_from.label",
+      },
+      updatedTo: {
+        type: "string",
+        label: "Changed until",
+        labelKey: "content_transfer.filter.updated_to.label",
+      },
     },
   },
   scope: {

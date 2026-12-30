@@ -1,3 +1,4 @@
+import { filterLabel } from "../../i18n/filter-labels.js";
 import { mayTransfer, type TransferCaller } from "../export/registry.js";
 import { composedMap } from "../../modules/composed.js";
 import type { ResolvedImporter } from "./define.js";
@@ -76,6 +77,7 @@ export function importerCatalog(caller: TransferCaller, locale: string): Importe
         // set, and an exporter's date-range filter is not one of them.
         columnParams: Object.keys(params.properties ?? {}).map((key) => ({
           key,
+          ...filterLabel(key, params.properties[key], locale),
           required: (params.required ?? []).includes(key),
         })),
       };

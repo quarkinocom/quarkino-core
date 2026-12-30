@@ -131,9 +131,23 @@ export const redirectsExport = defineExporter({
     type: "object",
     additionalProperties: false,
     properties: {
-      enabled: { type: "boolean" },
-      provenance: { type: "string" },
-      matchKind: { type: "string" },
+      enabled: {
+        type: "boolean",
+        label: "Enabled",
+        labelKey: "content_transfer.filter.enabled.label",
+      },
+      provenance: {
+        type: "string",
+        label: "Origin",
+        labelKey: "content_transfer.filter.origin.label",
+        description: "Whether a person made the redirect or the system did.",
+        descriptionKey: "content_transfer.filter.origin.description",
+      },
+      matchKind: {
+        type: "string",
+        label: "Match kind",
+        labelKey: "content_transfer.filter.match_kind.label",
+      },
     },
   },
   scope: {

@@ -46,7 +46,7 @@ flowchart TD
 
 **Where they are.** Reports, "Revenue over time".
 
-1. `GET /admin/reports/` → the reports, by category, with filter schema, groupings, columns, whether records can be opened, which figures may be watched. The panel draws the form from this.
+1. `GET /admin/reports/` → the reports, by category, with filter schema, groupings, columns, whether records can be opened, which figures may be watched. The panel draws the form from this: each filter has a `label` and a `description` in the request's language, and `options` where its values are a known list.
 2. `GET /admin/reports/{key}` with `from`, `to`, `granularity`, the report's own filters as plain query parameters, perhaps `compare=previous_period` or `previous_year` → rows (paged), series, totals in `meta`, the window in ISO days, the time zone, the calendar, the notes of the period, and `cache`: held or fresh, since when.
 3. They press "refresh": `refresh=hard` computes again.
 
@@ -74,7 +74,7 @@ flowchart TD
 | Nothing happened in the window                                                 | `200`, no rows                                                                                                                                            | Empty table                                                                      |                                    |
 | Page past the end                                                              | `200`, no rows                                                                                                                                            |                                                                                  |                                    |
 | Between midnight and the zone's offset                                         | `200`                                                                                                                                                     | "Today" is the day in `reports_timezone`, not the UTC day (Seen as a product, 2) |                                    |
-| Labels and descriptions in another language                                    | `200` in the request's language                                                                                                                           | Label, description, columns, series and headings translated (#20 D14)            | `labelKey` null marks a literal    |
+| Labels and descriptions in another language                                    | `200` in the request's language                                                                                                                           | Label, description, columns, series, filters and headings translated (#20 D14)   | `labelKey` null marks a literal    |
 | Session expired                                                                | `401`                                                                                                                                                     | The filters are in the address                                                   | Sign in                            |
 | Second click, a double load                                                    | `200`                                                                                                                                                     | The second reads the held answer, or both compute                                |                                    |
 | Lost network                                                                   | nothing                                                                                                                                                   | A read; asking again is safe                                                     |                                    |
@@ -161,7 +161,8 @@ flowchart TD
 8. An unsupported grouping is replaced here and refused in a schedule. Checked.
 9. ~~Labels, descriptions and column names are English only.~~ Closed by #20 D14 (backlog 1474):
    the catalogue, a run, a queued run's result and the drill-through's records answer them in the
-   request's language, after the report cache. The CSV's column headers stay English (the
+   request's language, after the report cache; the catalogue's filters too, each with its
+   description and the values it offers. The CSV's column headers stay English (the
    exporters' turn), and so does a schedule's notification, which carries the report's label.
 
 ## Operations told here

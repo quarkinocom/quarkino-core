@@ -38,7 +38,13 @@ export const peopleExport = defineExporter({
     type: "object",
     additionalProperties: false,
     properties: {
-      q: { type: "string", description: "The list's own search." },
+      q: {
+        type: "string",
+        label: "Search",
+        labelKey: "kernel_transfer.filter.search.label",
+        description: "Only the people the list's own search finds.",
+        descriptionKey: "kernel_transfer.filter.search.description",
+      },
     },
   },
   scope: {

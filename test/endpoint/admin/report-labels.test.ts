@@ -47,6 +47,13 @@ interface Labelled {
   labelKey: string | null;
 }
 
+interface FilterSchema {
+  properties: Record<
+    string,
+    { label: string; labelKey: string | null; description?: string; options?: { label: string }[] }
+  >;
+}
+
 describe("GET /admin/reports/ — the catalogue in the reader's language", () => {
   it("🔴 L1 — labels, descriptions, columns, series and headings are Persian in fa, with their keys", async () => {
     const fa = await get("/admin/reports/", "fa");
@@ -80,6 +87,54 @@ describe("GET /admin/reports/ — the catalogue in the reader's language", () =>
     const enRevenue = en.json().reports.find((r: { key: string }) => r.key === REVENUE);
     expect(enRevenue.label).toBe("Revenue over time");
     expect(enRevenue.columns.find((c: Labelled) => c.key === "period").label).toBe("Period");
+  });
+
+  it("🔴 L2 — every filter, its description and its values are Persian in fa and English in en", async () => {
+    const read = async (locale: string) => {
+      const res = await get("/admin/reports/", locale);
+      expect(res.statusCode).toBe(200);
+      const reports = res.json().reports as { key: string; filterSchema: FilterSchema }[];
+      return reports.flatMap((report) =>
+        Object.entries(report.filterSchema.properties).map(([key, filter]) => ({
+          where: `${report.key} ${key}`,
+          filter,
+        })),
+      );
+    };
+    const fa = await read("fa");
+    expect(fa.length).toBeGreaterThan(30);
+    for (const { where, filter } of fa) {
+      expect(filter.labelKey, where).not.toBeNull();
+      expect(filter.label, where).toMatch(PERSIAN);
+      expect(filter.description, where).toMatch(PERSIAN);
+      for (const option of filter.options ?? []) expect(option.label, where).toMatch(PERSIAN);
+    }
+
+    // Read after the Persian: no word of one answer is left for the next.
+    const en = await read("en");
+    expect(en.map(({ where }) => where)).toEqual(fa.map(({ where }) => where));
+    for (const { where, filter } of en) expect(filter.label, where).not.toMatch(PERSIAN);
+    expect(en.find(({ where }) => where === "commerce.best_sellers measure")!.filter).toEqual({
+      type: "string",
+      enum: ["revenue", "units"],
+      default: "revenue",
+      label: "Rank by",
+      labelKey: "commerce_report.filter.measure.label",
+      description: "What decides the order. Both figures are always shown.",
+      descriptionKey: "commerce_report.filter.measure.description",
+      options: [
+        {
+          value: "revenue",
+          label: "Revenue",
+          labelKey: "commerce_report.filter.measure.option.revenue",
+        },
+        {
+          value: "units",
+          label: "Units sold",
+          labelKey: "commerce_report.filter.measure.option.units",
+        },
+      ],
+    });
   });
 });
 

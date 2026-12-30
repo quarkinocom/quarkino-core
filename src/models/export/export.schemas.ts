@@ -3,6 +3,7 @@ import {
   previewImportResponseSchema,
 } from "../import/import.schemas.js";
 import {
+  declaredFilterSchema,
   OPEN_REASON,
   openResponse,
   paginationMetaProperties,
@@ -23,17 +24,6 @@ import { namedSchema } from "../named-schema.js";
  * the first time an exporter gained a filter, and the two would then disagree
  * about which request was valid.
  */
-
-/** The tiny JSON-schema subset an exporter declares its filters in. */
-const filterSchemaSchema = {
-  ...openResponse(OPEN_REASON.jsonSchema),
-  properties: {
-    type: { type: "string" },
-    properties: { type: "object", additionalProperties: true },
-    required: { type: "array", items: { type: "string" } },
-    additionalProperties: { type: "boolean" },
-  },
-} as const;
 
 const exporterColumnSchema = {
   type: "object",
@@ -77,7 +67,7 @@ export const exporterCatalogResponseSchema = {
           columns: { type: "array", items: exporterColumnSchema },
           /** Whether THIS caller may include the personal columns (D42.4). */
           mayIncludePersonal: { type: "boolean" },
-          filterSchema: filterSchemaSchema,
+          filterSchema: declaredFilterSchema,
           formats: {
             type: "array",
             // 🔴 A RESPONSE enum. Adding to one is what the OpenAPI

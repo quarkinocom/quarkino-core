@@ -1,3 +1,4 @@
+import type { AnsweredFilterSchema } from "../../i18n/filter-labels.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { OrgScope, ScopedQuery } from "../authz/scope.js";
 import type { TinySchema } from "../../utils/tiny-schema.js";
@@ -567,7 +568,8 @@ export interface ReportCatalogItem {
   descriptionKey?: string | null;
   category: ReportCategory;
   permission: string;
-  filterSchema: TinySchema;
+  /** Each filter with its words in the request's language. */
+  filterSchema: AnsweredFilterSchema;
   defaultRangeDays: number;
   granularities: Granularity[];
   columns: AnsweredLabel<ReportColumn>[];

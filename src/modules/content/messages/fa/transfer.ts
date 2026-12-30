@@ -31,4 +31,16 @@ export const faContentTransfer: Readonly<Record<string, string>> = {
   "content_transfer.import.seo_redirects.description":
     "قاعده‌های تغییرمسیر را از یک فایل گروهی بسازید و ویرایش کنید. مسیر مبدأ کلید است. ردیفی که حلقهٔ تغییرمسیر بسازد با نام‌بردن مقصدی که حلقه را می‌بندد رد می‌شود، و تغییرمسیری که کسی دستی نوشته هرگز بی‌صدا به جای دیگری برده نمی‌شود.",
   "content_transfer.import.seo_redirects.label": "تغییرمسیرها",
+
+  // --- the filters (backlog 1474) ---
+  "content_transfer.filter.content_type.label": "نوع محتوا",
+  "content_transfer.filter.enabled.label": "فعال",
+  "content_transfer.filter.language.label": "زبان",
+  "content_transfer.filter.match_kind.label": "نوع تطبیق",
+  "content_transfer.filter.origin.description":
+    "این‌که تغییرمسیر را یک نفر ساخته است یا خود سامانه.",
+  "content_transfer.filter.origin.label": "خاستگاه",
+  "content_transfer.filter.status.label": "وضعیت",
+  "content_transfer.filter.updated_from.label": "تغییرکرده از تاریخ",
+  "content_transfer.filter.updated_to.label": "تغییرکرده تا تاریخ",
 };

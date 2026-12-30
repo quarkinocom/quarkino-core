@@ -8,4 +8,7 @@ export const enEngagementTransfer: Readonly<Record<string, string>> = {
   "engagement_transfer.field.phone": "Phone",
   "engagement_transfer.field.status": "Status",
   "engagement_transfer.field.submitted_at": "Submitted at",
+
+  // --- the filters (backlog 1474) ---
+  "engagement_transfer.filter.form.label": "Form",
 };

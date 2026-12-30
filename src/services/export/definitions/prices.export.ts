@@ -154,8 +154,16 @@ export const pricesExport = defineExporter({
     type: "object",
     additionalProperties: false,
     properties: {
-      priceList: { type: "string" },
-      currency: { type: "string" },
+      priceList: {
+        type: "string",
+        label: "Price list",
+        labelKey: "commerce_transfer.filter.price_list.label",
+      },
+      currency: {
+        type: "string",
+        label: "Currency",
+        labelKey: "commerce_transfer.filter.currency.label",
+      },
     },
   },
   scope: {
