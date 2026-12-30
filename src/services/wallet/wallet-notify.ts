@@ -1,6 +1,6 @@
 import { notify } from "../notifications/notify.js";
 import { findUserById } from "../../repositories/user/user.repository.js";
-import { getCurrency } from "../currency/currency.service.js";
+import { formatAmountForMessage, formatPlainAmount } from "../currency/format-amount.js";
 import type { WalletDirection } from "../../generated/prisma/client.js";
 
 /**
@@ -23,15 +23,14 @@ export async function notifyWalletBalanceChange(input: {
   const user = await findUserById(input.ownerUserId);
   if (!user?.email) return;
 
-  const minorUnit = (await getCurrency(input.currencyCode).catch(() => null))?.minorUnit ?? 2;
-  const format = (minor: number) => (minor / 10 ** minorUnit).toFixed(minorUnit);
-
   await notify(
     input.direction === "CREDIT" ? "wallet.credited" : "wallet.debited",
     {
-      amount: format(input.amountMinor),
+      amount: await formatPlainAmount(input.amountMinor, input.currencyCode),
       currency: input.currencyCode,
-      balance: format(input.balanceMinor),
+      balance: await formatPlainAmount(input.balanceMinor, input.currencyCode),
+      formattedAmount: await formatAmountForMessage(input.amountMinor, input.currencyCode),
+      formattedBalance: await formatAmountForMessage(input.balanceMinor, input.currencyCode),
       reason: input.reason ?? "",
     },
     { user: user.email, dedupeKey: `wallet-entry:${input.entryId}` },

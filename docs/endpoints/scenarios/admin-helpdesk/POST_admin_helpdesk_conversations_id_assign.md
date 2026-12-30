@@ -23,7 +23,7 @@ notes: "To a person, a team or both, through the assignment service; a transfer 
 
 An agent's hand-over meets the transfer's own test (`canTakeChat`, `teamCanTakeChat`): the operator named, or somebody on the other team, must be able to take a chat now, else 422 `helpdesk.transfer_target_unavailable` on the field. Without it the assignment was a way round the transfer's refusal. Going past an operator's chat limit is what `helpdesk:assign` allows. Naming nobody is not tested: the chat goes back to its queue, as a release sends it, or stays with the agent on another of their teams.
 
-The answer is the conversation as the caller now sees it, with `moved: null`. A move to a team they are not on takes it out of their sight and is done all the same (#333): then `conversation`, `ticket`, `session` and `requester` are null, and `moved: { conversationId, assigneeId, departmentId }` says where it went, under the names the transfer's `{ transfer }` uses. A 404 `helpdesk.conversation_not_found` always means nothing was written: the caller did not see it before the call.
+The answer is the conversation as the caller now sees it, with `moved: null`. A move to a team they are not on takes it out of their sight and is done all the same (#333): then `conversation`, `ticket`, `session` and `requester` are null, and `moved: { conversationId, assigneeId, departmentId, department: { id, name } }` says where it went, under the names the transfer's `{ transfer }` uses. A 404 `helpdesk.conversation_not_found` always means nothing was written: the caller did not see it before the call.
 
 The transfer note is the next team's context: it is in the event message, never in the audit metadata (which says `noted: true`).
 

@@ -1,11 +1,13 @@
 import type { FastifyInstance } from "fastify";
 import {
+  getHelpdeskTeams,
   getOperators,
   putOperatorChatLimit,
 } from "../../controllers/helpdesk/admin-operators.controller.js";
 import {
   chatLimitBodySchema,
   chatLimitResponseSchema,
+  helpdeskTeamListResponseSchema,
   operatorListQuerySchema,
   operatorListResponseSchema,
   operatorParamsSchema,
@@ -70,6 +72,31 @@ export default function adminHelpdeskOperatorRoutes(fastify: FastifyInstance) {
       },
     },
     getOperators,
+  );
+
+  fastify.get(
+    "/departments",
+    {
+      onRequest: fastify.requirePermission(
+        "helpdesk_conversations.list",
+        "GET /admin/helpdesk/departments",
+      ),
+      schema: {
+        tags: [tag],
+        summary: "The teams a conversation may be moved to",
+        operationId: "listHelpdeskTeams",
+        description:
+          "Every active team of the organisation `X-Organization` names, in its own order: what " +
+          "`departmentId` of an assignment and `toDepartmentId` of a transfer accept. `name` is " +
+          "by locale, as on `GET /admin/helpdesk/me`. Asks `helpdesk_conversations.list` and " +
+          "`helpdesk:work`, not `departments.list`: an agent who hands over the chat they serve " +
+          "names a team too. Not paged: an organisation's teams are a handful. Writes nothing.",
+        "x-stability": STABILITY,
+        security: sec,
+        response: { 200: helpdeskTeamListResponseSchema, 401: errorRef, 403: errorRef },
+      },
+    },
+    getHelpdeskTeams,
   );
 
   fastify.put<{ Params: { userId: string }; Body: { maxConcurrentChats: number | null } }>(

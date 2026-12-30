@@ -133,3 +133,17 @@ The page a redirect gateway sends the payer back to, kept on the attempt. Accept
 the organisation of the record allows: its `storefront_url`, or a line of `storefront_return_origins`.
 Another is refused before any attempt is written. A resumed attempt (a card form handed the same secret again) does not read `returnUrl` at all, neither checks nor stores it: it keeps the page it was started with. A redirect gateway never resumes, so there a `returnUrl` is always checked. What the return does with it:
 [`GET /payments/return/{providerKey}`](../payments/GET_payments_return_providerKey.md).
+
+## The balance of an order that was paid (#79)
+
+The order goes on naming the charge that paid it; an attempt at its balance is found on the ledger.
+Tested in `test/integration/order-balance-online.test.ts`.
+
+| #   | Given / When                                                                                      | Then                                                                                                                                                                        | Class    |
+| --- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| B1  | 🔴 two starts at one moment, a third after them, and one while another's gateway has not answered | one attempt, the same secret for all                                                                                                                                        | conflict |
+| B2  | 🔴 the total edited while an attempt is open                                                      | the old attempt is withdrawn at its gateway and a new one is for what is owed now                                                                                           | conflict |
+| B3  | 🔴 the old attempt is paid all the same                                                           | counted: the order stays `PARTIALLY_PAID` and owes the rest                                                                                                                 | conflict |
+| B4  | 🔴 abandoned or declined                                                                          | the order, its state and its first charge's reference are as they were                                                                                                      | conflict |
+| B5  | 🔴 the order cancelled while it is open                                                           | withdrawn, the first charge refunded; a late confirmation is `payments.not_applied` and revives nothing; the same for one closed meanwhile, while a delivered one counts it | conflict |
+| B6  | delivered, closed or a draft again                                                                | 409 `checkout.order_not_payable`                                                                                                                                            | conflict |

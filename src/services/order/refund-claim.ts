@@ -3,16 +3,17 @@ import type { RefundRefSource } from "../../generated/prisma/enums.js";
 import { prisma } from "../../database/prisma.js";
 import { appendOrderEvent } from "../../repositories/order/order.repository.js";
 import { logger } from "../../lib/logger.js";
-import { AppError, ConflictError } from "../../utils/app-error.js";
+import { AppError, BadGatewayError, ConflictError } from "../../utils/app-error.js";
+import { amountForReader } from "../currency/format-amount.js";
 import { allocateRefund, type RefundAllocation } from "../checkout/order-money.js";
 import {
-  DEFAULT_PAYMENT_PROVIDER,
   requirePaymentProvider,
   type RefundReference,
 } from "../../modules/payments/public/index.js";
 import {
-  gatewayChargedMinor,
-  gatewayHeldMinor,
+  gatewayChargesOf,
+  heldPastTotal,
+  isRefundableCharge,
   moneyByHand,
   pastTotalOf,
   wasSettled,
@@ -76,6 +77,22 @@ import {
  *   - An idempotency key derived from the CLAIM rather than minted per attempt,
  *     so the release-and-retry path below sends the gateway the same key twice
  *     and a call that actually arrived is deduped there rather than paid again.
+ *
+ * ## An order with more than one charge
+ *
+ * An order that was paid, edited until it owed and paid again has a charge for
+ * each payment, and a gateway refunds a charge, never an order: Stripe bounds a
+ * refund by the charge it names (https://docs.stripe.com/refunds), and Shopify's
+ * refund lists a transaction for each payment it gives back, with its parent
+ * (https://shopify.dev/docs/api/admin-graphql/latest/mutations/refundCreate).
+ *
+ * So one refund is claimed whole, under the one lock, in PARTS: the newest
+ * charge first, never more than a charge still holds, each part with its own
+ * attempt and its own key. The parts are sent one after another. The first one
+ * the gateway refuses, or never answers, stops the rest: those were never sent,
+ * so their attempts are closed as such and their claim is given back. What went
+ * back before stays counted, the order says so, and asking again claims only
+ * what the charges still hold.
  */
 
 /** The order columns a refund is decided from. Read under the lock, never before it. */
@@ -110,26 +127,36 @@ export const REFUND_IN_FLIGHT_MS = 15 * 60_000;
 export const isRefundInFlight = (claimedAt: Date, now: number = Date.now()): boolean =>
   now - claimedAt.getTime() < REFUND_IN_FLIGHT_MS;
 
-/** A refund that has been reserved against the order and not yet paid out. */
-export interface RefundClaim {
-  orderId: string;
-  /** How much, and how the tax inside it splits — from the LOCKED figures. */
-  allocation: RefundAllocation;
-  /** `refundedCents` before the claim. Part of the idempotency key. */
-  refundedBeforeMinor: number;
-  /** The gateway that took the payment, and its own reference for it. */
+/** The part of a refund that one charge gives back. */
+export interface RefundPart {
+  /** The gateway that took the charge, and its own reference for it. */
   providerKey: string;
   providerRef: string;
-  currencyCode: string;
+  amountMinor: number;
   idempotencyKey: string;
   /**
    * The `OrderRefundAttempt` written with this claim (#667). Its id rather than
    * the row, because the only thing the caller does with it is answer it.
    */
   attemptId: string;
+}
+
+/** A refund that has been reserved against the order and not yet paid out. */
+export interface RefundClaim {
+  orderId: string;
+  /**
+   * How much, and how the tax inside it splits, from the LOCKED figures. With
+   * what an earlier call under the same key already gave back.
+   */
+  allocation: RefundAllocation;
+  /** `refundedCents` before the claim. */
+  refundedBeforeMinor: number;
+  currencyCode: string;
+  /** What is to be sent, one for each charge, the newest charge first. */
+  parts: RefundPart[];
   /**
    * The refund this caller's key names had already been paid (#9: F-096): this
-   * is that attempt, presented again, and nothing is to be sent. Only a caller
+   * is that refund, presented again, and nothing is to be sent. Only a caller
    * that passes its own key can see it.
    */
   alreadyPaid: boolean;
@@ -141,9 +168,15 @@ export interface RefundOptions {
    * The refund's own key, for a caller that may run more than once for the
    * same money: a claim finalised twice, or again after an effect failed. An
    * attempt under it that was paid is answered from, one still at the gateway
-   * is refused, and a refused one is tried again under the same key.
+   * is refused, and a refused one is tried again under the same key. Of one that
+   * was paid in part, only the rest is sent.
    */
   key?: string;
+  /**
+   * Only what is held past the order's total, once an edit brought it down (#79),
+   * and only from the gateways that give money back.
+   */
+  excessOnly?: boolean;
 }
 
 /**
@@ -192,6 +225,58 @@ export function refundIdempotencyKey(
 }
 
 /**
+ * The key of one charge's part. The charge the order names keeps the refund's
+ * own key, as every refund had while an order had one charge; any other adds its
+ * reference, so no two charges are ever asked under one key.
+ */
+const partKey = (key: string, charge: { own: boolean; providerRef: string }): string =>
+  charge.own ? key : `${key}:${charge.providerRef}`;
+
+/** What earlier calls under a caller's own key came to. */
+async function earlierUnderKey(tx: Prisma.TransactionClient, orderId: string, key: string) {
+  const attempts = await tx.orderRefundAttempt.findMany({
+    where: {
+      orderId,
+      OR: [{ idempotencyKey: key }, { idempotencyKey: { startsWith: `${key}:` } }],
+    },
+    orderBy: { claimedAt: "desc" },
+    select: {
+      outcome: true,
+      amountMinor: true,
+      pastTotalMinor: true,
+      refundedBeforeMinor: true,
+      currencyCode: true,
+      claimedAt: true,
+    },
+  });
+  // The parts of one claim carry one time, so the last claim is told from those
+  // before it: what it was refused is what is still to be sent, and an older
+  // refusal was made good by a later claim or is part of this one.
+  const last = attempts.filter(
+    (attempt) => attempt.claimedAt.getTime() === attempts[0]!.claimedAt.getTime(),
+  );
+  const paid = attempts.filter((attempt) => attempt.outcome === "SUCCEEDED");
+  const sum = (rows: typeof attempts, of: "amountMinor" | "pastTotalMinor") =>
+    rows.reduce((total, row) => total + row[of], 0);
+  return {
+    inFlight: attempts.some(
+      (attempt) => attempt.outcome === "PENDING" && isRefundInFlight(attempt.claimedAt),
+    ),
+    unanswered: attempts.some(
+      (attempt) => attempt.outcome === "PENDING" || attempt.outcome === "ERROR",
+    ),
+    paidMinor: sum(paid, "amountMinor"),
+    paidPastTotalMinor: sum(paid, "pastTotalMinor"),
+    refusedMinor: sum(
+      last.filter((attempt) => attempt.outcome === "FAILED"),
+      "amountMinor",
+    ),
+    refundedBeforeMinor: Math.min(...paid.map((attempt) => attempt.refundedBeforeMinor)),
+    currencyCode: paid[0]?.currencyCode,
+  };
+}
+
+/**
  * Reserve a refund against the order, atomically. Returns null when there is
  * nothing to refund — an unsettled payment, or a balance already fully returned.
  *
@@ -222,48 +307,36 @@ export async function claimOrderRefund(
     // Asked before whether the order is still paid: a claim that took the
     // whole card part back is answered by the gateway's refund notice, which
     // marks the order refunded, and a retry must still find its own refund.
-    if (options.key) {
-      const earlier = await tx.orderRefundAttempt.findFirst({
-        where: { orderId, idempotencyKey: options.key, outcome: { not: "FAILED" } },
-        select: {
-          id: true,
-          outcome: true,
-          amountMinor: true,
-          pastTotalMinor: true,
-          refundedBeforeMinor: true,
-          providerKey: true,
-          providerRef: true,
-          currencyCode: true,
-          claimedAt: true,
-        },
-      });
-      if (earlier?.outcome === "PENDING" && isRefundInFlight(earlier.claimedAt)) {
-        // Still at the gateway, for the first caller: its answer decides. One
-        // whose process died there never answers: it is refused below as
-        // unanswered, and resolved by a person
-        // (`POST /admin/refund-attempts/{id}/resolve` takes a PENDING row).
-        throw new ConflictError({ messageKey: "refund_resolution.attempt_in_flight" });
-      }
-      if (earlier?.outcome === "SUCCEEDED") {
-        return {
-          orderId,
-          // What the first call sent.
-          allocation: allocateRefundForOrder(order, earlier.amountMinor, earlier.pastTotalMinor),
-          refundedBeforeMinor: earlier.refundedBeforeMinor,
-          providerKey: earlier.providerKey,
-          providerRef: earlier.providerRef,
-          currencyCode: earlier.currencyCode,
-          idempotencyKey: options.key,
-          attemptId: earlier.id,
-          alreadyPaid: true,
-        };
-      }
-      // An ERROR, or a PENDING nobody will answer, is refused below.
+    const earlier = options.key ? await earlierUnderKey(tx, orderId, options.key) : null;
+    if (earlier?.inFlight) {
+      // Still at the gateway, for the first caller: its answer decides. One
+      // whose process died there never answers: it is refused below as
+      // unanswered, and resolved by a person
+      // (`POST /admin/refund-attempts/{id}/resolve` takes a PENDING row).
+      throw new ConflictError({ messageKey: "refund_resolution.attempt_in_flight" });
     }
+    // What the earlier calls sent, answered again where nothing is left to send.
+    const paidBefore: RefundClaim | null =
+      earlier && earlier.paidMinor > 0
+        ? {
+            orderId,
+            allocation: allocateRefundForOrder(
+              order,
+              earlier.paidMinor,
+              earlier.paidPastTotalMinor,
+            ),
+            refundedBeforeMinor: earlier.refundedBeforeMinor,
+            currencyCode: earlier.currencyCode ?? order.currency,
+            parts: [],
+            alreadyPaid: true,
+          }
+        : null;
+    // An ERROR, or a PENDING nobody will answer, is refused below.
+    if (paidBefore && !earlier!.unanswered && earlier!.refusedMinor === 0) return paidBefore;
 
     // Settled once is enough: one that owes again after an edit still holds the card's
     // money, and a cancellation has to give it back (#79).
-    if (!wasSettled(order) || !order.paymentIntentId) return null;
+    if (!wasSettled(order)) return paidBefore;
 
     // 🔒 Nothing more while a refund was sent and never answered (#9: F-099).
     // Its claim stands (see `refundOrderPayment`), so a second press found
@@ -297,84 +370,107 @@ export async function claimOrderRefund(
     // refund gave back only up to the new total (#79). The store credit's part
     // never reached it and goes back through `effect.refund_to_wallet`.
     const hand = await moneyByHand(orderId, tx);
-    const held = await gatewayHeldMinor(order, hand, tx);
-    const amountMinor = Math.min(requestedMinor ?? held, held);
-    if (amountMinor <= 0) return null;
+    const all = await gatewayChargesOf(order, hand, tx);
+    const heldInAll = all.reduce((total, charge) => total + charge.heldMinor, 0);
+    const charges = options.excessOnly ? all.filter(isRefundableCharge) : all;
+    const held = options.excessOnly
+      ? Math.min(
+          charges.reduce((total, charge) => total + charge.heldMinor, 0),
+          await heldPastTotal(order, hand.heldMinor + heldInAll, tx),
+        )
+      : heldInAll;
+    // Of a keyed refund that was paid in part, what the last call was refused.
+    const askedMinor = paidBefore ? earlier!.refusedMinor : requestedMinor;
+    const amountMinor = Math.min(askedMinor ?? held, held);
+    if (amountMinor <= 0) return paidBefore;
     const pastTotalMinor = await pastTotalOf(
       order,
       {
         amountMinor,
-        heldMinor: held + hand.heldMinor,
+        heldMinor: heldInAll + hand.heldMinor,
         // An amount is asked for by a return, for the goods it took back.
         ofSaleMinor: requestedMinor === undefined ? 0 : amountMinor,
       },
       tx,
     );
-    const allocation = allocateRefundForOrder(order, amountMinor, pastTotalMinor);
 
     await tx.order.update({
       where: { id: orderId },
       // NEVER an absolute assignment. The value is already correct in the row
       // under this lock; recomputing it from a number read elsewhere is the
       // lost write that let the books disagree with the money.
-      data: { refundedCents: { increment: allocation.amountMinor } },
+      data: { refundedCents: { increment: amountMinor } },
     });
 
-    const providerKey = order.paymentProviderKey ?? DEFAULT_PAYMENT_PROVIDER;
-    const idempotencyKey =
-      options.key ?? refundIdempotencyKey(orderId, order.refundedCents, allocation.amountMinor);
-
-    // 🔒 THE ATTEMPT IS WRITTEN HERE, INSIDE THE LOCK, BEFORE THE GATEWAY CALL
+    // 🔒 THE ATTEMPTS ARE WRITTEN HERE, INSIDE THE LOCK, BEFORE ANY GATEWAY CALL
     // (#667 AC1). Same transaction as the increment, so the two can never
-    // disagree: a committed claim always has its row, and a rolled-back one
-    // never does. Answered by `refundOrderPayment` once the gateway replies —
-    // and left PENDING when nothing ever replies, which is the case the table
-    // exists for.
+    // disagree: a committed claim always has its rows, and a rolled-back one
+    // never does. Each is answered by `refundOrderPayment` once its gateway
+    // replies, and left PENDING when nothing ever replies, which is the case the
+    // table exists for.
     //
-    // An unanswered attempt never reaches this line (refused above), so what
-    // is found under this key is one that was paid; it is returned rather than
-    // duplicated (AC7) — the ledger must never itself become a source of
-    // double counting.
-    //
-    // A FAILED one is not. A refusal releases the claim, so a retry re-derives
-    // the identical key and is a second ATTEMPT (AC6, and see D50.14). It gets
-    // its own row: a FAILED row contributes nothing to the SUCCEEDED sum, so
-    // two rows double-count nothing, and collapsing them would erase the
-    // failure — which is the single thing this table exists to keep.
+    // An unanswered attempt never reaches this line (refused above), and one that
+    // was paid moved `refundedCents`, so it is found under no key derived here;
+    // a caller's own key is answered above. A FAILED one is found: a refusal
+    // releases the claim, so a retry re-derives the identical key and is a second
+    // ATTEMPT (AC6, and see D50.14). It gets its own row: a FAILED row
+    // contributes nothing to the SUCCEEDED sum, so two rows double-count nothing,
+    // and collapsing them would erase the failure, which is the single thing
+    // this table exists to keep.
     //
     // Safe without a unique index because this runs inside the order's
     // `FOR UPDATE`: claims for one order are serialised, and the key embeds the
     // order id, so two orders can never contend for one key.
-    const paid = await tx.orderRefundAttempt.findFirst({
-      where: { orderId, idempotencyKey, outcome: { not: "FAILED" } },
-      select: { id: true },
-    });
-    const attempt =
-      paid ??
-      (await tx.orderRefundAttempt.create({
+    const claimedAt = new Date();
+    const parts: RefundPart[] = [];
+    let leftMinor = amountMinor;
+    let leftPastTotalMinor = pastTotalMinor;
+    let beforeMinor = order.refundedCents;
+    for (const charge of charges) {
+      const partMinor = Math.min(charge.heldMinor, leftMinor);
+      if (partMinor <= 0) continue;
+      const partPastTotalMinor = Math.min(partMinor, leftPastTotalMinor);
+      const idempotencyKey = partKey(
+        options.key ?? refundIdempotencyKey(orderId, beforeMinor, partMinor),
+        charge,
+      );
+      const attempt = await tx.orderRefundAttempt.create({
         data: {
           orderId,
           outcome: "PENDING",
-          amountMinor: allocation.amountMinor,
-          pastTotalMinor,
+          amountMinor: partMinor,
+          pastTotalMinor: partPastTotalMinor,
           currencyCode: order.currency,
-          refundedBeforeMinor: order.refundedCents,
-          providerKey,
-          providerRef: order.paymentIntentId,
+          refundedBeforeMinor: beforeMinor,
+          providerKey: charge.providerKey,
+          providerRef: charge.providerRef,
           idempotencyKey,
+          claimedAt,
         },
         select: { id: true },
-      }));
+      });
+      parts.push({
+        providerKey: charge.providerKey,
+        providerRef: charge.providerRef,
+        amountMinor: partMinor,
+        idempotencyKey,
+        attemptId: attempt.id,
+      });
+      leftMinor -= partMinor;
+      leftPastTotalMinor -= partPastTotalMinor;
+      beforeMinor += partMinor;
+    }
 
     return {
       orderId,
-      allocation,
+      allocation: allocateRefundForOrder(
+        order,
+        amountMinor + (paidBefore ? earlier!.paidMinor : 0),
+        pastTotalMinor + (paidBefore ? earlier!.paidPastTotalMinor : 0),
+      ),
       refundedBeforeMinor: order.refundedCents,
-      providerKey,
-      providerRef: order.paymentIntentId,
       currencyCode: order.currency,
-      idempotencyKey,
-      attemptId: attempt.id,
+      parts,
       alreadyPaid: false,
     };
   });
@@ -385,7 +481,7 @@ export interface GatewayRefundNoticeVerdict {
   /** The part the notice added to `refundedCents`; 0 when it was all counted. */
   addedMinor: number;
   /**
-   * The card's part is back in full. The caller moves the order to refunded on
+   * Every charge is back in full. The caller moves the order to refunded on
    * this, never on `addedMinor`: our own refund of the whole card part was
    * counted when it was claimed, so its notice adds nothing and must still move
    * the order.
@@ -404,9 +500,11 @@ export function gatewayNoticeKey(orderId: string, refundedTotalMinor: number): s
  *
  * `gatewayRefundedMinor` is the charge's refunded total so far, as the notice
  * names it, or null when it names none, which means all of the charge that is
- * left. The charge is what the gateway took (`gatewayChargedMinor`): the
- * wallet's part never reached it, and money a person took or gave back by hand
- * is not on it.
+ * left. The charge is the one `providerRef` names, else the order's own, and it
+ * is what the gateway took (`gatewayChargesOf`): the wallet's part never reached
+ * it, and money a person took or gave back by hand is not on it. A gateway
+ * totals a charge and knows no order, so a notice is compared with what went
+ * back from THAT charge, and the order is refunded once every charge is.
  *
  * 🔴 It used to write only a part. A notice for the whole changed the order's
  * state and left `refundedCents` where it was, so an order refunded in full
@@ -429,6 +527,7 @@ export function gatewayNoticeKey(orderId: string, refundedTotalMinor: number): s
 export async function recordGatewayRefundNotice(
   orderId: string,
   gatewayRefundedMinor: number | null,
+  providerRef?: string,
 ): Promise<GatewayRefundNoticeVerdict | null> {
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "orders" WHERE "id" = ${orderId} FOR UPDATE`;
@@ -436,12 +535,17 @@ export async function recordGatewayRefundNotice(
       where: { id: orderId },
       select: REFUND_CLAIM_SELECT,
     });
-    if (!order?.paymentIntentId) return null;
+    if (!order) return null;
 
     const byHand = await moneyByHand(orderId, tx);
+    const charges = await gatewayChargesOf(order, byHand, tx);
+    const charge = charges.find((one) =>
+      providerRef === undefined ? one.own : one.providerRef === providerRef,
+    );
+    if (!charge) return null;
     // The most the gateway can have refunded: its charge, which an edit that
     // brought the total down has not changed (#79).
-    const gatewayMostMinor = await gatewayChargedMinor(order, byHand, tx);
+    const gatewayMostMinor = charge.chargedMinor;
     if (gatewayRefundedMinor !== null && gatewayRefundedMinor > gatewayMostMinor) {
       logger.warn(
         { orderId, gatewayRefundedMinor, gatewayMostMinor },
@@ -449,16 +553,28 @@ export async function recordGatewayRefundNotice(
       );
     }
     const gatewayMinor = Math.min(gatewayRefundedMinor ?? gatewayMostMinor, gatewayMostMinor);
-    // The gateway counts its own refunds; what went back by hand is on top.
-    const target = gatewayMinor + byHand.refundedMinor;
-    const whole = byHand.heldMinor === 0 && gatewayMinor >= gatewayMostMinor;
-    const addedMinor = Math.max(0, target - order.refundedCents);
+    const others = charges.filter((one) => one !== charge);
+    // Another charge is back when its refund was answered, not when it was
+    // claimed: the parts of one refund are sent one by one, and the notice of the
+    // first may come before the next is sent, or refused.
+    const othersAreBack =
+      others.every((one) => one.heldMinor === 0) &&
+      (others.length === 0 ||
+        (await tx.orderRefundAttempt.count({
+          where: {
+            orderId,
+            outcome: { in: ["PENDING", "ERROR"] },
+            providerRef: { in: others.map((one) => one.providerRef) },
+          },
+        })) === 0);
+    const whole = byHand.heldMinor === 0 && gatewayMinor >= gatewayMostMinor && othersAreBack;
+    const addedMinor = Math.max(0, gatewayMinor - charge.backMinor);
     if (addedMinor === 0) return { addedMinor, whole };
     const pastTotalMinor = await pastTotalOf(
       order,
       {
         amountMinor: addedMinor,
-        heldMinor: byHand.heldMinor + (await gatewayHeldMinor(order, byHand, tx)),
+        heldMinor: byHand.heldMinor + charges.reduce((total, one) => total + one.heldMinor, 0),
       },
       tx,
     );
@@ -478,11 +594,15 @@ export async function recordGatewayRefundNotice(
         pastTotalMinor,
         currencyCode: order.currency,
         refundedBeforeMinor: order.refundedCents,
-        providerKey: order.paymentProviderKey ?? DEFAULT_PAYMENT_PROVIDER,
-        providerRef: order.paymentIntentId,
+        providerKey: charge.providerKey,
+        providerRef: charge.providerRef,
         // Its own prefix, so a claim's lookup by key can never take it for an
         // open claim of its own.
-        idempotencyKey: gatewayNoticeKey(orderId, target),
+        idempotencyKey: partKey(
+          // The gateway counts its own refunds; what went back by hand is on top.
+          gatewayNoticeKey(orderId, gatewayMinor + byHand.refundedMinor),
+          charge,
+        ),
         claimedAt: now,
         answeredAt: now,
         refundRef: null,
@@ -495,7 +615,9 @@ export async function recordGatewayRefundNotice(
         {
           type: "partially_refunded",
           messageKey: "order.event.partially_refunded",
-          metadata: { refundedMinor: gatewayMinor },
+          metadata: {
+            refundedMinor: gatewayMinor + others.reduce((total, one) => total + one.backMinor, 0),
+          },
         },
         tx,
       );
@@ -594,12 +716,14 @@ function referenceColumns(reference: RefundReference): {
  * a second release would make the same money refundable twice.
  */
 async function answerAttempt(
-  claim: RefundClaim,
+  claim: Pick<RefundClaim, "orderId">,
+  part: RefundPart,
   outcome: "SUCCEEDED" | "FAILED" | "ERROR",
   failureReason?: string,
   reference?: RefundReference,
 ): Promise<void> {
-  const { attemptId, orderId } = claim;
+  const { orderId } = claim;
+  const { attemptId } = part;
   try {
     const answered = await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "orders" WHERE "id" = ${orderId} FOR UPDATE`;
@@ -630,7 +754,7 @@ async function answerAttempt(
       // an operator reconciles against the provider and releases it by hand —
       // and it is VISIBLE as an ERROR attempt rather than as a number that grew.
       if (outcome === "FAILED") {
-        await releaseRefundClaimLocked(tx, orderId, claim.allocation.amountMinor);
+        await releaseRefundClaimLocked(tx, orderId, part.amountMinor);
       }
       return true;
     });
@@ -660,9 +784,11 @@ async function answerAttempt(
  * against the broken implementation too.
  *
  * Returns the claim that was paid, or null when there was nothing to refund.
- * Throws whatever the gateway threw, with the claim released first — so a
- * failed refund leaves the order exactly as it found it and the caller's
- * transition never happens.
+ * Throws what the person who pressed is told ({@link refusalForOperator}), the
+ * gateway's own error as its cause, with what it refused released first: a
+ * refund that failed at its first charge leaves the order exactly as it found it,
+ * one that failed later leaves counted what the charges before it gave back, and
+ * in both the caller's transition never happens.
  */
 export async function refundOrderPayment(
   orderId: string,
@@ -674,24 +800,93 @@ export async function refundOrderPayment(
   // Paid by an earlier call under the same key: nothing is sent again.
   if (claim.alreadyPaid) return claim;
 
-  let reference: RefundReference | undefined;
+  for (const [index, part] of claim.parts.entries()) {
+    let reference: RefundReference | undefined;
+    try {
+      // Refund through the SAME provider that took the charge (M29 T29.24), read
+      // under the lock — Stripe today, any registered gateway tomorrow. The
+      // lookup is inside the try because an unregistered key throws, and a claim
+      // nobody can pay out must still be given back.
+      const provider = requirePaymentProvider(part.providerKey);
+      reference = await provider.refund({
+        providerRef: part.providerRef,
+        amountMinor: part.amountMinor,
+        currencyCode: claim.currencyCode,
+        idempotencyKey: part.idempotencyKey,
+      });
+    } catch (error) {
+      const outcome = classifyRefundFailure(error);
+      await answerAttempt(claim, part, outcome, refusalReason(error));
+      for (const unsent of claim.parts.slice(index + 1)) {
+        await answerAttempt(claim, unsent, "FAILED", NOT_SENT);
+      }
+      const sent = claim.parts.slice(0, index);
+      if (index > 0) await sayWhatWentBack(claim, sent);
+      throw await refusalForOperator(error, outcome, claim.currencyCode, sent);
+    }
+    await answerAttempt(claim, part, "SUCCEEDED", undefined, reference);
+  }
+  return claim;
+}
+
+/**
+ * What the person who pressed is told (#79): that the gateway said no and nothing
+ * went back, how much did before it said no, or that it never answered and nobody
+ * knows. It was a 500 with no words. A refusal of our own (a gateway that gives
+ * nothing back, or is not set up) says so itself. The gateway's words stay in the
+ * error, for the log and the attempt, and never reach the answer: they can carry
+ * a key or a customer's details.
+ */
+async function refusalForOperator(
+  error: unknown,
+  outcome: "FAILED" | "ERROR",
+  currencyCode: string,
+  sent: readonly RefundPart[],
+): Promise<unknown> {
+  if (error instanceof AppError) return error;
+  const message = refusalReason(error);
+  let refusal: BadGatewayError;
+  if (outcome === "ERROR") {
+    refusal = new BadGatewayError(undefined, {
+      message,
+      messageKey: "order_payment.refund_unanswered",
+    });
+  } else if (sent.length > 0) {
+    const sentMinor = sent.reduce((total, part) => total + part.amountMinor, 0);
+    refusal = new BadGatewayError(undefined, {
+      message,
+      messageKey: "order_payment.refund_refused_in_part",
+      params: { amount: await amountForReader(sentMinor, currencyCode) },
+    });
+  } else {
+    refusal = new BadGatewayError(undefined, {
+      message,
+      messageKey: "order_payment.refund_refused",
+    });
+  }
+  refusal.cause = error;
+  return refusal;
+}
+
+/** Why a part was closed that never reached its gateway. */
+const NOT_SENT = "Not sent: the refund of a newer payment of this order did not go through.";
+
+/** The order's history says a refund stopped half way, and how much went back. */
+async function sayWhatWentBack(
+  claim: Pick<RefundClaim, "orderId">,
+  sent: readonly RefundPart[],
+): Promise<void> {
   try {
-    // Refund through the SAME provider that took the payment (M29 T29.24), read
-    // from the order under the lock — Stripe today, any registered gateway
-    // tomorrow. The lookup is inside the try because an unregistered key throws,
-    // and a claim nobody can pay out must still be given back.
-    const provider = requirePaymentProvider(claim.providerKey);
-    reference = await provider.refund({
-      providerRef: claim.providerRef,
-      amountMinor: claim.allocation.amountMinor,
-      currencyCode: claim.currencyCode,
-      idempotencyKey: claim.idempotencyKey,
+    await appendOrderEvent(claim.orderId, {
+      type: "partially_refunded",
+      messageKey: "order.event.partially_refunded",
+      metadata: { refundedMinor: sent.reduce((total, part) => total + part.amountMinor, 0) },
     });
   } catch (error) {
-    await answerAttempt(claim, classifyRefundFailure(error), refusalReason(error));
-    throw error;
+    // The attempts say it already; the gateway's own refusal is what the caller needs.
+    logger.error(
+      { orderId: claim.orderId, error: error instanceof Error ? error.message : String(error) },
+      "could not write on the order that its refund went through in part",
+    );
   }
-
-  await answerAttempt(claim, "SUCCEEDED", undefined, reference);
-  return claim;
 }

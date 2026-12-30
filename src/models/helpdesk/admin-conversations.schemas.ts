@@ -12,6 +12,7 @@
  * this way: their account is the instance's, and the desk names them by the
  * conversation's `requesterName` (#182 T1).
  */
+import { teamNameSchema } from "./admin-operators.schemas.js";
 import {
   openResponse,
   paginationMetaProperties,
@@ -481,8 +482,13 @@ export const conversationMovedResponseSchema = namedSchema("HelpdeskConversation
         conversationId: { type: "string" },
         assigneeId: { type: ["string", "null"], description: "Who owns it; null: nobody." },
         departmentId: { type: ["string", "null"], description: "Its team; null: none." },
+        department: {
+          ...teamNameSchema,
+          type: ["object", "null"],
+          description: "That team by name, for whoever cannot read it; null: none.",
+        },
       },
-      required: ["conversationId", "assigneeId", "departmentId"],
+      required: ["conversationId", "assigneeId", "departmentId", "department"],
     },
   },
   required: ["conversation", "ticket", "related", "session", "requester", "moved"],

@@ -557,7 +557,7 @@ describe("assisted-sale payment (M39 T39.5)", () => {
       "offline-payment.startOfflinePaymentForOrder":
         "HANDLES it: a deposit must not lock the customer out of settling the same way they paid it.",
       "order.repository.hasPaidOrderForUser":
-        "counts PAID only. Correct: a partially-paid order is not a completed purchase for coupon history.",
+        "asks whether it was settled and stands: one that owes after an edit counts (`paidAt`), a deposit does not.",
       // `order.repository.countPaidOrdersWithCoupon` used to sit here and was
       // deleted in W3.10 (#829): the coupon caps are counted from
       // `coupon_redemptions` now, and that table does not read `PaymentStatus`

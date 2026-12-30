@@ -362,7 +362,11 @@ describe("the invoice endpoint reads the stored document (M40 T40.2e)", () => {
   it("returns the same shape whether the document is stored or computed", async () => {
     const { user, order } = await customerOrder("ORD-I1");
 
-    // Before: the computed answer, which is what every existing consumer has.
+    // Before: the computed answer, of an order that has held a number since then.
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { invoiceNumber: "INV-2024-000007" },
+    });
     const computed = await getMyInvoice(user.id, order.id);
 
     const reloaded = await findOrderById(order.id);
@@ -401,8 +405,11 @@ describe("the invoice endpoint reads the stored document (M40 T40.2e)", () => {
   it("still answers for an order that has no stored document", async () => {
     const { user, order } = await customerOrder("ORD-I3");
     // The backfill reported this one as insufficient, or has not run yet. The
-    // customer still sees the invoice their order can support — documented
-    // behaviour, not a 500.
+    // customer still sees the invoice they read before, under its number.
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { invoiceNumber: "INV-2024-000007" },
+    });
     const dto = await getMyInvoice(user.id, order.id);
     expect(dto.invoiceNumber).toMatch(/^INV-/);
     expect(dto.totals.totalCents).toBe(122_00);

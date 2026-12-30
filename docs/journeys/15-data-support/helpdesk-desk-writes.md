@@ -55,16 +55,16 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                                  | Answer                                                                           | What the person sees       | Next              |
-| -------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------- | ----------------- |
-| A colleague claimed it a moment ago                | 409 `helpdesk.already_claimed`                                                   | "Somebody took it"         | Refresh the queue |
-| They claim one they already own                    | 200, nothing written                                                             | Nothing changes            | —                 |
-| A waiting live chat (#183 D5)                      | 200; its session is served by them                                               | The chat opens             | Answer it         |
-| A chat, at their chat limit                        | 409 `helpdesk.over_capacity`                                                     | "Finish a chat first"      | End one first     |
-| The conversation is closed                         | 409 `helpdesk.closed_read_only`                                                  | "Closed"                   | —                 |
-| They release one that is not theirs                | 409 `helpdesk.not_assigned_to_you`                                               | "Not yours"                | Ask a lead        |
-| A lead (`assign`) releases another's               | 200; the event says `unassign`                                                   | Back in the queue          | —                 |
-| They give one back in a team they are no longer on | 200; `conversation: null`, `moved: { conversationId, assigneeId, departmentId }` | "Given back"; the row goes | The next one      |
+| What is different                                  | Answer                                                                                                     | What the person sees       | Next              |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------- | ----------------- |
+| A colleague claimed it a moment ago                | 409 `helpdesk.already_claimed`                                                                             | "Somebody took it"         | Refresh the queue |
+| They claim one they already own                    | 200, nothing written                                                                                       | Nothing changes            | —                 |
+| A waiting live chat (#183 D5)                      | 200; its session is served by them                                                                         | The chat opens             | Answer it         |
+| A chat, at their chat limit                        | 409 `helpdesk.over_capacity`                                                                               | "Finish a chat first"      | End one first     |
+| The conversation is closed                         | 409 `helpdesk.closed_read_only`                                                                            | "Closed"                   | —                 |
+| They release one that is not theirs                | 409 `helpdesk.not_assigned_to_you`                                                                         | "Not yours"                | Ask a lead        |
+| A lead (`assign`) releases another's               | 200; the event says `unassign`                                                                             | Back in the queue          | —                 |
+| They give one back in a team they are no longer on | 200; `conversation: null`, `moved: { conversationId, assigneeId, departmentId, department: { id, name } }` | "Given back"; the row goes | The next one      |
 
 **What else changes.** `helpdesk.conversation.claimed` or `.released` in the audit log. After the
 commit the open screens are told (C9): the desk's `conversation` (its new owner), `agent.assigned` on
@@ -158,7 +158,8 @@ A note's edit reaches the open desks as `desk.message_updated`, with its new bod
 
 **Where they are.** A conversation they may assign, or the live chat they serve.
 
-1. The dialog asks who may take it → `GET /admin/helpdesk/operators?conversationId={id}` (with
+1. To another team: `GET /admin/helpdesk/departments` → the active teams, `{ id, name }`, for whoever
+   works a conversation. The dialog asks who may take it → `GET /admin/helpdesk/operators?conversationId={id}` (with
    `departmentId` for another team): whoever is listed may work it there, which is the assignment's
    own test (`canWorkIn`), so for a lead (`helpdesk:assign`) everyone offered is accepted and anyone
    else is the 422 below. An agent handing over the live chat they serve is held to the transfer's
@@ -171,15 +172,15 @@ on the new team. The note is on the thread for the next team, not in the audit l
 
 **If, and else.**
 
-| What is different                                                                                                                          | Answer                                                                                                            | What the person sees             | Next                        |
-| ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | -------------------------------- | --------------------------- |
-| The person is not on that team, or cannot work                                                                                             | 422 `helpdesk.assignee_not_eligible`                                                                              | "Cannot take it"                 | Pick another                |
-| The team is inactive or another organisation's                                                                                             | 422 `helpdesk.department_inactive`                                                                                | "No such team"                   | —                           |
-| The team is being deactivated at that moment                                                                                               | Waits, then 422 `helpdesk.department_inactive`                                                                    | "No such team"                   | Pick another team           |
-| A team change without a note                                                                                                               | 422 `helpdesk.transfer_note_required`                                                                             | "Say why"                        | Add a note                  |
-| `work` alone, their own live chat, to a colleague who is away, absent or at their limit; to another team where nobody else can take a chat | 422 `helpdesk.transfer_target_unavailable`                                                                        | The field marked                 | Pick another, or ask a lead |
-| `work` alone, not their own live chat                                                                                                      | 403 `helpdesk.transfer_not_allowed`                                                                               | No assign                        | Ask a lead                  |
-| It goes where they do not see it: a team they are not on, without `helpdesk:oversee`                                                       | 200; `conversation`, `ticket`, `session`, `requester` null; `moved: { conversationId, assigneeId, departmentId }` | "Moved to Billing"; the row goes | The next one                |
+| What is different                                                                                                                          | Answer                                                                                                                                      | What the person sees             | Next                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | --------------------------- |
+| The person is not on that team, or cannot work                                                                                             | 422 `helpdesk.assignee_not_eligible`                                                                                                        | "Cannot take it"                 | Pick another                |
+| The team is inactive or another organisation's                                                                                             | 422 `helpdesk.department_inactive`                                                                                                          | "No such team"                   | —                           |
+| The team is being deactivated at that moment                                                                                               | Waits, then 422 `helpdesk.department_inactive`                                                                                              | "No such team"                   | Pick another team           |
+| A team change without a note                                                                                                               | 422 `helpdesk.transfer_note_required`                                                                                                       | "Say why"                        | Add a note                  |
+| `work` alone, their own live chat, to a colleague who is away, absent or at their limit; to another team where nobody else can take a chat | 422 `helpdesk.transfer_target_unavailable`                                                                                                  | The field marked                 | Pick another, or ask a lead |
+| `work` alone, not their own live chat                                                                                                      | 403 `helpdesk.transfer_not_allowed`                                                                                                         | No assign                        | Ask a lead                  |
+| It goes where they do not see it: a team they are not on, without `helpdesk:oversee`                                                       | 200; `conversation`, `ticket`, `session`, `requester` null; `moved: { conversationId, assigneeId, departmentId, department: { id, name } }` | "Moved to Billing"; the row goes | The next one                |
 
 **Moved out of sight.** The answer is the conversation as the caller sees it after the move, with
 `moved: null`; where they see it no more, `moved` says where it went. A 404 here always means they did
@@ -311,3 +312,4 @@ operator who opened it (#340).
 | `POST /admin/helpdesk/conversations/{id}/messages/{mid}/redact` | J5      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_messages_mid_redact.md) |
 | `POST /admin/helpdesk/conversations/bulk`                       | J6      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_bulk.md)                   |
 | `POST /admin/helpdesk/tickets`                                  | J6      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_tickets.md)                              |
+| `GET /admin/helpdesk/departments`                               | J3      | [scenario](../../endpoints/scenarios/admin-helpdesk/GET_admin_helpdesk_departments.md)                           |

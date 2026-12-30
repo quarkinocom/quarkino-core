@@ -12,6 +12,7 @@ vi.mock("../../src/lib/queue/queues.js", () => mockQueues);
 
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../helpers/db.js");
+const { bustWorkflowCache } = await import("../../src/services/order/workflow/workflow.service.js");
 const { bustCurrencyCache } = await import("../../src/services/currency/currency.service.js");
 const { bustSaleRules } = await import("../../src/services/commerce/sale-rules/resolve.js");
 const { reserveProduct, releaseHoldById } =
@@ -315,6 +316,18 @@ describe("a piece another order holds (#337)", () => {
   });
 
   describe("adding a line to a placed order", () => {
+    // Without its invoice: an invoiced order refuses a line before its piece is asked for.
+    beforeEach(async () => {
+      const { effectKeys } = await prisma.orderTransition.findFirstOrThrow({
+        where: { key: "settle_payment" },
+      });
+      await prisma.orderTransition.update({
+        where: { key: "settle_payment" },
+        data: { effectKeys: effectKeys.filter((key) => key !== "effect.issue_invoice") },
+      });
+      bustWorkflowCache();
+    });
+
     async function placed(stateKey: "paid" | "pending_payment") {
       const id = await open([{ productEntryId: (await piece()).id }]);
       await readyToFinalise(id);

@@ -43,17 +43,16 @@ not.
 
 `round-trip` (a read, of a constant), `conflict`, `list` (a fixed vocabulary, not a collection — exempt
 from the pagination contract for the reason a calendar is), `notfound` (no identifier in the route),
-`ownership`, `feature-gate`, `locale` (the meanings are developer prose in the API description, not
-operator-facing copy), `pii`, `ratelimit` (tier `authenticated-read`, derived and centrally asserted).
+`ownership`, `feature-gate`, `pii`, `ratelimit` (tier `authenticated-read`, derived and centrally asserted).
 
-| #   | Given / When                                                                    | Then                                                                                   | Class              |
-| --- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------ |
-| S1  | any operator who may read inventory                                             | 200 with the six kinds, each carrying `key`, `sign` and `meaning`                      | happy              |
-| S2  | the list read as data                                                           | every `sign` is `in`, `out` or `either`, and `adjustment` is the ONLY `either`         | happy              |
-| S3  | the list compared with the reasons list                                         | every reason's `kind` is one of these keys — the two endpoints agree on one vocabulary | happy              |
-| S4  | two calls                                                                       | byte-identical bodies; nothing about a kind depends on the instance                    | edge               |
-| S5  | `POST` · `PUT` · `PATCH` · `DELETE` on kinds and on a kind key                  | 404 from the application, because no handler exists — a seventh kind is a code change  | security           |
-| S6  | an admin holding none of the four capabilities, then a customer, then no cookie | 403 `FORBIDDEN`, 403, then 401 `UNAUTHORIZED`                                          | forbidden · unauth |
+| #   | Given / When                                                                    | Then                                                                                                              | Class              |
+| --- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------ |
+| S1  | any operator who may read inventory                                             | 200 with the six kinds, each with `key`, `sign`, `label` and `meaning` (and their keys), in the reader's language | happy              |
+| S2  | the list read as data                                                           | every `sign` is `in`, `out` or `either`, and `adjustment` is the ONLY `either`                                    | happy              |
+| S3  | the list compared with the reasons list                                         | every reason's `kind` is one of these keys — the two endpoints agree on one vocabulary                            | happy              |
+| S4  | two calls                                                                       | byte-identical bodies; nothing about a kind depends on the instance                                               | edge               |
+| S5  | `POST` · `PUT` · `PATCH` · `DELETE` on kinds and on a kind key                  | 404 from the application, because no handler exists — a seventh kind is a code change                             | security           |
+| S6  | an admin holding none of the four capabilities, then a customer, then no cookie | 403 `FORBIDDEN`, 403, then 401 `UNAUTHORIZED`                                                                     | forbidden · unauth |
 
 ## 🔴 S3 is the assertion that would catch a vocabulary split
 

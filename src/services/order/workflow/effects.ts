@@ -1,7 +1,8 @@
 import type { Prisma } from "../../../generated/prisma/client.js";
-import { formatAmountForMessage } from "../../currency/format-amount.js";
+import { amountForReader, formatAmountForMessage } from "../../currency/format-amount.js";
+import { ConflictError } from "../../../utils/app-error.js";
 import { logger } from "../../../lib/logger.js";
-import { appendOrderEvent } from "../../../repositories/order/order.repository.js";
+import { appendOrderEvent, orderInclude } from "../../../repositories/order/order.repository.js";
 import {
   releaseOrderReservations,
   returnOrderPiece,
@@ -18,9 +19,11 @@ import {
   releaseRedemptionsForOrder,
 } from "../../../repositories/coupon/redemption.repository.js";
 import { documentInsufficiency, issueInvoiceForOrder } from "../../invoice/invoice.service.js";
+import { sayNotInvoiced } from "../order-uninvoiced.js";
 import { notify } from "../../notifications/notify.js";
 import { contactLabel } from "../../notifications/record-contact.js";
 import { orderRecipients } from "../order-contact.js";
+import { withdrawOpenAttempts } from "../open-attempts.js";
 import { refundOrderPayment } from "../refund-claim.js";
 import { requireLineKind } from "../../catalog/product-kind.js";
 import { grantDownloadsForOrder, revokeDownloadsForOrder } from "../order-downloads.service.js";
@@ -43,7 +46,7 @@ import { authoriseMandate, providerSupportsMandates } from "../../membership/man
 import { assertEffectDefinition } from "../../workflow/effect-registry.js";
 import { localizedOrderStateName } from "./state-label.js";
 import { takeOrderOutOfCart } from "../../../repositories/cart/cart.repository.js";
-import { moneyByHand, wasSettled } from "../money-by-hand.js";
+import { gatewayChargesOf, moneyByHand, wasSettled } from "../money-by-hand.js";
 import { storeCreditLeft } from "../store-credit-refund.js";
 import type { OrderEffectContext, OrderEffectDefinition } from "./types.js";
 
@@ -132,10 +135,14 @@ define({
       return {
         ok: false,
         reasonKey: "order.refund_return_by_hand_first",
-        reasonParams: { amount: heldMinor },
+        reasonParams: { amount: await amountForReader(heldMinor, ctx.order.currency) },
       };
     }
-    if (!ctx.order.paymentIntentId && refundedMinor === 0) {
+    if (
+      refundedMinor === 0 &&
+      !ctx.order.paymentIntentId &&
+      (await gatewayChargesOf(ctx.order, { heldMinor, refundedMinor })).length === 0
+    ) {
       return { ok: false, reasonKey: "order.only_paid_refundable" };
     }
     return { ok: true };
@@ -212,7 +219,11 @@ define({
   // computed here — and `ctx.patch.refundedCents` is deliberately NOT set,
   // because the claim has already committed it and setting it again from the
   // stale read would put the lost write straight back.
+  //
+  // An open attempt at its balance is withdrawn first (#79): paid afterwards, it
+  // would be money for an order that is over.
   run: async (ctx) => {
+    if (wasSettled(ctx.order)) await withdrawOpenAttempts(ctx.order.id);
     await refundOrderPayment(ctx.order.id, ctx.input.refundAmountMinor);
   },
 });
@@ -230,13 +241,28 @@ define({
   },
 });
 
+/**
+ * A balance paid between this move's refund and its own write (#79) is on the
+ * order and was not given back. The move is refused, and asked again it returns
+ * that too; written over, the order would say refunded and hold the money.
+ */
+async function assertNothingArrivedSince(ctx: OrderEffectContext): Promise<void> {
+  const now = await ctx.tx?.order.findUnique({
+    where: { id: ctx.order.id },
+    select: { paidCents: true },
+  });
+  if (now && now.paidCents > ctx.order.paidCents) {
+    throw new ConflictError({ messageKey: "common.changed_since_read" });
+  }
+}
+
 define({
   key: "effect.mark_refunded",
   kind: "effect",
   description: "Records that the money went back.",
-  run: (ctx) => {
+  run: async (ctx) => {
+    await assertNothingArrivedSince(ctx);
     ctx.patch.paymentStatus = "REFUNDED";
-    return Promise.resolve();
   },
 });
 
@@ -247,6 +273,7 @@ define({
     "Records the reversal only when there was a settled payment to reverse and its money is back.",
   run: async (ctx) => {
     if (!wasSettled(ctx.order)) return;
+    await assertNothingArrivedSince(ctx);
     // The gateway's part went back before this. Money taken by hand has not
     // (F-101): the order stays paid, and says what is owed to the customer,
     // until an operator records the return.
@@ -614,6 +641,11 @@ define({
   },
 });
 
+/** The order as it stands under the lock its move holds: an edit may have changed its total since the caller read it. */
+function orderAsClaimed(tx: Prisma.TransactionClient, id: string) {
+  return tx.order.findUniqueOrThrow({ where: { id }, include: orderInclude });
+}
+
 define({
   key: "effect.issue_invoice",
   kind: "effect",
@@ -630,12 +662,12 @@ define({
   run: async (ctx) => {
     if (!ctx.tx) return;
     // The order as it will be AFTER this transition: `effect.mark_paid` writes
-    // `paidAt` into the patch rather than to the row, so reading `ctx.order`
-    // alone would date the supply from whatever the order said before it was
-    // paid — which on the settle transition is null.
-    const paidAt =
-      ctx.patch.paidAt instanceof Date ? ctx.patch.paidAt : (ctx.order.paidAt ?? new Date());
-    const order = { ...ctx.order, paidAt };
+    // `paidAt` into the patch rather than to the row, so the row alone would date
+    // the supply from before the payment.
+    const now = await orderAsClaimed(ctx.tx, ctx.order.id);
+    const settledNow = ctx.patch.paidAt instanceof Date ? ctx.patch.paidAt : null;
+    const paidAt = settledNow ?? now.paidAt ?? new Date();
+    const order = { ...now, paidAt };
 
     // An order whose frozen snapshot cannot support a faithful document is
     // REPORTED by the backfill, never approximated — and it must not block the
@@ -648,27 +680,15 @@ define({
         { orderId: order.id, missing: insufficiency.missing },
         "order settled without an invoice: its frozen snapshot cannot support one",
       );
-      // On the order, and to the people who can put it right (F-135): a log line
-      // is read by neither the shop nor its accountant.
-      await appendOrderEvent(
-        order.id,
-        {
-          type: "invoice_not_issued",
-          messageKey: "order.event.invoice_not_issued",
-          metadata: { missing: insufficiency.missing },
-        },
-        ctx.tx,
-      );
-      ctx.afterCommit.push(() =>
-        notify(
-          "order.invoice_not_issued.ops",
-          { orderNumber: order.orderNumber, missing: insufficiency.missing.join(", ") },
-          { dedupeKey: `order.invoice_not_issued.ops-${order.id}` },
-        ),
-      );
+      ctx.afterCommit.push(await sayNotInvoiced(order, insufficiency.missing, ctx.tx));
       return;
     }
-    await issueInvoiceForOrder(ctx.tx, order, { at: paidAt });
+    // Issued by the payment, it carries the payment's own instant. Issued by a
+    // later move, it is dated and numbered when it is issued, and says the payment
+    // apart as `effectiveAt`: an invoice states its date of issue, and the date of
+    // the supply or of the payment on account where that differs
+    // (Directive 2006/112/EC, Article 226).
+    await issueInvoiceForOrder(ctx.tx, order, { at: settledNow ?? new Date() });
   },
 });
 
@@ -881,16 +901,16 @@ define({
     const eta = ctx.order.estimatedDeliveryAt
       ? ctx.order.estimatedDeliveryAt.toISOString().slice(0, 10)
       : "";
+    // Facts, each written out in the copy's language where the copy is (`render/reader.ts`).
     await notify(
       arg,
       {
         orderNumber: ctx.order.orderNumber,
-        courier: ctx.order.shippingCourier ?? "the courier",
+        courier: ctx.order.shippingCourier ?? "",
         trackingCode: ctx.order.trackingCode ?? "",
         estimatedDelivery: eta,
         formattedTotal: await formatAmountForMessage(ctx.order.totalCents, ctx.order.currency),
-        refundNote:
-          ctx.order.paymentStatus === "REFUNDED" ? "Your payment has been refunded in full." : "",
+        refundNote: ctx.order.paymentStatus === "REFUNDED" ? "refunded" : "",
         // The state just entered — lets a generic `order.state_changed` template
         // (T29.18c) render "your order is now <state>" for an admin-seeded state.
         // Named in the ORDER's language, which is the language this email is

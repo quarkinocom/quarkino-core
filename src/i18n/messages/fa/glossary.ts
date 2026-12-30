@@ -24,8 +24,8 @@ export const faGlossary: Readonly<Record<string, string>> = {
     "هیچ‌یک از سرویس‌دهنده‌های ترجمه اکنون در دسترس نیستند. اجرا رد شد تا در صف شکست نخورد.",
   "translation_bulk.not_found": "آن اجرای ترجمهٔ گروهی پیدا نشد.",
   "translation_bulk.quote_expired":
-    "قیمت میان برآورد و این درخواست تغییر کرده است ({moved}): به شما {quotedCostMinor} برای " +
-    "{quotedUnits} نویسه اعلام شده بود و اکنون {costMinor} برای {units} است ({currencyCode}). " +
+    "قیمت میان برآورد و این درخواست تغییر کرده است ({moved}): به شما {quotedCost} برای " +
+    "{quotedUnits} نویسه اعلام شده بود و اکنون {cost} برای {units} است. " +
     "چیزی آغاز نشد. برآورد را دوباره بگیرید و رقم تازه را تأیید کنید.",
   "translation_review.nothing_to_review": "این نوشته فیلد ماشینیِ در انتظار بازبینی ندارد.",
 };

@@ -202,6 +202,15 @@ const scheduleSchema = namedSchema("ReportSchedule", {
   properties: {
     id: { type: "string" },
     name: { type: "string" },
+    organization: {
+      type: "object",
+      additionalProperties: false,
+      properties: { id: { type: "string" }, name: { type: "string" } },
+      required: ["id", "name"],
+      description:
+        "Whose schedule it is. One of another organisation than the acting one is read here by " +
+        "whoever reads its report everywhere, and changed only by acting in it.",
+    },
     reportKey: { type: "string" },
     filters: openResponse(OPEN_REASON.filters),
     granularity: { type: ["string", "null"] },

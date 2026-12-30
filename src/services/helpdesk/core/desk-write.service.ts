@@ -14,6 +14,7 @@ import {
   writeSpam,
   writeTags,
 } from "../../../repositories/helpdesk/desk-write.repository.js";
+import { findDepartmentName } from "../../../repositories/helpdesk/chat-lifecycle.repository.js";
 import { findOperatorName } from "../../../repositories/helpdesk/desk.repository.js";
 import { detachMessageFiles } from "../../../repositories/helpdesk/lifecycle.repository.js";
 import {
@@ -32,6 +33,7 @@ import {
   unassign,
   type AssignmentMove,
 } from "../routing/assignment.service.js";
+import { asLocaleMap } from "../routing/agent.service.js";
 import { publishAll, applyDeskTicketEvent, patchTicket } from "../ticket/desk-ticket.service.js";
 import {
   publishConversationChanged,
@@ -474,6 +476,9 @@ async function moveAndAct(
 async function afterMove(scope: OperatorScope, move: AssignmentMove, logger?: FastifyBaseLogger) {
   const seen = await getConversationIfVisible(scope, move.conversationId, logger);
   if (seen) return { ...seen, moved: null };
+  const { departmentId } = move.to;
+  // Out of their sight, and their reads name only the teams they are on (#79).
+  const name = departmentId ? await findDepartmentName(scope.orgId, departmentId) : null;
   return {
     conversation: null,
     ticket: null,
@@ -483,7 +488,8 @@ async function afterMove(scope: OperatorScope, move: AssignmentMove, logger?: Fa
     moved: {
       conversationId: move.conversationId,
       assigneeId: move.to.assigneeId,
-      departmentId: move.to.departmentId,
+      departmentId,
+      department: departmentId ? { id: departmentId, name: asLocaleMap(name) } : null,
     },
   };
 }

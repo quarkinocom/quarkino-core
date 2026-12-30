@@ -33,8 +33,7 @@ export const enWallet: Readonly<Record<string, string>> = {
   "wallet.top_up_product_unsellable":
     "A top-up product can be switched on only when it is sold at a connected store or through a payment method that is available here.",
   "wallet.top_up_store_incomplete": "A store needs both its provider and its product id.",
-  "wallet.top_up_price_below_minimum":
-    "The price is below the minimum of {minimum} for {currency}.",
+  "wallet.top_up_price_below_minimum": "The price is below the minimum of {minimum}.",
   "wallet.top_up_method_unavailable":
     "This top-up product cannot be bought through a payment method.",
   "wallet.top_up_method_required": "Choose a payment method to buy this top-up product.",

@@ -156,6 +156,8 @@ export interface OperatorOrderDTO extends OrderDTO {
   deliverySlot: { date: string; startTime: string; endTime: string } | null;
   /** Every code on it, in the order they were put on. */
   couponCodes: string[];
+  /** Given back so far, by a gateway and by hand. It may pass the total, once an edit brought that down. */
+  refundedCents: number;
 }
 
 export interface AdminOrderDTO extends Omit<OrderDTO, "events"> {
@@ -182,6 +184,8 @@ export interface AdminOrderDTO extends Omit<OrderDTO, "events"> {
    * refunded" would read it as a decision about their order.
    */
   refundSupported: boolean;
+  /** See {@link OperatorOrderDTO.refundedCents}. */
+  refundedCents: number;
 }
 
 /**

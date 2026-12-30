@@ -4,6 +4,7 @@ import { priceDayKey } from "./price-history.service.js";
 import { getReportTimeZone } from "../settings/report-settings.js";
 import { logger } from "../../lib/logger.js";
 import { Prisma } from "../../generated/prisma/client.js";
+import { formatAmountForMessage } from "../currency/format-amount.js";
 
 /**
  * What a person's own list tells them (M55 T55.5, #556, D-6, D-7).
@@ -186,6 +187,8 @@ export async function alertFavouritesOfPriceDrops(
           "catalog.favourite_price_drop",
           {
             product: title,
+            formattedOldPrice: await formatAmountForMessage(drop.oldMinor, drop.currencyCode),
+            formattedNewPrice: await formatAmountForMessage(drop.newMinor, drop.currencyCode),
             oldPrice: asDecimal(drop.oldMinor, minorUnit),
             newPrice: asDecimal(drop.newMinor, minorUnit),
             currency: drop.currencyCode,

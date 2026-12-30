@@ -114,6 +114,7 @@ function present(
   return {
     id: schedule.id,
     name: schedule.name,
+    organization: { id: schedule.organization.id, name: schedule.organization.name },
     reportKey: schedule.reportKey,
     filters: schedule.filters as Record<string, unknown>,
     granularity: schedule.granularity,

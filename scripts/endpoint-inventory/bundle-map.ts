@@ -4819,7 +4819,7 @@ export const BUNDLES: BundleDef[] = [
     phase: 3,
     effort: "S",
     areas: [],
-    ids: ["GET /admin/helpdesk/operators"],
+    ids: ["GET /admin/helpdesk/operators", "GET /admin/helpdesk/departments"],
     routes: ["src/routes/helpdesk/admin-operators.routes.ts"],
     focus:
       "The operators of the acting organisation who may take a conversation or a team's work " +

@@ -1,3 +1,4 @@
+import { isInvoiced } from "../invoice/invoice.service.js";
 import { prisma } from "../../database/prisma.js";
 import {
   findOrderById,
@@ -179,7 +180,9 @@ export async function releaseOrderCoupon(
         params: { code: wanted },
       });
     }
-    if (order.invoiceNumber) throw new ConflictError({ messageKey: "order_desk.edit_invoiced" });
+    if (await isInvoiced(order, tx)) {
+      throw new ConflictError({ messageKey: "order_desk.edit_invoiced" });
+    }
 
     const claim = claims.find((candidate) => candidate.coupon.code === wanted);
     const remaining = carried.filter((candidate) => candidate !== wanted);

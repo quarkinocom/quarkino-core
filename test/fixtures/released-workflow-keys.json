@@ -1,5 +1,5 @@
 {
-  "release": "1.0.0-rc.4",
+  "release": "1.0.0-rc.5",
   "orderEffects": [
     "effect.activate_subscription",
     "effect.cancel_subscription",
@@ -127,6 +127,7 @@
     "helpdesk.assigned",
     "helpdesk.chat_agent_replied",
     "helpdesk.chat_assigned",
+    "helpdesk.chat_reply_waiting_guest",
     "helpdesk.chat_transcript",
     "helpdesk.chat_visitor_message",
     "helpdesk.chat_waiting",
@@ -137,6 +138,7 @@
     "helpdesk.ticket_auto_solved",
     "helpdesk.ticket_auto_solved_guest",
     "helpdesk.ticket_received",
+    "helpdesk.unrouted_waiting",
     "inventory.back_in_stock",
     "invoice.overdue",
     "media.regeneration_completed",

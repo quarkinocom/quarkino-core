@@ -70,12 +70,14 @@ function setSwitch(key: "reviews_verified_purchase" | "reviews_rating_only", val
 async function order(
   userId: string,
   productEntryId: string,
-  paymentStatus: "PAID" | "PENDING" | "REFUNDED",
+  paymentStatus: "PAID" | "PENDING" | "REFUNDED" | "PARTIALLY_PAID",
   organizationId?: string,
+  over: { paidAt?: Date; cancelledAt?: Date } = {},
 ) {
   return prisma.order.create({
     data: {
       ...(organizationId ? { organizationId } : {}),
+      ...over,
       orderNumber: `RV-${unique()}`,
       userId,
       email: "buyer@example.test",
@@ -201,6 +203,27 @@ describe("GET /content/{typeKey}/{slug}/reviews — verifiedPurchase", () => {
     }
     expect(res.body).not.toContain(paid!.id);
     expectNoPii(res.json());
+  });
+
+  it("V2b 🔴 200 — an order paid and then edited until it owes still counts; a deposit and a cancelled one do not (#356)", async () => {
+    const { typeKey, slug, entry } = await ugcEntry();
+    await setSwitch("reviews_verified_purchase", true);
+    const [owing, deposit, cancelled] = [await asUser(app), await asUser(app), await asUser(app)];
+    await order(owing.id, entry.id, "PARTIALLY_PAID", undefined, { paidAt: new Date() });
+    await order(deposit.id, entry.id, "PARTIALLY_PAID");
+    await order(cancelled.id, entry.id, "PAID", undefined, {
+      paidAt: new Date(),
+      cancelledAt: new Date(),
+    });
+    const expected = new Map<string, boolean>();
+    expected.set((await review(entry.id, owing.id, "owing")).id, true);
+    expected.set((await review(entry.id, deposit.id, "deposit")).id, false);
+    expected.set((await review(entry.id, cancelled.id, "cancelled")).id, false);
+    const items = (await read(typeKey, slug)).json().items as {
+      id: string;
+      verifiedPurchase: boolean;
+    }[];
+    expect(new Map(items.map((item) => [item.id, item.verifiedPurchase]))).toEqual(expected);
   });
 
   it("V3 🔒 200 — an order placed with another organisation earns no badge on this one's product", async () => {

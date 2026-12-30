@@ -96,14 +96,14 @@ quantity; a piece held and released within the minute says nothing (#295,
 **Where they are.** A unit's row. "Record stock" opens a small form.
 
 1. The reason list → `GET /admin/inventory/reasons` (active ones; `?kind=` narrows), with the kinds from
-   `GET /admin/inventory/kinds` to group them and to know the sign. The form asks "how many" and puts the minus itself
+   `GET /admin/inventory/kinds` to group them under each kind's `label` and to know the sign. The form asks "how many" and puts the minus itself
    where the kind goes out.
 2. Twelve arrived → `POST /admin/inventory/units/{id}/movements`
    `{quantity: 12, reasonKey: "delivery", note: "box 3 was open"}` → `201` and the unit with its new quantity. With
    more than one location, `stockLocationId` says where; left out, it is the default one.
 3. The row shows it, and "on sale" if it was sold out.
 4. "Why is this three?" → `GET /admin/inventory/units/{id}/movements`: every line of that unit, newest first, with its
-   reason, who wrote it (`null` for the system), what caused it, and `balance`, what all of them add up to. `reasonKey`
+   reason, its place (`location`), who wrote it (`null` for the system), what caused it, and `balance`, what all of them add up to. `reasonKey`
    and a range of dates narrow it. What the shop paid is not there.
 
 **Result.** One line more, with who, when, how many and why. A unit whose quantity is counted (`tracksQuantity`) takes
@@ -264,7 +264,9 @@ event, no waitlist sweep: the total did not change.
 
 **Order and time.** The unit's row is locked while the source's balance is read, so of two transfers out of one
 location that fit alone and not together, one is refused [src/services/inventory/stock-transfer.service.ts:75-97]. A
-sale, a return and a recorded delivery are filed at the default location whatever was moved: see "Seen as a product".
+sale after it is taken from the default location while that one holds enough, else from the one that holds most, and a
+return goes back to where its sale took it; a recorded delivery goes where the operator says, the default when they say
+nothing (`locationFor`, src/services/inventory/ledger.ts; "Seen as a product", 12).
 A kept `Idempotency-Key` is remembered `security_idempotency_retention_days` (7 by default); a repeat after that runs
 again.
 

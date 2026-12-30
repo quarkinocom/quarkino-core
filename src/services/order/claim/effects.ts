@@ -31,6 +31,7 @@ import {
 import { assertEffectDefinition } from "../../workflow/effect-registry.js";
 import type { ClaimEffectDefinition } from "./claim-effects.js";
 import type { ClaimEffectContext } from "./claim-types.js";
+import { claimWord } from "./claim-word.js";
 
 /**
  * Every effect this file defines, in the order it defines them: what commerce
@@ -630,9 +631,9 @@ define({
       {
         claimNumber: ctx.claim.claimNumber,
         orderNumber: ctx.claim.order.orderNumber,
-        stateName: ctx.toState.name,
+        stateName: await claimWord(ctx.toState, ctx.claim.locale),
         stateKey: ctx.toState.key,
-        reasonName: ctx.claim.reason.name,
+        reasonName: await claimWord(ctx.claim.reason, ctx.claim.locale),
         rejectionReason: rejected,
         // What the claim recorded as given back (#9: F-098), not what was
         // accepted: the customer is told what reached them.
@@ -665,7 +666,7 @@ define({
       {
         claimNumber: ctx.claim.claimNumber,
         orderNumber: ctx.claim.order.orderNumber,
-        reasonName: ctx.claim.reason.name,
+        reasonName: await claimWord(ctx.claim.reason),
       },
       { dedupeKey: `${arg}-${ctx.claim.id}-${ctx.toState.key}` },
     );

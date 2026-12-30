@@ -911,6 +911,12 @@ describe("GET /admin/inventory/units/{id}/movements (#93)", () => {
       documentType: null,
       inventoryItemId: null,
     });
+    // Where each one came in or left.
+    const place = await prisma.stockLocation.findFirstOrThrow({
+      where: { isDefault: true },
+      select: { id: true, key: true, name: true },
+    });
+    for (const movement of body.movements) expect(movement.location).toEqual(place);
     // The piece the product had before it had sizes: nobody typed that one in.
     expect(body.movements[2].actor).toBeNull();
     // What the shop paid is not on this list.

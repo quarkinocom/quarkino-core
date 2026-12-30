@@ -59,6 +59,10 @@ async function issue(orderId: string): Promise<void> {
   await prisma.$transaction((tx) => issueInvoiceForOrder(tx, order as never));
 }
 
+/** The number an order took from a read before the documents, or before this release. */
+const hold = (id: string, invoiceNumber: string) =>
+  prisma.order.update({ where: { id }, data: { invoiceNumber } });
+
 describe("GET /me/orders/{id}/invoice — the customer's own invoice data", () => {
   it("S1 200 — a paid order with a stored document reproduces the document's figures", async () => {
     const customer = await makeCustomer(app);
@@ -86,7 +90,7 @@ describe("GET /me/orders/{id}/invoice — the customer's own invoice data", () =
     expect(body.customer.email).toBe(customer.email);
   });
 
-  it("S2 200 — an order with no stored document is still answered, from the order itself", async () => {
+  it("S2 200 — an order with a number and no stored document is still answered, from the order itself", async () => {
     const customer = await makeCustomer(app);
     const order = await makeOrder({
       userId: customer.id,
@@ -95,16 +99,34 @@ describe("GET /me/orders/{id}/invoice — the customer's own invoice data", () =
       paid: true,
       withSnapshot: true,
     });
-    // Deliberately NOT issued. This is the documented fallback: an order the
-    // backfill reported as insufficient, or one placed before M40.
+    // Deliberately NOT issued: an order from before M40, whose customer has read
+    // it under this number.
+    await hold(order.id, "INV-2024-000007");
     const res = await invoice(customer, order.id);
     expect(res.statusCode).toBe(200);
+    expect(res.json().invoice.invoiceNumber).toBe("INV-2024-000007");
     expect(res.json().invoice.totals).toMatchObject({
       totalCents: MONEY.totalCents,
       netCents: MONEY.netCents,
       vatCents: MONEY.vatCents,
     });
     expect(await prisma.legalDocument.count({ where: { orderId: order.id } })).toBe(0);
+  });
+
+  it("S2b 409 🔴 — a paid order whose invoice is not issued has none, and the read takes no number", async () => {
+    const customer = await makeCustomer(app);
+    const order = await makeOrder({
+      userId: customer.id,
+      email: customer.email,
+      stateKey: "paid",
+      paid: true,
+      withSnapshot: true,
+    });
+    const res = await invoice(customer, order.id);
+    expect([res.statusCode, res.json().error.key]).toEqual([409, "order.invoice_not_issued_yet"]);
+    expect(
+      (await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).invoiceNumber,
+    ).toBeNull();
   });
 
   it("S3 200 — 🔴 the tax components, the jurisdiction and the currency come from the order's own snapshot (bundle AC 4)", async () => {
@@ -116,6 +138,7 @@ describe("GET /me/orders/{id}/invoice — the customer's own invoice data", () =
       paid: true,
       withSnapshot: true,
     });
+    await hold(order.id, "INV-2024-000007");
 
     const res = await invoice(customer, order.id);
     const body = res.json().invoice;
@@ -239,6 +262,7 @@ describe("GET /me/orders/{id}/invoice — the customer's own invoice data", () =
       paid: true,
       withSnapshot: true,
     });
+    await hold(order.id, "INV-2024-000007");
 
     const before = (await invoice(customer, order.id)).json().invoice.seller;
     await setSetting("legal_name", "Renamed Holdings SpA");
@@ -261,7 +285,7 @@ describe("GET /me/orders/{id}/invoice — the customer's own invoice data", () =
     expect(totals.totalCents).toBe(MONEY.totalCents);
   });
 
-  it("S10 200 — 🔴 two different orders are shown the SAME invoice number (issue #872)", async () => {
+  it("S10 409 — 🔴 an order no invoice can be issued for is not shown another order's number (issue #872)", async () => {
     // A modern order: full snapshot, so it gets a stored document numbered
     // from the M40 series.
     const alice = await makeCustomer(app);
@@ -275,9 +299,8 @@ describe("GET /me/orders/{id}/invoice — the customer's own invoice data", () =
     await issue(modern.id);
 
     // A legacy order: no snapshot and no per-line split, which is exactly what
-    // `documentInsufficiency` refuses a document for. Its number is minted by
-    // `ensureInvoiceNumber`, which counts `Order.invoiceNumber` — a counter the
-    // M40 series cannot see, over the same `INV-<year>-` namespace.
+    // `documentInsufficiency` refuses a document for. A read used to give it a
+    // number from a counter the M40 series cannot see, over the same namespace.
     const bob = await makeCustomer(app);
     const legacy = await makeOrder({
       userId: bob.id,
@@ -287,21 +310,14 @@ describe("GET /me/orders/{id}/invoice — the customer's own invoice data", () =
       legacyLines: true,
     });
 
-    const hers = (await invoice(alice, modern.id)).json().invoice.invoiceNumber;
-    const his = (await invoice(bob, legacy.id)).json().invoice.invoiceNumber;
-
-    expect(hers).toMatch(/^INV-\d{4}-\d{6}$/);
-    expect(
-      his,
-      "issue #872 appears fixed — the two allocators no longer collide; invert this " +
-        "assertion and require the numbers to differ",
-    ).toBe(hers);
-    // Two customers, two orders, one fiscal number. The database cannot see it:
-    // the uniqueness constraints are per-table and the numbers live in two.
-    expect(modern.id).not.toBe(legacy.id);
+    expect((await invoice(alice, modern.id)).json().invoice.invoiceNumber).toMatch(
+      /^INV-\d{4}-\d{6}$/,
+    );
+    // It was answered with the number of hers.
+    expect((await invoice(bob, legacy.id)).statusCode).toBe(409);
   });
 
-  it("S11 200 — the invoice number is allocated once and does not change on a re-read", async () => {
+  it("S11 200 — the number an order holds does not change on a read", async () => {
     const customer = await makeCustomer(app);
     const order = await makeOrder({
       userId: customer.id,
@@ -310,12 +326,11 @@ describe("GET /me/orders/{id}/invoice — the customer's own invoice data", () =
       paid: true,
       legacyLines: true,
     });
-    const first = (await invoice(customer, order.id)).json().invoice.invoiceNumber;
-    const second = (await invoice(customer, order.id)).json().invoice.invoiceNumber;
-    expect(second).toBe(first);
-    // Once on the row, too — a second allocation would burn a number.
-    const row = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
-    expect(row.invoiceNumber).toBe(first);
+    await hold(order.id, "INV-2024-000007");
+    await invoice(customer, order.id);
+    expect((await invoice(customer, order.id)).json().invoice.invoiceNumber).toBe(
+      "INV-2024-000007",
+    );
   });
 
   it("S12 200 — no credential material and no payment secret reach the invoice", async () => {

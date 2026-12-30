@@ -4,6 +4,7 @@ import {
   type OrgReach,
 } from "../../repositories/order/order.repository.js";
 import { deliveryAnswersOf, moneyByHandOf, presentOrdersForOperator } from "./admin-order-view.js";
+import { settlementOfOrder } from "./order-settlement.js";
 import { toAdminOrderDTO, toOrderDTO } from "../../models/order/order.mappers.js";
 import type { AdminOrderDTO, OrderDTO } from "../../models/order/order.types.js";
 import {
@@ -82,9 +83,10 @@ export async function getOrderForAdmin(orderId: string, access: OrgReach): Promi
 export async function getOrderPageForAdmin(orderId: string, access: OrgReach) {
   const order = await findOrderInOrganization(orderId, access);
   if (!order) throw new NotFoundError({ messageKey: "order.not_found" });
-  const [presented, byHand] = await Promise.all([
+  const [presented, byHand, settlement] = await Promise.all([
     presentOrdersForOperator([order]),
     moneyByHandOf(order),
+    settlementOfOrder(order),
   ]);
   const { deliverySlot, couponCodes } = presented[0]!;
   return {
@@ -93,6 +95,7 @@ export async function getOrderPageForAdmin(orderId: string, access: OrgReach) {
     couponCodes,
     deliveryFormAnswers: deliveryAnswersOf(order.deliveryFormAnswers),
     moneyByHand: byHand,
+    settlement,
   };
 }
 

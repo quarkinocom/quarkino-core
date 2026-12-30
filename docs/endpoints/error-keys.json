@@ -7768,6 +7768,12 @@
       "in": ["key", "field"]
     },
     {
+      "key": "order.cancel_refund_failed",
+      "unit": "commerce",
+      "statuses": [502],
+      "codes": ["BAD_GATEWAY"]
+    },
+    {
       "key": "order.deliveries_range_invalid",
       "unit": "commerce",
       "statuses": [422],
@@ -7788,6 +7794,12 @@
     },
     {
       "key": "order.invoice_after_paid",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "order.invoice_not_issued_yet",
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
@@ -8285,6 +8297,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "order_payment.no_excess_held",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "order_payment.order_closed",
       "unit": "commerce",
       "statuses": [409],
@@ -8301,6 +8319,24 @@
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "order_payment.refund_refused",
+      "unit": "commerce",
+      "statuses": [502],
+      "codes": ["BAD_GATEWAY"]
+    },
+    {
+      "key": "order_payment.refund_refused_in_part",
+      "unit": "commerce",
+      "statuses": [502],
+      "codes": ["BAD_GATEWAY"]
+    },
+    {
+      "key": "order_payment.refund_unanswered",
+      "unit": "commerce",
+      "statuses": [502],
+      "codes": ["BAD_GATEWAY"]
     },
     {
       "key": "order_payment.return_exceeds_held",
@@ -9458,6 +9494,12 @@
       "unit": "kernel",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "report_schedule.of_another_organization",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
     },
     {
       "key": "report_schedule.recipient_not_permitted",

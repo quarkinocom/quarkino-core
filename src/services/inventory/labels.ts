@@ -16,9 +16,15 @@ import { reasonDefinition } from "./reason-registry.js";
 export function movementKindMeaning(
   kind: MovementKindDefinition,
   locale: string,
-): { meaning: string; meaningKey: string } {
+): { label: string; labelKey: string; meaning: string; meaningKey: string } {
+  const labelKey = `inventory.movement_kind.${kind.key}.label`;
   const meaningKey = `inventory.movement_kind.${kind.key}.meaning`;
-  return { meaning: resolveMessage(meaningKey, locale, { fallback: kind.meaning }), meaningKey };
+  return {
+    label: resolveMessage(labelKey, locale, { fallback: kind.key }),
+    labelKey,
+    meaning: resolveMessage(meaningKey, locale, { fallback: kind.meaning }),
+    meaningKey,
+  };
 }
 
 export function withReasonLabel<T extends { key: string; name: string }>(

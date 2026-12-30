@@ -137,7 +137,7 @@ export const enInventory: Readonly<Record<string, string>> = {
     "A count cannot be dated in the future or before the stocktake was opened.",
   "inventory.stocktake_too_many": "A count holds at most 5000 units. Count in parts.",
   "inventory.stocktake_unit_already_counted":
-    "Some of these units are already on an open count ({stocktakeId}). Close or abandon it first, or count other units.",
+    "Some of these units are already on an open count. Close or abandon it first, or count other units.",
   "inventory.stocktake_not_found": "No such stocktake.",
   "inventory.stocktake_not_open": "This stocktake is already closed.",
   "inventory.stocktake_count_invalid":
@@ -154,16 +154,22 @@ export const enInventory: Readonly<Record<string, string>> = {
     "We could not verify that serial against that order. Please check both and try again.",
   "inventory.warranty_too_many_attempts": "Too many attempts. Please try again later.",
   "inventory.warranty_not_found": "No warranty is registered for that piece.",
+  "inventory.movement_kind.stock_in.label": "Received",
   "inventory.movement_kind.stock_in.meaning":
     "Goods that come in from outside: a delivery from a supplier, a piece bought in, or the stock you start with.",
+  "inventory.movement_kind.sold_out.label": "Sold",
   "inventory.movement_kind.sold_out.meaning":
     "Goods that leave because a customer bought them. Recorded when the sale completes.",
+  "inventory.movement_kind.returned_in.label": "Returned by a customer",
   "inventory.movement_kind.returned_in.meaning":
     "Goods a customer sent back that can be sold again.",
+  "inventory.movement_kind.returned_to_supplier.label": "Returned to the supplier",
   "inventory.movement_kind.returned_to_supplier.meaning":
     "Goods sent back where they came from: faulty, wrong or unsold.",
+  "inventory.movement_kind.written_off.label": "Written off",
   "inventory.movement_kind.written_off.meaning":
     "Goods that are gone: damaged, lost, expired or stolen. The reason says which.",
+  "inventory.movement_kind.adjustment.label": "Correction",
   "inventory.movement_kind.adjustment.meaning":
     "A correction that makes the figure match what is really there, after a count or an earlier mistake. It may add or take away.",
   "inventory.reason_label.sale": "Sold to a customer",

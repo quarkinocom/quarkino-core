@@ -11,9 +11,9 @@ A key marked `field` arrives in `error.details.fieldKeys`, under the path of the
 refuses; one marked `key, field` arrives in either. One with no mark is an `error.key` only.
 A field whose value was refused with a sentence and no key answers `validation.invalid`.
 
-2003 keys, 1719 of them in `error.key`.
+2010 keys, 1726 of them in `error.key`.
 
-## kernel (855)
+## kernel (856)
 
 | Key                                                  | Status   | Code                                      | In         |
 | ---------------------------------------------------- | -------- | ----------------------------------------- | ---------- |
@@ -592,6 +592,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `report_schedule.duplicate`                          | 409      | `CONFLICT`                                |            |
 | `report_schedule.no_recipients`                      | 400      | `BAD_REQUEST`                             |            |
 | `report_schedule.not_found`                          | 404      | `NOT_FOUND`                               |            |
+| `report_schedule.of_another_organization`            | 403      | `FORBIDDEN`                               |            |
 | `report_schedule.recipient_not_permitted`            | 400      | `BAD_REQUEST`                             |            |
 | `report_schedule.unsupported_granularity`            | 400, 404 | `BAD_REQUEST`, `NOT_FOUND`                |            |
 | `retention.purge_is_the_instances`                   | 403      | `FORBIDDEN`                               |            |
@@ -887,7 +888,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `chat_bots.webhook.refused`            | 502    | `BAD_GATEWAY` |     |
 | `chat_bots.webhook.unanswered`         | 502    | `BAD_GATEWAY` |     |
 
-## commerce (524)
+## commerce (530)
 
 | Key                                           | Status        | Code                                                     | In         |
 | --------------------------------------------- | ------------- | -------------------------------------------------------- | ---------- |
@@ -1199,10 +1200,12 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `order.cancel_not_available`                  | 409           | `CONFLICT`                                               |            |
 | `order.cancel_reason_required`                | 422           | `VALIDATION_FAILED`                                      | key, field |
 | `order.cancel_receipt_waiting`                | 422           | `VALIDATION_FAILED`                                      | key, field |
+| `order.cancel_refund_failed`                  | 502           | `BAD_GATEWAY`                                            |            |
 | `order.deliveries_range_invalid`              | 422           | `VALIDATION_FAILED`                                      | key, field |
 | `order.invalid_eta`                           | 409           | `CONFLICT`                                               |            |
 | `order.invalid_status_transition`             | 409           | `CONFLICT`                                               |            |
 | `order.invoice_after_paid`                    | 409           | `CONFLICT`                                               |            |
+| `order.invoice_not_issued_yet`                | 409           | `CONFLICT`                                               |            |
 | `order.line_kind_unavailable`                 | 503           | `SERVICE_UNAVAILABLE`                                    |            |
 | `order.line_kind_unknown`                     | 422           | `VALIDATION_FAILED`                                      | key, field |
 | `order.not_found`                             | 404           | `NOT_FOUND`                                              |            |
@@ -1280,9 +1283,13 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `order_payment.effective_at_future`           | 422           | `VALIDATION_FAILED`                                      | key, field |
 | `order_payment.effective_at_too_old`          | 422           | `VALIDATION_FAILED`                                      | key, field |
 | `order_payment.key_reused`                    | 409           | `CONFLICT`                                               |            |
+| `order_payment.no_excess_held`                | 409           | `CONFLICT`                                               |            |
 | `order_payment.order_closed`                  | 409           | `CONFLICT`                                               |            |
 | `order_payment.order_draft`                   | 409           | `CONFLICT`                                               |            |
 | `order_payment.order_ended`                   | 409           | `CONFLICT`                                               |            |
+| `order_payment.refund_refused`                | 502           | `BAD_GATEWAY`                                            |            |
+| `order_payment.refund_refused_in_part`        | 502           | `BAD_GATEWAY`                                            |            |
+| `order_payment.refund_unanswered`             | 502           | `BAD_GATEWAY`                                            |            |
 | `order_payment.return_exceeds_held`           | 422           | `VALIDATION_FAILED`                                      | key, field |
 | `order_workflow.draft_move_required`          | 409           | `CONFLICT`                                               |            |
 | `order_workflow.duplicate_edge`               | 409           | `CONFLICT`                                               |            |

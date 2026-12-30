@@ -289,6 +289,8 @@ export const orderComponentSchema = {
     vatCents: { type: "integer" },
     shippingVatInclusive: { type: "boolean" },
     walletAppliedCents: { type: "integer" },
+    /** Given back so far, by a gateway and by hand: the operator's list and page (#79). */
+    refundedCents: { type: "integer" },
     couponCode: { type: ["string", "null"] },
     /** Every code on it, in the order they were put on (#348): the operator's list, page and draft. */
     couponCodes: { type: "array", items: { type: "string" } },
@@ -659,6 +661,27 @@ const adminOrderRefundSchema = {
   },
 } as const;
 
+/** What the order's payments and its total come to now, in each direction (#79). */
+export const orderSettlementSchema = {
+  type: "object",
+  required: ["owedCents", "refundableCents", "gatewayRefundableCents"],
+  properties: {
+    owedCents: { type: "integer" },
+    refundableCents: {
+      type: "integer",
+      description:
+        "Received above what the order costs now, by hand and at a gateway, and not given back.",
+    },
+    gatewayRefundableCents: {
+      type: "integer",
+      description:
+        "What of it `POST /admin/orders/{id}/payments/excess-refund` gives back now. The rest was " +
+        "taken by hand, or by a gateway that gives nothing back.",
+    },
+  },
+  additionalProperties: false,
+} as const;
+
 /**
  * The order as an operator may see it (M50 T50.7, #280).
  *
@@ -686,6 +709,8 @@ export const adminOrderComponentSchema = {
       required: ["heldCents", "dueCents"],
       properties: { heldCents: { type: "integer" }, dueCents: { type: "integer" } },
     },
+    /** Owed, and above the total. On the order's own read. */
+    settlement: orderSettlementSchema,
     /** The history, each event with its note (#312). */
     events: { type: "array", items: { $ref: "AdminOrderEvent#" } },
     /** Who physically received the goods. Personal data; operator-only. */
@@ -1221,6 +1246,17 @@ export const orderPaymentReturnBodySchema = {
   additionalProperties: false,
 } as const;
 
+export const orderExcessRefundResponseSchema = {
+  type: "object",
+  required: ["amountCents", "status", "settlement"],
+  properties: {
+    amountCents: { type: "integer", description: "What went back by this request." },
+    status: { type: "string", description: "The order's payment status: it stays as it was." },
+    settlement: orderSettlementSchema,
+  },
+  additionalProperties: false,
+} as const;
+
 export const orderPaymentRecordResponseSchema = {
   type: "object",
   required: ["transactionId", "paidCents", "status"],
@@ -1259,15 +1295,7 @@ export const orderEditPolicyResponseSchema = {
       },
       additionalProperties: false,
     },
-    settlement: {
-      type: "object",
-      required: ["owedCents", "refundableCents"],
-      properties: {
-        owedCents: { type: "integer" },
-        refundableCents: { type: "integer" },
-      },
-      additionalProperties: false,
-    },
+    settlement: orderSettlementSchema,
   },
   additionalProperties: false,
 } as const;
@@ -1305,15 +1333,7 @@ export const orderEditResponseSchema = {
   required: ["order", "settlement"],
   properties: {
     order: orderSchema,
-    settlement: {
-      type: "object",
-      required: ["owedCents", "refundableCents"],
-      properties: {
-        owedCents: { type: "integer" },
-        refundableCents: { type: "integer" },
-      },
-      additionalProperties: false,
-    },
+    settlement: orderSettlementSchema,
   },
 } as const;
 

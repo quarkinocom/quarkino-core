@@ -186,4 +186,13 @@ export const faNotification: Readonly<Record<string, string>> = {
   "notification.greeting.named": "{name} عزیز،",
   "notification.greeting.unnamed": "سلام،",
   "notification.greeting.someone": "کاربر",
+  "notification.value.courier": "پیک",
+  "notification.value.not_given": "ثبت نشده",
+  "notification.value.refunded_in_full": "مبلغ پرداختی شما کامل بازگردانده شد.",
+  "notification.value.guest": "یک مهمان",
+  "notification.value.your_order": "سفارش شما",
+  "notification.value.your_top_up": "شارژ کیف پول شما",
+  "notification.value.a_payment": "یک پرداخت",
+  "notification.value.discount": "تخفیف",
+  "notification.value.price_override": "تغییر دستی قیمت",
 };

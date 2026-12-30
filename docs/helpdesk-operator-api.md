@@ -104,6 +104,7 @@ All under `/admin/helpdesk`. The list's filters only narrow.
 | `GET /admin/helpdesk/conversations/{id}/messages`                        | `helpdesk_conversations.view`                     | `{ messages, lastSeq, hasMore }`, by `seq`, notes included. `afterSeq` to catch up, `beforeSeq` to scroll back, at most 100 a page. Each message carries its files, `attachments` `{ id, name, size, mime, state }`                                                                                                                                        |
 | `GET /admin/helpdesk/conversations/{id}/attachments/{attachmentId}/link` | `helpdesk_conversations.view`                     | `{ url, expiresAt, expiresInSeconds, variant }`: a signed link, good for a few minutes, to one file of the conversation, a note's included. Open `url` at once, without a session; ask again on every click                                                                                                                                                |
 | `GET /admin/helpdesk/me`                                                 | `helpdesk_conversations.view`                     | The operator's own desk state: `{ agent: { status, present, …, chat: { load, own, limit, limitSource }, departments: [{ …, chat }] }, heartbeat: { intervalSeconds } }`                                                                                                                                                                                    |
+| `GET /admin/helpdesk/departments`                                        | `helpdesk_conversations.list` and `helpdesk:work` | `{ departments: [{ id, name }] }`: the active teams a conversation may be moved to, `name` by locale                                                                                                                                                                                                                                                       |
 | `GET /admin/helpdesk/operators`                                          | `helpdesk_conversations.list` and `helpdesk:work` | Who may take it (#183): `?conversationId=`, `?departmentId=`, paged. `{ operators: [{ id, firstName, lastName, displayName, status, present, takesChatNow, chat: { load, limit, limitSource } }], departmentId, team, total, page, pageSize }`. Listed is the assignment's own test; `takesChatNow` and `team.takesChatNow` are the transfer's. Names only |
 
 Two small writes record the operator's own reading and attention. They ask the read permission:
@@ -139,7 +140,7 @@ Two small writes record the operator's own reading and attention. They ask the r
 **What a move answers.** `assign` and `release` answer `{ conversation, ticket, related, session, requester, moved }`:
 the conversation as the operator now sees it, with `moved: null`. A move to where they do not see it (a
 team they are not on, without `helpdesk:oversee`) is done all the same: then the first four are null and
-`moved: { conversationId, assigneeId, departmentId }` says where it went, as a transfer's `{ transfer }`
+`moved: { conversationId, assigneeId, departmentId, department: { id, name } }` says where it went, as a transfer's `{ transfer }`
 does. Say so and drop the row. In a bulk such a row is `ok: true`. A 404 always means it was not theirs
 to see before, and nothing was written.
 

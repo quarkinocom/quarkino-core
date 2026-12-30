@@ -996,6 +996,7 @@ describe("POST and PATCH /admin/wallet/top-up-products — how a product may be 
     const low = await call("POST", "/", { ...BODY, priceMinor: 49_999 });
     expectFieldValidationError(low, "priceMinor");
     expect(low.json().error.key).toBe("wallet.top_up_price_below_minimum");
+    expect(low.json().error.message).toMatch(/minimum of \D*(50,000|500\.00)\D*$/);
     expect(await stored()).toBeNull();
 
     // At the floor it is accepted.

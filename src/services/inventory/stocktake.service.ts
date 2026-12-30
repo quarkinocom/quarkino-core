@@ -2,6 +2,7 @@ import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { AppError, ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { ERROR_CODES } from "../../i18n/error-codes.js";
+import { resolveAdminActors } from "../actor/actor.js";
 import { whereForOrg } from "../authz/scope.js";
 import { recordMovement } from "./ledger.js";
 import { settleAvailability } from "./stock-adjust.service.js";
@@ -150,7 +151,7 @@ export async function openStocktake(input: OpenStocktakeInput): Promise<{ id: st
   // place), is refused here. The lock makes
   // the check and the write one step for the organisation: two counts opened
   // at once would otherwise both find the other not there yet.
-  return prisma.$transaction(async (tx) => {
+  const opened = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`stocktake:${input.organizationId}`}))`;
     if (input.stockLocationId) {
       // Held while the count is written, so the place is not retired under it (#341).
@@ -170,14 +171,18 @@ export async function openStocktake(input: OpenStocktakeInput): Promise<{ id: st
           OR: [{ stockLocationId: place.id }, { stockLocationId: null }],
         },
       },
-      select: { stocktakeId: true },
+      select: {
+        stocktake: {
+          select: {
+            id: true,
+            note: true,
+            openedById: true,
+            stockLocation: { select: { id: true, key: true, name: true } },
+          },
+        },
+      },
     });
-    if (overlap) {
-      throw new ConflictError({
-        messageKey: "inventory.stocktake_unit_already_counted",
-        params: { stocktakeId: overlap.stocktakeId },
-      });
-    }
+    if (overlap) return { inTheWay: overlap.stocktake };
     return tx.stocktake.create({
       data: {
         organizationId: input.organizationId,
@@ -195,6 +200,28 @@ export async function openStocktake(input: OpenStocktakeInput): Promise<{ id: st
       select: { id: true },
     });
   });
+  if (!("inTheWay" in opened)) return opened;
+  throw new ConflictError({
+    messageKey: "inventory.stocktake_unit_already_counted",
+    details: { stocktake: await namedCount(opened.inTheWay) },
+  });
+}
+
+/** The count that stands in the way, as the person who has to finish or abandon it knows it. */
+async function namedCount(count: {
+  id: string;
+  note: string | null;
+  openedById: string | null;
+  stockLocation: { id: string; key: string; name: string } | null;
+}) {
+  const { id, note, openedById, stockLocation } = count;
+  const by = openedById ? (await resolveAdminActors([openedById])).get(openedById) : undefined;
+  return {
+    id,
+    note,
+    openedBy: by ? { id: by.id, name: by.displayName } : null,
+    location: stockLocation,
+  };
 }
 
 /** A place that is counted. Null, on a count opened before counts had one, is the whole organisation. */

@@ -116,10 +116,6 @@ const DECLARED: Readonly<Record<string, Declaration>> = {
     kind: "insert-first",
     why: "The number is claimed by the unique index on `orders.order_number`; a loser catches P2002 and retries, and the retry's own read sees the number already assigned.",
   },
-  "src/repositories/order/order.repository.ts::ensureInvoiceNumber::order.update": {
-    kind: "insert-first",
-    why: "Identical to `assignOrderNumber`, on `orders.invoice_number`, with the same five-attempt retry.",
-  },
 
   // ---- idiom C: a lock serialises the region ------------------------------
   "src/repositories/wallet/wallet.repository.ts::appendEntryLocked::wallet.update": {
@@ -146,9 +142,17 @@ const DECLARED: Readonly<Record<string, Declaration>> = {
     kind: "row-lock",
     why: "The reference implementation of idiom C: the order is locked, the allocation is computed inside the lock, and the gateway is called outside the transaction — its docblock explains why.",
   },
-  "src/services/order/order-payment-settlement.service.ts::restateIfItOwes::order.update": {
+  "src/services/order/order-payment-settlement.service.ts::stateWhatWasReceived::order.update": {
     kind: "row-lock",
     why: "The order is locked, and what is paid and owed is read under that lock (#79): an edit takes the same lock, so whichever comes second sees the other's figures.",
+  },
+  "src/services/order/order-payment-settlement.service.ts::squareUp::order.update": {
+    kind: "row-lock",
+    why: "The order is locked, and the status and what it owes are read under that lock (#79): a payment, an edit and a second drive take the same lock, so the one that comes second finds it paid, or finds the new total.",
+  },
+  "src/services/order/order-balance.ts::applyToBalance::order.update": {
+    kind: "row-lock",
+    why: "The order is locked in the transaction that confirms the payment, and what was received is raised above the locked figure (#79). The confirmation itself is a conditional write, so one payment is counted once.",
   },
   "src/services/order/refund-claim.ts::recordGatewayRefundNotice::order.update": {
     kind: "row-lock",

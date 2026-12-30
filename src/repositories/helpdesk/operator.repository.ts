@@ -1,4 +1,5 @@
 import { prisma } from "../../database/prisma.js";
+import type { Prisma } from "../../generated/prisma/client.js";
 import { liveGrantFilter } from "../../services/authz/grant-expiry.js";
 import { whereForOrg } from "../../services/authz/scope.js";
 
@@ -85,5 +86,16 @@ export function writeOwnChatLimit(
       select: { maxConcurrentChats: true, updatedAt: true },
     });
     return { before, after: after.maxConcurrentChats, updatedAt: after.updatedAt };
+  });
+}
+
+/** The organisation's active teams by name, in the order it keeps them in. */
+export function findActiveTeams(
+  organizationId: string,
+): Promise<{ id: string; name: Prisma.JsonValue }[]> {
+  return prisma.department.findMany({
+    where: { ...whereForOrg("own_org", organizationId), isActive: true },
+    select: { id: true, name: true },
+    orderBy: [{ sortOrder: "asc" }, { key: "asc" }],
   });
 }

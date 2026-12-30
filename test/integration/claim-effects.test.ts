@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { resolveMessage } from "../../src/i18n/message-catalog.js";
 import { bustCurrencyCache } from "../../src/services/currency/currency.service.js";
 import { evidenceAssetFor } from "../helpers/claim-evidence.js";
 import { composeFirstParty } from "../helpers/composition.js";
@@ -518,6 +519,15 @@ describe("claim finalisation effects (M40 T40.1e)", () => {
       (call) => call[0] === "claim.finalised",
     );
     expect(finalisedCall?.[1]).toMatchObject({ formattedRefund: "JPY 12200" });
+  });
+
+  it("🔴 names the state in the claim's language, not in the base column's", async () => {
+    const { user, claim } = await orderWithPiece("ORD-G519");
+    await prisma.claim.update({ where: { id: claim.id }, data: { locale: "fa" } });
+    await finalise(claim.id, user.id, "ACCEPTED");
+    const told = notifyMock.notify.mock.calls.find((call) => call[0] === "claim.finalised");
+    expect(told?.[1].stateName).toBe(resolveMessage("claim.state.finalised", "fa"));
+    expect(told?.[1].stateName).not.toBe(resolveMessage("claim.state.finalised", "en"));
   });
 
   it("sends no duplicate when a transition is replayed", async () => {

@@ -6,6 +6,7 @@ import {
 } from "../../services/helpdesk/core/operator-scope.js";
 import {
   listOperators,
+  listTeams,
   type OperatorQuery,
 } from "../../services/helpdesk/routing/operators.service.js";
 import { setOperatorChatLimit } from "../../services/helpdesk/routing/operator-limit.service.js";
@@ -29,6 +30,10 @@ export async function getOperators(
   const scope = await scopeOf(request);
   const atRoot = request.adminUser!.organization.isRoot;
   return reply.code(200).send(await listOperators(scope, atRoot, request.query));
+}
+
+export async function getHelpdeskTeams(request: FastifyRequest, reply: FastifyReply) {
+  return reply.code(200).send(await listTeams(await scopeOf(request)));
 }
 
 export async function putOperatorChatLimit(

@@ -28,6 +28,7 @@ import {
 } from "./workflow/transition.service.js";
 import type { TransitionActor } from "./workflow/types.js";
 import { resolveOrderState } from "./workflow/workflow.service.js";
+import { amountForReader } from "../currency/format-amount.js";
 
 /**
  * Money an operator gave back (#9: F-101): the other direction of
@@ -116,6 +117,7 @@ export async function recordPaymentReturned(
         paidAt: true,
         paidCents: true,
         paymentIntentId: true,
+        paymentProviderKey: true,
         totalCents: true,
         walletAppliedCents: true,
         refundedCents: true,
@@ -127,7 +129,10 @@ export async function recordPaymentReturned(
     if (input.amountCents > heldMinor) {
       throw new ValidationError(
         { amountCents: "order_payment.return_exceeds_held" },
-        { messageKey: "order_payment.return_exceeds_held", params: { held: heldMinor } },
+        {
+          messageKey: "order_payment.return_exceeds_held",
+          params: { held: await amountForReader(heldMinor, current.currency) },
+        },
       );
     }
 

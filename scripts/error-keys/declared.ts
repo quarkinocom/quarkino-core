@@ -41,6 +41,12 @@ export interface DeclaredSite {
 
 export const DECLARED_SITES: readonly DeclaredSite[] = [
   {
+    file: "src/services/order/order-edit.service.ts",
+    expression: "policy.amountChangesRefusedBecause",
+    from: [{ keys: ["order_desk.edit_invoiced"] }],
+    why: "what is asked after the lines may be edited at all, so the one reason left is the invoice; the panel is shown the policy as well",
+  },
+  {
     file: "src/services/import/run-job.ts",
     expression: "blocking.messageKey",
     from: [{ property: "messageKey", under: ["src/services/import/definitions"] }],

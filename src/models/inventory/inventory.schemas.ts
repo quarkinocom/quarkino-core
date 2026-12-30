@@ -62,10 +62,12 @@ export const movementKindListResponseSchema = {
         properties: {
           key: { type: "string" },
           sign: { type: "string", enum: ["in", "out", "either"] },
+          label: { type: "string", description: "Its name, in the request's language." },
+          labelKey: { type: "string" },
           meaning: { type: "string", description: "In the request's language." },
           meaningKey: { type: "string" },
         },
-        required: ["key", "sign", "meaning", "meaningKey"],
+        required: ["key", "sign", "label", "labelKey", "meaning", "meaningKey"],
       },
     },
   },

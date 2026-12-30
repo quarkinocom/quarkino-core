@@ -66,6 +66,7 @@ import { cancelRemindersFor } from "../notifications/reminders/scheduler.js";
 import { supersedeUnpaidOrders, SUPERSEDED_REASON } from "./supersede.js";
 import { prisma } from "../../database/prisma.js";
 import { plansOnOrder } from "../membership/subscription.service.js";
+import { amountForReader } from "../currency/format-amount.js";
 
 /**
  * The address snapshot and the required-field check moved to the composition
@@ -233,7 +234,10 @@ export async function createOrderFromCart(
   if (body.expectedTotalMinor !== undefined && body.expectedTotalMinor !== money.totalMinor) {
     throw new ConflictError({
       messageKey: "checkout.price_changed",
-      params: { expected: body.expectedTotalMinor, actual: money.totalMinor },
+      params: {
+        expected: await amountForReader(body.expectedTotalMinor, currency.code),
+        actual: await amountForReader(money.totalMinor, currency.code),
+      },
     });
   }
   return placePricedOrder(cart, body, userId, locale, acceptance, {

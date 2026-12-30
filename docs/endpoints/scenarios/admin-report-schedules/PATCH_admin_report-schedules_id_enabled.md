@@ -38,17 +38,17 @@ the reason a creator can always tidy up, and can never accidentally arm somethin
 
 ## Scenarios
 
-| #   | Given / When                                                      | Then                                                                                                                | Class      |
-| --- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------- |
-| S1  | `{ enabled: false }` on a live schedule                           | 200 with `isEnabled: false`, `disabledAt` set and `disabledReason` naming an operator; the row and its runs survive | round-trip |
-| S2  | `{ enabled: true }` on a schedule that was off                    | 200 with `isEnabled: true`, `disabledAt` and `disabledReason` cleared, and `nextRunAt` re-armed                     | round-trip |
-| S3  | `{ enabled: false }` twice                                        | 200 both times — idempotent, and the second does not invent a second reason                                         | edge       |
-| S4  | `{}`; `{ enabled: "yes" }`; `{ enabled: false, why: "x" }`        | 400 `REQUEST_VALIDATION` each — the body is exactly one boolean                                                     | validation |
-| S5  | `{ enabled: false }` on a dangling schedule, by its creator       | 200 — a row-only operation, which is what makes the panel able to tidy up (#737)                                    | edge       |
-| S6  | `{ enabled: true }` on that same dangling schedule                | 🔴 404 — arming it would queue a firing that cannot run                                                             | edge       |
-| S7  | A schedule for a report the caller may not run                    | 404, not 403                                                                                                        | forbidden  |
-| S8  | A schedule in another organisation, and an id that does not exist | 404 both, the same envelope, asserted separately from S7                                                            | ownership  |
-| S9  | No cookie; a garbage token; a signed-in customer                  | 401, 401, 403                                                                                                       | unauth     |
+| #   | Given / When                                                      | Then                                                                                                                                          | Class      |
+| --- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| S1  | `{ enabled: false }` on a live schedule                           | 200 with `isEnabled: false`, `disabledAt` set and `disabledReason` naming an operator; the row and its runs survive                           | round-trip |
+| S2  | `{ enabled: true }` on a schedule that was off                    | 200 with `isEnabled: true`, `disabledAt` and `disabledReason` cleared, and `nextRunAt` re-armed                                               | round-trip |
+| S3  | `{ enabled: false }` twice                                        | 200 both times — idempotent, and the second does not invent a second reason                                                                   | edge       |
+| S4  | `{}`; `{ enabled: "yes" }`; `{ enabled: false, why: "x" }`        | 400 `REQUEST_VALIDATION` each — the body is exactly one boolean                                                                               | validation |
+| S5  | `{ enabled: false }` on a dangling schedule, by its creator       | 200 — a row-only operation, which is what makes the panel able to tidy up (#737)                                                              | edge       |
+| S6  | `{ enabled: true }` on that same dangling schedule                | 🔴 404 — arming it would queue a firing that cannot run                                                                                       | edge       |
+| S7  | A schedule for a report the caller may not run                    | 404, not 403                                                                                                                                  | forbidden  |
+| S8  | A schedule in another organisation, and an id that does not exist | 404 both, asserted separately from S7 (403 `report_schedule.of_another_organization` where the caller reads its report in every organisation) | ownership  |
+| S9  | No cookie; a garbage token; a signed-in customer                  | 401, 401, 403                                                                                                                                 | unauth     |
 
 **Not applicable.** `conflict` — a toggle has no uniqueness to violate. `list`, `locale`, `pii`,
 `feature-gate`, `ratelimit` — as the POST document states.

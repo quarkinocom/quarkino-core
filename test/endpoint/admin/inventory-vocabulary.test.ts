@@ -122,7 +122,14 @@ describe("GET /admin/inventory/kinds — the six that are code", () => {
     const kinds = res.json().kinds as { key: string; sign: string; meaning: string }[];
     expect(kinds).toHaveLength(MOVEMENT_KINDS.length);
     for (const kind of kinds) {
-      expect(Object.keys(kind).sort()).toEqual(["key", "meaning", "meaningKey", "sign"]);
+      expect(Object.keys(kind).sort()).toEqual([
+        "key",
+        "label",
+        "labelKey",
+        "meaning",
+        "meaningKey",
+        "sign",
+      ]);
       expect(kind.meaning.length).toBeGreaterThan(20);
     }
   });
@@ -132,7 +139,15 @@ describe("GET /admin/inventory/kinds — the six that are code", () => {
     const read = async (url: string) =>
       (await req("GET", url, admin.cookie, undefined, { "accept-language": "fa" })).json();
     const { kinds } = await read("/admin/inventory/kinds");
-    for (const kind of kinds) expect(kind.meaning, kind.key).toMatch(/[\u0600-\u06FF]/);
+    for (const kind of kinds) {
+      expect(kind.meaning, kind.key).toMatch(/[\u0600-\u06FF]/);
+      expect(kind.label, kind.key).toMatch(/[\u0600-\u06FF]/);
+    }
+    expect(kinds[1]).toMatchObject({
+      key: "sold_out",
+      label: "فروش",
+      labelKey: "inventory.movement_kind.sold_out.label",
+    });
 
     await syncReference(stockReasons);
     const lost = await prisma.stockReason.findUniqueOrThrow({ where: { key: "lost" } });

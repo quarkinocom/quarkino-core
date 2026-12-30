@@ -60,7 +60,7 @@ const SELECT = {
 /** The kinds themselves, so the admin can render a picker without a second source. */
 export function listMovementKinds(
   locale: string = FALLBACK_LOCALE,
-): { key: string; sign: string; meaning: string; meaningKey: string }[] {
+): ({ key: string; sign: string } & ReturnType<typeof movementKindMeaning>)[] {
   return MOVEMENT_KINDS.map((k) => ({
     key: k.key,
     sign: k.sign,

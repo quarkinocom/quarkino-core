@@ -10,6 +10,7 @@ import { whereForOrg, type OrgScope } from "../../services/authz/scope.js";
  */
 
 export const scheduleInclude = {
+  organization: { select: { id: true, name: true } },
   recipients: {
     include: { user: { select: { id: true, email: true, phone: true, locale: true } } },
   },

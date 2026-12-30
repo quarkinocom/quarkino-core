@@ -1,0 +1,28 @@
+meta {
+  name: Give back through the gateway what is held above the order's total
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{baseUrl}}/admin/orders/:id/payments/excess-refund
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/orders/{id}/payments/excess-refund
+  Tier: metered · Auth: admin
+}

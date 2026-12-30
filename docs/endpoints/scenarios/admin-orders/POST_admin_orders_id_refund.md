@@ -102,3 +102,21 @@ An attempt nobody answered yet refuses a second refund as an `ERROR` does: **409
 `refund_resolution.attempt_in_flight` for its first 15 minutes, `refund_resolution.attempt_unanswered`
 after. The order does not move and the gateway is not asked. The first caller is not held by its own.
 Tested in `test/endpoint/admin/refund-attempts.test.ts`.
+
+## An order that was paid twice (#79)
+
+Paid, edited until it owed, and its balance paid online: two charges. Tested in
+`test/integration/order-charges-refund.test.ts` and `test/integration/order-balance-online.test.ts`.
+
+| #   | Given / When                                      | Then                                                                                                                                          | Class    |
+| --- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| C1  | 🔴 a full refund                                  | one refund for each charge, the newest first, each with its own attempt and key                                                               | happy    |
+| C2  | 🔴 the second refused after the first             | 502 `order_payment.refund_refused_in_part`; the first stays counted, the event says how much; a retry sends only the rest, under the same key | conflict |
+| C3  | 🔴 the first refused                              | the second is not sent; nothing is counted                                                                                                    | conflict |
+| C4  | 🔴 the second never answered                      | its claim stands, and nothing more is sent until a person decides                                                                             | conflict |
+| C5  | 🔴 two at one moment                              | each charge is refunded once                                                                                                                  | conflict |
+| C6  | 🔴 a balance paid between the refund and the move | 409 `common.changed_since_read`; asked again, both are back                                                                                   | conflict |
+
+## What a gateway that does not give back answers (#79)
+
+502 `order_payment.refund_refused` when it says no and nothing went back; `order_payment.refund_unanswered` when no answer came, after which the next press is 409 `refund_resolution.attempt_unanswered`. The order stays as it was, and the gateway's own words are in the attempt, never in the answer. Tested in `test/endpoint/admin/order-excess-refund.test.ts`.

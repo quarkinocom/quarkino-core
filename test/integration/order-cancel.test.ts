@@ -165,8 +165,29 @@ describe("customer cancellation + withdrawal (T6.9)", () => {
     expect(await availabilityOf(p.id)).toBe("in_stock");
     expect(mockNotify.notify).toHaveBeenCalledWith(
       "order.cancelled",
-      expect.objectContaining({ refundNote: expect.stringContaining("refunded") }),
+      expect.objectContaining({ courier: "", refundNote: "refunded" }),
       expect.anything(),
+    );
+  });
+
+  it("🔴 a gateway that refuses: not cancelled, and the customer is not told what an operator does", async () => {
+    const p = await makeProduct("bag-refused", "sold");
+    const order = await orderFor(userId, p.id);
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { stateKey: "paid", paymentStatus: "PAID", paymentIntentId: `pi_${order.id}` },
+    });
+    mockStripe.refundPaymentIntent.mockRejectedValueOnce(new Error("card_declined"));
+    const res = await app.inject({
+      method: "POST",
+      url: `/me/orders/${order.id}/cancel`,
+      headers: H(),
+      payload: { confirm: true },
+    });
+    expect([res.statusCode, res.json().error.key]).toEqual([502, "order.cancel_refund_failed"]);
+    expect(res.body).not.toContain("card_declined");
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).stateKey).toBe(
+      "paid",
     );
   });
 

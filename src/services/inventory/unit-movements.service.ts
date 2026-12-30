@@ -61,6 +61,7 @@ export async function listUnitMovements(
         documentId: true,
         inventoryItemId: true,
         reason: { select: { key: true, name: true } },
+        stockLocation: { select: { id: true, key: true, name: true } },
       },
     }),
     prisma.stockMovement.count({ where }),
@@ -69,8 +70,9 @@ export async function listUnitMovements(
   const actors = await resolveAdminActors(rows.map((row) => row.actorId));
   return {
     balance,
-    movements: rows.map(({ actorId, ...row }) => ({
+    movements: rows.map(({ actorId, stockLocation, ...row }) => ({
       ...row,
+      location: stockLocation,
       reason: withReasonLabel(row.reason, locale),
       occurredAt: row.occurredAt.toISOString(),
       actor: actorId ? (actors.get(actorId) ?? null) : null,

@@ -279,6 +279,8 @@ matches the English label (#20 D14).
   (`PUT …/channels/{id}/patterns`), each of its parameters fed by one of the event's variables (the
   instance's name is not a variable: write it into the pattern's text):
 
+  Amounts, dates and words arrive in the text's language, and a parameter with no value as `-`.
+
   | Event                     | Variables a parameter may take                                |
   | ------------------------- | ------------------------------------------------------------- |
   | `order.confirmation`      | `orderNumber`, `formattedTotal`                               |
@@ -580,7 +582,8 @@ Offer a transition only the `effects` the read returns: one the instance does no
 viewer's language: show it as it is, and use `code` and `detail` only to point at the state or move (#221).
 Two moves every draft needs cannot be removed or pointed elsewhere (#348): the one to the initial state, and
 `abandon_draft` to a cancelled one. That is 409 `order_workflow.draft_move_required`, naming the `move`.
-See [order-workflow.md](../order-workflow.md).
+See [order-workflow.md](../order-workflow.md). `effect.issue_invoice` decides whether a paid order can be edited: on
+`settle_payment` it cannot, on `hand_to_courier` it can. Say so where that key is moved.
 
 ### `service-clients`
 
@@ -903,7 +906,7 @@ day and hours, null without a seat; a draft's is the one chosen, not yet booked,
 also has what was chosen, to redraw the form: `shippingMethodId`, `shippingMethodKey`, `deliverySlotId`,
 `deliveryDate`; a storefront order has its method as a title and courier only. `deliveryFormAnswers` is on
 the page and the draft, not the list. `GET /admin/orders/deliveries?from=&to=` (at most 92 days,
-`methodId`) is the day's round, each with `recipient`, `phone`, `city`, `address`, and for the courier `secondPhone`, `latitude` and `longitude` (#66), and its place (`divisionId`, `cityName`, `provinceName`) (null on an order with no address). **An edit moves what is paid (#79):** read `paymentStatus` and `settlement` again after adding or removing a line or releasing a code. A paid order can become `PARTIALLY_PAID` in the state it is in: offer "Record a payment" for the balance, not a link (409). An unpaid one can become `PAID` and move on. **Money to give back by hand:** the page's `moneyByHand.dueCents`; show it
+`methodId`) is the day's round, each with `recipient`, `phone`, `city`, `address`, and for the courier `secondPhone`, `latitude` and `longitude` (#66), and its place (`divisionId`, `cityName`, `provinceName`) (null on an order with no address). **An invoiced order takes no edit of its amount** (409 `order_desk.edit_invoiced`): as shipped that is every paid order; read `amountChangesRefusedBecause` of `GET /admin/orders/{id}/edit-policy` before offering one. **An edit moves what is paid (#79):** read `paymentStatus` and `settlement` again after adding or removing a line or releasing a code. A paid order can become `PARTIALLY_PAID` in the state it is in: show the balance (`totalCents` less `walletAppliedCents` and `paidCents`), and offer both "Record a payment" and "Send a payment link" for it, in every state that has not ended, unless it is closed or a draft. The customer can also pay it from their own order. An unpaid one can become `PAID` and move on. **Money to give back by hand:** the page's `moneyByHand.dueCents`; show it
 until it is 0, and prefill the return with it.
 
 - **Whom an order is for.** `email` may be null: then `phone` (E.164) is there, and at least one of the
@@ -918,12 +921,16 @@ until it is 0, and prefill the return with it.
   ([documents](#documents)). `refundedCents` can pass `totalCents`: a refund gives back the whole charge, an overpayment left by an edit
   included (#79). `refundSupported: false` means the gateway cannot give the money back:
   offer no gateway refund.
+  An order paid again after an edit has two payments at the gateway, and a refund makes one entry in `refunds` for each. Where
+  the second is refused, the request fails and the first stays: read the order again, show what went back
+  (`refundedCents`, and the event `partially_refunded`), and let the operator press again for the rest.
 - **The history.** Each of `events` is `{ type, message, note, createdAt }`. `message` is in the
   reader's language, made when it is read (#312); an event stored before keeps its English sentence.
   `note` is what an operator typed on the move, for colleagues: show it apart from the message, as
   the team's. The customer never sees it. The same text and note are in the timeline's payload.
 - **Moves.** Send `expectedState` with `PATCH …/status`: an order no longer in it is 409
-  `common.changed_since_read` and nothing is written. Cancelling a placed order needs a `reason` (422
+  `common.changed_since_read` and nothing is written. A cancel or a refund answers the same when a balance is
+  paid at that moment (#79): the money sent back before it stays counted; read again and press again. Cancelling a placed order needs a `reason` (422
   `order.cancel_reason_required`): the operators' note, which the customer never sees. Offer
   `cancellationReasonKey` beside it, one of `customer_request`, `out_of_stock`,
   `payment_not_received`, `superseded`, `shop_decision`: that ready reason, translated, is what the
@@ -934,6 +941,14 @@ until it is 0, and prefill the return with it.
   event until the return is recorded: `POST /admin/orders/{id}/payments/returns`
   (`order_desk.payments.create`), which sends nothing and refuses more than is held. Until then
   `POST …/refund` is 422 `order.refund_return_by_hand_first`: offer the return instead.
+- **Money above the total.** `settlement` on the order's read, as on every edit's answer: `owedCents`, `refundableCents`, and
+  `gatewayRefundableCents`, what of it a gateway holds. Above 0, offer "Give back" with that amount:
+  `POST /admin/orders/{id}/payments/excess-refund` (`orders.process`, no body, an `Idempotency-Key`) gives it back
+  and the order stays paid. 409 `order_payment.no_excess_held`: read the order again. The event `paid_above_total` says a payment
+  arrived for more than the order cost by then.
+- **A gateway that does not give back.** 502 from a refund, an excess refund or a cancel: `order_payment.refund_refused` (nothing
+  went back), `order_payment.refund_refused_in_part` (some did: read the order again) or `order_payment.refund_unanswered`
+  (nobody knows: do not offer the button again; the next press is 409 `refund_resolution.attempt_unanswered` until it is decided).
 - **Payments at the desk.** An order with nothing owed is 409 `checkout.order_not_payable`; more than the
   balance is 422 `order_desk.payment_exceeds_owed`. A draft, an ended or a closed order takes no money
   (409 `order_payment.order_draft`, `…order_ended`, `…order_closed`); `effectiveAt` in the future or past
@@ -1035,15 +1050,15 @@ leaves what one location holds, with `quantityAtLocation`: show it beside the to
 
 - **Show a reason by `label` and edit it by `name`** (#212): `label` is the shipped name in the reader's language, or
   the operator's own word (`labelKey` null); a form that puts `label` into `name` stores a translation. The
-  kinds' `meaning` is in the reader's language too: use it as the help text of the kind.
+  kinds' `label` and `meaning` are in the reader's language too: the name of the kind, and its help text.
 - **A unit's ledger**: `GET /admin/inventory/units/{id}/movements` (experimental), newest first, each
-  with reason, who recorded it (null for the system) and the document; `balance` is the total whatever
+  with reason, place (`location`), who recorded it (null for the system) and the document; `balance` is the total whatever
   the filter.
 - **Stock locations** (experimental, `inventory.config`): the list with `?includeRetired=true`, retired ones
   greyed. Add with a key and a name (`POST /admin/inventory/locations`; the key is chosen once: say so),
   rename, retire and bring back (`PATCH …/locations/{id}`). Retiring is 409 for the default one (offer no
   button), one that holds stock (`inventory.location_holds_stock`, `details.units`: link to the stock
-  list with its `locationId`) and one being counted.
+  list with its `locationId` and `includeRetired=true`: what holds it there may be a retired unit) and one being counted.
 - **Move stock between locations**: a form with unit, from, to and quantity, the locations from
   `GET /admin/inventory/locations` (experimental, the default first), narrowed to the unit's `organizationId`.
   With only the default there, offer "Add a location" instead.
@@ -1064,7 +1079,8 @@ leaves what one location holds, with `quantityAtLocation`: show it beside the to
   `inventory.warranty_not_found` when none is registered.
 - **Stocktakes**: with more than one location, ask which is counted (`stockLocationId`, the default one
   preselected) and name it on the count's page and list (`location`; null on a count opened before 1.0.0-rc.5,
-  which is of every place, #358). A unit on another open count of the same location is 409 `inventory.stocktake_unit_already_counted`; units
+  which is of every place, #358). A unit on another open count of the same location is 409 `inventory.stocktake_unit_already_counted`:
+  link to the count in `details.stocktake` (`id`, `note`, `openedBy`, `location`); units
   that cannot be counted are 422 `inventory.stocktake_units_not_countable` (`details.productUnitIds`); a batch
   with counts of units not on this count is 422 `inventory.stocktake_line_not_in_count`, all of them in
   `details.lines`, and none of it is kept (#267). A
@@ -1239,8 +1255,10 @@ The writes (#182 C5b):
   first"), `…/release`, and `…/assign { assigneeId?, departmentId?, note }`; a move to another team
   needs a note. A release and an assignment answer the conversation, and `moved: null`; when the move
   took it out of the operator's sight (a team they are not on, without `helpdesk:oversee`) every part
-  is null and `moved: { conversationId, assigneeId, departmentId }` says where it went (#333): say
-  "Moved to <team>", drop the row and close the conversation, never an error. Fill the assignee picker from `GET /admin/helpdesk/operators?conversationId={id}`
+  is null and `moved: { conversationId, assigneeId, departmentId, department: { id, name } }` says where it went (#333): say
+  "Moved to <team>" by `moved.department.name`, drop the row and close the conversation, never an error. Fill the team picker from
+  `GET /admin/helpdesk/departments` (the active teams, for whoever works a conversation) and the assignee picker from
+  `GET /admin/helpdesk/operators?conversationId={id}`
   (with `departmentId` when the team changes, #183): for a lead (`helpdesk:assign`) whoever it lists,
   the assignment accepts, and anyone else is the 422 `helpdesk.assignee_not_eligible`, so offer
   exactly those rows. An agent without `helpdesk:assign` may only hand over the live chat they serve,
@@ -1324,8 +1342,8 @@ only here: a lead sets it.
 Teams tab listing the organisation's teams, each opening these settings, and the same as a Helpdesk
 tab of a team's page (`helpdesk:configure`). The item asks `helpdesk_settings.list`, so a configurer
 who works no queue (no `engagement.helpdesk`) still reaches it. The team list is
-`GET /admin/departments`, which asks `departments.list`: hide the Teams tab without it (no helpdesk
-route lists teams yet). **Rights:** `helpdesk_settings.list` for the item and the widgets; listing
+`GET /admin/departments`, which asks `departments.list`: hide the Teams tab without it (the
+desk's own `GET /admin/helpdesk/departments` lists only active teams, for `helpdesk:work`). **Rights:** `helpdesk_settings.list` for the item and the widgets; listing
 the teams needs `departments.list`; choosing an operator to set a limit uses the picker
 (`GET /admin/helpdesk/operators`), which needs `helpdesk:work`. The organisation's admin holds all
 three. The routing strategy, a picker of
@@ -1446,7 +1464,9 @@ before the first firing): show a skipped or failed firing from it, not from `las
 (`anomalyRule`, or null): show it, and send null to remove it; an edit that leaves it out keeps it (#349). The CSV of a
 report is metered (30 an hour per operator, then 429 `report.csv_too_often` with `Retry-After`). A
 schedule's recipient must be an active member of its organisation (400
-`report_schedule.recipient_not_permitted`). Labels, descriptions, columns, series and the catalogue's
+`report_schedule.recipient_not_permitted`, with every one of them in `details.recipients [{userId, name}]`: mark each).
+A schedule says whose it is (`organization {id, name}`): on one of another organisation offer no change, but "act in
+<name>" (a write is 403 `report_schedule.of_another_organization`). Labels, descriptions, columns, series and the catalogue's
 `categories` (the picker's headings, in order) come in the request's language (#20 D14); a `labelKey`
 or `descriptionKey` of null marks a literal.
 

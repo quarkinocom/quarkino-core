@@ -76,6 +76,7 @@ export const unitMovementListResponseSchema = {
           "documentType",
           "documentId",
           "inventoryItemId",
+          "location",
         ],
         properties: {
           id: { type: "string" },
@@ -100,6 +101,17 @@ export const unitMovementListResponseSchema = {
           documentId: { type: ["string", "null"] },
           /** The piece that moved, for a unit tracked by serial. */
           inventoryItemId: { type: ["string", "null"] },
+          location: {
+            type: "object",
+            additionalProperties: false,
+            required: ["id", "key", "name"],
+            properties: {
+              id: { type: "string" },
+              key: { type: "string" },
+              name: { type: "string" },
+            },
+            description: "The place it came into or left, a retired one included.",
+          },
         },
       },
     },

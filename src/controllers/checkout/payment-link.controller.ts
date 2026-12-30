@@ -7,6 +7,7 @@ import { startPaymentForOrder } from "../../services/checkout/payment.service.js
 import { findOrderById } from "../../repositories/order/order.repository.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../../services/audit/audit.service.js";
 import { NotFoundError } from "../../utils/app-error.js";
+import { owedMinorOf } from "../../services/order/money-by-hand.js";
 
 /**
  * The public landing for a payment link (M39 T39.5a).
@@ -51,6 +52,7 @@ export async function postPaymentLinkLanding(
   // Through the SAME payment flow a storefront customer uses, so settlement,
   // the webhook, the invoice and the workflow are identical (AC6). The link's
   // only job was to prove the bearer may pay this order.
+  const owedCents = await owedMinorOf(order);
   const session = await startPaymentForOrder(order.id, null, true);
   await markPaymentLinkUsed(resolved.linkId);
   await recordAudit(
@@ -69,7 +71,7 @@ export async function postPaymentLinkLanding(
     .code(200)
     .send({
       orderNumber: order.orderNumber,
-      amountCents: order.totalCents - order.walletAppliedCents - order.paidCents,
+      amountCents: owedCents,
       currency: order.currency,
       clientSecret: session.clientSecret,
       publishableKey: session.publishableKey,

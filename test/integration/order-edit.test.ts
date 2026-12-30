@@ -19,7 +19,8 @@ const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../hel
 const { rootReach } = await import("../helpers/access.js");
 const { createOrder } = await import("../../src/repositories/order/order.repository.js");
 const { bustWorkflowCache } = await import("../../src/services/order/workflow/workflow.service.js");
-const { orderEditPolicy, settlementOf, addLineToOrder, removeLineFromOrder, setOrderAddress } =
+const { settlementOf } = await import("../../src/services/order/order-settlement.js");
+const { orderEditPolicy, addLineToOrder, removeLineFromOrder, setOrderAddress } =
   await import("../../src/services/order/order-edit.service.js");
 
 /**
@@ -141,7 +142,7 @@ describe("editing a placed order (M39 T39.1j)", () => {
     expect(row.subtotalCents).toBe(125000);
     // Nothing has been paid, so the whole thing is owed — and nothing was
     // collected by the edit.
-    expect(res.json().settlement).toEqual({ owedCents: 125000, refundableCents: 0 });
+    expect(res.json().settlement).toMatchObject({ owedCents: 125000, refundableCents: 0 });
     expect(await prisma.paymentTransaction.count()).toBe(0);
   });
 
@@ -151,7 +152,7 @@ describe("editing a placed order (M39 T39.1j)", () => {
 
     const res = await addLine(order.id, { unitPriceCents: 30000 });
     expect([res.statusCode, res.body]).toEqual([201, res.body]);
-    expect(res.json().settlement).toEqual({ owedCents: 30000, refundableCents: 0 });
+    expect(res.json().settlement).toMatchObject({ owedCents: 30000, refundableCents: 0 });
 
     const row = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
     // It does NOT read as fully paid any more — but nothing was charged.
@@ -175,7 +176,7 @@ describe("editing a placed order (M39 T39.1j)", () => {
       headers: H(),
     });
     expect([res.statusCode, res.body]).toEqual([200, res.body]);
-    expect(res.json().settlement).toEqual({ owedCents: 0, refundableCents: 100000 });
+    expect(res.json().settlement).toMatchObject({ owedCents: 0, refundableCents: 100000 });
 
     // No refund was issued. Recording what is owed back and actually sending it
     // are different acts, and only one of them happened.
@@ -428,19 +429,17 @@ describe("editing a placed order (M39 T39.1j)", () => {
       stockCommitted: true,
       customerVisible: true,
     };
-    expect(orderEditPolicy(state, { invoiceNumber: null, closedAt: null })).toMatchObject({
+    expect(orderEditPolicy(state, { invoiced: false, closedAt: null })).toMatchObject({
       mayEditLines: true,
       amountChangesNeedSettlement: true,
       stockFollows: true,
     });
     expect(
-      orderEditPolicy({ ...state, fulfilled: true }, { invoiceNumber: null, closedAt: null }),
+      orderEditPolicy({ ...state, fulfilled: true }, { invoiced: false, closedAt: null }),
     ).toMatchObject({
       mayEditLines: false,
     });
-    expect(
-      orderEditPolicy(null, { invoiceNumber: null, closedAt: null }).refusedBecause,
-    ).toBeTruthy();
+    expect(orderEditPolicy(null, { invoiced: false, closedAt: null }).refusedBecause).toBeTruthy();
   });
 
   // --- #756: an operator's edit leaves a record ------------------------------

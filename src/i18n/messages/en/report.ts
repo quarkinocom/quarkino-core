@@ -69,6 +69,8 @@ export const enReport: Readonly<Record<string, string>> = {
   // without an id leaves the operator hunting through a list for something
   // they cannot describe.
   "report_schedule.not_found": "That schedule does not exist.",
+  "report_schedule.of_another_organization":
+    "This schedule belongs to another organisation. Act in that organisation to change it.",
   "report_schedule.run_failed": "The last run delivered to nobody.",
   "report_schedule.run_partial": "The last run was not delivered to every recipient.",
   "report_schedule.run_skipped": "The last run was skipped.",
@@ -79,7 +81,7 @@ export const enReport: Readonly<Record<string, string>> = {
   "report_schedule.no_recipients":
     "A schedule needs at least one recipient. A report nobody receives is a job that runs for nothing.",
   "report_schedule.recipient_not_permitted":
-    "The account {recipient} may not run this report, so it may not be sent its figures either.",
+    "These people may not run this report, so they may not be sent its figures either: {recipients}.",
   // --- anomaly alerts (M59 T59.3, #403) -------------------------------------
   //
   // Every refusal names the thing that is wrong AND what would be right. A

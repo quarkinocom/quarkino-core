@@ -170,7 +170,7 @@ describe("order refund attempts (#667)", () => {
       outcome: "SUCCEEDED",
       providerKey: "fake",
       providerRef: `pi_${order.id}`,
-      idempotencyKey: claim!.idempotencyKey,
+      idempotencyKey: claim!.parts[0]!.idempotencyKey,
       failureReason: null,
     });
     expect(attempt!.answeredAt).toBeInstanceOf(Date);
@@ -386,7 +386,7 @@ describe("order refund attempts (#667)", () => {
     // Same key on both, which is what makes the GATEWAY dedupe a call that had
     // in fact arrived (#573) — the ledger splitting them does not change what
     // was sent.
-    expect(rows.every((r) => r.idempotencyKey === retried!.idempotencyKey)).toBe(true);
+    expect(rows.every((r) => r.idempotencyKey === retried!.parts[0]!.idempotencyKey)).toBe(true);
     // And the successful row does not inherit the refusal.
     expect(rows[1]!.failureReason).toBeNull();
     // The invariant still holds: FAILED contributes nothing.

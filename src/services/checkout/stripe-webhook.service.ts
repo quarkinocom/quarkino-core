@@ -12,12 +12,15 @@ import {
 } from "../order/workflow/transition.service.js";
 import { resolveOrderState } from "../order/workflow/workflow.service.js";
 import {
+  NOT_APPLIED_FLAG,
   PAYMENTS_UNRECORDED_GATEWAY_EVENT,
+  findPaymentTransactionByProviderRef,
   refuseUnrecordedConfirmation,
   type UnrecordedGatewayEvent,
 } from "../../modules/payments/public/index.js";
 import { orderAmountDue } from "../order/order-payable-kind.js";
 import { recordGatewayRefundNotice } from "../order/refund-claim.js";
+import { wasSettled } from "../order/money-by-hand.js";
 import { defineDecorator } from "../decoration/define.js";
 import { logger } from "../../lib/logger.js";
 
@@ -52,13 +55,32 @@ async function orderForIntent(event: UnrecordedGatewayEvent): Promise<OrderWithD
   return event.providerRef ? findOrderByPaymentIntentId(event.providerRef) : null;
 }
 
+/**
+ * The order a refunded charge was taken for: the one that names it, else the one
+ * the ledger says it paid (#79: an order paid again after an edit names its first
+ * charge only). A payment that was not applied to its order is not the order's.
+ */
+async function orderOfCharge(providerRef: string): Promise<OrderWithDetail | null> {
+  const named = await findOrderByPaymentIntentId(providerRef);
+  if (named) return named;
+  const paid = await findPaymentTransactionByProviderRef(providerRef);
+  if (paid?.relatedType !== "order" || !paid.relatedId || paid.status !== "CONFIRMED") return null;
+  return paid.opsFlag === NOT_APPLIED_FLAG ? null : findOrderById(paid.relatedId);
+}
+
 async function onPaymentSucceeded(event: UnrecordedGatewayEvent): Promise<boolean> {
   const order = await orderForIntent(event);
   if (!order) return false;
   if (order.paymentStatus === "PAID") return true; // already settled (idempotent)
 
-  const owed = orderAmountDue(order);
+  const owed = await orderAmountDue(order);
+  // The charge that settled it, told again after an edit left it owing (#79).
+  const settled = wasSettled(order);
+  if (settled && event.providerRef === order.paymentIntentId) return true;
   if (
+    // Every payment of a balance is on the ledger before its gateway is asked, so
+    // one that is not is put to an operator, and never to the settling move.
+    settled ||
     event.amountMinor !== owed.amountMinor ||
     event.currencyCode?.trim().toUpperCase() !== owed.currencyCode.trim().toUpperCase()
   ) {
@@ -131,7 +153,7 @@ async function onPaymentFailed(event: UnrecordedGatewayEvent): Promise<boolean> 
  * refund call would fail — or worse, succeed.
  */
 async function onChargeRefunded(event: UnrecordedGatewayEvent): Promise<boolean> {
-  const order = event.providerRef ? await findOrderByPaymentIntentId(event.providerRef) : null;
+  const order = event.providerRef ? await orderOfCharge(event.providerRef) : null;
   if (!order) return false;
   // An order already refunded is not looked at again. That also leaves alone
   // a row refunded before the notice wrote its whole figure, which a redelivered
@@ -151,7 +173,11 @@ async function onChargeRefunded(event: UnrecordedGatewayEvent): Promise<boolean>
   // for what the notice adds; the whole then moves the order. The verdict is
   // the locked one: a refund we started was counted when it was claimed, so its
   // notice adds nothing and still moves the order once the card's part is back.
-  const verdict = await recordGatewayRefundNotice(order.id, event.amountMinor ?? null);
+  const verdict = await recordGatewayRefundNotice(
+    order.id,
+    event.amountMinor ?? null,
+    event.providerRef ?? undefined,
+  );
   if (!verdict?.whole) return true;
 
   const options = await availableTransitions(order.stateKey, {

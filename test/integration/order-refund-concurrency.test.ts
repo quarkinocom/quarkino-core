@@ -342,7 +342,7 @@ describe("concurrent card refunds (#573)", () => {
     expect(refunds).toHaveLength(0);
     expect(await refundedCentsOf(order.id)).toBe(6000);
 
-    await decide(claim!.attemptId, "FAILED");
+    await decide(claim!.parts[0]!.attemptId, "FAILED");
     await refundOrderPayment(order.id);
     expect(refunds.map((r) => r.amountMinor)).toEqual([10000]);
     expect(await refundedCentsOf(order.id)).toBe(10000);

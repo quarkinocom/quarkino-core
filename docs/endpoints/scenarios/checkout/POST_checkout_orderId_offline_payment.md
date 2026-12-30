@@ -83,3 +83,12 @@ method was handed the first one's row. It is keyed by the method and how many of
 the order ended without money: a double click while one is open returns it, a refused transfer can
 be sent again, and each method is an attempt of its own. A receipt is still filed against the
 latest offline attempt.
+
+## A transfer for the balance of an order that was paid (#79)
+
+| #   | Given / When                                                                 | Then                                                                          | Class |
+| --- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ----- |
+| B1  | 🔴 an order paid by card, owing 250; then, that transfer confirmed, owing 40 | 201 each time, an attempt of its own for the balance, not the confirmed one's | happy |
+
+An open transfer with no receipt, for another amount than is owed now, is closed and replaced; one with a
+receipt is the operator's to decide. Tested in `test/integration/order-balance-online.test.ts`.

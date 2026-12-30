@@ -66,3 +66,13 @@ holds that line.
 | L2  | 🔴 `/pay/{token}`                                       | 201, `url` is `storefront_url` with that path and this token; no list repeats it | happy    |
 | L3  | 🔴 a paid order, with `replaceExisting` and a live link | 409 `checkout.order_not_payable`; the live link is not revoked                   | conflict |
 | L4  | 🔴 a cancelled order                                    | 409 `order_payment.order_ended`                                                  | conflict |
+
+## The balance of an order that was paid (#79)
+
+Tested in `test/integration/order-balance-online.test.ts`.
+
+| #   | Given / When                                          | Then                                                                          | Class     |
+| --- | ----------------------------------------------------- | ----------------------------------------------------------------------------- | --------- |
+| B1  | 🔴 paid, then edited until it owes 250                | 201 with `amountCents: 250`; the state does not matter while it has not ended | happy     |
+| B2  | 🔴 the same order delivered, closed, or a draft again | 409; nothing minted                                                           | conflict  |
+| B3  | 🔒 an operator of another organisation                | 404; nothing minted                                                           | ownership |

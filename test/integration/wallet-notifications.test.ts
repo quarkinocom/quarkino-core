@@ -82,7 +82,13 @@ describe("wallet balance notifications (T29.18)", () => {
     expect(notifyMock.notify).toHaveBeenCalledTimes(1);
     const [event, ctx, opts] = notifyMock.notify.mock.calls[0]!;
     expect(event).toBe("wallet.credited");
-    expect(ctx).toMatchObject({ amount: "50.00", currency: "EUR", balance: "50.00" });
+    expect(ctx).toMatchObject({
+      amount: "50.00",
+      currency: "EUR",
+      balance: "50.00",
+      formattedAmount: "EUR 50.00",
+      formattedBalance: "EUR 50.00",
+    });
     expect(opts.user).toBe("buyer@x.com");
     expect(opts.dedupeKey).toMatch(/^wallet-entry:/);
     // No secret leaks into the payload.
