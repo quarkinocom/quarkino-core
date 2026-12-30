@@ -29,7 +29,7 @@ The requester's name, email, phone and locale are the snapshot the conversation 
 
 `related` (#340) names the closed ticket this one was opened from and those opened from it, by conversation id and number, each through the same predicate: one that went to another team is left out (S17), so it tells nothing a list would not.
 
-Operators appear by `{ id, firstName, lastName }` only: the assignee and the session's agent. Participants come with the participants' routes (C5b).
+Operators appear by `{ id, firstName, lastName }` only: the assignee and the session's agent. Participants come with the participants' routes (C5b); `conversation.following` (#368) says only whether the caller is one who follows it: not a colleague's following, and not a mention, which is a participant row too (`conversation-participants.test.ts`).
 
 | #   | Given / When                                                                                  | Then                                                                                                               | Class      |
 | --- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------- |

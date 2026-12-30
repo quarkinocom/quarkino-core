@@ -100,3 +100,30 @@ describe("DELETE /admin/helpdesk/conversations/{id}/participants — unfollow", 
     expect(await auditOf("helpdesk.conversation.unfollowed")).toHaveLength(1);
   });
 });
+
+describe("GET /admin/helpdesk/conversations/{id} — whether the caller follows it (#368)", () => {
+  const following = async (id: string, headers: Record<string, string>) => {
+    const res = await app.inject({ method: "GET", url: `${DESK}/${id}`, headers });
+    expect(res.statusCode, res.body.slice(0, 300)).toBe(200);
+    return res.json().conversation.following as unknown;
+  };
+
+  it("is the caller's own: a colleague who follows it does not make them follow", async () => {
+    const { a, t, agent, c } = await world();
+    const colleague = await operator(app, a, ["helpdesk:work"], [t]);
+    expect(await following(c.id, agent.headers)).toBe(false);
+    await follow(c.id, agent.headers, "POST");
+    expect(await following(c.id, agent.headers)).toBe(true);
+    expect(await following(c.id, colleague.headers)).toBe(false);
+    await follow(c.id, agent.headers, "DELETE");
+    expect(await following(c.id, agent.headers)).toBe(false);
+  });
+
+  it("does not read a mention as following", async () => {
+    const { agent, c } = await world();
+    await prisma.helpdeskParticipant.create({
+      data: { conversationId: c.id, userId: agent.id, role: "mentioned" },
+    });
+    expect(await following(c.id, agent.headers)).toBe(false);
+  });
+});

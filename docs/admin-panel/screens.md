@@ -1188,7 +1188,7 @@ phone. The screen should not offer a link to a ticket for it. A signed-in sender
 
 ### `forms`
 
-**Nav** `engagement.forms`. Forms and reusable form fields. A form's own read says which content types open
+**Nav** `engagement.forms`. Forms and reusable form fields. `GET /admin/forms/?slug=` finds the one a setting or a content type names by its slug. A form's own read says which content types open
 their enquiries with it, and whether the helpdesk opens tickets from it (`usedBy`): show it before it is switched off, and say that a page of the
 storefront is not in it. Before a question is changed or deleted, ask
 `GET /admin/form-fields/{id}/forms` and list the forms that carry it (`status`, `required`, the real
@@ -1308,7 +1308,7 @@ priority, subject }`, each with `If-Match` (the conversation's `version`, the ti
   `updatedAt`); a 409 `helpdesk.conflict` means somebody else changed it: reload and re-apply.
   Statuses the ticket cannot take are a 409 `helpdesk.invalid_transition`. SOLVED keeps the
   conversation open (a reply is still taken); CLOSED, reached by `auto_close`, is final and read only.
-- **Follow, spam, bulk**: `POST`/`DELETE …/participants`; `…/spam { isSpam }` (`moderate`);
+- **Follow, spam, bulk**: `POST`/`DELETE …/participants`, one button, by `conversation.following`; `…/spam { isSpam }` (`moderate`);
   `POST /conversations/bulk { action, ids, params }` answers one result per id: show the failures
   beside their rows, never as one error. A row moved out of the operator's sight is `ok: true`: drop it.
 - **A guest's new link** (#182 C11): on a guest's ticket (no `requesterUserId`, an address), a
@@ -1542,7 +1542,7 @@ headers stay English, and a column's `key` joins the two (#20 D14).
 
 ### `imports`
 
-**Nav** `data.imports`. Template, upload, preview with a result per row, then apply. Ask for each of `columnParams` first, by its `label`. Never skip the preview. An entry row whose tax
+**Nav** `data.imports`. Template, upload, preview with a result per row, then apply. Ask for each of `columnParams` first, by its `label`. Mark the `required` columns; where `matchAnyOf` is true, say that one of `matchColumns` is enough. Never skip the preview. An entry row whose tax
 class is not there or is retired is an error on `field:tax_class` (`tax.class_not_found`, `tax.class_inactive`). A customer row
 that changes a phone leaves that number unverified (#253): say so on the preview of such a row. It may carry the
 default address (#66); one the customer made or changed is not overwritten, and the row says so with

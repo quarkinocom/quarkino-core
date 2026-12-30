@@ -266,8 +266,14 @@ const requesterSchema = namedSchema("HelpdeskRequester", {
 const conversationDetailSchema = namedSchema("HelpdeskConversation", {
   type: "object",
   additionalProperties: false,
-  properties: { ...conversationProperties },
-  required: CONVERSATION_REQUIRED,
+  properties: {
+    ...conversationProperties,
+    following: {
+      type: "boolean",
+      description: "Whether the caller follows it (`POST` and `DELETE …/participants`).",
+    },
+  },
+  required: [...CONVERSATION_REQUIRED, "following"],
 } as const);
 
 const messageSchema = namedSchema("HelpdeskMessage", {

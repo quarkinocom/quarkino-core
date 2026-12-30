@@ -302,7 +302,10 @@ async function conversationDetail(
     ? await findVisibleFollowUps(scope, conversation.id, parts.ticket)
     : { followUpOf: null, followUps: [] };
   return {
-    conversation: conversationFields(conversation, assignee, parts.readSeq),
+    conversation: {
+      ...conversationFields(conversation, assignee, parts.readSeq),
+      following: parts.following,
+    },
     ticket: parts.ticket,
     related,
     session: session
