@@ -1,6 +1,6 @@
-import { findProductEntriesForDisplay } from "../../repositories/cart/cart.repository.js";
+import { findProductsForDisplay } from "../../repositories/catalog/product-display.repository.js";
 import { findContentTypeByKey } from "../../modules/content/public/content-types.js";
-import { PRODUCT_TYPE_KEY, productImagesOf } from "../catalog/catalog-read.service.js";
+import { picturedIn, PRODUCT_TYPE_KEY, productImagesOf } from "../catalog/catalog-read.service.js";
 import type { ProductImage } from "../catalog/catalog-view.js";
 import { optionAxesOf } from "../catalog/variant-read.js";
 import { entryPathsOf } from "../../modules/content/public/readers.js";
@@ -15,6 +15,7 @@ export interface CartLineOption {
 }
 
 export interface DisplayedCartLine extends Omit<ResolvedCartLine, "variant"> {
+  maxPerOrder: number | null;
   image: ProductImage | null;
   path: string;
   variant?: NonNullable<ResolvedCartLine["variant"]> & { options: CartLineOption[] };
@@ -35,17 +36,18 @@ export async function displayCartLines(
   baseUrl: string,
 ): Promise<DisplayedCartLine[]> {
   if (lines.length === 0) return [];
-  const rows = await findProductEntriesForDisplay(lines.map((line) => line.productId));
+  const rows = await findProductsForDisplay(lines.map((line) => line.productId));
   const used = new Set(lines.flatMap((line) => Object.keys(line.variant?.optionValues ?? {})));
   const type = used.size > 0 ? await findContentTypeByKey(PRODUCT_TYPE_KEY) : null;
   const [images, paths, axes] = await Promise.all([
-    productImagesOf(rows, baseUrl),
+    productImagesOf(rows, baseUrl, picturedIn(rows)),
     entryPathsOf(rows),
     type ? optionAxesOf(type, used, locale) : [],
   ]);
 
   return lines.map(({ variant, ...line }) => ({
     ...line,
+    maxPerOrder: line.maxPerOrder ?? null,
     image: images.get(line.productId) ?? null,
     path: paths.get(line.productId) ?? `/${line.slug}`,
     ...(variant

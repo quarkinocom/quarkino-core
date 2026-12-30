@@ -54,12 +54,14 @@ export { PRODUCT_TYPE_KEY };
 export async function productImagesOf(
   rows: readonly { id: string; data: unknown }[],
   baseUrl = "",
+  /** Which of the featured assets exist, where the caller's own read said so. */
+  known?: ReadonlySet<string>,
 ): Promise<Map<string, ProductImage | null>> {
   const dataOf = (row: { data: unknown }) => (row.data ?? {}) as Record<string, unknown>;
   const ids = [
     ...new Set(rows.map((r) => featuredAssetId(dataOf(r))).filter((id): id is string => !!id)),
   ];
-  const present = await findPresentAssetIds(ids);
+  const present = known ?? (await findPresentAssetIds(ids));
   return new Map(
     rows.map((row) => {
       const data = dataOf(row);
@@ -73,6 +75,15 @@ export async function productImagesOf(
     }),
   );
 }
+
+/** The featured assets these rows were read with, for {@link productImagesOf}. */
+export const picturedIn = (rows: readonly { data: unknown; pictured: boolean }[]) =>
+  new Set(
+    rows.flatMap((row) => {
+      const id = row.pictured ? featuredAssetId(row.data) : null;
+      return id ? [id] : [];
+    }),
+  );
 
 export async function listProductCards(
   input: ProductSearchInput,

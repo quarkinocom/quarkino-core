@@ -1422,10 +1422,6 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
   "cart.repository.ts → findCartWalletHoldKey":
     "one column of the cart the checkout already resolved for its caller, by that cart's id: where the " +
     "search for its next wallet hold key starts. No id comes off a request.",
-  "cart.repository.ts → findProductEntriesForDisplay":
-    "the picture and the address of the lines a cart already holds, read by the ids of those lines. " +
-    "The cart's organisation bounds what could get in there, applied where the line is added, as for " +
-    "`findProductEntriesByIds`, which prices the same lines.",
   "unit-offer-change.repository.ts → findPublishedPagesOf":
     "names, in its `commerce.unit.availabilityChanged` event, the pages of the products whose units " +
     "moved: read by the translation groups the drain just took, in its own transaction. The worker " +
@@ -2006,8 +2002,6 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
   // which matched the row inside its organisation's rows: each names a product it already holds.
   // Only the checkout, for the cart it is placing an order from.
   "cart.repository.ts → findCartWalletHoldKey": ["src/services/checkout/checkout.service.ts"],
-  // Only the cart's own answer, over the lines the cart holds.
-  "cart.repository.ts → findProductEntriesForDisplay": ["src/services/cart/cart-line-display.ts"],
   // Only the worker's drain, over the groups it took.
   "unit-offer-change.repository.ts → findPublishedPagesOf": [
     "src/services/inventory/unit-offer-changes.service.ts",
