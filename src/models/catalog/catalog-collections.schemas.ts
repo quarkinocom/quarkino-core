@@ -33,7 +33,7 @@ const imageSchema = {
 
 const collectionCardSchema = {
   type: "object",
-  required: ["id", "slug", "title", "cover", "excerpt"],
+  required: ["id", "slug", "title", "cover", "excerpt", "parentId"],
   properties: {
     id: {
       type: "string",
@@ -43,6 +43,12 @@ const collectionCardSchema = {
     title: { type: "string" },
     cover: imageSchema,
     excerpt: { type: ["string", "null"] },
+    parentId: {
+      type: ["string", "null"],
+      description:
+        "The `id` of the collection it is filed under (the entry's parent), for a tree; null at the " +
+        "root, and where visitors may not read the parent. It may be on another page of the list.",
+    },
   },
 } as const;
 

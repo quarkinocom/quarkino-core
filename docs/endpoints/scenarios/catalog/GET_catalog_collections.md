@@ -48,6 +48,7 @@ next reader. Both answers carry `Vary: Cookie, Authorization`. Proved in
 | ---- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----- |
 | S27  | an instance with no collections, then one published                                    | 200 empty first, then the published collection                                                                | list  |
 | S27a | a collection with one member of two products; the card's `id` sent as `?collectionId=` | the card's `id` is the collection's entry id, and the list holds the member alone                             | happy |
+| S27b | a collection under another, and one under a draft                                      | `parentId` is the parent's `id`; null at the root and under the draft                                         | happy |
 | S28  | 🔒 the same URL as a guest, then signed in (F-057)                                     | guest: the public directive; signed in: `private, max-age=0, no-store`; `Vary: Cookie, Authorization` on both | happy |
 
 **Not applicable:** `validation` (paging only), `round-trip` (read-only), `unauth` and `forbidden`
