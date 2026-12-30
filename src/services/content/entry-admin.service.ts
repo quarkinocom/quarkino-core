@@ -52,6 +52,7 @@ import {
   holdTaxClassFor,
   taxClassExists,
   taxClassIsChoosable,
+  taxClassProblem,
 } from "../commerce/tax/tax.service.js";
 import { assertEntryPriceFieldsValid } from "../catalog/price-validation.js";
 import { resolveGeneratedProductCode } from "../catalog/product-code.js";
@@ -401,6 +402,16 @@ async function assertEntryTaxClassValid(
       { messageKey: "validation.failed", params: { key } },
     );
   }
+}
+
+/** The same rule for a row of a file, inside the import's own transaction: the message key, or null. */
+export function importedTaxClassProblem(
+  tx: Prisma.TransactionClient,
+  key: unknown,
+  stored: unknown,
+): Promise<string | null> {
+  if (typeof key !== "string" || key === "" || key === stored) return Promise.resolve(null);
+  return taxClassProblem(tx, key);
 }
 
 export async function createEntryForAdmin(

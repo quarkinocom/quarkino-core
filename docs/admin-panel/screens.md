@@ -682,6 +682,7 @@ options from a list with `config.optionsFrom`: offer the sources of
   whole value) and `config.checksum` (`luhn` or `mod11_descending`, offered as a choice). One that is
   not valid, or on another type, is 422 on its own setting: `content.field_pattern_invalid`,
   `content.field_checksum_invalid`.
+- Saving the sale rules with a tax class that was deleted meanwhile is 422 on `tax_class`: read the options again.
 - Sale rules have their own endpoint: a `config.sale` that differs from the stored one is 422
   `content.sale_rules_have_their_own_endpoint` (use `PUT /admin/content-types/{key}/sale-rules`, where
   `null` returns a rule to inheriting and a withheld panel is 403 `sale_rules.panel_forbidden`).
@@ -1497,7 +1498,8 @@ headers stay English, and a column's `key` joins the two (#20 D14).
 
 ### `imports`
 
-**Nav** `data.imports`. Template, upload, preview with a result per row, then apply. Never skip the preview. A customer row
+**Nav** `data.imports`. Template, upload, preview with a result per row, then apply. Never skip the preview. An entry row whose tax
+class is not there or is retired is an error on `field:tax_class` (`tax.class_not_found`, `tax.class_inactive`). A customer row
 that changes a phone leaves that number unverified (#253): say so on the preview of such a row. It may carry the
 default address (#66); one the customer made or changed is not overwritten, and the row says so with
 `transfer.import.customer.address_kept`: a skipped row, and one that changed something else too (`action: "update"` with a `reason` in

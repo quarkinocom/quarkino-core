@@ -85,6 +85,18 @@ export async function holdTaxClassFor(
   if (!(await holdTaxClass(tx, classKey))) throw refusal(classKey);
 }
 
+/**
+ * Why a class may not be chosen, as a message key, or null; a class that may be
+ * is kept until the caller's transaction ends, as {@link holdTaxClassFor} keeps it.
+ */
+export async function taxClassProblem(
+  tx: Prisma.TransactionClient,
+  classKey: string,
+): Promise<"tax.class_not_found" | "tax.class_inactive" | null> {
+  if (!(await holdTaxClass(tx, classKey))) return "tax.class_not_found";
+  return (await taxClassIsChoosable(classKey)) ? null : "tax.class_inactive";
+}
+
 /** The zone an address falls into (null when nothing matches and there is no default). */
 export async function resolveTaxZone(address: TaxAddress): Promise<ZoneMatch | null> {
   const zones = await listTaxZones();
