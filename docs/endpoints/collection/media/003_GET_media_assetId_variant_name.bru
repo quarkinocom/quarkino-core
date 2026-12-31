@@ -1,0 +1,22 @@
+meta {
+  name: Stream a size of a picture, under an address that names it
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/media/:assetId/:variant/:name
+  body: none
+  auth: none
+}
+
+params:path {
+  assetId: replace-me-assetId
+  name: blue-vase.webp
+  variant: replace-me-variant
+}
+
+docs {
+  GET /media/{assetId}/{variant}/{name}
+  Tier: public-file · Auth: public
+}

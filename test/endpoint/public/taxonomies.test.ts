@@ -35,6 +35,8 @@ Object.assign(queues, makeQueueMocks());
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
+const { aPictureIn, pictureAnswer } = await import("../../helpers/assets.js");
+const { ROOT_ORGANIZATION_ID } = await import("../../../src/services/organization/constants.js");
 const { expectError, expectNoPii, expectValidationError } =
   await import("../../helpers/contract.js");
 
@@ -156,6 +158,7 @@ interface TermNode {
   name: string;
   slug: string;
   count: number;
+  icon: unknown;
   children: TermNode[];
 }
 
@@ -228,6 +231,26 @@ describe("GET /taxonomies/{key} — the vocabulary and its active tree", () => {
       terms: TermNode[];
     };
     expect(byHeader.terms[0]!.children.map((c) => c.name)).toEqual(["Alpha", "براوو"]);
+  });
+
+  it("a term's picture comes in every size, in the tree and on its page; a private one is not named", async () => {
+    const s = await seed();
+    const [shown, hidden] = [
+      await aPictureIn(ROOT_ORGANIZATION_ID),
+      await aPictureIn(ROOT_ORGANIZATION_ID, true),
+    ];
+    await prisma.term.update({ where: { id: s.alpha.id }, data: { imageAssetId: shown } });
+    await prisma.term.update({ where: { id: s.bravo.id }, data: { imageAssetId: hidden } });
+
+    const tree = (await get(`/taxonomies/${s.key}`)).json() as { terms: TermNode[] };
+    const page = (await get(`/taxonomies/${s.key}/${s.root.slug}`)).json() as {
+      children: TermNode[];
+    };
+    for (const nodes of [tree.terms[0]!.children, page.children]) {
+      expect(nodes.map((node) => node.icon)).toEqual([pictureAnswer(shown), null]);
+    }
+    const own = (await get(`/taxonomies/${s.key}/${s.alpha.slug}`)).json() as { term: TermNode };
+    expect(own.term.icon).toEqual(pictureAnswer(shown));
   });
 
   it("S5 — a disabled term is absent from the tree, with its subtree", async () => {

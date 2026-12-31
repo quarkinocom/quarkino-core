@@ -106,7 +106,7 @@ Audit `media.poster_set`, without the file's name (#331). **Order and time.** La
 | A document with a Persian name                          | 200, downloaded                                                                             | Under its Persian name; an old client shows the ASCII fallback                                                                 |
 | Seeking in a long film                                  | 200, the whole from the start                                                               | Phones that ask for parts may not play it (_unverified_ in a browser)                                                          |
 | Read again, the original                                | nothing is asked: kept a year                                                               | Its key is its content, so it cannot change                                                                                    |
-| Read again, a size at its versioned address             | nothing is asked: kept a year | A new focus or a rebuild gives the page a new address |
+| Read again, a size at its versioned address             | nothing is asked: kept a year                                                               | A new focus or a rebuild gives the page a new address                                                                          |
 | Read again, a size without its version                  | 304 while the tag matches                                                                   | A new focus or a rebuild changes the tag: the new cut                                                                          |
 | Deleted or infected since                               | 404 for new visitors                                                                        | Who has it keeps it, also proxies                                                                                              |
 | The bytes are missing in storage                        | 404 `media.media_not_found`, kept by nobody; with a fallback location set, answered from it | A broken picture, or the file ([storage locations](storage-locations.md)). `quarkino doctor` names the pictures without a file |
@@ -145,10 +145,10 @@ taken back.** An original not from caches.
 
 ## Operations told here
 
-| Operation                           | Journey | Scenario document                                                                   |
-| ----------------------------------- | ------- | ----------------------------------------------------------------------------------- |
-| `PUT /admin/media/{id}/focal-point` | J1      | [scenario](../../endpoints/scenarios/admin-media/PUT_admin_media_id_focal-point.md) |
-| `PUT /admin/media/{id}/poster`      | J2      | [scenario](../../endpoints/scenarios/admin-media/PUT_admin_media_id_poster.md)      |
-| `GET /media/{assetId}`              | J3      | [scenario](../../endpoints/scenarios/media/GET_media_assetId.md)                    |
-| `GET /media/{assetId}/{variant}`    | J3      | [scenario](../../endpoints/scenarios/media/GET_media_assetId_variant.md)            |
-| `GET /media/{assetId}/{variant}/{name}` | J3 | [scenario](../../endpoints/scenarios/media/GET_media_assetId_variant_name.md) |
+| Operation                               | Journey | Scenario document                                                                   |
+| --------------------------------------- | ------- | ----------------------------------------------------------------------------------- |
+| `PUT /admin/media/{id}/focal-point`     | J1      | [scenario](../../endpoints/scenarios/admin-media/PUT_admin_media_id_focal-point.md) |
+| `PUT /admin/media/{id}/poster`          | J2      | [scenario](../../endpoints/scenarios/admin-media/PUT_admin_media_id_poster.md)      |
+| `GET /media/{assetId}`                  | J3      | [scenario](../../endpoints/scenarios/media/GET_media_assetId.md)                    |
+| `GET /media/{assetId}/{variant}`        | J3      | [scenario](../../endpoints/scenarios/media/GET_media_assetId_variant.md)            |
+| `GET /media/{assetId}/{variant}/{name}` | J3      | [scenario](../../endpoints/scenarios/media/GET_media_assetId_variant_name.md)       |

@@ -10,7 +10,7 @@ vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
-const { anAssetIn } = await import("../../helpers/assets.js");
+const { aPictureIn, pictureAnswer } = await import("../../helpers/assets.js");
 const { countQueries } = await import("../../helpers/count-queries.js");
 const { writeEntityTranslation } = await import("../../../src/services/i18n/translation-store.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../../src/services/organization/constants.js");
@@ -54,7 +54,7 @@ describe("GET /cart/ — a line's picture, address and option words", () => {
     app.inject({ method: "GET", url: "/cart/", headers: { cookie, ...headers } });
 
   async function withPicture(id: string, alt?: string): Promise<string> {
-    const assetId = await anAssetIn(ROOT_ORGANIZATION_ID);
+    const assetId = await aPictureIn(ROOT_ORGANIZATION_ID);
     const { data } = await prisma.entry.findUniqueOrThrow({ where: { id } });
     await prisma.entry.update({
       where: { id },
@@ -141,19 +141,7 @@ describe("GET /cart/ — a line's picture, address and option words", () => {
 
     const lines = cartOf(await read(cookie)).lines;
     expect(lines.map((line) => line.image)).toEqual([
-      {
-        url: expect.stringMatching(new RegExp(`^https?://.+${assetId}`)),
-        alt: "A lamp",
-        width: 800,
-        height: 600,
-        variants: {
-          card: {
-            url: expect.stringMatching(new RegExp(`^https?://.+${assetId}/card/.+\\?v=`)),
-            width: 600,
-            height: 450,
-          },
-        },
-      },
+      { ...pictureAnswer(assetId), alt: "A lamp" },
       null,
       { url: "https://cdn.example.com/bowl.jpg" },
     ]);

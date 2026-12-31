@@ -30,10 +30,10 @@ too. What is added is the address.
 `validation`, `round-trip`, `conflict`, `unauth`/`forbidden`/`ownership`, `list`, `feature-gate`, `locale`:
 the same reasons as the route without a name.
 
-| # | Given / When | Then | Class |
-| --- | --- | --- | --- |
-| S1 | 🔴 the `url` an upload answers for `card` | 200, the bytes the plain address gives, `immutable`; a `304` with its tag is `immutable` too | happy |
-| S2 | another name, or none, with the same `v` | the same | happy |
-| S3 | 🔴 the focal point moves | a new `url`, `immutable`; the old one is 200 with today's cut and `must-revalidate` | happy |
-| S4 | `Accept-Language` and an unknown storefront key are sent | 200 with neither in `Vary`, no `Content-Language`, no cookie | happy |
-| S5 | an unknown size | 404 `media.media_variant_not_found`, never immutable, and varies by language | notfound |
+| #   | Given / When                                             | Then                                                                                         | Class    |
+| --- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------- | -------- |
+| S1  | 🔴 the `url` an upload answers for `card`                | 200, the bytes the plain address gives, `immutable`; a `304` with its tag is `immutable` too | happy    |
+| S2  | another name, or none, with the same `v`                 | the same                                                                                     | happy    |
+| S3  | 🔴 the focal point moves                                 | a new `url`, `immutable`; the old one is 200 with today's cut and `must-revalidate`          | happy    |
+| S4  | `Accept-Language` and an unknown storefront key are sent | 200 with neither in `Vary`, no `Content-Language`, no cookie                                 | happy    |
+| S5  | an unknown size                                          | 404 `media.media_variant_not_found`, never immutable, and varies by language                 | notfound |

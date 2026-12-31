@@ -1869,9 +1869,9 @@
                       "type": "integer"
                     },
                     "url": {
-                      "description": "Null when the asset is private: a variant is opened through a signed link.",
+                      "description": "Use it as it is. `v` names the bytes, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
                       "examples": [
-                        "https://api.example.com/media/clx.../card"
+                        "https://api.example.com/media/clx.../card/blue-vase.webp?v=3f9a1c0b7d2e4f68"
                       ],
                       "type": [
                         "string",
@@ -1975,9 +1975,9 @@
                   "type": "integer"
                 },
                 "url": {
-                  "description": "Null when the asset is private: a variant is opened through a signed link.",
+                  "description": "Use it as it is. `v` names the bytes, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
                   "examples": [
-                    "https://api.example.com/media/clx.../card"
+                    "https://api.example.com/media/clx.../card/blue-vase.webp?v=3f9a1c0b7d2e4f68"
                   ],
                   "type": [
                     "string",
@@ -2786,8 +2786,62 @@
               "properties": {
                 "image": {
                   "properties": {
+                    "height": {
+                      "description": "The original's, in pixels.",
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
                     "url": {
                       "type": "string"
+                    },
+                    "variants": {
+                      "additionalProperties": {
+                        "properties": {
+                          "format": {
+                            "description": "The encoding the bytes at `url` are in; absent on a variant made before it was settable, which is webp.",
+                            "enum": [
+                              "webp",
+                              "avif",
+                              "jpeg",
+                              "png"
+                            ],
+                            "type": "string"
+                          },
+                          "height": {
+                            "type": "integer"
+                          },
+                          "url": {
+                            "description": "Use it as it is. `v` names the bytes, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
+                            "examples": [
+                              "https://api.example.com/media/clx.../card/blue-vase.webp?v=3f9a1c0b7d2e4f68"
+                            ],
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "width": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "url",
+                          "width",
+                          "height"
+                        ],
+                        "type": "object"
+                      },
+                      "description": "Its sizes by name, as on `Asset`. Absent for a picture that is an address somewhere else.",
+                      "type": "object"
+                    },
+                    "width": {
+                      "description": "The original's, in pixels.",
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -2840,8 +2894,62 @@
                     "alt": {
                       "type": "string"
                     },
+                    "height": {
+                      "description": "The original's, in pixels.",
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
                     "url": {
                       "type": "string"
+                    },
+                    "variants": {
+                      "additionalProperties": {
+                        "properties": {
+                          "format": {
+                            "description": "The encoding the bytes at `url` are in; absent on a variant made before it was settable, which is webp.",
+                            "enum": [
+                              "webp",
+                              "avif",
+                              "jpeg",
+                              "png"
+                            ],
+                            "type": "string"
+                          },
+                          "height": {
+                            "type": "integer"
+                          },
+                          "url": {
+                            "description": "Use it as it is. `v` names the bytes, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
+                            "examples": [
+                              "https://api.example.com/media/clx.../card/blue-vase.webp?v=3f9a1c0b7d2e4f68"
+                            ],
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "width": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "url",
+                          "width",
+                          "height"
+                        ],
+                        "type": "object"
+                      },
+                      "description": "Its sizes by name, as on `Asset`. Absent for a picture that is an address somewhere else.",
+                      "type": "object"
+                    },
+                    "width": {
+                      "description": "The original's, in pixels.",
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -3108,8 +3216,62 @@
                     "alt": {
                       "type": "string"
                     },
+                    "height": {
+                      "description": "The original's, in pixels.",
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
                     "url": {
                       "type": "string"
+                    },
+                    "variants": {
+                      "additionalProperties": {
+                        "properties": {
+                          "format": {
+                            "description": "The encoding the bytes at `url` are in; absent on a variant made before it was settable, which is webp.",
+                            "enum": [
+                              "webp",
+                              "avif",
+                              "jpeg",
+                              "png"
+                            ],
+                            "type": "string"
+                          },
+                          "height": {
+                            "type": "integer"
+                          },
+                          "url": {
+                            "description": "Use it as it is. `v` names the bytes, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
+                            "examples": [
+                              "https://api.example.com/media/clx.../card/blue-vase.webp?v=3f9a1c0b7d2e4f68"
+                            ],
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "width": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "url",
+                          "width",
+                          "height"
+                        ],
+                        "type": "object"
+                      },
+                      "description": "Its sizes by name, as on `Asset`. Absent for a picture that is an address somewhere else.",
+                      "type": "object"
+                    },
+                    "width": {
+                      "description": "The original's, in pixels.",
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -5011,8 +5173,62 @@
               "alt": {
                 "type": "string"
               },
+              "height": {
+                "description": "The original's, in pixels.",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
               "url": {
                 "type": "string"
+              },
+              "variants": {
+                "additionalProperties": {
+                  "properties": {
+                    "format": {
+                      "description": "The encoding the bytes at `url` are in; absent on a variant made before it was settable, which is webp.",
+                      "enum": [
+                        "webp",
+                        "avif",
+                        "jpeg",
+                        "png"
+                      ],
+                      "type": "string"
+                    },
+                    "height": {
+                      "type": "integer"
+                    },
+                    "url": {
+                      "description": "Use it as it is. `v` names the bytes, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
+                      "examples": [
+                        "https://api.example.com/media/clx.../card/blue-vase.webp?v=3f9a1c0b7d2e4f68"
+                      ],
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "width": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "url",
+                    "width",
+                    "height"
+                  ],
+                  "type": "object"
+                },
+                "description": "Its sizes by name, as on `Asset`. Absent for a picture that is an address somewhere else.",
+                "type": "object"
+              },
+              "width": {
+                "description": "The original's, in pixels.",
+                "type": [
+                  "integer",
+                  "null"
+                ]
               }
             },
             "required": [
@@ -11797,8 +12013,62 @@
               "alt": {
                 "type": "string"
               },
+              "height": {
+                "description": "The original's, in pixels.",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
               "url": {
                 "type": "string"
+              },
+              "variants": {
+                "additionalProperties": {
+                  "properties": {
+                    "format": {
+                      "description": "The encoding the bytes at `url` are in; absent on a variant made before it was settable, which is webp.",
+                      "enum": [
+                        "webp",
+                        "avif",
+                        "jpeg",
+                        "png"
+                      ],
+                      "type": "string"
+                    },
+                    "height": {
+                      "type": "integer"
+                    },
+                    "url": {
+                      "description": "Use it as it is. `v` names the bytes, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
+                      "examples": [
+                        "https://api.example.com/media/clx.../card/blue-vase.webp?v=3f9a1c0b7d2e4f68"
+                      ],
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "width": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "url",
+                    "width",
+                    "height"
+                  ],
+                  "type": "object"
+                },
+                "description": "Its sizes by name, as on `Asset`. Absent for a picture that is an address somewhere else.",
+                "type": "object"
+              },
+              "width": {
+                "description": "The original's, in pixels.",
+                "type": [
+                  "integer",
+                  "null"
+                ]
               }
             },
             "required": [
@@ -12487,8 +12757,62 @@
                     "alt": {
                       "type": "string"
                     },
+                    "height": {
+                      "description": "The original's, in pixels.",
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
                     "url": {
                       "type": "string"
+                    },
+                    "variants": {
+                      "additionalProperties": {
+                        "properties": {
+                          "format": {
+                            "description": "The encoding the bytes at `url` are in; absent on a variant made before it was settable, which is webp.",
+                            "enum": [
+                              "webp",
+                              "avif",
+                              "jpeg",
+                              "png"
+                            ],
+                            "type": "string"
+                          },
+                          "height": {
+                            "type": "integer"
+                          },
+                          "url": {
+                            "description": "Use it as it is. `v` names the bytes, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
+                            "examples": [
+                              "https://api.example.com/media/clx.../card/blue-vase.webp?v=3f9a1c0b7d2e4f68"
+                            ],
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "width": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "url",
+                          "width",
+                          "height"
+                        ],
+                        "type": "object"
+                      },
+                      "description": "Its sizes by name, as on `Asset`. Absent for a picture that is an address somewhere else.",
+                      "type": "object"
+                    },
+                    "width": {
+                      "description": "The original's, in pixels.",
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -12733,8 +13057,62 @@
               "alt": {
                 "type": "string"
               },
+              "height": {
+                "description": "The original's, in pixels.",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
               "url": {
                 "type": "string"
+              },
+              "variants": {
+                "additionalProperties": {
+                  "properties": {
+                    "format": {
+                      "description": "The encoding the bytes at `url` are in; absent on a variant made before it was settable, which is webp.",
+                      "enum": [
+                        "webp",
+                        "avif",
+                        "jpeg",
+                        "png"
+                      ],
+                      "type": "string"
+                    },
+                    "height": {
+                      "type": "integer"
+                    },
+                    "url": {
+                      "description": "Use it as it is. `v` names the bytes, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
+                      "examples": [
+                        "https://api.example.com/media/clx.../card/blue-vase.webp?v=3f9a1c0b7d2e4f68"
+                      ],
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "width": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "url",
+                    "width",
+                    "height"
+                  ],
+                  "type": "object"
+                },
+                "description": "Its sizes by name, as on `Asset`. Absent for a picture that is an address somewhere else.",
+                "type": "object"
+              },
+              "width": {
+                "description": "The original's, in pixels.",
+                "type": [
+                  "integer",
+                  "null"
+                ]
               }
             },
             "required": [
@@ -13669,11 +14047,65 @@
           },
           "icon": {
             "properties": {
+              "height": {
+                "description": "The original's, in pixels.",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
               "slug": {
                 "type": "string"
               },
               "url": {
                 "type": "string"
+              },
+              "variants": {
+                "additionalProperties": {
+                  "properties": {
+                    "format": {
+                      "description": "The encoding the bytes at `url` are in; absent on a variant made before it was settable, which is webp.",
+                      "enum": [
+                        "webp",
+                        "avif",
+                        "jpeg",
+                        "png"
+                      ],
+                      "type": "string"
+                    },
+                    "height": {
+                      "type": "integer"
+                    },
+                    "url": {
+                      "description": "Use it as it is. `v` names the bytes, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
+                      "examples": [
+                        "https://api.example.com/media/clx.../card/blue-vase.webp?v=3f9a1c0b7d2e4f68"
+                      ],
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "width": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "url",
+                    "width",
+                    "height"
+                  ],
+                  "type": "object"
+                },
+                "description": "Its sizes by name, as on `Asset`. Absent for a picture that is an address somewhere else.",
+                "type": "object"
+              },
+              "width": {
+                "description": "The original's, in pixels.",
+                "type": [
+                  "integer",
+                  "null"
+                ]
               }
             },
             "type": [
@@ -13731,11 +14163,65 @@
           },
           "icon": {
             "properties": {
+              "height": {
+                "description": "The original's, in pixels.",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
               "slug": {
                 "type": "string"
               },
               "url": {
                 "type": "string"
+              },
+              "variants": {
+                "additionalProperties": {
+                  "properties": {
+                    "format": {
+                      "description": "The encoding the bytes at `url` are in; absent on a variant made before it was settable, which is webp.",
+                      "enum": [
+                        "webp",
+                        "avif",
+                        "jpeg",
+                        "png"
+                      ],
+                      "type": "string"
+                    },
+                    "height": {
+                      "type": "integer"
+                    },
+                    "url": {
+                      "description": "Use it as it is. `v` names the bytes, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
+                      "examples": [
+                        "https://api.example.com/media/clx.../card/blue-vase.webp?v=3f9a1c0b7d2e4f68"
+                      ],
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "width": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "url",
+                    "width",
+                    "height"
+                  ],
+                  "type": "object"
+                },
+                "description": "Its sizes by name, as on `Asset`. Absent for a picture that is an address somewhere else.",
+                "type": "object"
+              },
+              "width": {
+                "description": "The original's, in pixels.",
+                "type": [
+                  "integer",
+                  "null"
+                ]
               }
             },
             "type": [
@@ -182206,8 +182692,62 @@
                               "alt": {
                                 "type": "string"
                               },
+                              "height": {
+                                "description": "The original's, in pixels.",
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
                               "url": {
                                 "type": "string"
+                              },
+                              "variants": {
+                                "additionalProperties": {
+                                  "properties": {
+                                    "format": {
+                                      "description": "The encoding the bytes at `url` are in; absent on a variant made before it was settable, which is webp.",
+                                      "enum": [
+                                        "webp",
+                                        "avif",
+                                        "jpeg",
+                                        "png"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "height": {
+                                      "type": "integer"
+                                    },
+                                    "url": {
+                                      "description": "Use it as it is. `v` names the bytes, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
+                                      "examples": [
+                                        "https://api.example.com/media/clx.../card/blue-vase.webp?v=3f9a1c0b7d2e4f68"
+                                      ],
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "width": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "url",
+                                    "width",
+                                    "height"
+                                  ],
+                                  "type": "object"
+                                },
+                                "description": "Its sizes by name, as on `Asset`. Absent for a picture that is an address somewhere else.",
+                                "type": "object"
+                              },
+                              "width": {
+                                "description": "The original's, in pixels.",
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
                               }
                             },
                             "required": [
@@ -184334,7 +184874,7 @@
     },
     "/media/{assetId}": {
       "get": {
-        "description": "Variant is one of webp/thumb/card/full (images) or omitted / `original` for the raw file.",
+        "description": "Variant is one of webp/thumb/card/full (images) or omitted / `original` for the raw file. The original is kept for a year; a size is too when `v` is its current version.",
         "operationId": "streamMedia",
         "parameters": [
           {
@@ -184382,15 +184922,23 @@
         "tags": [
           "media"
         ],
-        "x-rate-limit-service-read": true,
-        "x-rate-limit-tier": "public-unauthenticated"
+        "x-rate-limit-tier": "public-file"
       }
     },
     "/media/{assetId}/{variant}": {
       "get": {
-        "description": "Variant is one of webp/thumb/card/full (images) or omitted / `original` for the raw file.",
+        "description": "Variant is one of webp/thumb/card/full (images) or omitted / `original` for the raw file. The original is kept for a year; a size is too when `v` is its current version.",
         "operationId": "streamMediaVariant",
         "parameters": [
+          {
+            "description": "The version the size's `url` carries. With the current one the answer is kept for a year (`immutable`); without it, or with an older one, it is today's bytes and asks again.",
+            "in": "query",
+            "name": "v",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "in": "path",
             "name": "assetId",
@@ -184461,8 +185009,104 @@
         "tags": [
           "media"
         ],
-        "x-rate-limit-service-read": true,
-        "x-rate-limit-tier": "public-unauthenticated"
+        "x-rate-limit-tier": "public-file"
+      }
+    },
+    "/media/{assetId}/{variant}/{name}": {
+      "get": {
+        "description": "What `variants.<size>.url` is. `name` is for people and search engines, and any name answers the same bytes; `v` is the size's version, and with it the answer is kept for a year.",
+        "operationId": "streamNamedMediaVariant",
+        "parameters": [
+          {
+            "description": "The version the size's `url` carries. With the current one the answer is kept for a year (`immutable`); without it, or with an older one, it is today's bytes and asks again.",
+            "in": "query",
+            "name": "v",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "assetId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "examples": {
+              "card": {
+                "value": "card"
+              },
+              "full": {
+                "value": "full"
+              },
+              "original": {
+                "value": "original"
+              },
+              "thumb": {
+                "value": "thumb"
+              },
+              "webp": {
+                "value": "webp"
+              }
+            },
+            "in": "path",
+            "name": "variant",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Read by nobody: any name answers the same bytes.",
+            "example": "blue-vase.webp",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The asset's bytes, under its own type."
+          },
+          "304": {
+            "description": "Default Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "summary": "Stream a size of a picture, under an address that names it",
+        "tags": [
+          "media"
+        ],
+        "x-rate-limit-tier": "public-file"
       }
     },
     "/membership/plans": {
