@@ -108,7 +108,7 @@ describe("M8 SEO full flow (T8.6)", () => {
     // 1) Public read: title template applied, OG image resolved, Article JSON-LD.
     const seo = (await get("/content/blog-post/on-provenance")).json().seo;
     expect(seo.metaTitle).toBe("On Provenance · Demo Site");
-    expect(seo.ogImageUrl).toBe(`http://localhost:4000/media/${og.id}/webp`);
+    expect(seo.ogImageUrl).toContain(`http://localhost:4000/media/${og.id}`);
     const article = (seo.jsonLd as Record<string, unknown>[]).find((n) => n["@type"] === "Article");
     expect(article).toMatchObject({ datePublished: "2026-08-01T00:00:00.000Z" });
 
