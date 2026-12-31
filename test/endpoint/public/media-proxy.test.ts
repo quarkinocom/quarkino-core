@@ -132,7 +132,7 @@ interface UploadedAsset {
   id: string;
   kind: string;
   mimeType: string;
-  variants: Record<string, { width: number; height: number }>;
+  variants: Record<string, { url: string; width: number; height: number }>;
 }
 
 /** Upload through the real admin route, so the variants are the pipeline's own. */
@@ -372,6 +372,70 @@ describe("GET /media/{assetId}/{variant} — F-410: a cut that can change is not
     });
     expect(after.statusCode, "a visitor holding the old crop is given the new one").toBe(200);
     expect(after.headers.etag).not.toBe(etag);
+  });
+
+  it("🔴 the address an answer gives a size names its bytes: kept for a year, and new when the cut is", async () => {
+    const asset = await upload("My Blue Vase.PNG", "image/png", await png(800, 600));
+    const pathOf = (url: string) => url.replace(/^https?:\/\/[^/]+/, "");
+    const card = pathOf(asset.variants.card!.url);
+    expect(card).toMatch(
+      new RegExp(`^/media/${asset.id}/card/my-blue-vase\\.webp\\?v=[0-9a-f]{16}$`),
+    );
+
+    const versioned = await get(card);
+    expect(versioned.statusCode).toBe(200);
+    expect(versioned.headers["cache-control"]).toBe(IMMUTABLE);
+    const plain = await get(`/media/${asset.id}/card`);
+    expect(versioned.rawPayload.equals(plain.rawPayload)).toBe(true);
+    // The name is for people: another one, or none, is the same file.
+    const v = card.split("?")[1]!;
+    for (const url of [`/media/${asset.id}/card/anything?${v}`, `/media/${asset.id}/card?${v}`]) {
+      const res = await get(url);
+      expect([res.statusCode, res.headers["cache-control"]]).toEqual([200, IMMUTABLE]);
+    }
+    const kept = await app.inject({
+      method: "GET",
+      url: card,
+      headers: { "if-none-match": String(versioned.headers.etag) },
+      remoteAddress: currentIp,
+    });
+    expect([kept.statusCode, kept.headers["cache-control"]]).toEqual([304, IMMUTABLE]);
+
+    const admin = await asAdmin(app);
+    const moved = await app.inject({
+      method: "PUT",
+      url: `/admin/media/${asset.id}/focal-point`,
+      headers: { cookie: admin.cookie },
+      payload: { focalPoint: { x: 0.1, y: 0.9 } },
+    });
+    const next = pathOf(moved.json().asset.variants.card.url);
+    expect(next).not.toBe(card);
+    expect((await get(next)).headers["cache-control"]).toBe(IMMUTABLE);
+    // A page that still holds the old address gets today's cut, and is not told to keep it.
+    const stale = await get(card);
+    expect(stale.statusCode).toBe(200);
+    expect(stale.headers["cache-control"]).toBe("public, max-age=0, must-revalidate");
+  });
+
+  it("a shared cache keeps one copy: no language, no shop and no cookie in the answer", async () => {
+    const asset = await upload("hero.png", "image/png", await png(300, 200));
+    for (const url of [`/media/${asset.id}`, `/media/${asset.id}/thumb`]) {
+      const res = await app.inject({
+        method: "GET",
+        url,
+        headers: { "accept-language": "fa", "x-storefront-key": "nobody" },
+        remoteAddress: currentIp,
+      });
+      expect(res.statusCode).toBe(200);
+      expect(String(res.headers.vary ?? "")).not.toMatch(/accept-language|storefront|cookie/i);
+      expect(res.headers["content-language"]).toBeUndefined();
+      expect(res.headers["set-cookie"]).toBeUndefined();
+    }
+    // The refusal is a sentence, and still says whose language it is in.
+    const refused = await get(`/media/${asset.id}/ghost/x.webp`);
+    expect(refused.statusCode).toBe(404);
+    expect(String(refused.headers.vary)).toMatch(/accept-language/i);
+    expect(refused.headers["cache-control"]).not.toBe(IMMUTABLE);
   });
 
   it("the original keeps its immutable promise: its address is its content", async () => {

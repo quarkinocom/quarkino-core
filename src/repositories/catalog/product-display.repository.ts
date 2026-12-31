@@ -1,5 +1,6 @@
 import { prisma } from "../../database/prisma.js";
 import { Prisma } from "../../generated/prisma/client.js";
+import type { PicturedAsset } from "../../models/media/media-view.js";
 import { PUBLIC_VIEWER, sqlFor } from "../../services/authz/visibility.js";
 
 /** What a list of products shows of one, beside its price: what its picture and its address are made of. */
@@ -14,8 +15,8 @@ export interface ProductDisplayRow {
   contentType: { key: string; config: Prisma.JsonValue | null };
   /** The two keys of the product's data a picture is read from. */
   data: Prisma.JsonValue;
-  /** Whether the featured image's asset still exists. */
-  pictured: boolean;
+  /** The featured image's asset, while it exists. */
+  picture: PicturedAsset | null;
 }
 
 /** The three rows such an answer is made of, in ONE statement: the cart pays it on every read. */
@@ -26,7 +27,10 @@ const display = (where: Prisma.Sql) =>
          jsonb_build_object('key', ct.key, 'config', ct.config) AS "contentType",
          jsonb_build_object('featured_image', e.data -> 'featured_image',
                             'product_media', e.data -> 'product_media') AS data,
-         a.id IS NOT NULL AS pictured
+         CASE WHEN a.id IS NOT NULL THEN jsonb_build_object(
+           'id', a.id, 'kind', a.kind, 'isPrivate', a.is_private, 'variants', a.variants,
+           'originalName', a.original_name, 'title', a.title, 'width', a.width,
+           'height', a.height, 'focalX', a.focal_x, 'focalY', a.focal_y) END AS picture
     FROM entries e
     JOIN content_types ct ON ct.id = e.content_type_id
     LEFT JOIN assets a ON a.id = e.data #>> '{featured_image,assetId}'

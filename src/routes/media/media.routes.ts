@@ -2,11 +2,24 @@ import type { FastifyInstance } from "fastify";
 import { refusalAsPage } from "../../controllers/media/refusal-page.js";
 import { streamAsset, streamPrivateAsset } from "../../controllers/media/media.controller.js";
 import {
+  mediaNamedVariantParamsSchema,
   mediaProxyParamsSchema,
   mediaVariantParamsSchema,
+  mediaVersionQuerySchema,
   privateLinkParamsSchema,
 } from "../../models/media/media.schemas.js";
 import { ANY_MEDIA, errorRef, fileResponse } from "../../models/common.schemas.js";
+
+/**
+ * The answer is one file for every reader, so it names no language and varies by
+ * none (`locale.plugin.ts`), and a CDN keeps one copy of it.
+ */
+const SHARED_FILE = { sharedFile: true } as const;
+
+type SizeRequest = {
+  Params: { assetId: string; variant?: string; name?: string };
+  Querystring: { v?: string };
+};
 
 /**
  * Public media proxy. Streams an asset (or a named image variant) from object
@@ -18,7 +31,8 @@ export default function mediaRoutes(fastify: FastifyInstance) {
     tags: ["media"],
     summary: "Stream a media asset or one of its variants",
     description:
-      "Variant is one of webp/thumb/card/full (images) or omitted / `original` for the raw file.",
+      "Variant is one of webp/thumb/card/full (images) or omitted / `original` for the raw file. " +
+      "The original is kept for a year; a size is too when `v` is its current version.",
     params: mediaProxyParamsSchema,
     response: {
       200: fileResponse(ANY_MEDIA, "The asset's bytes, under its own type."),
@@ -26,10 +40,11 @@ export default function mediaRoutes(fastify: FastifyInstance) {
     },
   };
 
-  fastify.get<{ Params: { assetId: string; variant?: string } }>(
+  fastify.get<SizeRequest>(
     "/:assetId",
-    // One schema, two operations: each spread names its own (#1132).
+    // One schema, three operations: each spread names its own (#1132).
     {
+      config: SHARED_FILE,
       schema: {
         ...schema,
         operationId: "streamMedia",
@@ -39,14 +54,37 @@ export default function mediaRoutes(fastify: FastifyInstance) {
     },
     streamAsset,
   );
-  fastify.get<{ Params: { assetId: string; variant?: string } }>(
+  fastify.get<SizeRequest>(
     "/:assetId/:variant",
     {
+      config: SHARED_FILE,
       schema: {
         ...schema,
         operationId: "streamMediaVariant",
         params: mediaVariantParamsSchema,
+        querystring: mediaVersionQuerySchema,
         // 304: a variant revalidates by its ETag.
+        response: { ...schema.response, 304: { type: "null" } },
+      },
+    },
+    streamAsset,
+  );
+
+  // The same size under an address a person can read, which is the one the
+  // answers give out. A GET alone, as every other route here.
+  fastify.get<SizeRequest>(
+    "/:assetId/:variant/:name",
+    {
+      config: SHARED_FILE,
+      schema: {
+        ...schema,
+        summary: "Stream a size of a picture, under an address that names it",
+        operationId: "streamNamedMediaVariant",
+        description:
+          "What `variants.<size>.url` is. `name` is for people and search engines, and any name " +
+          "answers the same bytes; `v` is the size's version, and with it the answer is kept for a year.",
+        params: mediaNamedVariantParamsSchema,
+        querystring: mediaVersionQuerySchema,
         response: { ...schema.response, 304: { type: "null" } },
       },
     },

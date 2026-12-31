@@ -5,7 +5,13 @@ import {
   type ProductSearchInput,
   type ProductSearchResult,
 } from "./product-query.service.js";
-import { firstImage, toProductCard, type ProductCard, type ProductImage } from "./catalog-view.js";
+import {
+  firstImage,
+  pictureOf,
+  toProductCard,
+  type ProductCard,
+  type ProductImage,
+} from "./catalog-view.js";
 import { PRODUCT_TYPE_KEY } from "./product-type-key.js";
 import { getDefaultLocale } from "../i18n/locale-settings.js";
 import {
@@ -20,8 +26,8 @@ import {
   findReadableParents,
 } from "../../repositories/content/entry.repository.js";
 import { findCardFields } from "../../modules/content/public/content-types.js";
-import { findPresentAssetIds } from "../../repositories/media/asset.repository.js";
-import { mediaPath } from "../../lib/storage/keys.js";
+import { findPicturesByIds } from "../../repositories/media/asset.repository.js";
+import { toPictureDto, type PicturedAsset } from "../../models/media/media-view.js";
 import type { PublicEntry } from "../content/content-view.js";
 import { buildPriceContext, resolvePricesFor, toPublicPrice } from "./price.service.js";
 import { inReaderLanguage } from "./campaign-badge.js";
@@ -51,43 +57,40 @@ export interface ProductCardList {
 export { PRODUCT_TYPE_KEY };
 
 /**
- * The image each product shows, by its id, as its card shows it: the
- * featured asset as a proxied WebP, else the first product media image. One
- * asset read for all of them. A product with neither has none.
+ * The image each product shows, by its id, as its card shows it, in every size
+ * it has: the featured asset, else the first product media image. One asset
+ * read for all of them. A product with neither has none.
  */
 export async function productImagesOf(
   rows: readonly { id: string; data: unknown }[],
   baseUrl = "",
-  /** Which of the featured assets exist, where the caller's own read said so. */
-  known?: ReadonlySet<string>,
+  /** The featured assets, by id, where the caller's own read brought them. */
+  known?: ReadonlyMap<string, PicturedAsset>,
 ): Promise<Map<string, ProductImage | null>> {
   const dataOf = (row: { data: unknown }) => (row.data ?? {}) as Record<string, unknown>;
   const ids = [
     ...new Set(rows.map((r) => featuredAssetId(dataOf(r))).filter((id): id is string => !!id)),
   ];
-  const present = known ?? (await findPresentAssetIds(ids));
+  const assets =
+    known ?? new Map((await findPicturesByIds(ids)).map((asset) => [asset.id, asset] as const));
   return new Map(
     rows.map((row) => {
       const data = dataOf(row);
-      const id = featuredAssetId(data);
+      const asset = assets.get(featuredAssetId(data) ?? "");
+      const picture = asset ? toPictureDto(asset, baseUrl) : null;
       const alt = (data.featured_image as { alt?: unknown } | undefined)?.alt;
-      const featured: ProductImage | null =
-        id && present.has(id)
-          ? { url: baseUrl + mediaPath(id, "webp"), ...(typeof alt === "string" ? { alt } : {}) }
-          : null;
+      const featured: ProductImage | null = picture && {
+        ...picture,
+        ...(typeof alt === "string" ? { alt } : {}),
+      };
       return [row.id, featured ?? firstImage(data.product_media)];
     }),
   );
 }
 
 /** The featured assets these rows were read with, for {@link productImagesOf}. */
-export const picturedIn = (rows: readonly { data: unknown; pictured: boolean }[]) =>
-  new Set(
-    rows.flatMap((row) => {
-      const id = row.pictured ? featuredAssetId(row.data) : null;
-      return id ? [id] : [];
-    }),
-  );
+export const picturedIn = (rows: readonly { picture: PicturedAsset | null }[]) =>
+  new Map(rows.flatMap(({ picture }) => (picture ? [[picture.id, picture] as const] : [])));
 
 export async function listProductCards(
   input: ProductSearchInput,
@@ -308,14 +311,6 @@ export function getCatalogFacets(
 
 // --- collections & brands --------------------------------------------------
 
-function image(value: unknown): ProductImage | null {
-  if (value && typeof value === "object" && typeof (value as ProductImage).url === "string") {
-    const { url, alt } = value as ProductImage;
-    return alt !== undefined ? { url, alt } : { url };
-  }
-  return null;
-}
-
 function text(value: unknown): string | null {
   return typeof value === "string" ? value : null;
 }
@@ -372,7 +367,7 @@ export async function listCollections(
       id: e.id,
       slug: e.slug,
       title: e.title,
-      cover: image(e.fields.cover),
+      cover: pictureOf(e.fields.cover),
       excerpt: text(e.fields.excerpt),
       parentId: parents.get(e.id) ?? null,
     })),
@@ -431,7 +426,7 @@ export async function listBrands(
       id: e.id,
       slug: e.slug,
       title: e.title,
-      logo: image(e.fields.logo),
+      logo: pictureOf(e.fields.logo),
     })),
     total,
     page,

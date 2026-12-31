@@ -178,6 +178,9 @@ describe("GET /menus/{slug} — one assembled tree", () => {
         sizeBytes: 12,
         originalName: "cart.png",
         checksum: uid().padEnd(64, "0"),
+        width: 900,
+        height: 300,
+        variants: { thumb: { key: "media/x/thumb.webp", url: "", width: 200, height: 67 } },
       },
     });
     await addItem(menu.id, { label: "Home", iconSlug: "house", sortOrder: 0 });
@@ -186,7 +189,18 @@ describe("GET /menus/{slug} — one assembled tree", () => {
 
     const items = (await get(`/menus/${menu.slug}`)).json().items as PublicItem[];
     expect(items[0]!.icon).toEqual({ slug: "house" });
-    expect(items[1]!.icon).toEqual({ url: expect.stringContaining(`/media/${icon.id}`) });
+    expect(items[1]!.icon).toEqual({
+      url: expect.stringContaining(`/media/${icon.id}`),
+      width: 900,
+      height: 300,
+      variants: {
+        thumb: {
+          url: expect.stringContaining(`/media/${icon.id}/thumb/cart.webp?v=`),
+          width: 200,
+          height: 67,
+        },
+      },
+    });
     expect(
       JSON.stringify(items[1]),
       "the id reaches the client only inside the proxied URL, never as a field",

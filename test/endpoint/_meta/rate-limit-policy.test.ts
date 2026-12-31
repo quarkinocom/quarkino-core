@@ -225,13 +225,14 @@ describe("every endpoint is in a rate-limit tier", () => {
     // identified themselves, so an unauthenticated caller is keyed by address on
     // every one of them, and a signed-in one is correctly keyed to their account.
     //
-    // Asserted as "the tier is one of these two" rather than "keyBy is ip",
+    // Asserted as "the tier is one of these" rather than "keyBy is ip",
     // because the second is false and passing it would have meant weakening the
     // metered tier on the four endpoints that spend the most.
     // The fallback itself is asserted directly in `test/unit/rate-limit-tiers.test.ts`.
+    const allowed = new Set(["public-unauthenticated", "public-file", "metered"]);
     const wrong = rows
       .filter((r) => r.auth === "public")
-      .filter((r) => r.rateLimitTier !== "public-unauthenticated" && r.rateLimitTier !== "metered")
+      .filter((r) => !allowed.has(r.rateLimitTier ?? ""))
       .map((r) => `${r.id}: ${r.rateLimitTier}`);
     expect(wrong, `public endpoints in an authenticated tier:\n  ${wrong.join("\n  ")}`).toEqual(
       [],

@@ -82,9 +82,10 @@ export interface RateLimitTier {
    *
    * `metered` is the one tier that does NOT follow it. 30/hour is a statement
    * about money, and a benchmark raising a throughput knob must not also raise
-   * how many refunds an hour an account may issue.
+   * how many refunds an hour an account may issue. `when-higher` keeps the
+   * tier's own number unless the deployment's is above it.
    */
-  readonly followsDeploymentCeiling: boolean;
+  readonly followsDeploymentCeiling: boolean | "when-higher";
   /** Why this tier exists and why its number is what it is. */
   readonly reason: string;
 }
@@ -105,6 +106,21 @@ export const RATE_LIMIT_TIERS = {
     followsDeploymentCeiling: true,
     reason:
       "No identity to key against, so the address is all there is. 100/minute is today's ceiling, unchanged.",
+  },
+
+  /**
+   * The files a page shows. One page asks for dozens at once, from the visitor's
+   * browser, so the anonymous reads' 100 a minute refused the pictures of a
+   * second page. Its own number, which a lower deployment ceiling does not cut:
+   * that one is tuned for answers a database computes. A CDN in front must be trusted
+   * (`TRUST_PROXY`), or all its visitors are one address here.
+   */
+  "public-file": {
+    max: 1500,
+    timeWindow: "1 minute",
+    keyBy: "ip",
+    followsDeploymentCeiling: "when-higher",
+    reason: "A page's own pictures: dozens at once, and the same bytes for everybody.",
   },
 
   /**
@@ -357,6 +373,9 @@ export function meteredReasonFor(endpointId: string): string | undefined {
   return METERED_ENDPOINTS[alt];
 }
 
+/** The media proxy's reads, and not the signed link of a private file beside them. */
+const PUBLIC_FILES = /^(GET|HEAD) \/media\/\{assetId\}/;
+
 export function tierFor(
   endpointId: string,
   auth: string,
@@ -365,6 +384,7 @@ export function tierFor(
   if (meteredReasonFor(endpointId)) return { tier: "metered", declared: true };
   if (auth === "machine") return { tier: "webhook", declared: false };
   if (auth === "service") return { tier: "service", declared: false };
+  if (PUBLIC_FILES.test(endpointId)) return { tier: "public-file", declared: true };
   if (auth === "public") return { tier: "public-unauthenticated", declared: false };
   return {
     tier: WRITE_METHODS.has(method.toUpperCase()) ? "authenticated-write" : "authenticated-read",
@@ -441,9 +461,13 @@ export function effectiveLimit(
   bespoke: EffectiveLimit | undefined,
   deploymentCeiling: number,
 ): EffectiveLimit {
-  const applied: EffectiveLimit = tier.followsDeploymentCeiling
-    ? { max: deploymentCeiling, timeWindow: tier.timeWindow }
-    : { max: tier.max, timeWindow: tier.timeWindow };
+  const max =
+    tier.followsDeploymentCeiling === "when-higher"
+      ? Math.max(tier.max, deploymentCeiling)
+      : tier.followsDeploymentCeiling
+        ? deploymentCeiling
+        : tier.max;
+  const applied: EffectiveLimit = { max, timeWindow: tier.timeWindow };
   return stricter(applied, bespoke);
 }
 

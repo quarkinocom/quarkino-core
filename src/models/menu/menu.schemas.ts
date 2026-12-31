@@ -1,4 +1,5 @@
 /** JSON schemas for the admin menu CRUD (T12.2–T12.4) + the public read (T12.6). */
+import { pictureProperties } from "../media/media.schemas.js";
 import { defaultAscendingListContract } from "../../utils/list-query.js";
 import {
   openResponse,
@@ -257,7 +258,7 @@ export const menusQuerySchema = {
 
 const publicIconSchema = {
   type: ["object", "null"],
-  properties: { slug: { type: "string" }, url: { type: "string" } },
+  properties: { slug: { type: "string" }, url: { type: "string" }, ...pictureProperties },
 } as const;
 
 /**

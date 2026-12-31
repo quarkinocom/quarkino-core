@@ -1,5 +1,5 @@
 import type { Taxonomy, Term } from "../../generated/prisma/client.js";
-import { mediaPath } from "../../lib/storage/keys.js";
+import { toPictureDto, type PictureDto, type PicturedAsset } from "../media/media-view.js";
 
 /** A taxonomy without its terms — used for list responses. */
 export interface TaxonomySummary {
@@ -103,9 +103,9 @@ export function toTaxonomyDetail(taxonomy: Taxonomy, terms: Term[]): TaxonomyDet
 
 // --- public read (frontend contract) --------------------------------------
 
-export interface PublicTermIcon {
+/** An icon-package slug, or an uploaded picture in every size it has. */
+export interface PublicTermIcon extends Partial<PictureDto> {
   slug?: string;
-  url?: string;
 }
 
 export interface PublicTermNode {
@@ -125,8 +125,13 @@ export interface PublicTaxonomy {
   terms: PublicTermNode[];
 }
 
-function resolveTermIcon(term: Term, baseUrl: string): PublicTermIcon | null {
-  if (term.imageAssetId) return { url: baseUrl + mediaPath(term.imageAssetId) };
+function resolveTermIcon(
+  term: Term,
+  baseUrl: string,
+  pictures: ReadonlyMap<string, PicturedAsset>,
+): PublicTermIcon | null {
+  const picture = pictures.get(term.imageAssetId ?? "");
+  if (picture) return toPictureDto(picture, baseUrl);
   if (term.iconSlug) return { slug: term.iconSlug };
   return null;
 }
@@ -136,12 +141,14 @@ export function toPublicTermNode(
   term: Term,
   baseUrl: string,
   counts: Map<string, number>,
+  /** The assets the terms' images name, by id. */
+  pictures: ReadonlyMap<string, PicturedAsset>,
 ): PublicTermNode {
   return {
     name: term.name,
     slug: term.slug,
     description: term.description,
-    icon: resolveTermIcon(term, baseUrl),
+    icon: resolveTermIcon(term, baseUrl, pictures),
     metadata: term.metadata,
     count: counts.get(term.id) ?? 0,
     children: [],
@@ -154,11 +161,12 @@ export function toPublicTaxonomy(
   terms: Term[],
   baseUrl: string,
   counts: Map<string, number>,
+  pictures: ReadonlyMap<string, PicturedAsset>,
 ): PublicTaxonomy {
   const active = terms.filter((t) => t.isActive);
   const activeIds = new Set(active.map((t) => t.id));
   const nodes = new Map<string, PublicTermNode>();
-  for (const t of active) nodes.set(t.id, toPublicTermNode(t, baseUrl, counts));
+  for (const t of active) nodes.set(t.id, toPublicTermNode(t, baseUrl, counts, pictures));
 
   const roots: PublicTermNode[] = [];
   const sorted = [...active].sort((a, b) => a.sortOrder - b.sortOrder);

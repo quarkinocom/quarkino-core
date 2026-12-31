@@ -27,9 +27,10 @@ import { keyGeneratorFor } from "../../src/plugins/rateLimit.plugin.js";
 describe("the tiers", () => {
   // M81 T81.13 (D81.11): `service` is the sixth, for a caller that is not a
   // person and proves a key of its own.
-  it("is exactly these six, and every one declares a key and a reason", () => {
+  it("is exactly these seven, and every one declares a key and a reason", () => {
     expect(TIER_NAMES).toEqual([
       "public-unauthenticated",
+      "public-file",
       "authenticated-read",
       "authenticated-write",
       "metered",
@@ -81,10 +82,25 @@ describe("the tiers", () => {
       // was throttled is throttled less; its number is a machine's budget,
       // keyed by the client and set per client by an operator.
       if (name === "service") continue;
+      // Deliberate: a page's own pictures are dozens of requests at once, and 100
+      // a minute refused a visitor the pictures of the second page.
+      if (name === "public-file") continue;
       const tier = RATE_LIMIT_TIERS[name];
       expect(perMinute(tier.max, tier.timeWindow), name).toBeLessThanOrEqual(100);
     }
     expect(RATE_LIMIT_TIERS.service.keyBy).toBe("client");
+  });
+
+  it("a page's pictures have a tier of their own, and a private file's link does not", () => {
+    const tierOf = (path: string) => tierFor(`GET ${path}`, "public", "GET").tier;
+    for (const path of ["", "/{variant}", "/{variant}/{name}"]) {
+      expect(tierOf(`/media/{assetId}${path}`)).toBe("public-file");
+    }
+    expect(tierOf("/media/private/{token}")).toBe("public-unauthenticated");
+    expect(RATE_LIMIT_TIERS["public-file"].keyBy).toBe("ip");
+    const limitAt = (ceiling: number) =>
+      effectiveLimit(RATE_LIMIT_TIERS["public-file"], undefined, ceiling).max;
+    expect([limitAt(100), limitAt(5000)]).toEqual([1500, 5000]);
   });
 });
 
@@ -225,7 +241,7 @@ describe("the deployment ceiling", () => {
     // number for people, and a client's is the one an operator gave it.
     for (const name of TIER_NAMES) {
       expect(RATE_LIMIT_TIERS[name].followsDeploymentCeiling, name).toBe(
-        name !== "metered" && name !== "service",
+        name === "public-file" ? "when-higher" : name !== "metered" && name !== "service",
       );
     }
   });

@@ -26,6 +26,7 @@ import {
   PHONE_PROOF_ORDER_LINE_FIELDS,
   pickFields,
 } from "./customer-order.fields.js";
+import { pictureProperties } from "../media/media.schemas.js";
 import { namedSchema } from "../named-schema.js";
 
 /**
@@ -52,7 +53,7 @@ export const orderLineViewProperties = {
   image: {
     type: ["object", "null"],
     required: ["url"],
-    properties: { url: { type: "string" }, alt: { type: "string" } },
+    properties: { url: { type: "string" }, alt: { type: "string" }, ...pictureProperties },
   },
 } as const;
 

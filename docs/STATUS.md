@@ -91,6 +91,8 @@ What the panel's build found on rc.7 (#366, #367, #368 and its last list):
 - The entry search looks in every language, the stocktakes have a menu item, and order amounts go up to what their
   columns hold.
 - Labels in the reader's language where the panel still met a key or an English word.
+- **Pictures**: every public answer gives each size with its address, and that address is versioned, so browsers and a
+  CDN keep it for a year. Pictures have a request limit of their own (1500 a minute for each address).
 - An order's page reads back the consent an operator recorded when finalising it.
 
 Left, on purpose: an export job's `targetId` (nothing in the code is one), and some 38 operations that may answer a 404

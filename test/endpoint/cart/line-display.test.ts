@@ -141,7 +141,19 @@ describe("GET /cart/ — a line's picture, address and option words", () => {
 
     const lines = cartOf(await read(cookie)).lines;
     expect(lines.map((line) => line.image)).toEqual([
-      { url: expect.stringMatching(new RegExp(`^https?://.+${assetId}`)), alt: "A lamp" },
+      {
+        url: expect.stringMatching(new RegExp(`^https?://.+${assetId}`)),
+        alt: "A lamp",
+        width: 800,
+        height: 600,
+        variants: {
+          card: {
+            url: expect.stringMatching(new RegExp(`^https?://.+${assetId}/card/.+\\?v=`)),
+            width: 600,
+            height: 450,
+          },
+        },
+      },
       null,
       { url: "https://cdn.example.com/bowl.jpg" },
     ]);

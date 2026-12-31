@@ -8,6 +8,7 @@ import type { Asset } from "../../generated/prisma/client.js";
 import type { AssetKind, AssetScanStatus } from "../../generated/prisma/enums.js";
 import { focalPointOf, type ImageVariant } from "../../services/media/image-pipeline.js";
 import { mediaPath } from "../../lib/storage/keys.js";
+import { cutPath, pictureName, type FocalColumns } from "../../services/media/picture-address.js";
 
 export interface AssetVariantDto {
   /** Null for a private file: it is opened through a signed link, never at an address. */
@@ -116,6 +117,30 @@ function textMap(value: unknown): Record<string, string> {
   );
 }
 
+/** The columns a picture's addresses are made of. */
+export type PicturedAsset = Pick<
+  Asset,
+  "id" | "kind" | "isPrivate" | "variants" | "originalName" | "title" | "width" | "height"
+> &
+  FocalColumns;
+
+/**
+ * A picture inside another answer (a card, a basket's line, a category): what a
+ * page needs to draw it at the right size, and no more of the file than that.
+ */
+export interface PictureDto {
+  url: string;
+  width: number | null;
+  height: number | null;
+  variants: Record<string, AssetVariantDto>;
+}
+
+/** The {@link PictureDto} of an asset; null for a private file, which has no address. */
+export function toPictureDto(asset: PicturedAsset, baseUrl: string): PictureDto | null {
+  const { url, variants } = renditionsOf(asset, baseUrl);
+  return url === null ? null : { url, width: asset.width, height: asset.height, variants };
+}
+
 /**
  * The default URL and the named renditions, as proxy paths.
  *
@@ -124,12 +149,19 @@ function textMap(value: unknown): Record<string, string> {
  * listed, with their sizes, because a signed link is minted per variant.
  */
 function renditionsOf(
-  asset: Asset,
+  asset: PicturedAsset,
   baseUrl: string,
 ): { isPrivate: boolean; url: string | null; variants: Record<string, AssetVariantDto> } {
   const raw = (asset.variants ?? {}) as unknown as Record<string, ImageVariant>;
-  const at = (variant?: string) =>
-    asset.isPrivate ? null : baseUrl + mediaPath(asset.id, variant);
+  const name = pictureName(asset);
+  const at = (variant?: string) => {
+    if (asset.isPrivate) return null;
+    const cut = variant === undefined ? undefined : raw[variant];
+    return (
+      baseUrl +
+      (variant !== undefined && cut ? cutPath(asset, variant, cut, name) : mediaPath(asset.id))
+    );
+  };
   const variants: Record<string, AssetVariantDto> = {};
   for (const [name, variant] of Object.entries(raw)) {
     variants[name] = {

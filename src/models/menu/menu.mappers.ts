@@ -1,6 +1,6 @@
 import type { Menu, MenuItem } from "../../generated/prisma/client.js";
 import type { MenuLayout, MenuLinkType } from "../../generated/prisma/enums.js";
-import { mediaPath } from "../../lib/storage/keys.js";
+import { toPictureDto, type PictureDto, type PicturedAsset } from "../media/media-view.js";
 import { hrefIsNavigable } from "../../services/menu/menu-item-validation.js";
 
 /** A menu without its items — used for list responses. */
@@ -111,9 +111,9 @@ export function toMenuDetail(menu: Menu, items: MenuItem[]): MenuDetail {
 
 // --- public read (frontend contract) --------------------------------------
 
-export interface PublicMenuIcon {
+/** An icon-package slug, or an uploaded picture in every size it has. */
+export interface PublicMenuIcon extends Partial<PictureDto> {
   slug?: string;
-  url?: string;
 }
 
 export interface PublicMenuItem {
@@ -144,13 +144,16 @@ export interface PublicMenu {
 function resolveIcon(
   node: MenuItemNode,
   baseUrl: string,
+  /** The assets the icons name, by id. */
+  pictures: ReadonlyMap<string, PicturedAsset>,
   rendered?: (assetId: string) => void,
 ): PublicMenuIcon | null {
-  if (node.iconAssetId) {
+  const picture = pictures.get(node.iconAssetId ?? "");
+  if (picture) {
     // Recorded where it is read (#1319): the menu cache files the menu under
     // this asset, so deleting the asset reaches the menu that showed it.
-    rendered?.(node.iconAssetId);
-    return { url: baseUrl + mediaPath(node.iconAssetId) };
+    rendered?.(picture.id);
+    return toPictureDto(picture, baseUrl);
   }
   if (node.iconSlug) return { slug: node.iconSlug };
   return null;
@@ -159,6 +162,8 @@ function resolveIcon(
 function toPublicNode(
   node: MenuItemNode,
   baseUrl: string,
+  /** The assets the icons name, by id. */
+  pictures: ReadonlyMap<string, PicturedAsset>,
   rendered?: (assetId: string) => void,
 ): PublicMenuItem {
   return {
@@ -178,9 +183,9 @@ function toPublicNode(
     href: hrefIsNavigable(node.linkType, node.href) ? node.href : null,
     target: node.target,
     rel: node.rel,
-    icon: resolveIcon(node, baseUrl, rendered),
+    icon: resolveIcon(node, baseUrl, pictures, rendered),
     config: node.config,
-    children: node.children.map((child) => toPublicNode(child, baseUrl, rendered)),
+    children: node.children.map((child) => toPublicNode(child, baseUrl, pictures, rendered)),
   };
 }
 
@@ -192,6 +197,8 @@ export function toPublicMenu(
   menu: Menu,
   items: MenuItem[],
   baseUrl: string,
+  /** The assets the icons name, by id. */
+  pictures: ReadonlyMap<string, PicturedAsset>,
   rendered?: (assetId: string) => void,
 ): PublicMenu {
   return {
@@ -200,6 +207,8 @@ export function toPublicMenu(
     location: menu.location,
     layout: menu.layout,
     locale: menu.locale,
-    items: buildItemTree(items, true).map((node) => toPublicNode(node, baseUrl, rendered)),
+    items: buildItemTree(items, true).map((node) =>
+      toPublicNode(node, baseUrl, pictures, rendered),
+    ),
   };
 }

@@ -1,3 +1,4 @@
+import type { PictureDto } from "../../models/media/media-view.js";
 import { assertMembershipsPurchasable } from "../membership/purchasable.service.js";
 import {
   countedRoomForCart,
@@ -551,7 +552,7 @@ export interface CartView {
   giftPackagingOptions: {
     key: string;
     name: string;
-    image: { url: string } | null;
+    image: PictureDto | null;
     priceMinor: number;
   }[];
   /** The packaging it gets, and pays for in `money.chargesMinor`; null for none, or a free one. */

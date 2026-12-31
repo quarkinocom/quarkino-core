@@ -23,6 +23,7 @@ import {
 // 🔒 Both reads here are asked for a guest (#336): they take no session, and one
 // cached answer serves everybody, so an entry only a member may open is neither
 // listed nor counted. A member finds it in the type's own list (`?terms=`).
+import { findPicturesByIds } from "../../repositories/media/asset.repository.js";
 import { GUEST_GATE } from "../content/content-read.service.js";
 import { loadEntityTranslations } from "../i18n/translation-store.js";
 import { getDefaultLocale } from "../i18n/locale-settings.js";
@@ -42,6 +43,12 @@ async function hydrateTerms<T extends { id: string }>(terms: T[], locale: string
   return terms.map((t) =>
     mergeRecord(t, bundle.get(t.id) ?? {}, termTranslatable.fields, locale, defaultLocale),
   );
+}
+
+/** The assets the images of these terms name, by id: one read, none where no term has one. */
+async function picturesOf(terms: readonly { imageAssetId: string | null }[]) {
+  const ids = new Set(terms.flatMap((term) => (term.imageAssetId ? [term.imageAssetId] : [])));
+  return new Map((await findPicturesByIds([...ids])).map((asset) => [asset.id, asset] as const));
 }
 
 export interface PublicTermPage {
@@ -95,6 +102,7 @@ export async function getPublicTaxonomy(
     await hydrateTerms(terms, locale),
     baseUrl,
     counts,
+    await picturesOf(terms),
   );
   await setCachedTaxonomyTree(key, variant, JSON.stringify(result));
   return result;
@@ -165,7 +173,8 @@ export async function getPublicTermPage(
     hydrateTerms(ancestors, locale),
   ]);
 
-  const children = localizedChildren.map((t) => toPublicTermNode(t, baseUrl, counts));
+  const pictures = await picturesOf([term, ...childrenRows]);
+  const children = localizedChildren.map((t) => toPublicTermNode(t, baseUrl, counts, pictures));
 
   const termIds = [
     term.id,
@@ -184,7 +193,7 @@ export async function getPublicTermPage(
 
   const result: PublicTermPage = {
     taxonomyKey: taxonomy.key,
-    term: toPublicTermNode(localizedTerm ?? term, baseUrl, counts),
+    term: toPublicTermNode(localizedTerm ?? term, baseUrl, counts, pictures),
     breadcrumb: localizedAncestors.map((a) => ({ name: a.name, slug: a.slug })),
     children,
     entries,

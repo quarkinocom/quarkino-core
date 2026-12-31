@@ -1,4 +1,5 @@
 import { openResponse, variantSaleWindowSchema } from "../common.schemas.js";
+import { pictureProperties } from "../media/media.schemas.js";
 import { priceSchema } from "../commerce/price.schemas.js";
 import { MAX_LIVE_VARIANTS } from "../../services/inventory/variant-limits.js";
 import {
@@ -138,7 +139,7 @@ export const slugParamsSchema = {
 export const productImageSchema = {
   type: ["object", "null"],
   required: ["url"],
-  properties: { url: { type: "string" }, alt: { type: "string" } },
+  properties: { url: { type: "string" }, alt: { type: "string" }, ...pictureProperties },
 } as const;
 
 /** One variant, key for key as a product's page lists it under `variants`. */

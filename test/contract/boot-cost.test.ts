@@ -310,7 +310,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/me/payments": 6,
   // M81 T81.10: + a person's deposits into one wallet, and one of them.
   "/me/wallets": 10,
-  "/media": 4,
+  "/media": 5,
   "/membership": 1,
   "/menus": 2,
   "/newsletter": 3,
