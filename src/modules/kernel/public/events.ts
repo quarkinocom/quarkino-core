@@ -118,6 +118,63 @@ export const SETTING_CHANGED = defineDomainEvent<SettingChangedPayload>({
   },
 });
 
+export interface AssetChangedPayload {
+  readonly assetId: string;
+  readonly organizationId: string;
+  /** What the file is: `IMAGE`, `VIDEO`, `SVG`, `RAW`. */
+  readonly kind: string;
+  readonly change: "updated" | "deleted";
+}
+
+/**
+ * One public file of the library changed where pages show it: its focal point,
+ * its alt text, title or caption, a video's poster, or it was deleted. Another
+ * picture put in its place is the change of whatever names it, and is told by that.
+ */
+export const ASSET_CHANGED = defineDomainEvent<AssetChangedPayload>({
+  key: "kernel.asset.changed",
+  since: "1.0.0",
+  contractTest: "test/integration/asset-changed-event.test.ts",
+  description:
+    "A public file's focal point, words or poster changed, or the file was deleted: pages that " +
+    "show it hold the old one.",
+  schema: {
+    type: "object",
+    required: ["assetId", "organizationId", "kind", "change"],
+    additionalProperties: false,
+    properties: {
+      assetId: { type: "string", minLength: 1, maxLength: 64 },
+      organizationId: { type: "string", minLength: 1, maxLength: 64 },
+      kind: { type: "string", minLength: 1, maxLength: 32 },
+      change: { type: "string", enum: ["updated", "deleted"] },
+    },
+  },
+});
+
+export interface AssetsRebuiltPayload {
+  /** The upload policy whose pictures were cut again. */
+  readonly policyKey: string;
+}
+
+/**
+ * The sizes of an upload policy's pictures were made again: once, when the pass
+ * is over, and never once for each picture. Any page may show one of them, of
+ * any organisation, so the receiver drops what it keeps rather than one page.
+ */
+export const ASSETS_REBUILT = defineDomainEvent<AssetsRebuiltPayload>({
+  key: "kernel.assets.rebuilt",
+  since: "1.0.0",
+  contractTest: "test/integration/asset-changed-event.test.ts",
+  description:
+    "The sizes of an upload policy's public pictures were made again: told once, at the end.",
+  schema: {
+    type: "object",
+    required: ["policyKey"],
+    additionalProperties: false,
+    properties: { policyKey: { type: "string", minLength: 1, maxLength: 191 } },
+  },
+});
+
 export const FORM_SUBMITTED = defineDomainEvent<FormSubmittedPayload>({
   key: "kernel.form.submitted",
   since: "1.0.0",

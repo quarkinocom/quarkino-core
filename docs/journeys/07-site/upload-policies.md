@@ -131,6 +131,8 @@ the audit row.
    `skipped`, `failed`). It is what the queue remembers: null before the first, a day after one that
    finished and seven after one that failed. Like `assetCount`, only for who speaks for the instance.
 4. At the end a message goes to the operators, with how many were made, left and failed.
+   When any was made, the storefronts are told once (`kernel.assets.rebuilt`,
+   [webhooks](../../webhooks.md#the-events-a-storefront-rebuilds-on)).
 
 **If, and else.**
 

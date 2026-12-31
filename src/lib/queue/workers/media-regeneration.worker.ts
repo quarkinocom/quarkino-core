@@ -22,7 +22,9 @@ import {
 export async function processMediaRegeneration(
   job: Job<RegenerationJobData>,
 ): Promise<RegenerationCounts> {
-  const counts = await runRegenerationJob(job.data, undefined, logger);
+  const counts = await runRegenerationJob(job.data, undefined, logger, {
+    resumed: job.attemptsMade > 0,
+  });
   logger.info({ policyId: job.data.policyId, ...counts }, "rendition regeneration finished");
   // Kept with the job, which is where the policy's page reads it (#349).
   return counts;

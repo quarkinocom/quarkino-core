@@ -593,7 +593,12 @@ export async function updateMediaMetadata(
     (field) => JSON.stringify(data[field]) !== JSON.stringify(before[field as keyof Asset]),
   );
   if (changed.length === 0) return { before, after: before, changed };
-  const after = await updateAsset(id, data);
+  // Only what differs is written, so a file moved to another folder with its words sent
+  // along is not told as a change of what pages show.
+  const after = await updateAsset(
+    id,
+    Object.fromEntries(changed.map((field) => [field, data[field]])),
+  );
   // The texts are in the public shape of the asset, so every page and menu that
   // rendered it holds the old ones.
   await bustKernelInput("asset", id);

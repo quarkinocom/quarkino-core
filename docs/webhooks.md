@@ -62,6 +62,8 @@ a minute.
 | `engagement.review.moderated` | `postId`, `entryId`, `organizationId`, `status` (`PENDING`, `APPROVED`, `REJECTED`, `SPAM`), and `typeKey`, `slug`, `entryLocale` while the entry is published | A review's status moves: a moderator's decision, or the community's reports putting it back on hold. A decision that leaves the status as it was states nothing; a comment states nothing. A review of a draft or a trashed entry is told without the address: it has no page. |
 | `commerce.campaign.changed`   | `campaignId`, `key`, `scope`, `isActive`, `startsAt` and `endsAt` when set, `change` (`created`, `updated`, `deleted`)                                         | An operator makes, changes or deletes a campaign.                                                                                                                                                                                                                              |
 | `kernel.setting.changed`      | `key`, `group`, and `organizationId` when an organisation's override moved                                                                                     | A setting `GET /settings/` serves changes, at the instance or as one organisation's override (written or removed). Never a secret or a private key, and never the value: read it back.                                                                                         |
+| `kernel.asset.changed`        | `assetId`, `organizationId`, `kind` (`IMAGE`, `VIDEO`, `SVG`, `RAW`), `change` (`updated`, `deleted`)                                                          | A public file of the library has its focal point, alt text, title, caption or a video's poster changed, or is deleted. Not for a private file, an upload, or a move to another folder. Another picture chosen for a page is that page's own event.                             |
+| `kernel.assets.rebuilt`       | `policyKey`                                                                                                                                                    | The sizes of an upload policy's public pictures were made again (`regenerate`): once, when the pass is over, and only when it made something. Any page of any organisation may show one: drop every page kept.                                                                 |
 
 **`commerce.campaign.started`** and **`commerce.campaign.ended`** carry `campaignId`, `key`, `scope`, and `startsAt` and
 `endsAt` when set. They say that a campaign began to run or stopped, once each time: by its window, within a minute of
@@ -84,6 +86,10 @@ one product fold into its event while the event waits to be sent: a file that re
 five currencies is one event naming the five, whether the import commits once or row by row. A write
 after the event left starts a new one. A product made with its prices (a duplicate) is told by its
 entry's events, not this one.
+
+**A picture is named by its id, not by the pages that show it.** `kernel.asset.changed` cannot say which: a receiver that
+does not remember which pages it drew the picture on refreshes those that show pictures. The former addresses go on
+answering, so a page that is refreshed late shows an old crop and never a broken picture.
 
 **The instance's own records name no organisation.** Taxonomies, terms, menus and campaigns are
 shared by every organisation, so `content.taxonomy.changed`, `content.term.changed`,

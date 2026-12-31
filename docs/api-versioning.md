@@ -12296,3 +12296,12 @@ there get the new sizes and quality from a rebuild (`regenerate`), which nothing
 | --------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `GET /admin/navigation/`                      | additive  | The item `system.assistant` (`/system/assistant`), for an operator with `settings.list` who acts for the instance. With the content module, whose routes it opens. |
 | `POST /admin/upload-policies/{id}/regenerate` | behaviour | As many pictures at once as the worker has processors, four at most.                                                                                               |
+
+### A storefront is told when a picture changes
+
+| Operation                       | Change   | Detail                                                                                                                                                                             |
+| ------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Webhook `kernel.asset.changed`  | additive | A public file's focal point, words or poster changed, or it was deleted: `PATCH`, `DELETE /admin/media/{id}`, `PUT /admin/media/{id}/focal-point`, `PUT /admin/media/{id}/poster`. |
+| Webhook `kernel.assets.rebuilt` | additive | `POST /admin/upload-policies/{id}/regenerate` is over and made something: once for the whole pass.                                                                                 |
+
+A subscription receives them once it names them: `PATCH /admin/webhooks/{id}` with its events.

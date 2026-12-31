@@ -330,11 +330,25 @@
       "since": "1.0.0"
     },
     {
+      "id": "kernel.asset.changed",
+      "kind": "event",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
       "id": "kernel.assetIntents",
       "kind": "slot",
       "owner": "kernel",
       "stability": "experimental",
       "since": "2.0.0"
+    },
+    {
+      "id": "kernel.assets.rebuilt",
+      "kind": "event",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
     },
     {
       "id": "kernel.auditActions",

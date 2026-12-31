@@ -85,7 +85,8 @@ back.** Reading only.
 | Right to left                       | 200                                                      | Set the direction per language field  |                                                                                                  |
 | A folder for forty files            | forty calls                                              | Slow                                  | No bulk                                                                                          |
 
-**What else changes.** Audit: which fields, never the words. Pages showing it are refreshed.
+**What else changes.** Audit: which fields, never the words. Pages showing it are refreshed, and for a public file the storefronts are told (`kernel.asset.changed`,
+[webhooks](../../webhooks.md#the-events-a-storefront-rebuilds-on)); a move to another folder alone tells nobody.
 
 **Order and time.** Last writer wins per map. **Can it be taken back.** By hand.
 
@@ -128,7 +129,8 @@ and does not keep these.
 | Writer without destroy                                            | 403                                                    | No button                                    |                                                                                           |
 | Forty at once                                                     | [bulk actions](../03-governance/bulk-actions.md)       | Never forces; refuses one by one             | Needs `media.destroy`                                                                     |
 
-**What else changes.** Pages and menus with it are dropped from the cache, at once. Every deletion is
+**What else changes.** Pages and menus with it are dropped from the cache, at once, and the
+storefronts are told of a public file (`kernel.asset.changed`). Every deletion is
 audited: `media.deleted`, or `media.force_deleted` when it was forced over usages, with `forced`, the
 number of usages and `cause`. An operator's delete, here or in a batch, is `cause: "operator"` and
 keeps the file's name. A deletion the system makes (`purge` for the daily orphan purge, with

@@ -110,6 +110,8 @@ they do not declare.
 
 - **The panel is built and runs on rc.9.** Its menu gets the AI providers (`system.assistant`).
 - A rebuild of pictures works on no more at once than the worker has processors.
+- A storefront is told when a picture changes (`kernel.asset.changed`) and when a rebuild is over
+  (`kernel.assets.rebuilt`). A subscription has to name them.
 
 The panel's designer and then its builder work from what changed: `npm run changes -- --since <tag> --to
 <tag>` lists it by screen.

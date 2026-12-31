@@ -1,4 +1,6 @@
 import { availableParallelism } from "node:os";
+import { ASSETS_REBUILT } from "../../modules/kernel/public/events.js";
+import { emit } from "../events/emit.js";
 import type { FastifyBaseLogger } from "fastify";
 import type { Asset, Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../../database/prisma.js";
@@ -318,11 +320,16 @@ export async function runRegenerationJob(
   /** Passed straight through; omitted in production. See the pass above. */
   storage?: MediaStorage,
   logger?: FastifyBaseLogger,
+  /** An attempt before this one stopped half way: what it made is not among this one's counts. */
+  { resumed = false }: { resumed?: boolean } = {},
 ): Promise<RegenerationCounts> {
   const row = await findUploadPolicyById(data.policyId);
   if (!row) throw new NotFoundError({ messageKey: "upload_policy.not_found" });
 
   const counts = await regeneratePolicyRenditions(data.policyId, storage, logger);
+  if (!row.isPrivate && (counts.processed > 0 || resumed)) {
+    await prisma.$transaction((tx) => emit(tx, ASSETS_REBUILT, { policyKey: row.key }));
+  }
   await notify("media.regeneration_completed", {
     policyKey: row.key,
     policyName: row.name,
