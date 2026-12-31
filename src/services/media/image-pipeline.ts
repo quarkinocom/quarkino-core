@@ -4,7 +4,7 @@
  *
  * For every accepted image we store the untouched original (canonical, for
  * download / re-processing) plus WebP variants: a full-resolution `webp` and
- * three sized renditions (`thumb`/`card`/`full`). Variants are stripped of EXIF
+ * the sized renditions of `IMAGE_VARIANT_WIDTHS`. Variants are stripped of EXIF
  * and orientation-normalized. Their storage keys derive from the original's
  * checksum, so the same bytes always produce the same keys (deterministic).
  */
@@ -12,7 +12,12 @@ import sharp, { type Sharp } from "sharp";
 import { MediaTooLargeError, UnsupportedMediaError } from "../../utils/app-error.js";
 import { sha256Hex, variantKey } from "../../lib/storage/keys.js";
 import type { MediaStorage } from "../../lib/storage/media-storage.js";
-import type { RenditionFormat, RenditionSet, RenditionSpec } from "./upload-policy.js";
+import {
+  DEFAULT_QUALITY,
+  type RenditionFormat,
+  type RenditionSet,
+  type RenditionSpec,
+} from "./upload-policy.js";
 
 /** Image types we accept for upload. SVG is intentionally excluded (script risk). */
 const ALLOWED_IMAGE_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -21,14 +26,21 @@ const ALLOWED_IMAGE_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
 export const MAX_IMAGE_BYTES = 15 * 1024 * 1024; // 15 MB
 export const MAX_IMAGE_DIMENSION = 8000; // px on either side
 
-/** Sized WebP renditions (max width, aspect preserved, never upscaled). */
+/**
+ * Sized WebP renditions (max width, aspect preserved, never upscaled).
+ *
+ * Each step is at most twice the one before, so a browser choosing from them
+ * (`srcset`) is never sent far more pixels than the place asks for: with
+ * nothing between 600 and 1600, a place 650 pixels wide took the 1600.
+ */
 export const IMAGE_VARIANT_WIDTHS = {
   thumb: 200,
+  small: 400,
   card: 600,
+  medium: 800,
+  large: 1200,
   full: 1600,
 } as const;
-
-const WEBP_QUALITY = 80;
 
 /**
  * The variant set produced when no policy names one.
@@ -51,17 +63,17 @@ export interface ImageVariant {
   format?: RenditionFormat;
   /** A digest of the bytes, which the address of the cut is versioned by. Absent on an older one. */
   digest?: string;
+  /** The quality it was encoded at. Absent on an older one, and on a PNG, which has none. */
+  quality?: number;
 }
 
-/** The file extension a format is stored under, and the quality it is encoded at. */
+/** The file extension a format is stored under. */
 const EXTENSION: Record<RenditionFormat, string> = {
   webp: "webp",
   avif: "avif",
   jpeg: "jpg",
   png: "png",
 };
-const AVIF_QUALITY = 55;
-const JPEG_QUALITY = 82;
 
 export interface ProcessedImage {
   /** Content-addressed key of the stored original. */
@@ -72,7 +84,7 @@ export interface ProcessedImage {
   width: number;
   height: number;
   checksum: string;
-  /** `webp` (full-res) + `thumb`/`card`/`full`, each a stored WebP rendition. */
+  /** `webp` (full-res) and the sized ones, each a stored rendition. */
   variants: Record<string, ImageVariant>;
 }
 
@@ -342,11 +354,12 @@ async function renderVariant(
   // storage outage on the next line is a server fault and must stay one: a
   // `catch` that gave every error a client status is the defect #968 was.
   const format: RenditionFormat = spec.format ?? "webp";
+  const quality = spec.quality ?? DEFAULT_QUALITY[format];
   let data: Buffer;
   let info: { width: number; height: number };
   try {
     const sized = base.clone().resize(resize);
-    ({ data, info } = await encode(sized, format).toBuffer({ resolveWithObject: true }));
+    ({ data, info } = await encode(sized, format, quality).toBuffer({ resolveWithObject: true }));
   } catch {
     throw new UnsupportedMediaError({ messageKey: "media.image_undecodable" });
   }
@@ -356,23 +369,31 @@ async function renderVariant(
     await storage.put({ body: data, contentType: `image/${format}`, key }),
   );
   const digest = sha256Hex(data).slice(0, 16);
-  return { key, url, width: info.width, height: info.height, format, digest };
+  return {
+    key,
+    url,
+    width: info.width,
+    height: info.height,
+    format,
+    digest,
+    ...(quality === null ? {} : { quality }),
+  };
 }
 
 /**
- * The encoder for a rendition's format (#145). WebP is called exactly as it
- * always was, so a rendition that names no format is byte-identical to before.
+ * The encoder for a rendition's format (#145), at the quality it is made at.
  * A JPEG has no alpha, so a transparent source is laid on white rather than on
  * the black the encoder would otherwise pick.
  */
-function encode(image: Sharp, format: RenditionFormat): Sharp {
+function encode(image: Sharp, format: RenditionFormat, quality: number | null): Sharp {
+  const at = quality === null ? {} : { quality };
   switch (format) {
     case "webp":
-      return image.webp({ quality: WEBP_QUALITY });
+      return image.webp(at);
     case "avif":
-      return image.avif({ quality: AVIF_QUALITY });
+      return image.avif(at);
     case "jpeg":
-      return image.flatten({ background: "#ffffff" }).jpeg({ quality: JPEG_QUALITY });
+      return image.flatten({ background: "#ffffff" }).jpeg(at);
     case "png":
       return image.png();
   }

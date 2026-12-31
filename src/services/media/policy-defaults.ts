@@ -72,6 +72,11 @@ const VIDEO_MIME = ["video/mp4", "video/webm"];
  */
 export const DEFAULT_RENDITION_SET: RenditionSet = DEFAULT_IMAGE_RENDITIONS;
 
+/** What a private picture gets: a list and a preview for the operator who opens it, no `srcset`. */
+const PRIVATE_RENDITION_SET: RenditionSet = Object.fromEntries(
+  ["webp", "thumb", "card", "full"].map((name) => [name, DEFAULT_IMAGE_RENDITIONS[name]!]),
+);
+
 /**
  * The per-kind caps that make one policy able to reproduce three numbers.
  *
@@ -177,7 +182,7 @@ export function systemPolicies(
       // 🔒 Private (F-222). What a visitor attaches to a form is theirs and often a
       // person's papers; the lead's own download is how an operator opens it.
       isPrivate: true,
-      renditionSet: DEFAULT_RENDITION_SET,
+      renditionSet: PRIVATE_RENDITION_SET,
       fa: { name: "بارگذاری فایل فرم", description: "فایل‌هایی که از فیلد فایلِ یک فرم می‌آیند." },
     },
     {

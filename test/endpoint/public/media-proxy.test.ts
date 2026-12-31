@@ -234,7 +234,7 @@ describe("GET /media/{assetId}/{variant} — a named rendition, or nothing", () 
     expect(
       Object.keys(asset.variants).sort(),
       "the fixture must actually have renditions, or every assertion below is vacuous",
-    ).toEqual(["card", "full", "thumb", "webp"]);
+    ).toEqual(["card", "full", "large", "medium", "small", "thumb", "webp"]);
 
     const thumb = await get(`/media/${asset.id}/thumb`);
     const full = await get(`/media/${asset.id}/full`);
@@ -335,7 +335,7 @@ describe("GET /media/{assetId}/{variant} — a named rendition, or nothing", () 
     expect((await get(`/media/${asset.id}/webp`)).statusCode).toBe(200);
 
     await prisma.asset.update({ where: { id: asset.id }, data: { scanStatus: "INFECTED" } });
-    for (const name of ["webp", "thumb", "card", "full", "original"]) {
+    for (const name of ["webp", "thumb", "small", "card", "medium", "large", "full", "original"]) {
       expectError(await get(`/media/${asset.id}/${name}`), 404, "NOT_FOUND");
     }
     expectError(await get(`/media/${asset.id}`), 404, "NOT_FOUND");

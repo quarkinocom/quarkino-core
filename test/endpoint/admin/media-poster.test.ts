@@ -210,7 +210,15 @@ describe("PUT /admin/media/{id}/poster — the link", () => {
     const poster = res.json().asset.poster;
     expect(poster).toMatchObject({ id: image.id });
     expect(poster.url).toContain(`/media/${image.id}/webp`);
-    expect(Object.keys(poster.variants).sort()).toEqual(["card", "full", "thumb", "webp"]);
+    expect(Object.keys(poster.variants).sort()).toEqual([
+      "card",
+      "full",
+      "large",
+      "medium",
+      "small",
+      "thumb",
+      "webp",
+    ]);
     expect((await get(H, `/admin/media/${video.id}`)).json().asset.poster).toEqual(poster);
     // The list carries it too, from one batched read.
     const listed = (await get(H, "/admin/media")).json().assets as Asset[];

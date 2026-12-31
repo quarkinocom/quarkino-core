@@ -147,7 +147,15 @@ describe("admin media API + /media proxy", () => {
     const asset = res.json().asset;
 
     expect(asset.kind).toBe("IMAGE");
-    expect(Object.keys(asset.variants).sort()).toEqual(["card", "full", "thumb", "webp"]);
+    expect(Object.keys(asset.variants).sort()).toEqual([
+      "card",
+      "full",
+      "large",
+      "medium",
+      "small",
+      "thumb",
+      "webp",
+    ]);
     // proxied, never a raw bucket url
     expect(asset.url).toContain(`http://localhost:4000/media/${asset.id}/webp/`);
     expect(asset.variants.card.url).toContain(`http://localhost:4000/media/${asset.id}/card/`);

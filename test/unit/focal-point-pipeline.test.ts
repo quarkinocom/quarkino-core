@@ -66,7 +66,7 @@ function memoryStorage() {
 }
 
 async function render(
-  renditions: Record<string, { width?: number; height?: number }>,
+  renditions: Record<string, { width?: number; height?: number; quality?: number }>,
   focal?: FocalPoint,
 ): Promise<Record<string, Buffer>> {
   const { storage, objects } = memoryStorage();
@@ -123,13 +123,14 @@ describe("FP2 — AC 2: width-only renditions do not move", () => {
   it("matches the committed fixture byte for byte, with and without a hotspot", async () => {
     const expected = await readFile(`${FIXTURES}focal-card-width-only.webp`);
 
-    const plain = await render({ card: { width: 600 } });
+    // The fixture is a cut at 80, which was the only quality there was.
+    const plain = await render({ card: { width: 600, quality: 80 } });
     expect(plain.card).toEqual(expected);
 
     // The one that matters: setting a hotspot must not re-encode a rendition
     // that never crops. If it did, `setFocalPoint` on one asset would rewrite
     // every thumbnail on the instance the first time an operator used it.
-    const anchored = await render({ card: { width: 600 } }, MARKER);
+    const anchored = await render({ card: { width: 600, quality: 80 } }, MARKER);
     expect(anchored.card).toEqual(expected);
   });
 });

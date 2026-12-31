@@ -105,11 +105,80 @@ describe("#145 renditions: fit and format", () => {
   });
 
   it("a rendition re-encoded under the same name is not 'already as declared'", () => {
-    const stored = { thumb: { key: "k", url: "", width: 1, height: 1 } };
+    const stored = { thumb: { key: "k", url: "", width: 1, height: 1, quality: 75 } };
     expect(variantsMatch(stored, { thumb: { width: 1 } })).toBe(true);
     expect(variantsMatch(stored, { thumb: { width: 1, format: "avif" } })).toBe(false);
     expect(
-      variantsMatch({ thumb: { ...stored.thumb, format: "avif" } }, { thumb: { format: "avif" } }),
+      variantsMatch(
+        { thumb: { ...stored.thumb, format: "avif", quality: 55 } },
+        { thumb: { format: "avif" } },
+      ),
     ).toBe(true);
+  });
+
+  it("🔴 a rendition is encoded at the quality its policy names, and says so", async () => {
+    const { storage, objects } = fakeStorage();
+    // Noise: a flat colour compresses to nothing at any quality.
+    const body = await sharp({
+      create: {
+        width: 400,
+        height: 300,
+        channels: 3,
+        background: "#888",
+        noise: { type: "gaussian", mean: 128, sigma: 40 },
+      },
+    })
+      .png()
+      .toBuffer();
+    const { variants } = await processImage(
+      {
+        body,
+        contentType: "image/png",
+        renditions: {
+          light: { width: 300, quality: 30 },
+          plain: { width: 300 },
+          fine: { width: 300, quality: 95 },
+          exact: { width: 300, format: "png" },
+        },
+      },
+      storage,
+    );
+    const sizeOf = (name: string) => objects.get(variants[name]!.key)!.body.length;
+    expect(sizeOf("light")).toBeLessThan(sizeOf("plain"));
+    expect(sizeOf("plain")).toBeLessThan(sizeOf("fine"));
+    expect(Object.fromEntries(Object.entries(variants).map(([n, v]) => [n, v.quality]))).toEqual({
+      light: 30,
+      plain: 75,
+      fine: 95,
+      exact: undefined,
+    });
+  });
+
+  it("a quality is a whole number from 1 to 100, of an encoding that has one", () => {
+    expect(normalizeRenditionSet({ x: { width: 10, quality: 60 } })).toEqual({
+      x: { width: 10, quality: 60 },
+    });
+    for (const bad of [
+      { quality: 0 },
+      { quality: 101 },
+      { quality: 70.5 },
+      { quality: "70" },
+      { quality: 70, format: "png" },
+      { quality: 70, fromVideoAtSec: 1 },
+    ]) {
+      expect(() => normalizeRenditionSet({ x: bad }), JSON.stringify(bad)).toThrow(ValidationError);
+    }
+  });
+
+  it("🔴 a cut made at another quality is made again, and one from before it was recorded too", () => {
+    const cut = { key: "k", url: "", width: 1, height: 1 };
+    const matches = (made: object, asked: object) =>
+      variantsMatch({ x: { ...cut, ...made } }, { x: { width: 1, ...asked } });
+    expect(matches({ quality: 75 }, {})).toBe(true);
+    expect(matches({ quality: 75 }, { quality: 60 })).toBe(false);
+    expect(matches({}, {}), "made at 80, before 75 was the default").toBe(false);
+    expect(matches({}, { quality: 80 })).toBe(true);
+    expect(matches({ format: "jpeg" }, { format: "jpeg" })).toBe(true);
+    expect(matches({ format: "png" }, { format: "png" })).toBe(true);
   });
 });

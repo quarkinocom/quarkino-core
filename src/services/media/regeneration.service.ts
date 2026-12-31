@@ -10,7 +10,12 @@ import {
   type FocalPoint,
   type ImageVariant,
 } from "./image-pipeline.js";
-import { resolvePolicy, type RenditionSet } from "./upload-policy.js";
+import {
+  DEFAULT_QUALITY,
+  resolvePolicy,
+  type RenditionFormat,
+  type RenditionSet,
+} from "./upload-policy.js";
 import { NotFoundError } from "../../utils/app-error.js";
 import { bustKernelInput } from "../../lib/cache/content-page-cache.js";
 import { notify } from "../notifications/notify.js";
@@ -62,6 +67,9 @@ function scopeOf(asset: Asset): { organizationId: string; policyId: string | nul
   return { organizationId: asset.organizationId, policyId: asset.uploadPolicyId };
 }
 
+/** What a cut was encoded at before its quality was recorded: WebP at 80, the others as now. */
+const UNRECORDED_QUALITY = { ...DEFAULT_QUALITY, webp: 80 };
+
 /**
  * Does this asset already carry exactly the variants the policy declares?
  *
@@ -88,6 +96,14 @@ export function variantsMatch(
     const made = (variants[name] as { format?: string } | undefined)?.format ?? "webp";
     const asked = (declared[name] as { format?: string } | undefined)?.format ?? "webp";
     if (made !== asked) return false;
+    // Nor one compressed otherwise. A cut that says nothing was made at the
+    // quality its encoding had then.
+    const madeAt = (variants[name] as { quality?: number } | undefined)?.quality;
+    const askedAt = (declared[name] as { quality?: number } | undefined)?.quality;
+    const format = asked as RenditionFormat;
+    if ((madeAt ?? UNRECORDED_QUALITY[format]) !== (askedAt ?? DEFAULT_QUALITY[format])) {
+      return false;
+    }
     // F-428: nor is one cut to another size.
     const cut = variants[name] as { width?: unknown; height?: unknown } | null;
     const spec = declared[name] as { width?: number; height?: number } | null;

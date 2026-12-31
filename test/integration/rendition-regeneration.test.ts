@@ -355,7 +355,8 @@ describe("rendition sets and regeneration (T36.4)", () => {
 
   describe("the skip predicate", () => {
     it("compares the declared NAMES, which is what makes a re-run free", () => {
-      expect(variantsMatch({ thumb: {}, card: {} }, { card: {}, thumb: {} })).toBe(true);
+      const now = { quality: 75 };
+      expect(variantsMatch({ thumb: now, card: now }, { card: {}, thumb: {} })).toBe(true);
       expect(variantsMatch({ thumb: {} }, { thumb: {}, card: {} })).toBe(false);
       expect(variantsMatch({ thumb: {}, card: {} }, { thumb: {} })).toBe(false);
       expect(variantsMatch({}, {})).toBe(true);

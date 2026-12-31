@@ -283,7 +283,7 @@ describe("variant keys — F-413: the cuts are keyed by organisation and policy"
 
 describe("regeneration — F-428: a changed width is not 'already right'", () => {
   it("🔴 F-428: the same names with another width do not match", () => {
-    const cut = { key: "k", url: "", width: 200, height: 100 };
+    const cut = { key: "k", url: "", width: 200, height: 100, quality: 75 };
     expect(
       variantsMatch({ thumb: cut }, { thumb: { width: 400 } }, { width: 1000, height: 500 }),
     ).toBe(false);
