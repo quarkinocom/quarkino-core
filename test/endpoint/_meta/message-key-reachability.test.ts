@@ -160,9 +160,11 @@ describe("a refusal the code wrote is a refusal a request can reach (#968)", () 
   const keys = catalogueKeys();
   const reachable = (key: string): boolean =>
     text.includes(key) || prefixes.some((prefix) => key.startsWith(prefix));
+  // A menu item's search words are read beside its label (`nav.service.ts`): named with it, dead with it.
+  const labelOf = (key: string) => key.replace(/(\.item\.[a-z_]+)\.search_words$/, "$1");
 
   it("names no message key that nothing in the codebase can produce", () => {
-    const found = keys.filter((key) => !reachable(key) && !UNREACHABLE.includes(key));
+    const found = keys.filter((key) => !reachable(labelOf(key)) && !UNREACHABLE.includes(key));
     expect(
       found,
       "a message key is in both locale catalogues and nothing names it — no code, no migration, " +
@@ -209,6 +211,8 @@ describe("a refusal the code wrote is a refusal a request can reach (#968)", () 
     // that returned true for everything, would both be green all the way.
     expect(reachable("order.not_found")).toBe(true);
     expect(reachable("zzz_nothing.names_this_key")).toBe(false);
+    expect(reachable(labelOf("nav.item.people_users.search_words"))).toBe(true);
+    expect(reachable(labelOf("nav.item.people_nobody.search_words"))).toBe(false);
     // And both halves of `reachable` work: the literal and the dynamic prefix.
     expect(text.includes("order.not_found")).toBe(true);
     expect(prefixes.some((prefix) => "collection.arrangement_missing".startsWith(prefix))).toBe(

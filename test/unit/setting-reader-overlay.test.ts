@@ -76,6 +76,9 @@ const EXEMPT: Readonly<Record<string, string>> = {
     "before, which removing the recipe restores. The overlay is not what it changes. Its record " +
     "spec (M76 D76.9) compares the instance row with the hash recorded when the recipe set it, " +
     "and restores the instance row. An organisation's override is its own, and untouched.",
+  "services/settings/setting-names.ts":
+    "the search box's names of the settings: each row's key, group and label, which are the " +
+    "instance's, and never its value (`findSettingLabels` does not select one).",
   "repositories/settings/setting.repository.ts":
     "the registry itself. It is what the resolver resolves THROUGH, so requiring it to resolve " +
     "would be requiring it to call itself.",
