@@ -224,7 +224,7 @@ describe("the public actor uses a profile only when it is public AND approved", 
     const { originalName } = await prisma.asset.findUniqueOrThrow({ where: { id: shown } });
     const over = { isPublic: true, profileStatus: "APPROVED" };
     const profile = await profileFor(user.id, { ...over, avatarAssetId: shown });
-    const avatar = async () => actors(await resolvePublicActors([user.id]), user.id).avatarUrl;
+    const avatar = async () => (await resolvePublicActors([user.id])).get(user.id)!.avatarUrl;
     expect(await avatar()).toMatch(new RegExp(`^/media/${shown}/card/[0-9a-f]{16}\\.webp$`));
     expect(await avatar()).not.toContain(originalName.split(".")[0]);
 
