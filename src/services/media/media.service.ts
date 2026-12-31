@@ -593,7 +593,12 @@ export async function updateMediaMetadata(
     (field) => JSON.stringify(data[field]) !== JSON.stringify(before[field as keyof Asset]),
   );
   if (changed.length === 0) return { before, after: before, changed };
-  const after = await updateAsset(id, data);
+  // Only what differs is written, so a file moved to another folder with its words sent
+  // along is not told as a change of what pages show.
+  const after = await updateAsset(
+    id,
+    Object.fromEntries(changed.map((field) => [field, data[field]])),
+  );
   // The texts are in the public shape of the asset, so every page and menu that
   // rendered it holds the old ones.
   await bustKernelInput("asset", id);
@@ -762,7 +767,7 @@ export async function deleteMedia(
   // every reader of it will trip over; this order leaves an unreferenced object
   // instead, which costs money and nothing else.
   const variants = (asset.variants ?? {}) as unknown as Record<string, ImageVariant>;
-  await deleteAsset(id);
+  await deleteAsset(id, { onNoPage: options.cause === "purge" });
 
   // Another asset may share these BYTES, and every variant key is derived from
   // the checksum — so deleting this asset's objects would strip that one's

@@ -41,7 +41,7 @@ flowchart TD
 
 **A shop's front end that keeps rendered pages** subscribes the same way, to the events that say a
 page moved: an entry published, unpublished, updated (with the slug it had, when that changed) or
-trashed, each with its type key, slug and locale. The list and when each is stated are in
+trashed, each with its type key, slug and locale. So are a picture changed in the library and a rebuild of its sizes. The list and when each is stated are in
 [`docs/webhooks.md`](../../webhooks.md#the-events-a-storefront-rebuilds-on). It filters on
 `organizationId`: a subscription receives every organisation's events.
 

@@ -68,6 +68,7 @@ export async function adminSearch(
     viewer,
     organizationId,
     userId: searcher.userId,
+    capabilities,
     locale: searcher.locale,
     opensAccounts,
   };

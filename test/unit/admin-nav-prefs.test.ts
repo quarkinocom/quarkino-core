@@ -18,6 +18,7 @@ function tree(): NavGroup[] {
           path: "/e",
           creatable: true,
           readOnly: false,
+          keywords: [],
         },
         {
           key: "content.media",
@@ -26,6 +27,7 @@ function tree(): NavGroup[] {
           path: "/m",
           creatable: false,
           readOnly: false,
+          keywords: [],
         },
       ],
     },
@@ -41,6 +43,7 @@ function tree(): NavGroup[] {
           path: "/o",
           creatable: false,
           readOnly: false,
+          keywords: [],
           badge: 3,
         },
       ],

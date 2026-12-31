@@ -1,6 +1,7 @@
 /** English catalog — the sidebar's labels (#1465 A2). */
 export const enContentNav: Readonly<Record<string, string>> = {
   "content_nav.group.content": "Content",
+  "content_nav.item.system_assistant": "AI providers",
   "content_nav.item.content_entries": "Entries",
   "content_nav.item.content_types": "Content types",
   "content_nav.item.content_taxonomy": "Taxonomy",
@@ -10,4 +11,14 @@ export const enContentNav: Readonly<Record<string, string>> = {
   "content_nav.item.content_layout_templates": "Layout templates",
   "content_nav.item.content_translation": "Translation",
   "content_nav.item.content_links": "Links and redirects",
+  "content_nav.search.site_fields": "Site fields",
+  "content_nav.search.spec_forms": "Spec forms",
+  "content_nav.search.terms": "Taxonomy terms",
+  "content_nav.search.entries": "Content",
+  "content_nav.item.content_entries.search_words": "products, blog, posts, pages",
+  "content_nav.item.content_taxonomy.search_words": "categories, tags",
+  "content_nav.item.content_menus.search_words": "navigation, header, footer",
+  "content_nav.item.content_links.search_words": "redirect, broken link, seo",
+  "content_nav.item.content_collections.search_words": "shelf, picks, home page",
+  "content_nav.item.system_assistant.search_words": "assistant, openai, openrouter, key",
 };

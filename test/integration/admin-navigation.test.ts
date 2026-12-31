@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { InjectBody } from "../helpers/http.js";
-import { asAdminWithCapability, giveSystemRole } from "../helpers/actors.js";
+import { asAdminWithCapability, asOperatorIn, giveSystemRole } from "../helpers/actors.js";
 import type { FastifyInstance } from "fastify";
 
 const mockQueues = vi.hoisted(() => ({ transactionalEmailQueue: { add: vi.fn() } }));
@@ -100,10 +100,31 @@ describe("GET /admin/navigation (M21 T21.1)", () => {
     const keys = itemKeys(groups);
     expect(keys).toContain("people.users");
     expect(keys).toContain("system.settings");
+    // The model vendors are the instance's: an operator who speaks for it alone is shown them.
+    expect(groups.find((g) => g.key === "system")!.items).toContainEqual(
+      expect.objectContaining({ key: "system.assistant", path: "/system/assistant" }),
+    );
     // quickCreate lists only creatable items (users is creatable).
     const qc = res.json().quickCreate as { key: string }[];
     expect(qc.map((q) => q.key)).toContain("people.users");
     expect(qc.map((q) => q.key)).toContain("content.entries");
+  });
+
+  it("🔴 shows the AI providers to whoever acts for the instance, and to nobody in one organisation of it", async () => {
+    const keysFor = async (headers: Record<string, string>) =>
+      itemKeys(
+        (await app.inject({ method: "GET", url: "/admin/navigation", headers })).json().groups,
+      );
+    const instance = await asAdminWithCapability(app, ["settings:manage"]);
+    expect(await keysFor({ cookie: instance.cookie })).toContain("system.assistant");
+
+    const organization = await prisma.organization.create({
+      data: { key: "nav-tenant", name: "Tenant" },
+    });
+    const tenant = await asOperatorIn(app, organization, ["settings:manage"]);
+    const seen = await keysFor(tenant.headers);
+    expect(seen, "the settings are there, so the menu was read").toContain("system.settings");
+    expect(seen).not.toContain("system.assistant");
   });
 
   it("🔴 whoever only signs counts off is shown the stocktakes, and no way to open one", async () => {

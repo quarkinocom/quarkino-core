@@ -1,5 +1,7 @@
 import { KERNEL_PERSON_RELATIONS } from "../../services/organization/person-relations.js";
 import {
+  ASSET_CHANGED,
+  ASSETS_REBUILT,
   FORM_SUBMITTED,
   MEMBERSHIP_CHANGED,
   SETTING_CHANGED,
@@ -150,6 +152,8 @@ export const KERNEL_DOMAIN = {
     FORM_SUBMITTED,
     MEMBERSHIP_CHANGED,
     SETTING_CHANGED,
+    ASSET_CHANGED,
+    ASSETS_REBUILT,
   ],
   // M81 T81.5: the one stream the core had, as a kind of the layer.
   streamKinds: [INBOX_STREAM],

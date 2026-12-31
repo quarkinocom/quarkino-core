@@ -8,6 +8,7 @@ export const couponsSearchProvider = defineAdminSearchProvider({
   key: "coupons",
   order: 40,
   label: "Coupons",
+  labelKey: "commerce_nav.search.coupons",
   type: "coupon",
   capability: "coupons:manage",
   feature: "coupons",

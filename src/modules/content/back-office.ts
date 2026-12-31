@@ -1,8 +1,9 @@
 import type { Contributions } from "../contributions.js";
 import { entriesBulkActions } from "../../services/admin-bulk/entries.bulk.js";
 import { labelBulkActionsOn } from "../../services/admin-bulk/labels.bulk.js";
-import { contentNavGroup } from "../../services/admin-nav/content.nav.js";
+import { aiProvidersNavItem, contentNavGroup } from "../../services/admin-nav/content.nav.js";
 import { entriesSearchProvider } from "../../services/admin-search/entries.search.js";
+import { siteFieldsSearchProvider } from "../../services/admin-search/site-fields.search.js";
 import { specFormsSearchProvider } from "../../services/admin-search/spec-forms.search.js";
 import { taxonomySearchProvider } from "../../services/admin-search/taxonomy.search.js";
 import { assistActions } from "../../services/assist/actions.js";
@@ -21,7 +22,13 @@ import { linksReports } from "../../services/reports/definitions/links.reports.j
  */
 export const CONTENT_BACK_OFFICE = {
   navGroups: [contentNavGroup],
-  adminSearch: [entriesSearchProvider, taxonomySearchProvider, specFormsSearchProvider],
+  navItems: [aiProvidersNavItem],
+  adminSearch: [
+    siteFieldsSearchProvider,
+    entriesSearchProvider,
+    taxonomySearchProvider,
+    specFormsSearchProvider,
+  ],
   bulkActions: [...entriesBulkActions, ...labelBulkActionsOn("entries")],
   dashboardWidgets: [...contentWidgets],
   reports: [...blockUsageReports, ...contentDepthReports, ...linksReports],

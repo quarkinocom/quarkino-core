@@ -96,6 +96,8 @@ describe("the Persian catalogue", () => {
       const wrong: string[] = [];
       const excused = new Set<string>();
       for (const key of catalogKeys("fa")) {
+        // What a search box is typed with, shown to nobody: the other words are the point of it.
+        if (key.endsWith(".search_words")) continue;
         const persian = baseMessage("fa", key) ?? "";
         const english = baseMessage("en", key) ?? "";
         for (const [word, right] of Object.entries(NEVER)) {

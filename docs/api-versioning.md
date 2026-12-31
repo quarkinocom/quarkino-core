@@ -12289,3 +12289,27 @@ there get the new sizes and quality from a rebuild (`regenerate`), which nothing
 | `GET /admin/dashboard/`                                                                    | meaning   | The number in a `deltaLabel` is in the digits of the request's language; `deltaLabelParams` keeps the plain ones. |
 | `POST /admin/upload-policies/{id}/regenerate`                                              | behaviour | Four pictures at once; it was one.                                                                                |
 | The public reads of `/media`                                                               | behaviour | A 404 has `Cross-Origin-Resource-Policy: cross-origin`, as the file has.                                          |
+
+### The AI providers in the panel's menu
+
+| Operation                                     | Change    | Detail                                                                                                                                                             |
+| --------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /admin/navigation/`                      | additive  | The item `system.assistant` (`/system/assistant`), for an operator with `settings.list` who acts for the instance. With the content module, whose routes it opens. |
+| `POST /admin/upload-policies/{id}/regenerate` | behaviour | As many pictures at once as the worker has processors, four at most.                                                                                               |
+
+### A storefront is told when a picture changes
+
+| Operation                       | Change   | Detail                                                                                                                                                                             |
+| ------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Webhook `kernel.asset.changed`  | additive | A public file's focal point, words or poster changed, or it was deleted: `PATCH`, `DELETE /admin/media/{id}`, `PUT /admin/media/{id}/focal-point`, `PUT /admin/media/{id}/poster`. |
+| Webhook `kernel.assets.rebuilt` | additive | `POST /admin/upload-policies/{id}/regenerate` is over and made something: once for the whole pass.                                                                                 |
+
+A subscription receives them once it names them: `PATCH /admin/webhooks/{id}` with its events.
+
+### The panel's search box knows the shop
+
+| Operation                | Change   | Detail                                                                                                                                                        |
+| ------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/search/`     | additive | The groups `settings` (`settings.list`; a name and never a value) and `site_fields` (`content:manage`; the fields of the single pages). `?types=` takes both. |
+| `GET /admin/search/`     | meaning  | Every group's `label` is in the request's language. All but the helpdesk's were English.                                                                      |
+| `GET /admin/navigation/` | additive | `keywords` on each item: its label in the instance's other languages, and what people call it.                                                                |

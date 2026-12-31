@@ -105,6 +105,8 @@ describe("runOrphanPurge (#158 G)", () => {
     expect(audit.metadata).toMatchObject({ reason: ORPHAN_PURGE_REASON });
     // A purge, not a person: the entry describes the file and never names it.
     await expectUnnamedMediaDeletion(orphan.id, "purge", { mimeType: "image/png", sizeBytes: 4 });
+    // It was on no page, so no storefront is told to rebuild one.
+    expect(await prisma.domainEventOutbox.count()).toBe(0);
   });
 
   it("🔴 O3: never purges a private asset", async () => {

@@ -8,6 +8,7 @@ export const mediaSearchProvider = defineAdminSearchProvider({
   key: "media",
   order: 70,
   label: "Media",
+  labelKey: "search.group.media",
   type: "asset",
   capability: "media:manage",
   // The library list asks for this; a reader who may list may search (F-408).

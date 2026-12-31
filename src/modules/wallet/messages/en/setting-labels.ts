@@ -15,4 +15,5 @@ export const enWalletSettingLabels: Readonly<Record<string, string>> = {
     "Release a wallet hold nobody resolved after (minutes)",
   "wallet_setting.wallet_top_up_min_price.label":
     "Lowest price of a top-up product, by currency, in minor units (a JSON object of currency codes to amounts)",
+  "wallet_setting.wallet_deposit_mode.search_words": "top up, credit",
 };

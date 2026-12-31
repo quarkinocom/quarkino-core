@@ -15,4 +15,5 @@ export const faWalletSettingLabels: Readonly<Record<string, string>> = {
     "آزادکردن نگه‌داشت کیف پولی که کسی تعیینش نکرده پس از (دقیقه)",
   "wallet_setting.wallet_top_up_min_price.label":
     "کمترین قیمت محصول شارژ، به تفکیک ارز، به کوچک‌ترین واحد (یک شیء JSON از کد ارز به مبلغ)",
+  "wallet_setting.wallet_deposit_mode.search_words": "شارژ, افزایش موجودی",
 };

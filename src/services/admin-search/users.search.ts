@@ -37,6 +37,7 @@ export const usersSearchProvider = defineAdminSearchProvider({
   key: "users",
   order: 20,
   label: "Users",
+  labelKey: "search.group.users",
   type: "user",
   capability: "users:manage",
   run: async (query, limit, { organizationId, opensAccounts }): Promise<AdminSearchHit[]> => {

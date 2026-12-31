@@ -120,7 +120,7 @@ the audit row.
 
 1. "Rebuild" → `POST /admin/upload-policies/{id}/regenerate` → 202 `{policyId, assetCount}`. The audit log keeps who asked
    (`upload_policy.regenerate`, with the policy's key and `assetCount`).
-2. The worker goes through the pictures of the policy, four at once, one job at a time: leaves those whose
+2. The worker goes through the pictures of the policy, up to four at once (no more than the processors it has), one job at a time: leaves those whose
    sizes are already right (the names, the encoding, the quality, and the width and height that were cut), makes the
    rest in the location each picture is in, and removes the objects of sizes no longer named or now stored
    under another key [src/services/media/regeneration.service.ts `variantsMatch`]. A size kept under its
@@ -131,6 +131,8 @@ the audit row.
    `skipped`, `failed`). It is what the queue remembers: null before the first, a day after one that
    finished and seven after one that failed. Like `assetCount`, only for who speaks for the instance.
 4. At the end a message goes to the operators, with how many were made, left and failed.
+   When any was made, the storefronts are told once (`kernel.assets.rebuilt`,
+   [webhooks](../../webhooks.md#the-events-a-storefront-rebuilds-on)).
 
 **If, and else.**
 

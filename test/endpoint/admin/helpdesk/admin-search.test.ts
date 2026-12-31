@@ -311,6 +311,7 @@ describe("🔴 the marketplace rule: a search by address confirms no account the
       viewer: { kind: "public" } as const,
       organizationId: a.id,
       opensAccounts: false,
+      capabilities: new Set<never>(),
       userId: opA.id,
       locale: "en",
     };

@@ -10,6 +10,7 @@ export const submissionsSearchProvider = defineAdminSearchProvider({
   key: "submissions",
   order: 60,
   label: "Submissions",
+  labelKey: "engagement_nav.search.submissions",
   type: "submission",
   capability: "submissions:manage",
   feature: "forms",

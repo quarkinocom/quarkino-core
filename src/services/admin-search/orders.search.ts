@@ -10,6 +10,7 @@ export const ordersSearchProvider = defineAdminSearchProvider({
   key: "orders",
   order: 30,
   label: "Orders",
+  labelKey: "commerce_nav.search.orders",
   type: "order",
   capability: "orders:manage",
   feature: "checkout",

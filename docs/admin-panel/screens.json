@@ -185,6 +185,13 @@
       "match": ["/admin/profile-fields"]
     },
     {
+      "id": "assistant",
+      "phase": 4,
+      "title": "AI providers",
+      "navigation": "system.assistant",
+      "match": ["/admin/automation/providers"]
+    },
+    {
       "id": "upload-policies",
       "phase": 4,
       "title": "Upload policies",

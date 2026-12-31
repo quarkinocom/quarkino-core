@@ -67,4 +67,7 @@ export const faCommerceSettingLabels: Readonly<Record<string, string>> = {
   "commerce_setting.waitlist_claim_window_hours.label":
     "ساعت‌هایی که منتظرِ آگاه‌شده می‌تواند قطعه را بگیرد (۱ یا بیشتر)",
   "commerce_setting.warranty_months.label": "مدت گارانتی به ماه",
+  "commerce_setting.order_number_format.search_words": "شماره سفارش, کد سفارش",
+  "commerce_setting.warranty_months.search_words": "گارانتی, ضمانت",
+  "commerce_setting.checkout_guest_contact.search_words": "مهمان, بدون ثبت‌نام",
 };

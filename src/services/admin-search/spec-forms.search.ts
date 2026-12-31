@@ -7,6 +7,7 @@ export const specFormsSearchProvider = defineAdminSearchProvider({
   key: "spec_forms",
   order: 80,
   label: "Spec forms",
+  labelKey: "content_nav.search.spec_forms",
   type: "spec_form",
   capability: "specs:manage",
   feature: "specs",

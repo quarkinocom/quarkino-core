@@ -1,4 +1,4 @@
-import { resolveMessage } from "../../i18n/message-catalog.js";
+import { resolveMessage, searchWordsAt } from "../../i18n/message-catalog.js";
 import { knownLocales } from "../../i18n/locales.js";
 import { settingOwner } from "./reference-data.js";
 import { settingSpecs, type SettingSpec } from "./setting-specs.js";
@@ -119,6 +119,16 @@ export function codeLabel(
     label: resolveMessage(words.labelKey, locale, { fallback: stored }),
     labelKey: words.labelKey,
   };
+}
+
+/**
+ * What else an operator calls a setting (`<owner>_setting.<key>.search_words`, words
+ * apart by commas), in each of `locales`. Most have none: their label is the word.
+ */
+export function settingSearchWords(key: string, locales: readonly string[]): string[] {
+  const spec = declaredSpecs().find((candidate) => candidate.key === key);
+  if (!spec) return [];
+  return searchWordsAt(keyIn(settingOwner(spec), `${key}.search_words`), locales);
 }
 
 /** The code's label for one SELECT option, or null as above. */

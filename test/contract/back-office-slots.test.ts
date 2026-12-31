@@ -126,7 +126,10 @@ const SLOTS: readonly {
   {
     slot: "adminSearch",
     // The order the groups answered in before D76.4, when the kernel listed them.
+    // Since #375 the shop itself comes first: what somebody types "logo" for is a place.
     every: inOrder("adminSearch", [
+      "settings",
+      "site_fields",
       "entries",
       "users",
       "orders",

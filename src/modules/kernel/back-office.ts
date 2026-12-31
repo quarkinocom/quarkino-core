@@ -1,3 +1,4 @@
+import { settingsSearchProvider } from "../../services/admin-search/settings.search.js";
 import type { Contributions } from "../contributions.js";
 import { accountBulkActions } from "../../services/admin-bulk/users.bulk.js";
 import { labelBulkActionsOn } from "../../services/admin-bulk/labels.bulk.js";
@@ -28,7 +29,7 @@ import {
 export const KERNEL_BACK_OFFICE = {
   navGroups: kernelNavGroups,
   navItems: kernelNavItems,
-  adminSearch: [usersSearchProvider, mediaSearchProvider],
+  adminSearch: [settingsSearchProvider, usersSearchProvider, mediaSearchProvider],
   bulkActions: [...accountBulkActions, ...mediaBulkActions, ...labelBulkActionsOn("users")],
   // M81 T81.19: the headings and the datasets were the kernel's lists, and
   // are contributed as a module's own are, under the names they always had.

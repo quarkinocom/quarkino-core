@@ -1,3 +1,6 @@
+import { availableParallelism } from "node:os";
+import { ASSETS_REBUILT } from "../../modules/kernel/public/events.js";
+import { emit } from "../events/emit.js";
 import type { FastifyBaseLogger } from "fastify";
 import type { Asset, Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../../database/prisma.js";
@@ -66,9 +69,13 @@ const BATCH_SIZE = 50;
  * How many pictures are rebuilt at once. One picture is a handful of encodes and
  * as many writes to storage, one after the other, so one at a time left a server
  * idle for the hour a shop's 1,300 pictures took. Few, because each holds its
- * original and its decoded pixels in memory.
+ * original and its decoded pixels in memory; and no more than the processors the
+ * process has, for past them it is only the memory: on one, four took as long as
+ * one at a time and came close to a small worker's limit.
  */
-const AT_ONCE = 4;
+export function rebuildsAtOnce(processors: number = availableParallelism()): number {
+  return Math.max(1, Math.min(4, processors));
+}
 
 /** Whose cuts an asset's renditions are (F-413). */
 function scopeOf(asset: Asset): { organizationId: string; policyId: string | null } {
@@ -198,6 +205,7 @@ export async function regeneratePolicyRenditions(
   const policy = resolvePolicy(row);
 
   const counts: RegenerationCounts = { processed: 0, skipped: 0, failed: 0 };
+  const atOnce = rebuildsAtOnce();
   let cursor: string | undefined;
 
   for (;;) {
@@ -298,8 +306,8 @@ export async function regeneratePolicyRenditions(
         );
       }
     };
-    for (let start = 0; start < batch.length; start += AT_ONCE) {
-      await Promise.all(batch.slice(start, start + AT_ONCE).map(rebuild));
+    for (let start = 0; start < batch.length; start += atOnce) {
+      await Promise.all(batch.slice(start, start + atOnce).map(rebuild));
     }
   }
 
@@ -312,11 +320,16 @@ export async function runRegenerationJob(
   /** Passed straight through; omitted in production. See the pass above. */
   storage?: MediaStorage,
   logger?: FastifyBaseLogger,
+  /** An attempt before this one stopped half way: what it made is not among this one's counts. */
+  { resumed = false }: { resumed?: boolean } = {},
 ): Promise<RegenerationCounts> {
   const row = await findUploadPolicyById(data.policyId);
   if (!row) throw new NotFoundError({ messageKey: "upload_policy.not_found" });
 
   const counts = await regeneratePolicyRenditions(data.policyId, storage, logger);
+  if (!row.isPrivate && (counts.processed > 0 || resumed)) {
+    await prisma.$transaction((tx) => emit(tx, ASSETS_REBUILT, { policyKey: row.key }));
+  }
   await notify("media.regeneration_completed", {
     policyKey: row.key,
     policyName: row.name,

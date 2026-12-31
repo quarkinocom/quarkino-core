@@ -50,7 +50,8 @@ flowchart TD
 | Right to left                                                 | 200                                  | The point is of the picture, never mirrored                                           |                                                                  |
 | A second click, a retry                                       | 200                                  | The same                                                                              | Safe                                                             |
 
-**What else changes.** New bytes under the keys of this organisation and policy; the cuts of the same
+**What else changes.** The storefronts are told of a public picture (`kernel.asset.changed`,
+[webhooks](../../webhooks.md#the-events-a-storefront-rebuilds-on)). New bytes under the keys of this organisation and policy; the cuts of the same
 picture in another organisation or under another policy are their own files and do not move. Pages that
 show the picture are refreshed. Audit `media.focal_point_set`, with the point before and after and not the file's name (#331).
 
@@ -73,7 +74,8 @@ show the picture are refreshed. Audit `media.focal_point_set`, with the point be
 | The film is gone                  | 404 `media.asset_not_found`     |                                |                  |
 | The cover is deleted later        | (its deletion is refused first) | Forced: the film has none      |                  |
 
-**Result.** Players show it before the film. **What else changes.** Pages with the film are refreshed.
+**Result.** Players show it before the film. **What else changes.** Pages with the film are refreshed, and the storefronts told
+(`kernel.asset.changed`).
 Audit `media.poster_set`, without the file's name (#331). **Order and time.** Last writer wins. **Can it be taken back.** Null.
 
 ### J3. The visitor sees it

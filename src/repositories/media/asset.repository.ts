@@ -3,6 +3,7 @@ import { prisma } from "../../database/prisma.js";
 import { whereForOrg } from "../../services/authz/scope.js";
 import type { Asset, Prisma } from "../../generated/prisma/client.js";
 import type { AssetKind } from "../../generated/prisma/enums.js";
+import { stateAssetChanged } from "../../services/media/asset-changed.js";
 
 /**
  * Asset repository — persistence for uploaded media records. Bytes live in
@@ -388,8 +389,17 @@ export interface UpdateAssetInput {
   posterAssetId?: string | null;
 }
 
-export function updateAsset(id: string, data: UpdateAssetInput) {
-  return prisma.asset.update({ where: { id }, data });
+/** The folder is the library's own shelf: moving a file there changes no page. */
+function showsOnPages(data: UpdateAssetInput): boolean {
+  return Object.entries(data).some(([field, value]) => field !== "folder" && value !== undefined);
+}
+
+export function updateAsset(id: string, data: UpdateAssetInput): Promise<Asset> {
+  return prisma.$transaction(async (tx) => {
+    const asset = await tx.asset.update({ where: { id }, data });
+    if (showsOnPages(data)) await stateAssetChanged(tx, asset, "updated");
+    return asset;
+  });
 }
 
 /**
@@ -401,12 +411,25 @@ export async function updateAssetAt(
   storageTarget: string | null,
   data: UpdateAssetInput,
 ): Promise<Asset | null> {
-  const { count } = await prisma.asset.updateMany({ where: { id, storageTarget }, data });
-  return count === 1 ? prisma.asset.findUnique({ where: { id } }) : null;
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.asset.updateMany({ where: { id, storageTarget }, data });
+    if (count !== 1) return null;
+    const asset = await tx.asset.findUniqueOrThrow({ where: { id } });
+    if (showsOnPages(data)) await stateAssetChanged(tx, asset, "updated");
+    return asset;
+  });
 }
 
-export function deleteAsset(id: string) {
-  return prisma.asset.delete({ where: { id } });
+/** `onNoPage`: nothing used the file, so no storefront keeps a page that shows it. */
+export function deleteAsset(
+  id: string,
+  { onNoPage = false }: { onNoPage?: boolean } = {},
+): Promise<Asset> {
+  return prisma.$transaction(async (tx) => {
+    const asset = await tx.asset.delete({ where: { id } });
+    if (!onNoPage) await stateAssetChanged(tx, asset, "deleted");
+    return asset;
+  });
 }
 
 /**

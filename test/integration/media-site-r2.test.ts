@@ -1,3 +1,4 @@
+import { composeFirstParty } from "../helpers/composition.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import sharp from "sharp";
 import { prisma, resetDatabase } from "../helpers/db.js";
@@ -280,6 +281,9 @@ describe("variant keys — F-413: the cuts are keyed by organisation and policy"
     expect(objects.has(keyA) && objects.has(keyB)).toBe(true);
   });
 });
+
+// A write to an asset states an event, which its unit has to declare.
+await composeFirstParty();
 
 describe("regeneration — F-428: a changed width is not 'already right'", () => {
   it("🔴 F-428: the same names with another width do not match", () => {

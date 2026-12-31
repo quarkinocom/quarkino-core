@@ -1,3 +1,4 @@
+import { composeFirstParty } from "../helpers/composition.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma, resetDatabase } from "../helpers/db.js";
 import type { Prisma } from "../../src/generated/prisma/client.js";
@@ -6,6 +7,9 @@ import { attach } from "../../src/services/media/attachments/attachment.service.
 import { AuditAction } from "../../src/services/audit/audit.service.js";
 import { AppError } from "../../src/utils/app-error.js";
 import type { MediaStorage } from "../../src/lib/storage/media-storage.js";
+
+// A write to an asset states an event, which its unit has to declare.
+await composeFirstParty();
 
 /**
  * What happens to an asset something still uses (M36 T36.2c, D36.2).

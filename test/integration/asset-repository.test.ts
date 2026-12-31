@@ -1,3 +1,4 @@
+import { composeFirstParty } from "../helpers/composition.js";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ROOT_ORGANIZATION_ID } from "../../src/services/organization/constants.js";
 import { prisma, resetDatabase } from "../helpers/db.js";
@@ -20,6 +21,9 @@ import {
 //      twice over.
 //  A4  listAssets pages newest-first and filters by kind, returning a total.
 //  A5  deleteAsset removes the row.
+
+// A write to an asset states an event, which its unit has to declare.
+await composeFirstParty();
 
 function imageInput(overrides: Partial<Parameters<typeof createAsset>[0]> = {}) {
   return {
