@@ -5,6 +5,7 @@ import { prisma, resetDatabase } from "../helpers/db.js";
 import type { Prisma } from "../../src/generated/prisma/client.js";
 import {
   regeneratePolicyRenditions,
+  rebuildsAtOnce,
   variantsMatch,
 } from "../../src/services/media/regeneration.service.js";
 import { acceptUpload } from "../../src/services/media/media.service.js";
@@ -335,7 +336,8 @@ describe("rendition sets and regeneration (T36.4)", () => {
       } as MediaStorage;
       const counts = await regeneratePolicyRenditions(policy.id, slow);
 
-      expect(most).toBe(4);
+      expect(most).toBe(rebuildsAtOnce());
+      expect([1, 2, 4, 48].map(rebuildsAtOnce)).toEqual([1, 2, 4, 4]);
       expect(counts).toEqual({ processed: 8, skipped: 0, failed: 1 });
       const rows = await prisma.asset.findMany({ where: { id: { in: ids } } });
       const rebuilt = rows.filter((row) => "wide" in (row.variants as object));

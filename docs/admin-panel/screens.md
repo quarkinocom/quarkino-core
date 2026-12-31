@@ -128,18 +128,8 @@ it; entries, forms, profile fields and spec forms all need it. `GET /admin/field
 (any signed-in operator) lists the sources a choice field's `config.optionsFrom` may name, each with a
 `labelKey`: offer them by name, never as free text. A source of a module that is off is not listed.
 
-Assist (suggestions) is experimental and needs a model vendor. **Model vendors** are configured with
-`/admin/automation/providers` (`settings.*`, the instance's operator only: 403
-`automation.providers_are_the_instances` otherwise). Draw the form from
-`adapters` of that list: for each purpose the adapters there are, each with its `credentialFields` and
-`settingFields` (label, hint, type, range, default), and `settingFields: null` for one that declares
-nothing. `openai_compatible` is the one for an ordinary OpenAI or OpenRouter key. `pricePerMillionMinor`
-is in `usageCurrency` of the same answer. Credentials are write-only, `settings` is replaced whole, and a
-vendor is enabled only once every credential and required setting is present (422, by field). **Test** is
-`POST /admin/automation/providers/{id}/verify`, for a row that is off as well: it is always 200, with
-`ok`, or `blockedBy` (nothing was sent) or `reason` (the vendor was asked), and `error` in words. Say
-before the press that the service may charge for it where the adapter is `metered`; `billed` says whether
-it did. `GET /admin/automation/suggestion-quality`
+Assist (suggestions) is experimental and needs a model vendor ([AI providers](#assistant)).
+`GET /admin/automation/suggestion-quality`
 shows, per action, calls, answers kept, edited, discarded and ignored, and the spend per kept answer:
 `costs` per currency, and one figure in `currencyCode` that leaves `leftOutCurrencies` out (say so when
 there are any). A
@@ -396,6 +386,22 @@ takes `config.pattern` (at most 200 characters); one that does not compile is 42
 `profile_field.pattern_invalid`. It also takes `config.checksum`, a check digit its answer must pass
 (`luhn` or `mod11_descending`, offered as a choice); another is 422 `profile_field.checksum_invalid`. Making a field unique over answers that collide is 409
 `profile_field.existing_values_collide`.
+
+### `assistant`
+
+**Nav** `system.assistant`, for whoever acts for the instance alone. The model vendors that translation, suggestions and
+image descriptions work through. **Model vendors** are configured with
+`/admin/automation/providers` (`settings.*`, the instance's operator only: 403
+`automation.providers_are_the_instances` otherwise). Draw the form from
+`adapters` of that list: for each purpose the adapters there are, each with its `credentialFields` and
+`settingFields` (label, hint, type, range, default), and `settingFields: null` for one that declares
+nothing. `openai_compatible` is the one for an ordinary OpenAI or OpenRouter key. `pricePerMillionMinor`
+is in `usageCurrency` of the same answer. Credentials are write-only, `settings` is replaced whole, and a
+vendor is enabled only once every credential and required setting is present (422, by field). **Test** is
+`POST /admin/automation/providers/{id}/verify`, for a row that is off as well: it is always 200, with
+`ok`, or `blockedBy` (nothing was sent) or `reason` (the vendor was asked), and `error` in words. Say
+before the press that the service may charge for it where the adapter is `metered`; `billed` says whether
+it did.
 
 ### `upload-policies`
 

@@ -1,3 +1,4 @@
+import { availableParallelism } from "node:os";
 import type { FastifyBaseLogger } from "fastify";
 import type { Asset, Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../../database/prisma.js";
@@ -66,9 +67,13 @@ const BATCH_SIZE = 50;
  * How many pictures are rebuilt at once. One picture is a handful of encodes and
  * as many writes to storage, one after the other, so one at a time left a server
  * idle for the hour a shop's 1,300 pictures took. Few, because each holds its
- * original and its decoded pixels in memory.
+ * original and its decoded pixels in memory; and no more than the processors the
+ * process has, for past them it is only the memory: on one, four took as long as
+ * one at a time and came close to a small worker's limit.
  */
-const AT_ONCE = 4;
+export function rebuildsAtOnce(processors: number = availableParallelism()): number {
+  return Math.max(1, Math.min(4, processors));
+}
 
 /** Whose cuts an asset's renditions are (F-413). */
 function scopeOf(asset: Asset): { organizationId: string; policyId: string | null } {
@@ -198,6 +203,7 @@ export async function regeneratePolicyRenditions(
   const policy = resolvePolicy(row);
 
   const counts: RegenerationCounts = { processed: 0, skipped: 0, failed: 0 };
+  const atOnce = rebuildsAtOnce();
   let cursor: string | undefined;
 
   for (;;) {
@@ -298,8 +304,8 @@ export async function regeneratePolicyRenditions(
         );
       }
     };
-    for (let start = 0; start < batch.length; start += AT_ONCE) {
-      await Promise.all(batch.slice(start, start + AT_ONCE).map(rebuild));
+    for (let start = 0; start < batch.length; start += atOnce) {
+      await Promise.all(batch.slice(start, start + atOnce).map(rebuild));
     }
   }
 

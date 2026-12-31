@@ -12289,3 +12289,10 @@ there get the new sizes and quality from a rebuild (`regenerate`), which nothing
 | `GET /admin/dashboard/`                                                                    | meaning   | The number in a `deltaLabel` is in the digits of the request's language; `deltaLabelParams` keeps the plain ones. |
 | `POST /admin/upload-policies/{id}/regenerate`                                              | behaviour | Four pictures at once; it was one.                                                                                |
 | The public reads of `/media`                                                               | behaviour | A 404 has `Cross-Origin-Resource-Policy: cross-origin`, as the file has.                                          |
+
+### The AI providers in the panel's menu
+
+| Operation                                     | Change    | Detail                                                                                                             |
+| --------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------ |
+| `GET /admin/navigation/`                      | additive  | The item `system.assistant` (`/system/assistant`), for an operator with `settings.list` who acts for the instance. |
+| `POST /admin/upload-policies/{id}/regenerate` | behaviour | As many pictures at once as the worker has processors, four at most.                                               |

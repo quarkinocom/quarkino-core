@@ -98,13 +98,18 @@ What the panel's build found on rc.7 (#366, #367, #368 and its last list):
 Left, on purpose: an export job's `targetId` (nothing in the code is one), and some 38 operations that may answer a 404
 they do not declare.
 
-## On `main` after `1.0.0-rc.8`, for the next candidate
+## What `1.0.0-rc.9` brought (written 2026-12-31)
 
 - **Seven sizes of a public picture as shipped** (200, 400, 600, 800, 1200, 1600 and the full width), WebP at 75, and
   a `quality` of its own for each size of an upload policy. Pictures already there need a rebuild, which now works on
   four at once.
 - What the panel found on rc.8: a broadcast's audience and the roles one may give in the reader's language, one
   record's history as a file, Persian digits in a tile's comparison, and a picture's 404 that another origin can read.
+
+## On `main` after `1.0.0-rc.9`, for the next candidate
+
+- **The panel is built and runs on rc.9.** Its menu gets the AI providers (`system.assistant`).
+- A rebuild of pictures works on no more at once than the worker has processors.
 
 The panel's designer and then its builder work from what changed: `npm run changes -- --since <tag> --to
 <tag>` lists it by screen.

@@ -21,6 +21,7 @@ export const faNav: Readonly<Record<string, string>> = {
   "nav.item.system_audit": "گزارش رویدادها",
   "nav.item.system_features": "قابلیت‌ها",
   "nav.item.system_currencies": "ارزها",
+  "nav.item.system_assistant": "ارائه‌دهنده‌های هوش مصنوعی",
   "nav.item.system_divisions": "کشورها و استان‌ها",
   "nav.item.system_upload_policies": "سیاست‌های بارگذاری",
   "nav.item.system_storage": "ذخیره‌سازی",
