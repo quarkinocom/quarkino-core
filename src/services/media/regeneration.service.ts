@@ -62,6 +62,14 @@ export interface RegenerationCounts {
 /** How many assets one job pass pulls at a time. A library is not a page. */
 const BATCH_SIZE = 50;
 
+/**
+ * How many pictures are rebuilt at once. One picture is a handful of encodes and
+ * as many writes to storage, one after the other, so one at a time left a server
+ * idle for the hour a shop's 1,300 pictures took. Few, because each holds its
+ * original and its decoded pixels in memory.
+ */
+const AT_ONCE = 4;
+
 /** Whose cuts an asset's renditions are (F-413). */
 function scopeOf(asset: Asset): { organizationId: string; policyId: string | null } {
   return { organizationId: asset.organizationId, policyId: asset.uploadPolicyId };
@@ -204,7 +212,7 @@ export async function regeneratePolicyRenditions(
     if (batch.length === 0) break;
     cursor = batch[batch.length - 1]!.id;
 
-    for (const asset of batch) {
+    const rebuild = async (asset: Asset): Promise<void> => {
       const existing = (asset.variants ?? {}) as unknown as Record<string, ImageVariant>;
       if (
         variantsMatch(existing, policy.renditionSet, {
@@ -213,7 +221,7 @@ export async function regeneratePolicyRenditions(
         })
       ) {
         counts.skipped += 1;
-        continue;
+        return;
       }
 
       try {
@@ -289,6 +297,9 @@ export async function regeneratePolicyRenditions(
           "rendition regeneration failed for one asset",
         );
       }
+    };
+    for (let start = 0; start < batch.length; start += AT_ONCE) {
+      await Promise.all(batch.slice(start, start + AT_ONCE).map(rebuild));
     }
   }
 

@@ -297,6 +297,56 @@ describe("rendition sets and regeneration (T36.4)", () => {
       expect(Object.keys(failed.variants as object)).toEqual(["thumb"]);
     });
 
+    it("🔴 rebuilds a few pictures at once, and never more than four", async () => {
+      const { storage, objects } = memoryStorage();
+      const policy = await policyWith({ thumb: { width: 40 } });
+      const ids: string[] = [];
+      for (let i = 0; i < 9; i += 1) {
+        const asset = await acceptUpload(
+          {
+            organizationId: ROOT_ORGANIZATION_ID,
+            body: await png(100 + i),
+            contentType: "image/png",
+            originalName: `${i}.png`,
+            policyKey: policy.key,
+          },
+          storage,
+        );
+        ids.push(asset.id);
+        // One whose original is gone, among the others of its group.
+        if (i === 2) objects.delete(asset.storageKey);
+      }
+      await prisma.uploadPolicy.update({
+        where: { id: policy.id },
+        data: { renditionSet: { thumb: { width: 40 }, wide: { width: 80 } } },
+      });
+
+      let open = 0;
+      let most = 0;
+      const slow = {
+        ...storage,
+        getObject: async (key: string) => {
+          open += 1;
+          most = Math.max(most, open);
+          await new Promise((resolve) => setTimeout(resolve, 50));
+          open -= 1;
+          return storage.getObject(key);
+        },
+      } as MediaStorage;
+      const counts = await regeneratePolicyRenditions(policy.id, slow);
+
+      expect(most).toBe(4);
+      expect(counts).toEqual({ processed: 8, skipped: 0, failed: 1 });
+      const rows = await prisma.asset.findMany({ where: { id: { in: ids } } });
+      const rebuilt = rows.filter((row) => "wide" in (row.variants as object));
+      expect(rebuilt).toHaveLength(8);
+      for (const row of rebuilt) {
+        for (const cut of Object.values(row.variants as Record<string, { key: string }>)) {
+          expect(objects.has(cut.key)).toBe(true);
+        }
+      }
+    });
+
     it("AC5: the originals are never modified", async () => {
       const { storage, objects } = memoryStorage();
       const policy = await policyWith({ thumb: { width: 40 } });

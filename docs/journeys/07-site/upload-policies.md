@@ -120,7 +120,7 @@ the audit row.
 
 1. "Rebuild" → `POST /admin/upload-policies/{id}/regenerate` → 202 `{policyId, assetCount}`. The audit log keeps who asked
    (`upload_policy.regenerate`, with the policy's key and `assetCount`).
-2. The worker goes through the pictures of the policy, 50 at a time, one job at a time: leaves those whose
+2. The worker goes through the pictures of the policy, four at once, one job at a time: leaves those whose
    sizes are already right (the names, the encoding, the quality, and the width and height that were cut), makes the
    rest in the location each picture is in, and removes the objects of sizes no longer named or now stored
    under another key [src/services/media/regeneration.service.ts `variantsMatch`]. A size kept under its
