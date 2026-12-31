@@ -72,7 +72,9 @@ describe("M4 full flow (T4.11)", () => {
 
     const { settings } = (await app.inject({ method: "GET", url: "/settings" })).json();
     expect(settings.general.site_title).toBe("Demo Site");
-    expect(settings.branding.logo).toBe(`http://localhost:4000/media/${asset.id}/webp`);
+    expect(settings.branding.logo).toMatch(
+      new RegExp(`^http://localhost:4000/media/${asset.id}/webp/.+-[0-9a-f]{16}\\.webp$`),
+    );
   });
 
   it("users: list → edit → deactivate (revoke) → reactivate → delete (scrub)", async () => {

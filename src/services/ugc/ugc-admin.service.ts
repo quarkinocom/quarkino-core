@@ -1,3 +1,4 @@
+import type { PublicProfile } from "../../generated/prisma/client.js";
 import { contactAddressOf } from "../notifications/contact-address.js";
 import { speaksForTheInstance, type OrgReach } from "../authz/org-reach.js";
 import type { findUgcPostById } from "../../repositories/ugc/ugc-post.repository.js";
@@ -370,7 +371,7 @@ export const countReportedForBadge = countReportedUgc;
 
 // --- Public-profile moderation (T24.7) ------------------------------------
 
-function toProfileSummary(p: NonNullable<Awaited<ReturnType<typeof findProfileByUserId>>>) {
+function toProfileSummary(p: PublicProfile) {
   return {
     userId: p.userId,
     handle: p.handle,

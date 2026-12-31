@@ -1,3 +1,4 @@
+import { PICTURE_SELECT } from "../media/asset.repository.js";
 import { prisma } from "../../database/prisma.js";
 import type { UgcStatus } from "../../generated/prisma/enums.js";
 
@@ -18,6 +19,9 @@ export interface UpsertProfileInput {
 }
 
 /** Create-or-update a user's single profile (re-submitting resets to PENDING). */
+/** What the avatar's address is made of. */
+const WITH_AVATAR = { avatar: { select: PICTURE_SELECT } } as const;
+
 export function upsertProfile(input: UpsertProfileInput) {
   const shared = {
     handle: input.handle,
@@ -28,6 +32,7 @@ export function upsertProfile(input: UpsertProfileInput) {
   };
   return prisma.publicProfile.upsert({
     where: { userId: input.userId },
+    include: WITH_AVATAR,
     create: { userId: input.userId, ...shared },
     update: { ...shared, profileStatus: "PENDING", moderatedById: null, moderatedAt: null },
   });
@@ -47,6 +52,7 @@ export function findPublicProfileByHandle(handle: string) {
       isPublic: true,
       user: { status: "ACTIVE", deletedAt: null },
     },
+    include: WITH_AVATAR,
   });
 }
 
@@ -55,7 +61,7 @@ export function findProfileByHandle(handle: string) {
 }
 
 export function findProfileByUserId(userId: string) {
-  return prisma.publicProfile.findUnique({ where: { userId } });
+  return prisma.publicProfile.findUnique({ where: { userId }, include: WITH_AVATAR });
 }
 
 export function setProfileStatus(

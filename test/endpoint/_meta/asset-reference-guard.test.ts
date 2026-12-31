@@ -258,7 +258,7 @@ const ASSET_READS: Record<string, Classification> = {
     trust: "internal",
     reason: "the icons stored on the items of a public menu; the id is never a request",
   },
-  "src/services/cart/gift-packaging.service.ts::offeredGiftPackaging": {
+  "src/services/cart/cart-line-display.ts::displayGiftPackaging": {
     trust: "internal",
     reason: "the images stored on the packaging a shop offers; the id is never a request",
   },

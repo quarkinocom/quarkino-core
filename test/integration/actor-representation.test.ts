@@ -20,6 +20,8 @@ const mockQueues = vi.hoisted(() => ({
 vi.mock("../../src/lib/queue/queues.js", () => mockQueues);
 
 const { prisma, resetDatabase } = await import("../helpers/db.js");
+const { aPictureIn } = await import("../helpers/assets.js");
+const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
 const { INSTANCE_READER, resolveAdminActors, resolvePublicActors, staffOf, unknownActor } =
   await import("../../src/services/actor/actor.js");
 const { softDeleteUserIfAllowed } = await import("../../src/repositories/user/user.repository.js");
@@ -214,6 +216,25 @@ describe("the public actor uses a profile only when it is public AND approved", 
     const user = await makeUser();
     await profileFor(user.id, { isPublic: true, profileStatus: "APPROVED" });
     expect(actors(await resolvePublicActors([user.id]), user.id).displayName).toBe("Chosen Name");
+  });
+
+  it("🔒 an avatar is its card size: never the original a phone wrote a place into, nor the file's name", async () => {
+    const user = await makeUser();
+    const shown = await aPictureIn(ROOT_ORGANIZATION_ID);
+    const { originalName } = await prisma.asset.findUniqueOrThrow({ where: { id: shown } });
+    const over = { isPublic: true, profileStatus: "APPROVED" };
+    const profile = await profileFor(user.id, { ...over, avatarAssetId: shown });
+    const avatar = async () => actors(await resolvePublicActors([user.id]), user.id).avatarUrl;
+    expect(await avatar()).toMatch(new RegExp(`^/media/${shown}/card/[0-9a-f]{16}\\.webp$`));
+    expect(await avatar()).not.toContain(originalName.split(".")[0]);
+
+    // A private one has no address, where it had one that was refused.
+    const hidden = await aPictureIn(ROOT_ORGANIZATION_ID, true);
+    await prisma.publicProfile.update({
+      where: { userId: profile.userId },
+      data: { avatarAssetId: hidden },
+    });
+    expect(await avatar()).toBeNull();
   });
 
   it("ignores a PENDING profile — an unvetted name never reaches a reader", async () => {

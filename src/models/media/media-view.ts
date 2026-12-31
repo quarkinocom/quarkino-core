@@ -142,6 +142,26 @@ export function toPictureDto(asset: PicturedAsset, baseUrl: string): PictureDto 
 }
 
 /**
+ * One address, for an answer that holds a picture as a string: its best
+ * rendition; null for a private file.
+ */
+export function pictureUrl(asset: PicturedAsset, baseUrl: string): string | null {
+  return renditionsOf(asset, baseUrl).url;
+}
+
+/**
+ * The address of a person's own picture: its `card` size, else its best one.
+ *
+ * Never the original, which carries what a phone's camera wrote into it, the
+ * place included; and with no name, because the file's is that person's words.
+ */
+export function avatarUrlOf(asset: PicturedAsset | null | undefined): string | null {
+  if (!asset) return null;
+  const { url, variants } = renditionsOf(asset, "", "");
+  return variants.card?.url ?? url;
+}
+
+/**
  * The default URL and the named renditions, as proxy paths.
  *
  * A private file answers null for each (#178): the proxy refuses it, so an
@@ -151,9 +171,9 @@ export function toPictureDto(asset: PicturedAsset, baseUrl: string): PictureDto 
 function renditionsOf(
   asset: PicturedAsset,
   baseUrl: string,
+  name = pictureName(asset),
 ): { isPrivate: boolean; url: string | null; variants: Record<string, AssetVariantDto> } {
   const raw = (asset.variants ?? {}) as unknown as Record<string, ImageVariant>;
-  const name = pictureName(asset);
   const at = (variant?: string) => {
     if (asset.isPrivate) return null;
     const cut = variant === undefined ? undefined : raw[variant];

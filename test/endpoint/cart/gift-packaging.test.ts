@@ -116,6 +116,8 @@ describe("POST /cart/gift — gift packaging options, from the basket to the ord
     expect((await read(cookie)).giftPackagingOptions[0]!.image).toEqual(
       pictureAnswer(imageAssetId),
     );
+    const shown = (await read(cookie)).giftPackagingOptions[0]!.image as { url: string };
+    expect(shown.url, "an address of its own, as a line's picture is").toMatch(/^https?:/);
   });
 
   it("S2 200 / 422 — 🔴 choosing the box charges it; one not offered in euros is refused; null takes it off", async () => {

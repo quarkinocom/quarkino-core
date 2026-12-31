@@ -178,23 +178,26 @@ export function findAssetsByIds(ids: string[]) {
   return prisma.asset.findMany({ where: { id: { in: ids } } });
 }
 
+/** The columns a picture's addresses are made of (`PicturedAsset`). */
+export const PICTURE_SELECT = {
+  id: true,
+  kind: true,
+  isPrivate: true,
+  variants: true,
+  originalName: true,
+  title: true,
+  width: true,
+  height: true,
+  focalX: true,
+  focalY: true,
+} as const;
+
 /** Of these assets, what a picture's addresses are made of (`PicturedAsset`): a card shows no more. */
 export function findPicturesByIds(ids: string[]) {
   if (ids.length === 0) return Promise.resolve([]);
   return prisma.asset.findMany({
     where: { id: { in: ids } },
-    select: {
-      id: true,
-      kind: true,
-      isPrivate: true,
-      variants: true,
-      originalName: true,
-      title: true,
-      width: true,
-      height: true,
-      focalX: true,
-      focalY: true,
-    },
+    select: PICTURE_SELECT,
   });
 }
 

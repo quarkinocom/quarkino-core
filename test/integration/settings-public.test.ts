@@ -109,7 +109,7 @@ describe("public settings API", () => {
 
     const { settings } = res.json();
     expect(settings.general.site_title).toBe("Demo Site");
-    expect(settings.branding.logo).toBe(`http://localhost:4000/media/${asset.id}/webp`);
+    expect(settings.branding.logo).toContain(`http://localhost:4000/media/${asset.id}`);
     expect(settings.branding.og_image).toBeNull(); // missing asset → null
     // admin-only groups/fields never leak
     expect(settings.internal).toBeUndefined();

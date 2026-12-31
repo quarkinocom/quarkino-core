@@ -1,4 +1,3 @@
-import type { PictureDto } from "../../models/media/media-view.js";
 import { assertMembershipsPurchasable } from "../membership/purchasable.service.js";
 import {
   countedRoomForCart,
@@ -552,7 +551,7 @@ export interface CartView {
   giftPackagingOptions: {
     key: string;
     name: string;
-    image: PictureDto | null;
+    imageAssetId: string | null;
     priceMinor: number;
   }[];
   /** The packaging it gets, and pays for in `money.chargesMinor`; null for none, or a free one. */
@@ -728,10 +727,10 @@ export async function buildCartView(
   return {
     id: cart.id,
     giftPackaging,
-    giftPackagingOptions: offered.map(({ key, name, image, priceMinor }) => ({
+    giftPackagingOptions: offered.map(({ key, name, imageAssetId, priceMinor }) => ({
       key,
       name,
-      image,
+      imageAssetId,
       priceMinor,
     })),
     giftPackagingOption: charge

@@ -1,5 +1,6 @@
 import { prisma } from "../../database/prisma.js";
-import { mediaPath } from "../../lib/storage/keys.js";
+import { avatarUrlOf } from "../../models/media/media-view.js";
+import { PICTURE_SELECT } from "../../repositories/media/asset.repository.js";
 import { createHash } from "node:crypto";
 import { FALLBACK_LOCALE } from "../../i18n/locales.js";
 import { resolveMessage } from "../../i18n/message-catalog.js";
@@ -260,7 +261,7 @@ export async function resolvePublicActors(
         // than filtered afterwards, so a profile that is not both cannot be
         // read into memory and then forgotten about.
         where: { isPublic: true, profileStatus: "APPROVED" },
-        select: { displayName: true, avatarAssetId: true },
+        select: { displayName: true, avatar: { select: PICTURE_SELECT } },
       },
     },
   });
@@ -273,7 +274,7 @@ export async function resolvePublicActors(
     out.set(user.id, {
       id: user.id,
       displayName: profile?.displayName?.trim() || ANONYMOUS_ACTOR,
-      avatarUrl: profile?.avatarAssetId ? mediaPath(profile.avatarAssetId) : null,
+      avatarUrl: avatarUrlOf(profile?.avatar),
       deleted: false,
     });
   }

@@ -8,7 +8,7 @@ import {
   listApprovedByUser,
 } from "../../repositories/ugc/ugc-post.repository.js";
 import { findAssetById } from "../../repositories/media/asset.repository.js";
-import { mediaPath } from "../../lib/storage/keys.js";
+import { avatarUrlOf } from "../../models/media/media-view.js";
 import {
   BadRequestError,
   ConflictError,
@@ -61,7 +61,7 @@ function toOwnProfileDTO(p: NonNullable<Awaited<ReturnType<typeof findProfileByU
     displayName: p.displayName,
     bio: p.bio,
     avatarAssetId: p.avatarAssetId,
-    avatarUrl: p.avatarAssetId ? mediaPath(p.avatarAssetId) : null,
+    avatarUrl: avatarUrlOf(p.avatar),
     isPublic: p.isPublic,
     profileStatus: p.profileStatus,
   };
@@ -201,7 +201,7 @@ export async function getPublicProfile(
     handle: profile.handle,
     displayName: profile.displayName,
     bio: profile.bio,
-    avatarUrl: profile.avatarAssetId ? mediaPath(profile.avatarAssetId) : null,
+    avatarUrl: avatarUrlOf(profile.avatar),
     posts: posts.map((p) => ({
       id: p.id,
       kind: p.kind,

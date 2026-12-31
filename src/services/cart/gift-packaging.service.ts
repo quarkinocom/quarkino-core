@@ -1,5 +1,3 @@
-import { findPicturesByIds } from "../../repositories/media/asset.repository.js";
-import { toPictureDto, type PictureDto } from "../../models/media/media-view.js";
 import { resolveMessage } from "../../i18n/message-catalog.js";
 import { listCurrencies } from "../../repositories/currency/currency.repository.js";
 import {
@@ -267,7 +265,7 @@ export interface OfferedGiftPackaging {
   optionId: string;
   key: string;
   name: string;
-  image: PictureDto | null;
+  imageAssetId: string | null;
   priceMinor: number;
 }
 
@@ -278,17 +276,11 @@ export async function offeredGiftPackaging(
   locale: string,
 ): Promise<OfferedGiftPackaging[]> {
   const rows = await listOfferedGiftPackaging(organizationId, currencyCode);
-  const ids = new Set(rows.flatMap((row) => (row.imageAssetId ? [row.imageAssetId] : [])));
-  const pictures = new Map(
-    (await findPicturesByIds([...ids])).map(
-      (asset) => [asset.id, toPictureDto(asset, "")] as const,
-    ),
-  );
   return rows.map((row) => ({
     optionId: row.id,
     key: row.key,
     name: row.nameKey ? resolveMessage(row.nameKey, locale, { fallback: row.name }) : row.name,
-    image: pictures.get(row.imageAssetId ?? "") ?? null,
+    imageAssetId: row.imageAssetId,
     priceMinor: row.prices[0]!.amountMinor,
   }));
 }

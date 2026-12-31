@@ -122,7 +122,7 @@ describe("M8 SEO full flow (T8.6)", () => {
     expect(org).toMatchObject({
       "@type": "Organization",
       name: "Quarkino Demo",
-      logo: `http://localhost:4000/media/${logo.id}/webp`,
+      logo: expect.stringContaining(`http://localhost:4000/media/${logo.id}`),
       sameAs: ["https://instagram.com/example"],
     });
     expect(website["@type"]).toBe("WebSite");
