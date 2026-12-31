@@ -72,4 +72,8 @@ export const enContentSettingLabels: Readonly<Record<string, string>> = {
   // notifications' and the secrets the instance mints (#221).
   "content_setting.content_preview_secret.label": "Content preview secret (auto-generated)",
   "content_setting.revalidate_webhook_secret.label": "Revalidation webhook secret (auto-generated)",
+  "content_setting.storefront_url.search_words": "domain, site address",
+  "content_setting.seo_default_title.search_words": "google, meta title",
+  "content_setting.seo_default_description.search_words": "google, meta description",
+  "content_setting.robots_disallow.search_words": "google, search engines, index",
 };

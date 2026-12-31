@@ -64,6 +64,15 @@ export async function listSettingsPage(
   return { rows, total };
 }
 
+/** Every setting by name, for a search over them: never a value. */
+export function findSettingLabels(excludeGroups: readonly string[]) {
+  return prisma.setting.findMany({
+    where: { group: { notIn: [...excludeGroups] } },
+    orderBy,
+    select: { key: true, group: true, label: true },
+  });
+}
+
 /**
  * The rows a tokenless caller may be served (#810).
  *

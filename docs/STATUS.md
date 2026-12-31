@@ -110,6 +110,8 @@ they do not declare.
 
 - **The panel is built and runs on rc.9.** Its menu gets the AI providers (`system.assistant`).
 - A rebuild of pictures works on no more at once than the worker has processors.
+- **The panel's search box finds the shop itself**: settings, the fields of its single pages, and the menu by what people
+  call things. An assistant in the panel (#375) comes after 1.0.0.
 - A storefront is told when a picture changes (`kernel.asset.changed`) and when a rebuild is over
   (`kernel.assets.rebuilt`). A subscription has to name them.
 

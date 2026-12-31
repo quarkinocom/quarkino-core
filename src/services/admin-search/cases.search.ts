@@ -15,6 +15,7 @@ export const casesSearchProvider = defineAdminSearchProvider({
   key: "cases",
   order: 90,
   label: "Cases",
+  labelKey: "engagement_nav.search.cases",
   type: "case",
   capability: "cases:manage",
   feature: "cases",

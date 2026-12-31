@@ -12305,3 +12305,11 @@ there get the new sizes and quality from a rebuild (`regenerate`), which nothing
 | Webhook `kernel.assets.rebuilt` | additive | `POST /admin/upload-policies/{id}/regenerate` is over and made something: once for the whole pass.                                                                                 |
 
 A subscription receives them once it names them: `PATCH /admin/webhooks/{id}` with its events.
+
+### The panel's search box knows the shop
+
+| Operation                | Change   | Detail                                                                                                                                                        |
+| ------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/search/`     | additive | The groups `settings` (`settings.list`; a name and never a value) and `site_fields` (`content:manage`; the fields of the single pages). `?types=` takes both. |
+| `GET /admin/search/`     | meaning  | Every group's `label` is in the request's language. All but the helpdesk's were English.                                                                      |
+| `GET /admin/navigation/` | additive | `keywords` on each item: its label in the instance's other languages, and what people call it.                                                                |

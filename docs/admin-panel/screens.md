@@ -48,6 +48,7 @@ something else, the contact numbers of an address book: nothing there is ever ve
   search results use the same (`/commerce/orders/{id}`). `PUT /admin/navigation/preferences` pins,
   hides and reorders per operator; `hidden` lists the items the operator hid, to offer them again, and `order` is the order
   they saved, by group. Send only the fields that changed: one left out is kept.
+- Each item has `keywords`, for the search box alone: its name in the other languages and what people call it.
 - Icons are names, for the panel to map. Labels come in the language of the request (English and
   Persian today). An item the operator can open and not create in has `creatable: false`.
 - **`readOnly: true`**: every organisation shares what the screen shows, and the operator acts in one of them. Draw the
@@ -73,7 +74,11 @@ broken addresses. The counts `memberCount`, `answerCount` and `assetCount` are a
 ### `global-search`
 
 `GET /admin/search`: grouped hits, filtered by what the operator may see, each with an `adminPath`. A group's
-`label` is in the request's language. Where the helpdesk runs, `helpdesk_conversations` finds a
+`label` is in the request's language. Two groups are the shop itself: `settings`, whose `adminPath` is
+`/system/settings?group=<group>&setting=<key>`, and `site_fields`, the fields of the pages a shop has one of
+(its opening hours), `/content/entries/{id}?field=<key>`. **Open the group or the entry, scroll to that field and
+focus it.** Both are found in every language of the instance, and a setting by what people call it as well; a hit is a name and
+never a value. Offer the menu's own items beside them without a request: each has `keywords`. Where the helpdesk runs, `helpdesk_conversations` finds a
 conversation by ticket number, subject, requester name, and the email or phone the conversation holds
 (open its `adminPath`, `/engagement/helpdesk/{id}`, on the desk). A seller's operator never finds a
 customer by an address the seller was not given: say "No results", as for anybody unknown.

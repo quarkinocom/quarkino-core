@@ -67,4 +67,7 @@ export const enCommerceSettingLabels: Readonly<Record<string, string>> = {
   "commerce_setting.waitlist_claim_window_hours.label":
     "Hours a notified waiter may claim the piece (1 or more)",
   "commerce_setting.warranty_months.label": "Warranty length in months",
+  "commerce_setting.order_number_format.search_words": "order number, invoice",
+  "commerce_setting.warranty_months.search_words": "guarantee",
+  "commerce_setting.checkout_guest_contact.search_words": "guest, without account",
 };

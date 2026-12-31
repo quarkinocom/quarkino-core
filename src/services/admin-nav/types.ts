@@ -142,6 +142,8 @@ export interface NavItem {
   creatable: boolean;
   /** Shared by every organisation, and changed from the instance's own: shown here, and no more. */
   readOnly: boolean;
+  /** What a search box finds it by and does not show. */
+  keywords: string[];
   /** Present only when the item declares a badge and it resolved to a number. */
   badge?: number;
 }

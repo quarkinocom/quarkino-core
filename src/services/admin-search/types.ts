@@ -1,5 +1,5 @@
 import type { Viewer } from "../authz/visibility.js";
-import type { Capability } from "../authz/capabilities.js";
+import type { Capability, CapabilitySet } from "../authz/capabilities.js";
 
 /**
  * Global admin search (M21 T21.3). Unlike the public `GET /search` (published
@@ -52,6 +52,8 @@ export interface AdminSearchContext {
    * organisation, as its own routes do.
    */
   userId: string;
+  /** What the searcher may do: a provider whose records are guarded one by one narrows by it. */
+  capabilities: CapabilitySet;
   /** The request's language: what a provider labels its hits in. */
   locale: string;
 }

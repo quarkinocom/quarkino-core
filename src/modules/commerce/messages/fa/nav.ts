@@ -14,4 +14,13 @@ export const faCommerceNav: Readonly<Record<string, string>> = {
   "commerce_nav.item.commerce_customer_groups": "گروه‌های مشتری و لیست قیمت",
   "commerce_nav.item.commerce_tax": "مالیات",
   "commerce_nav.item.commerce_order_workflow": "گردش‌کار سفارش",
+  "commerce_nav.search.coupons": "کدهای تخفیف",
+  "commerce_nav.search.orders": "سفارش‌ها",
+  "commerce_nav.item.commerce_orders.search_words": "فروش, خرید, فاکتور",
+  "commerce_nav.item.commerce_shipping.search_words": "پست, پیک, تیپاکس, حمل",
+  "commerce_nav.item.commerce_coupons.search_words": "تخفیف, کوپن",
+  "commerce_nav.item.commerce_claims.search_words": "مرجوعی, برگشت, شکایت",
+  "commerce_nav.item.commerce_inventory.search_words": "موجودی, تعداد",
+  "commerce_nav.item.commerce_campaigns.search_words": "حراج, تخفیف, فروش ویژه",
+  "commerce_nav.item.commerce_tax.search_words": "ارزش افزوده",
 };

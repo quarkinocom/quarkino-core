@@ -115,6 +115,11 @@ flowchart TD
 2. They choose "orders" to see more → the same call with `types=orders&limit=20`.
 3. They press Enter on a hit → the panel goes to `adminPath`.
 
+**They look for a place and not a record.** They type "logo" or «ساعت کاری». The menu's items are found at once by their
+`keywords`, with no request; the answer brings `settings` (a setting by its name in any language of the instance, by what
+people call it, or by its key) and `site_fields` (a field of a page the shop has one of). Each opens the very field. A
+setting is named only to whoever may list it, and its value is never in the answer.
+
 **Result.** They are on the record. The search left no trace.
 
 **If, and else.**
@@ -136,8 +141,8 @@ flowchart TD
 
 **What else changes.** Nothing. Not audited, `private, no-store`.
 
-**Order and time.** Kinds are asked at the same time; the slowest decides. Settings, menus and help
-are not searched.
+**Order and time.** Kinds are asked at the same time; the slowest decides. Help is not
+searched, nor a menu's links.
 
 **Can it be taken back.** Not applicable.
 
@@ -153,7 +158,7 @@ are not searched.
 4. The menu is filtered by the fine permission, the search by the coarse capability (checked). A role
    with `orders.list` only sees "Orders" in the menu and never an order in the search.
 5. A failed badge and a badge of zero look the same. For "documents waiting" that hides work.
-6. Labels of search groups and their titles are English only; the menu's are translated (checked).
+6. **Fixed:** the labels of the search's groups are in the reader's language, as the menu's are.
 7. The menu names a screen's path and the search names a record's path; both are decided on the
    server. A panel that renames a route must be released with it.
 8. The menu of a role can list an item whose data belongs to the whole instance (failed messages):

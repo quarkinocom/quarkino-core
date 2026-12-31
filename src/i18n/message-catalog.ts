@@ -178,6 +178,17 @@ export function messageNamespaceOwners(): ReadonlyMap<string, string> {
   return table().namespaces;
 }
 
+/**
+ * The words of a `...search_words` message in each of `locales`: a list apart by
+ * commas, shown to nobody and matched by a search. None where there is no such message.
+ */
+export function searchWordsAt(key: string, locales: readonly string[]): string[] {
+  const words = locales.flatMap((locale) =>
+    (lookup(locale, key) ?? "").split(/[,،]/).map((word) => word.trim()),
+  );
+  return [...new Set(words.filter((word) => word !== ""))];
+}
+
 /** Whether a key is present in a locale (dev-mode "unmapped key" checks). */
 export function keyExists(key: string, locale: string = FALLBACK_LOCALE): boolean {
   return baseMessage(locale, key) !== undefined;

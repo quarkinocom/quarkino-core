@@ -353,8 +353,10 @@ deprecated point that goes needs the merge request to be a breaking one.
 
 | Key                      | Owner      |
 | ------------------------ | ---------- |
+| `settings`               | kernel     |
 | `users`                  | kernel     |
 | `media`                  | kernel     |
+| `site_fields`            | content    |
 | `entries`                | content    |
 | `terms`                  | content    |
 | `spec_forms`             | content    |

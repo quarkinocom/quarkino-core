@@ -320,6 +320,13 @@
                       "key": {
                         "type": "string"
                       },
+                      "keywords": {
+                        "description": "What a search box finds the item by and does not show: its label in the instance's other languages, and what people call it, in every one.",
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
                       "label": {
                         "type": "string"
                       },

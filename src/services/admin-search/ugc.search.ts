@@ -11,6 +11,7 @@ export const ugcSearchProvider = defineAdminSearchProvider({
   key: "ugc",
   order: 100,
   label: "Reviews & comments",
+  labelKey: "engagement_nav.search.ugc",
   type: "ugc",
   capability: "ugc:manage",
   run: async (query, limit, ctx): Promise<AdminSearchHit[]> => {

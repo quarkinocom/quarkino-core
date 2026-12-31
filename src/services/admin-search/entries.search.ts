@@ -17,6 +17,7 @@ export const entriesSearchProvider = defineAdminSearchProvider({
   key: "entries",
   order: 10,
   label: "Content",
+  labelKey: "content_nav.search.entries",
   type: "entry",
   capability: "content:manage",
   run: async (query, limit, ctx): Promise<AdminSearchHit[]> => {

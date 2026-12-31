@@ -38,6 +38,13 @@ const navItemSchema = {
         "acts there, so never on an instance with one organisation. False says nothing about " +
         "the operator's own permissions, and a screen may still have a tab that refuses.",
     },
+    keywords: {
+      type: "array",
+      items: { type: "string" },
+      description:
+        "What a search box finds the item by and does not show: its label in the instance's " +
+        "other languages, and what people call it, in every one.",
+    },
     badge: { type: "integer", description: "Live count; present only when it resolved." },
   },
   additionalProperties: false,

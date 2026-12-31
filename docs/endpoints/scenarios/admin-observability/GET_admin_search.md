@@ -59,6 +59,12 @@ nothing else.
 | S4  | validation | 400 — an empty or whitespace-only query                              |
 | S5  | unauth     | 401 — no cookie                                                      |
 
+## The shop by its words
+
+`test/endpoint/admin/search-the-shop.test.ts`: `settings` and `site_fields` are matched in memory over the names the message
+catalogue and the translation store hold, one for each language, so «لوگو», "logo" and «آرم» are one setting. A name and never
+a value; nothing of a group closed to the caller.
+
 ## The helpdesk's group (#182 C13)
 
 Where the opt-in `helpdesk` module runs, a `helpdesk_conversations` group answers for whoever holds

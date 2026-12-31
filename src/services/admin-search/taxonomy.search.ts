@@ -7,6 +7,7 @@ export const taxonomySearchProvider = defineAdminSearchProvider({
   key: "terms",
   order: 50,
   label: "Taxonomy terms",
+  labelKey: "content_nav.search.terms",
   type: "term",
   capability: "taxonomy:manage",
   run: async (query, limit): Promise<AdminSearchHit[]> => {

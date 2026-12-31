@@ -74,4 +74,8 @@ export const faContentSettingLabels: Readonly<Record<string, string>> = {
     "کلید محرمانهٔ پیش‌نمایش محتوا (خودکار ساخته می‌شود)",
   "content_setting.revalidate_webhook_secret.label":
     "کلید محرمانهٔ وب‌هوک تازه‌سازی (خودکار ساخته می‌شود)",
+  "content_setting.storefront_url.search_words": "دامنه, آدرس سایت, لینک سایت",
+  "content_setting.seo_default_title.search_words": "گوگل, سئو, عنوان گوگل",
+  "content_setting.seo_default_description.search_words": "گوگل, سئو, توضیح گوگل",
+  "content_setting.robots_disallow.search_words": "گوگل, موتور جست‌وجو, ایندکس",
 };

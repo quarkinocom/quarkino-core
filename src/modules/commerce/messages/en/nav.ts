@@ -14,4 +14,13 @@ export const enCommerceNav: Readonly<Record<string, string>> = {
   "commerce_nav.item.commerce_customer_groups": "Customer groups and price lists",
   "commerce_nav.item.commerce_tax": "Tax",
   "commerce_nav.item.commerce_order_workflow": "Order workflow",
+  "commerce_nav.search.coupons": "Coupons",
+  "commerce_nav.search.orders": "Orders",
+  "commerce_nav.item.commerce_orders.search_words": "sales, purchases, invoice",
+  "commerce_nav.item.commerce_shipping.search_words": "delivery, post, courier",
+  "commerce_nav.item.commerce_coupons.search_words": "discount, promo code",
+  "commerce_nav.item.commerce_claims.search_words": "returns, refund, complaint",
+  "commerce_nav.item.commerce_inventory.search_words": "stock, quantity",
+  "commerce_nav.item.commerce_campaigns.search_words": "sale, discount",
+  "commerce_nav.item.commerce_tax.search_words": "vat",
 };

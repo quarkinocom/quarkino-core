@@ -67,6 +67,8 @@ describe("admin search registry (T21.3)", () => {
         "helpdesk_conversations",
         "media",
         "orders",
+        "settings",
+        "site_fields",
         "spec_forms",
         "submissions",
         "terms",
@@ -78,7 +80,7 @@ describe("admin search registry (T21.3)", () => {
 
   it("EDITOR gets only content-tier providers (no users/orders/coupons/submissions)", () => {
     const keys = providersForCapabilities(capabilitiesOfSystemRole("editor")).map((p) => p.key);
-    expect(keys.sort()).toEqual(["entries", "media", "spec_forms", "terms"].sort());
+    expect(keys.sort()).toEqual(["entries", "media", "site_fields", "spec_forms", "terms"].sort());
     expect(keys).not.toContain("users");
     expect(keys).not.toContain("orders");
   });

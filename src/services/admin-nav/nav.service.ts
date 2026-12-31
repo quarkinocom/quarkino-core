@@ -8,7 +8,8 @@ import { getFeatureStates } from "../features/feature-flags.service.js";
 import { applyNavPrefs } from "./apply-prefs.js";
 import { NAV_BADGE_TTL_SECONDS } from "./badges.js";
 import { allNavGroups, allowedItemKeys, filterNavFor, mayCreate } from "./registry.js";
-import { resolveMessage } from "../../i18n/message-catalog.js";
+import { resolveMessage, searchWordsAt } from "../../i18n/message-catalog.js";
+import { getEnabledLocales } from "../i18n/locale-settings.js";
 import type {
   NavBadgeDefinition,
   NavGroup,
@@ -57,6 +58,20 @@ export async function buildNavigation(
     entry.labelKey
       ? resolveMessage(entry.labelKey, opts.locale, { fallback: entry.label })
       : entry.label;
+  // What the palette finds an item by and does not show: its name in the instance's other
+  // languages, and the words people use for it.
+  const locales = [...new Set([opts.locale, ...(await getEnabledLocales())])];
+  const keywordsOf = ({ label, labelKey }: { label: string; labelKey?: string }) =>
+    labelKey
+      ? [
+          ...new Set([
+            ...locales
+              .slice(1)
+              .map((other) => resolveMessage(labelKey, other, { fallback: label })),
+            ...searchWordsAt(`${labelKey}.search_words`, locales),
+          ]),
+        ]
+      : [];
   const states = await getFeatureStates();
   // Capability filter first, then drop items whose white-label feature is off
   // (a disabled module vanishes from the sidebar as if never installed — M23),
@@ -101,6 +116,7 @@ export async function buildNavigation(
         path: item.path,
         creatable: createsHere(item, admin),
         readOnly: readOnlyHere(item, admin),
+        keywords: keywordsOf(item),
         ...(badge !== undefined ? { badge } : {}),
       };
     }),
