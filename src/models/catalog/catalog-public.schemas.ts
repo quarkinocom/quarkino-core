@@ -136,11 +136,11 @@ export const slugParamsSchema = {
 } as const;
 
 /** A product's picture as its card shows it; a cart line shows the same one. */
-export const productImageSchema = {
+export const productImageSchema = namedSchema("ProductImage", {
   type: ["object", "null"],
   required: ["url"],
   properties: { url: { type: "string" }, alt: { type: "string" }, ...pictureProperties },
-} as const;
+} as const);
 
 /** One variant, key for key as a product's page lists it under `variants`. */
 const publicVariantSchema = namedSchema("ProductCardVariant", {

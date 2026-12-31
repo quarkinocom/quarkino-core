@@ -528,7 +528,7 @@ describe("POST /admin/media/editor — the same pipeline, a link for an answer",
     const body = res.json();
     expect(Object.keys(body).sort()).toEqual(["assetId", "isPrivate", "kind", "url"]);
     expect(body.kind).toBe("IMAGE");
-    expect(body.url).toBe(`http://localhost:4000/media/${body.assetId}/webp`);
+    expect(body.url).toContain(`http://localhost:4000/media/${body.assetId}/webp/`);
     await expectPersisted(
       "asset",
       { id: body.assetId },

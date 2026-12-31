@@ -149,8 +149,8 @@ describe("admin media API + /media proxy", () => {
     expect(asset.kind).toBe("IMAGE");
     expect(Object.keys(asset.variants).sort()).toEqual(["card", "full", "thumb", "webp"]);
     // proxied, never a raw bucket url
-    expect(asset.url).toBe(`http://localhost:4000/media/${asset.id}/webp`);
-    expect(asset.variants.card.url).toBe(`http://localhost:4000/media/${asset.id}/card`);
+    expect(asset.url).toContain(`http://localhost:4000/media/${asset.id}/webp/`);
+    expect(asset.variants.card.url).toContain(`http://localhost:4000/media/${asset.id}/card/`);
     expect(asset.url).not.toContain("s3.test");
 
     // proxy streams the webp variant, revalidated rather than promised for a year (F-410)
@@ -199,7 +199,7 @@ describe("admin media API + /media proxy", () => {
     expect(res.statusCode).toBe(200);
     const body = res.json();
     expect(body.kind).toBe("IMAGE");
-    expect(body.url).toBe(`http://localhost:4000/media/${body.assetId}/webp`);
+    expect(body.url).toContain(`http://localhost:4000/media/${body.assetId}/webp/`);
 
     // disallowed type → 422 (octet-stream isn't an image, video, or an allowed document)
     const bad = multipart("x.bin", "application/octet-stream", Buffer.from("nope"));

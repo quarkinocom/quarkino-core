@@ -1865,10 +1865,11 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "product's own option rows, and the write reads the ids an operator names and compares each " +
     "asset's organisation with the PRODUCT's after the read, which is stricter than the " +
     "operator's reach.",
-  "asset.repository.ts → findPresentAssetIds":
-    "which of the pictures stored on product rows still exist, as ids and nothing of the asset " +
-    "(#334): the catalogue's cards and an order's lines, whose rows were narrowed when they were " +
-    "read. A company's product may show the instance's own picture, which a narrowing would drop.",
+  "asset.repository.ts → findPicturesByIds":
+    "what the addresses of pictures stored on rows are made of (#334): the catalogue's cards and an " +
+    "order's lines, the packaging a basket is offered, and the terms and menu items of a public " +
+    "tree, all narrowed when they were read or the instance's. A company's product may show the " +
+    "instance's own picture, which a narrowing would drop, and a private file gets no address.",
   "entry.repository.ts → findEntryPageKeys": "cache-key busting; the caller already holds the ids.",
   "entry.repository.ts → findEntryTypeKeys":
     "write-time REFERENCE validation — maps id to type key and exposes no content.",
@@ -2379,7 +2380,12 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/content/content-read.service.ts",
     "src/services/ugc/ugc-admin.service.ts",
   ],
-  "asset.repository.ts → findPresentAssetIds": ["src/services/catalog/catalog-read.service.ts"],
+  "asset.repository.ts → findPicturesByIds": [
+    "src/services/cart/cart-line-display.ts",
+    "src/services/catalog/catalog-read.service.ts",
+    "src/services/menu/menu-read.service.ts",
+    "src/services/taxonomy/taxonomy-read.service.ts",
+  ],
   "asset.repository.ts → findAssetsByIds": [
     "src/services/content/content-read.service.ts",
     "src/services/form/form-submission.service.ts",

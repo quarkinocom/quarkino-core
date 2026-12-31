@@ -185,11 +185,11 @@ describe("asset-backed media fields (T3.4)", () => {
     expect(fields.featured_image).toMatchObject({
       id: image.id,
       kind: "IMAGE",
-      url: `http://localhost:4000/media/${image.id}/webp`,
+      url: expect.stringContaining(`http://localhost:4000/media/${image.id}/webp/`),
       alt: "Hero shot",
     });
-    expect(fields.featured_image.variants.card.url).toBe(
-      `http://localhost:4000/media/${image.id}/card`,
+    expect(fields.featured_image.variants.card.url).toContain(
+      `http://localhost:4000/media/${image.id}/card/`,
     );
 
     // gallery resolves in order
@@ -223,7 +223,7 @@ describe("asset-backed media fields (T3.4)", () => {
 
     const seo = (await app.inject({ method: "GET", url: "/content/lookbook/og" })).json().seo;
     expect(seo.ogImage).toBe(image.id);
-    expect(seo.ogImageUrl).toBe(`http://localhost:4000/media/${image.id}/webp`);
+    expect(seo.ogImageUrl).toContain(`http://localhost:4000/media/${image.id}/webp/`);
   });
 
   it("T8.2 falls back to the site default OG image when the entry has none", async () => {
@@ -253,6 +253,6 @@ describe("asset-backed media fields (T3.4)", () => {
 
     const seo = (await app.inject({ method: "GET", url: "/content/lookbook/no-og" })).json().seo;
     expect(seo.ogImage).toBe(image2.id);
-    expect(seo.ogImageUrl).toBe(`http://localhost:4000/media/${image2.id}/webp`);
+    expect(seo.ogImageUrl).toContain(`http://localhost:4000/media/${image2.id}/webp/`);
   });
 });

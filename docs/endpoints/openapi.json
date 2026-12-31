@@ -12908,6 +12908,42 @@
         ],
         "type": "object"
       },
+      "PictureSize": {
+        "properties": {
+          "format": {
+            "description": "The encoding the bytes at `url` are in; absent on a variant made before it was settable, which is webp.",
+            "enum": [
+              "webp",
+              "avif",
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "url": {
+            "description": "Use it as it is. Its last part ends in the size's version, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
+            "examples": [
+              "https://api.example.com/media/clx.../card/blue-vase-3f9a1c0b7d2e4f68.webp"
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "width": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "url",
+          "width",
+          "height"
+        ],
+        "type": "object"
+      },
       "Price": {
         "properties": {
           "amountMinor": {
@@ -13053,75 +13089,7 @@
             "type": "string"
           },
           "image": {
-            "properties": {
-              "alt": {
-                "type": "string"
-              },
-              "height": {
-                "description": "The original's, in pixels.",
-                "type": [
-                  "integer",
-                  "null"
-                ]
-              },
-              "url": {
-                "type": "string"
-              },
-              "variants": {
-                "additionalProperties": {
-                  "properties": {
-                    "format": {
-                      "description": "The encoding the bytes at `url` are in; absent on a variant made before it was settable, which is webp.",
-                      "enum": [
-                        "webp",
-                        "avif",
-                        "jpeg",
-                        "png"
-                      ],
-                      "type": "string"
-                    },
-                    "height": {
-                      "type": "integer"
-                    },
-                    "url": {
-                      "description": "Use it as it is. Its last part ends in the size's version, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
-                      "examples": [
-                        "https://api.example.com/media/clx.../card/blue-vase-3f9a1c0b7d2e4f68.webp"
-                      ],
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "width": {
-                      "type": "integer"
-                    }
-                  },
-                  "required": [
-                    "url",
-                    "width",
-                    "height"
-                  ],
-                  "type": "object"
-                },
-                "description": "Its sizes by name, as on `Asset`. Absent for a picture that is an address somewhere else.",
-                "type": "object"
-              },
-              "width": {
-                "description": "The original's, in pixels.",
-                "type": [
-                  "integer",
-                  "null"
-                ]
-              }
-            },
-            "required": [
-              "url"
-            ],
-            "type": [
-              "object",
-              "null"
-            ]
+            "$ref": "#/components/schemas/ProductImage"
           },
           "onSale": {
             "type": "boolean"
@@ -13240,6 +13208,44 @@
           "saleWindow"
         ],
         "type": "object"
+      },
+      "ProductImage": {
+        "properties": {
+          "alt": {
+            "type": "string"
+          },
+          "height": {
+            "description": "The original's, in pixels.",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "url": {
+            "type": "string"
+          },
+          "variants": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PictureSize"
+            },
+            "description": "Its sizes by name, as on `Asset`. Absent for a picture that is an address somewhere else.",
+            "type": "object"
+          },
+          "width": {
+            "description": "The original's, in pixels.",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": [
+          "object",
+          "null"
+        ]
       },
       "ProductUnit": {
         "additionalProperties": false,
@@ -153996,75 +154002,7 @@
                             "type": "string"
                           },
                           "logo": {
-                            "properties": {
-                              "alt": {
-                                "type": "string"
-                              },
-                              "height": {
-                                "description": "The original's, in pixels.",
-                                "type": [
-                                  "integer",
-                                  "null"
-                                ]
-                              },
-                              "url": {
-                                "type": "string"
-                              },
-                              "variants": {
-                                "additionalProperties": {
-                                  "properties": {
-                                    "format": {
-                                      "description": "The encoding the bytes at `url` are in; absent on a variant made before it was settable, which is webp.",
-                                      "enum": [
-                                        "webp",
-                                        "avif",
-                                        "jpeg",
-                                        "png"
-                                      ],
-                                      "type": "string"
-                                    },
-                                    "height": {
-                                      "type": "integer"
-                                    },
-                                    "url": {
-                                      "description": "Use it as it is. Its last part ends in the size's version, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
-                                      "examples": [
-                                        "https://api.example.com/media/clx.../card/blue-vase-3f9a1c0b7d2e4f68.webp"
-                                      ],
-                                      "type": [
-                                        "string",
-                                        "null"
-                                      ]
-                                    },
-                                    "width": {
-                                      "type": "integer"
-                                    }
-                                  },
-                                  "required": [
-                                    "url",
-                                    "width",
-                                    "height"
-                                  ],
-                                  "type": "object"
-                                },
-                                "description": "Its sizes by name, as on `Asset`. Absent for a picture that is an address somewhere else.",
-                                "type": "object"
-                              },
-                              "width": {
-                                "description": "The original's, in pixels.",
-                                "type": [
-                                  "integer",
-                                  "null"
-                                ]
-                              }
-                            },
-                            "required": [
-                              "url"
-                            ],
-                            "type": [
-                              "object",
-                              "null"
-                            ]
+                            "$ref": "#/components/schemas/ProductImage"
                           },
                           "slug": {
                             "type": "string"
@@ -154295,75 +154233,7 @@
                       "items": {
                         "properties": {
                           "cover": {
-                            "properties": {
-                              "alt": {
-                                "type": "string"
-                              },
-                              "height": {
-                                "description": "The original's, in pixels.",
-                                "type": [
-                                  "integer",
-                                  "null"
-                                ]
-                              },
-                              "url": {
-                                "type": "string"
-                              },
-                              "variants": {
-                                "additionalProperties": {
-                                  "properties": {
-                                    "format": {
-                                      "description": "The encoding the bytes at `url` are in; absent on a variant made before it was settable, which is webp.",
-                                      "enum": [
-                                        "webp",
-                                        "avif",
-                                        "jpeg",
-                                        "png"
-                                      ],
-                                      "type": "string"
-                                    },
-                                    "height": {
-                                      "type": "integer"
-                                    },
-                                    "url": {
-                                      "description": "Use it as it is. Its last part ends in the size's version, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
-                                      "examples": [
-                                        "https://api.example.com/media/clx.../card/blue-vase-3f9a1c0b7d2e4f68.webp"
-                                      ],
-                                      "type": [
-                                        "string",
-                                        "null"
-                                      ]
-                                    },
-                                    "width": {
-                                      "type": "integer"
-                                    }
-                                  },
-                                  "required": [
-                                    "url",
-                                    "width",
-                                    "height"
-                                  ],
-                                  "type": "object"
-                                },
-                                "description": "Its sizes by name, as on `Asset`. Absent for a picture that is an address somewhere else.",
-                                "type": "object"
-                              },
-                              "width": {
-                                "description": "The original's, in pixels.",
-                                "type": [
-                                  "integer",
-                                  "null"
-                                ]
-                              }
-                            },
-                            "required": [
-                              "url"
-                            ],
-                            "type": [
-                              "object",
-                              "null"
-                            ]
+                            "$ref": "#/components/schemas/ProductImage"
                           },
                           "excerpt": {
                             "type": [
@@ -182796,75 +182666,7 @@
                             ]
                           },
                           "image": {
-                            "properties": {
-                              "alt": {
-                                "type": "string"
-                              },
-                              "height": {
-                                "description": "The original's, in pixels.",
-                                "type": [
-                                  "integer",
-                                  "null"
-                                ]
-                              },
-                              "url": {
-                                "type": "string"
-                              },
-                              "variants": {
-                                "additionalProperties": {
-                                  "properties": {
-                                    "format": {
-                                      "description": "The encoding the bytes at `url` are in; absent on a variant made before it was settable, which is webp.",
-                                      "enum": [
-                                        "webp",
-                                        "avif",
-                                        "jpeg",
-                                        "png"
-                                      ],
-                                      "type": "string"
-                                    },
-                                    "height": {
-                                      "type": "integer"
-                                    },
-                                    "url": {
-                                      "description": "Use it as it is. Its last part ends in the size's version, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
-                                      "examples": [
-                                        "https://api.example.com/media/clx.../card/blue-vase-3f9a1c0b7d2e4f68.webp"
-                                      ],
-                                      "type": [
-                                        "string",
-                                        "null"
-                                      ]
-                                    },
-                                    "width": {
-                                      "type": "integer"
-                                    }
-                                  },
-                                  "required": [
-                                    "url",
-                                    "width",
-                                    "height"
-                                  ],
-                                  "type": "object"
-                                },
-                                "description": "Its sizes by name, as on `Asset`. Absent for a picture that is an address somewhere else.",
-                                "type": "object"
-                              },
-                              "width": {
-                                "description": "The original's, in pixels.",
-                                "type": [
-                                  "integer",
-                                  "null"
-                                ]
-                              }
-                            },
-                            "required": [
-                              "url"
-                            ],
-                            "type": [
-                              "object",
-                              "null"
-                            ]
+                            "$ref": "#/components/schemas/ProductImage"
                           },
                           "joinedAt": {
                             "format": "date-time",

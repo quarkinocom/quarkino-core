@@ -7,7 +7,7 @@ import { namedSchema } from "../named-schema.js";
  * shapes mirror {@link import("./media-view.js").AssetDto}.
  */
 
-const assetVariantSchema = {
+const assetVariantSchema = namedSchema("PictureSize", {
   type: "object",
   required: ["url", "width", "height"],
   properties: {
@@ -28,7 +28,7 @@ const assetVariantSchema = {
         "The encoding the bytes at `url` are in; absent on a variant made before it was settable, which is webp.",
     },
   },
-} as const;
+} as const);
 
 /** The sizes of a picture inside another answer, as `Asset.variants` gives them. */
 export const pictureProperties = {

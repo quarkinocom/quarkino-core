@@ -8,6 +8,8 @@ dependsOn:
 settings: []
 i18n: n/a
 notes: "The address every answer gives a size: a name for people, and a version, which names the bytes and lets a cache keep them for a year."
+perf:
+  notBenchable: "The handler and every read are those of GET /media/{assetId}/{variant}, which is measured; the name is compared with a digest already computed there."
 ---
 
 # GET /media/{assetId}/{variant}/{name} — scenarios
