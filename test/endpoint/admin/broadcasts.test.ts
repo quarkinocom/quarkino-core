@@ -620,6 +620,32 @@ describe("GET /admin/broadcasts/ — the list", () => {
     expect((await named("en"))[0]!.label).toBe("Every customer");
   });
 
+  it("🔴 names a broadcast's own audience in the reader's language, in the list and in every single answer", async () => {
+    const admin = await operator();
+    const id = await aDraft(admin.stale);
+    // The kernel's audience, whose words are in the catalogue; the fixture's are a literal.
+    await prisma.broadcast.update({
+      where: { id },
+      data: { audienceKey: "all_users", audienceParams: {} },
+    });
+    const read = async (locale: string, url: string, method: "GET" | "PATCH" = "GET") => {
+      const res = await app.inject({
+        method,
+        url,
+        headers: { cookie: admin.stale, "accept-language": locale },
+        ...(method === "PATCH" ? { payload: { title: "Renamed" } } : {}),
+      });
+      expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+      return res.json();
+    };
+    expect((await read("fa", BASE)).broadcasts[0].audience.label).toBe("همهٔ مشتریان");
+    expect((await read("en", BASE)).broadcasts[0].audience.label).toBe("Every customer");
+    expect((await read("fa", `${BASE}/${id}`)).broadcast.audience.label).toBe("همهٔ مشتریان");
+    expect((await read("fa", `${BASE}/${id}`, "PATCH")).broadcast.audience.label).toBe(
+      "همهٔ مشتریان",
+    );
+  });
+
   it("lists broadcasts newest first with their counts, the audiences that can be named, and filters by status", async () => {
     const admin = await operator();
     const first = await aDraft(admin.stale, { title: "First" });

@@ -21,6 +21,9 @@ export async function streamAsset(
   reply: FastifyReply,
 ) {
   const { assetId, variant, name } = request.params;
+  // Before anything can refuse: a page shows a picture that is gone as a 404 only
+  // if it may read the refusal, and every refusal says the same.
+  reply.header(...EMBEDDABLE_ANYWHERE);
 
   const asset = await findAssetById(assetId);
   // A private asset (e.g. a case document) is never served here — it is only
@@ -62,15 +65,7 @@ export async function streamAsset(
       ? IMMUTABLE_CACHE_CONTROL
       : REVALIDATE_CACHE_CONTROL;
   if (etag && request.headers["if-none-match"]?.split(",").some((t) => t.trim() === etag)) {
-    return (
-      reply
-        .code(304)
-        .header("Cache-Control", cacheControl)
-        .header("ETag", etag)
-        // On the 304 too: its headers replace the stored response's.
-        .header(...EMBEDDABLE_ANYWHERE)
-        .send()
-    );
+    return reply.code(304).header("Cache-Control", cacheControl).header("ETag", etag).send();
   }
 
   // The bucket THIS asset's bytes are in (M60 T60.9). Variants live beside
@@ -80,7 +75,6 @@ export async function streamAsset(
 
   reply.header("Cache-Control", cacheControl);
   if (etag) reply.header("ETag", etag);
-  reply.header(...EMBEDDABLE_ANYWHERE);
   hardenFileResponse(reply, asset, resolvedType);
   return reply.type(resolvedType).send(object.body);
 }

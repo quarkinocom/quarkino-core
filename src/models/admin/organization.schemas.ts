@@ -7,6 +7,7 @@
  * ratchet that may only go down (#532) — an unbounded input added here would
  * fail the conformance sweep rather than be caught in review.
  */
+import { roleWordsProperties } from "./role.schemas.js";
 import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { actorSchema } from "../common.schemas.js";
@@ -224,12 +225,23 @@ export const assignableRoleListResponseSchema = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["id", "key", "name", "description", "level", "isSystem"],
+        required: [
+          "id",
+          "key",
+          "name",
+          "description",
+          "label",
+          "labelKey",
+          "localizedDescription",
+          "level",
+          "isSystem",
+        ],
         properties: {
           id: { type: "string" },
           key: { type: "string" },
           name: { type: "string" },
           description: { type: ["string", "null"] },
+          ...roleWordsProperties,
           level: { type: "integer" },
           isSystem: { type: "boolean" },
         },

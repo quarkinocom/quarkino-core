@@ -253,7 +253,10 @@ const broadcastSchema = namedSchema("Broadcast", {
           type: "boolean",
           description: "False once no composed module declares the key: it cannot be sent.",
         },
-        label: { type: ["string", "null"] },
+        label: {
+          type: ["string", "null"],
+          description: "In the request's language. Null once nothing here declares the audience.",
+        },
       },
       required: ["key", "params", "available", "label"],
     },

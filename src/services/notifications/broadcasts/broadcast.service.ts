@@ -45,6 +45,8 @@ import {
 } from "../../../utils/cursor.js";
 import type { ListQueryInput } from "../../../utils/list-query.js";
 import { pageMeta } from "../../../utils/pagination.js";
+import { FALLBACK_LOCALE } from "../../../i18n/locales.js";
+import { currentRequestLocale } from "../../../lib/request-context.js";
 import { getDefaultLocale, isEnabledLocale } from "../../i18n/locale-settings.js";
 import { listDateContext } from "../../settings/report-settings.js";
 import { apiBaseUrl } from "../api-base-url.js";
@@ -283,6 +285,7 @@ function broadcastView(
   row: BroadcastRow,
   counts: BroadcastCountsView,
   actors: ReadonlyMap<string, ActorRef>,
+  locale: string = currentRequestLocale() ?? FALLBACK_LOCALE,
 ) {
   const actor = (id: string | null) => (id ? (actors.get(id) ?? null) : null);
   const audience = declaredBroadcastAudience(row.audienceKey);
@@ -299,7 +302,7 @@ function broadcastView(
       // False once the module that declared it is no longer composed: the
       // row keeps the key, and the broadcast cannot be sent.
       available: audience !== undefined,
-      label: audience?.label ?? null,
+      label: audience ? audienceWords(audience, locale).label : null,
     },
     content: row.content as unknown as BroadcastContent,
     scheduledAt: row.scheduledAt,
@@ -459,7 +462,9 @@ export async function listBroadcasts(query: ListQueryInput & { status?: string }
     actorsOf(rows),
   ]);
   return {
-    broadcasts: rows.map((row) => broadcastView(row, countsView(row, live.get(row.id)), actors)),
+    broadcasts: rows.map((row) =>
+      broadcastView(row, countsView(row, live.get(row.id)), actors, locale),
+    ),
     availableAudiences: declaredBroadcastAudiences().map((audience) => ({
       key: audience.key,
       ...audienceWords(audience, locale),

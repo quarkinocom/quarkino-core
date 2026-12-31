@@ -54,6 +54,24 @@ function grantableCapabilities(): { enum: string[]; maxItems: number } {
   };
 }
 
+/** A role's name and description in the reader's language, beside what is stored (`role-label.ts`). */
+export const roleWordsProperties = {
+  label: {
+    type: "string",
+    description:
+      "`name` in the request's language while it is the one a system role was made with; a name " +
+      "an operator wrote, as it is. Show this, and edit `name`.",
+  },
+  labelKey: {
+    type: ["string", "null"],
+    description: "The message of `label`; null for a name an operator wrote.",
+  },
+  localizedDescription: {
+    type: ["string", "null"],
+    description: "`description`, by the same rule.",
+  },
+} as const;
+
 const roleSchema = {
   type: "object",
   additionalProperties: false,
@@ -62,20 +80,7 @@ const roleSchema = {
     key: { type: "string" },
     name: { type: "string" },
     description: { type: ["string", "null"] },
-    label: {
-      type: "string",
-      description:
-        "`name` in the request's language while it is the one a system role was made with; a name " +
-        "an operator wrote, as it is. Show this, and edit `name`.",
-    },
-    labelKey: {
-      type: ["string", "null"],
-      description: "The message of `label`; null for a name an operator wrote.",
-    },
-    localizedDescription: {
-      type: ["string", "null"],
-      description: "`description`, by the same rule.",
-    },
+    ...roleWordsProperties,
     level: { type: "integer" },
     isSystem: { type: "boolean" },
     sortOrder: { type: "integer" },

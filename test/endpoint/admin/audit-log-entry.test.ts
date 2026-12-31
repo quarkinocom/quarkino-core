@@ -275,6 +275,11 @@ describe("POST /admin/exports/ — the audit log as a file (system.audit_logs)",
 
     expect((await ask({ action: "a.two" })).rowCount).toBe(1);
     expect((await ask({ targetType: "alpha" })).rowCount).toBe(2);
+    // 🔴 One record's history is that record's, as on the list.
+    await entry({ action: "a.one", targetType: "alpha", targetId: "record-1" });
+    await entry({ action: "a.two", targetType: "alpha", targetId: "record-2" });
+    expect((await ask({ targetType: "alpha", targetId: "record-1" })).rowCount).toBe(1);
+    expect((await ask({ targetType: "alpha", targetId: "record-3" })).rowCount).toBe(0);
     expect((await ask({ createdFrom: "2099-01-01" })).rowCount).toBe(0);
     expect((await ask({ createdTo: "2099-01-01" })).rowCount).toBeGreaterThanOrEqual(base);
 

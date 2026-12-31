@@ -236,7 +236,7 @@ describe("GET /admin/dashboard/ — the tiles in the reader's language", () => {
     const en = (await get("/admin/dashboard/?range=7", admin.cookie, "en")).json();
     for (const key of against) {
       expect(words(fa, key), key).toMatchObject({
-        deltaLabel: "نسبت به 7 روز پیش از آن",
+        deltaLabel: "نسبت به ۷ روز پیش از آن",
         deltaLabelKey: "dashboard_widget.delta.previous_period",
       });
       expect(tile(en, key).stale, "the English read must be the cached answer").toBe(true);

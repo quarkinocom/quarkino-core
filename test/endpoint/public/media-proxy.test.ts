@@ -431,6 +431,15 @@ describe("GET /media/{assetId}/{variant} — F-410: a cut that can change is not
     }
     // The refusal is a sentence, and still says whose language it is in.
     const refused = await get(`/media/${asset.id}/ghost/x.webp`);
+    // 🔴 And a page of another origin can read it: with `same-origin` the browser reported
+    // a blocked response, not a picture that is gone.
+    for (const url of [`/media/${asset.id}/ghost`, "/media/nobody", "/media/nobody/card"]) {
+      const gone = await get(url);
+      expect([gone.statusCode, gone.headers["cross-origin-resource-policy"]], url).toEqual([
+        404,
+        "cross-origin",
+      ]);
+    }
     expect(refused.statusCode).toBe(404);
     expect(String(refused.headers.vary)).toMatch(/accept-language/i);
     expect(refused.headers["cache-control"]).not.toBe(IMMUTABLE);

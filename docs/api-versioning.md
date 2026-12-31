@@ -12278,3 +12278,14 @@ reason as a message of the module's catalogue; one that does not is shown as it 
 
 On an upgrade, a policy nobody has edited takes the new sizes; one that was edited keeps its own. Pictures already
 there get the new sizes and quality from a rebuild (`regenerate`), which nothing starts by itself.
+
+### What the panel's build found on rc.8
+
+| Operation                                                                                  | Change    | Detail                                                                                                            |
+| ------------------------------------------------------------------------------------------ | --------- | ----------------------------------------------------------------------------------------------------------------- |
+| Every answer with a `broadcast` (`GET /admin/broadcasts/` and the reads and writes of one) | meaning   | `audience.label` is in the request's language, as `availableAudiences[].label` is. It was the English one.        |
+| `GET /admin/organizations/{id}/assignable-roles`                                           | additive  | `label`, `labelKey` and `localizedDescription`, as `GET /admin/roles/` has.                                       |
+| export `system.audit_logs`                                                                 | additive  | The filter `targetId`: the file of one record's history.                                                          |
+| `GET /admin/dashboard/`                                                                    | meaning   | The number in a `deltaLabel` is in the digits of the request's language; `deltaLabelParams` keeps the plain ones. |
+| `POST /admin/upload-policies/{id}/regenerate`                                              | behaviour | Four pictures at once; it was one.                                                                                |
+| The public reads of `/media`                                                               | behaviour | A 404 has `Cross-Origin-Resource-Policy: cross-origin`, as the file has.                                          |
