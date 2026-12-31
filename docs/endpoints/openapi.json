@@ -525,7 +525,35 @@
               "null"
             ]
           },
+          "consentAcceptedAt": {
+            "description": "When consent was given or recorded. Null on an unfinished draft.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "consentChannel": {
+            "description": "The `consent.channel` an operator gave when finalising. Null when the customer agreed themselves.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "consentDocVersion": {
+            "description": "The version of the text agreed to. On an order an operator finalised, the `consent.docVersion` they gave: free text, not a published version's id.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "consentMethod": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "consentRecordedByUserId": {
+            "description": "The operator who recorded the consent. Null when the customer agreed themselves.",
             "type": [
               "string",
               "null"
