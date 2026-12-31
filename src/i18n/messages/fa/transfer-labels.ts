@@ -7,7 +7,7 @@ export const faKernelTransferLabels: Readonly<Record<string, string>> = {
     "کسانی که با این سازمان سروکار داشته‌اند، هر کدام یک ردیف: چگونه و از چه زمانی، و رقم‌هایی که اجازهٔ دیدنشان را دارید. نام، ایمیل و تلفن همان‌هایی‌اند که در سوابق خود این سازمان هست، و مجوز جداگانهٔ دادهٔ شخصی می‌خواهند.",
   "kernel_transfer.export.people_of_organization.label": "افراد سازمان",
   "kernel_transfer.export.system_audit_logs.description":
-    "ردپای رویدادها، یک ردیف برای هر رویداد، از قدیمی‌ترین، با همان محدودسازی‌های فهرست: بر پایهٔ کنش، نوع هدف، انجام‌دهنده و تاریخ. انجام‌دهنده، اپراتورِ جانشین و فراداده ستون‌های شخصی‌اند.",
+    "ردپای رویدادها، یک ردیف برای هر رویداد، از قدیمی‌ترین، با همان محدودسازی‌های فهرست: بر پایهٔ کنش، رکوردی که کنش روی آن انجام شده، انجام‌دهنده و تاریخ. انجام‌دهنده، اپراتورِ جانشین و فراداده ستون‌های شخصی‌اند.",
   "kernel_transfer.export.system_audit_logs.label": "گزارش رویدادها",
   "kernel_transfer.field.acting_operator_id": "شناسهٔ اپراتورِ جانشین",
   "kernel_transfer.field.action": "کنش",
@@ -44,6 +44,9 @@ export const faKernelTransferLabels: Readonly<Record<string, string>> = {
   "kernel_transfer.filter.recorded_to.label": "ثبت‌شده پیش از تاریخ",
   "kernel_transfer.filter.search.description": "فقط کسانی که جستجوی خود فهرست پیدا می‌کند.",
   "kernel_transfer.filter.search.label": "جستجو",
+  "kernel_transfer.filter.target_id.description":
+    "فقط کارهایی که روی همین یک رکورد انجام شده است. نوع هدف را هم بدهید.",
+  "kernel_transfer.filter.target_id.label": "شناسهٔ هدف",
   "kernel_transfer.filter.target_type.description": "کنش روی چه نوع رکوردی انجام شده است.",
   "kernel_transfer.filter.target_type.label": "نوع هدف",
 };

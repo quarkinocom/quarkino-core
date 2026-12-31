@@ -88,7 +88,18 @@ describe("seeded upload policies (T36.1a)", () => {
   });
 
   it("T36.4a AC3: the default rendition set is the pipeline's current variant set", () => {
-    expect(Object.keys(DEFAULT_RENDITION_SET).sort()).toEqual(["card", "full", "thumb", "webp"]);
+    expect(Object.keys(DEFAULT_RENDITION_SET).sort()).toEqual([
+      "card",
+      "full",
+      "large",
+      "medium",
+      "small",
+      "thumb",
+      "webp",
+    ]);
+    // A private picture is seen by an operator alone, in a list and a preview.
+    const form = systemPolicies().find((policy) => policy.key === POLICY_KEY.FormFile)!;
+    expect(Object.keys(form.renditionSet).sort()).toEqual(["card", "full", "thumb", "webp"]);
   });
 
   describe("AC8 — the settings the policy replaces are gone", () => {

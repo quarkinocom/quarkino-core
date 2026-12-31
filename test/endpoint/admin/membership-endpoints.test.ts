@@ -1,3 +1,4 @@
+import { SYSTEM_ROLES } from "../../../src/services/authz/system-roles.js";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
 
@@ -955,6 +956,28 @@ describe("GET /admin/organizations/{id}/assignable-roles — #349", () => {
       const invitee = await account();
       const sent = await invite(orgAdmin.cookie, org.id, invitee.email!, id, org.key);
       expect(sent.statusCode, key).toBe(offered.includes(id) ? 201 : 403);
+    }
+
+    // Named in the reader's language as the roles screen names them, beside what is stored.
+    const support = SYSTEM_ROLES.find((spec) => spec.key === "support")!;
+    await prisma.role.create({
+      data: { key: support.key, name: support.name, description: support.description, level: 10 },
+    });
+    const inPersian = await app.inject({
+      method: "GET",
+      url: `/admin/organizations/${org.id}/assignable-roles?pageSize=100`,
+      headers: { ...headers(orgAdmin.cookie, org.key), "accept-language": "fa" },
+    });
+    const rows = inPersian.json().roles as Record<string, unknown>[];
+    const seeded = rows.filter((row) => row.labelKey !== null);
+    expect(seeded.length, "a system role is among them").toBeGreaterThan(0);
+    for (const row of seeded) {
+      expect(row.labelKey).toBe(`role.seed.${String(row.key)}.name`);
+      expect(row.label).toMatch(/[\u0600-\u06FF]/);
+      if (row.description !== null) expect(row.localizedDescription).toMatch(/[\u0600-\u06FF]/);
+    }
+    for (const row of rows.filter((each) => each.labelKey === null)) {
+      expect([row.label, row.localizedDescription]).toEqual([row.name, row.description]);
     }
 
     const elsewhere = await organization();

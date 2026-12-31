@@ -58,6 +58,20 @@ export function againstPrevious({ days }: Pick<DashboardRange, "days">) {
   };
 }
 
+/** A sentence's whole numbers in the digits its language is written with; `deltaLabelParams` keeps them plain. */
+function inDigitsOf(
+  locale: string,
+  params: Readonly<Record<string, string>>,
+): Record<string, string> {
+  const format = new Intl.NumberFormat(locale, { useGrouping: false });
+  return Object.fromEntries(
+    Object.entries(params).map(([name, value]) => [
+      name,
+      /^\d+$/.test(value) ? format.format(Number(value)) : value,
+    ]),
+  );
+}
+
 type Labelled = { label?: unknown; labelKey?: unknown };
 
 function relabel<T extends Labelled>(entry: T, locale: string): T {
@@ -78,7 +92,7 @@ export function localiseWidgetData(data: WidgetData | null, locale: string): Wid
   }
   if (data.kind === "stat" && data.deltaLabelKey && data.deltaLabel !== undefined) {
     const deltaLabel = resolveMessage(data.deltaLabelKey, locale, {
-      params: data.deltaLabelParams ?? {},
+      params: inDigitsOf(locale, data.deltaLabelParams ?? {}),
       fallback: data.deltaLabel,
     });
     return { ...data, deltaLabel };

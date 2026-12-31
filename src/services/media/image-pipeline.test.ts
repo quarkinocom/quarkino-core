@@ -62,14 +62,14 @@ describe("image pipeline (T3.2)", () => {
     store = fakeStorage();
   });
 
-  it("AC1 produces webp + thumb/card/full, all stored, all with dimensions", async () => {
+  it("AC1 produces webp and the shipped sizes, all stored, all with dimensions", async () => {
     const png = await gradientPng(2000, 1500);
     const result = await processImage({ body: png, contentType: "image/png" }, store.storage);
 
-    // original + 4 variants persisted
+    // the original and every variant persisted
     expect(store.objects.has(result.storageKey)).toBe(true);
     const names = Object.keys(result.variants).sort();
-    expect(names).toEqual(["card", "full", "thumb", "webp"]);
+    expect(names).toEqual(["card", "full", "large", "medium", "small", "thumb", "webp"]);
 
     for (const variant of Object.values(result.variants)) {
       expect(store.objects.get(variant.key)?.contentType).toBe("image/webp");

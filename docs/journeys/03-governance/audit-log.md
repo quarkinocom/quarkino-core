@@ -71,7 +71,7 @@ and those that failed ([bulk actions](bulk-actions.md)).
 
 **Where they are.** An auditor asks for March.
 
-1. The panel offers _Export_, which is the exporter `system.audit_logs` of 15-data-support under `audit.export`.
+1. The panel offers _Export_, which is the exporter `system.audit_logs` of 15-data-support under `audit.export`. It takes the list's filters, `targetType` with `targetId` for one record's history among them.
 2. Without `users.personal.export` the columns actor, impersonator and metadata are left out, which is most of what an auditor wants:
    say so before they press.
 

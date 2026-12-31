@@ -10,7 +10,12 @@ import {
   type FocalPoint,
   type ImageVariant,
 } from "./image-pipeline.js";
-import { resolvePolicy, type RenditionSet } from "./upload-policy.js";
+import {
+  DEFAULT_QUALITY,
+  resolvePolicy,
+  type RenditionFormat,
+  type RenditionSet,
+} from "./upload-policy.js";
 import { NotFoundError } from "../../utils/app-error.js";
 import { bustKernelInput } from "../../lib/cache/content-page-cache.js";
 import { notify } from "../notifications/notify.js";
@@ -57,10 +62,21 @@ export interface RegenerationCounts {
 /** How many assets one job pass pulls at a time. A library is not a page. */
 const BATCH_SIZE = 50;
 
+/**
+ * How many pictures are rebuilt at once. One picture is a handful of encodes and
+ * as many writes to storage, one after the other, so one at a time left a server
+ * idle for the hour a shop's 1,300 pictures took. Few, because each holds its
+ * original and its decoded pixels in memory.
+ */
+const AT_ONCE = 4;
+
 /** Whose cuts an asset's renditions are (F-413). */
 function scopeOf(asset: Asset): { organizationId: string; policyId: string | null } {
   return { organizationId: asset.organizationId, policyId: asset.uploadPolicyId };
 }
+
+/** What a cut was encoded at before its quality was recorded: WebP at 80, the others as now. */
+const UNRECORDED_QUALITY = { ...DEFAULT_QUALITY, webp: 80 };
 
 /**
  * Does this asset already carry exactly the variants the policy declares?
@@ -88,6 +104,14 @@ export function variantsMatch(
     const made = (variants[name] as { format?: string } | undefined)?.format ?? "webp";
     const asked = (declared[name] as { format?: string } | undefined)?.format ?? "webp";
     if (made !== asked) return false;
+    // Nor one compressed otherwise. A cut that says nothing was made at the
+    // quality its encoding had then.
+    const madeAt = (variants[name] as { quality?: number } | undefined)?.quality;
+    const askedAt = (declared[name] as { quality?: number } | undefined)?.quality;
+    const format = asked as RenditionFormat;
+    if ((madeAt ?? UNRECORDED_QUALITY[format]) !== (askedAt ?? DEFAULT_QUALITY[format])) {
+      return false;
+    }
     // F-428: nor is one cut to another size.
     const cut = variants[name] as { width?: unknown; height?: unknown } | null;
     const spec = declared[name] as { width?: number; height?: number } | null;
@@ -188,7 +212,7 @@ export async function regeneratePolicyRenditions(
     if (batch.length === 0) break;
     cursor = batch[batch.length - 1]!.id;
 
-    for (const asset of batch) {
+    const rebuild = async (asset: Asset): Promise<void> => {
       const existing = (asset.variants ?? {}) as unknown as Record<string, ImageVariant>;
       if (
         variantsMatch(existing, policy.renditionSet, {
@@ -197,7 +221,7 @@ export async function regeneratePolicyRenditions(
         })
       ) {
         counts.skipped += 1;
-        continue;
+        return;
       }
 
       try {
@@ -273,6 +297,9 @@ export async function regeneratePolicyRenditions(
           "rendition regeneration failed for one asset",
         );
       }
+    };
+    for (let start = 0; start < batch.length; start += AT_ONCE) {
+      await Promise.all(batch.slice(start, start + AT_ONCE).map(rebuild));
     }
   }
 

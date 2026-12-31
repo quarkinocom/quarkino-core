@@ -276,10 +276,18 @@ describe("POST /admin/media/ — an upload, decided by its bytes", () => {
         height: 60,
       },
     );
-    expect(Object.keys(asset.variants).sort()).toEqual(["card", "full", "thumb", "webp"]);
+    expect(Object.keys(asset.variants).sort()).toEqual([
+      "card",
+      "full",
+      "large",
+      "medium",
+      "small",
+      "thumb",
+      "webp",
+    ]);
     // The original plus one object per rendition — a pipeline that derived the
     // urls without writing them would leave the body looking identical.
-    expect(objects.size).toBe(5);
+    expect(objects.size, "the original and its seven sizes").toBe(8);
     for (const variant of Object.values(asset.variants) as { url: string }[]) {
       expect(variant.url).toContain(`/media/${asset.id}/`);
     }
@@ -684,6 +692,9 @@ describe("GET /admin/media/{id} — one asset", () => {
     expect(Object.keys(detail.json().asset.variants).sort()).toEqual([
       "card",
       "full",
+      "large",
+      "medium",
+      "small",
       "thumb",
       "webp",
     ]);
@@ -777,7 +788,7 @@ describe("DELETE /admin/media/{id} — refused while it is used, forced with a r
     const { cookie } = await asAdmin(app);
     const H = { cookie };
     const image = await anImage(H);
-    expect(objects.size).toBe(5);
+    expect(objects.size, "the original and its seven sizes").toBe(8);
 
     expect((await del(H, `/admin/media/${image.id}`)).statusCode).toBe(204);
     await expectGone("asset", { id: image.id });
@@ -801,7 +812,7 @@ describe("DELETE /admin/media/{id} — refused while it is used, forced with a r
     const refused = await del(H, `/admin/media/${image.id}`);
     expectError(refused, 409, "CONFLICT");
     await expectPersisted("asset", { id: image.id }, { kind: "IMAGE" });
-    expect(objects.size, "a refused delete removes nothing").toBe(5);
+    expect(objects.size, "a refused delete removes nothing").toBe(8);
 
     const { originalName } = await prisma.asset.findUniqueOrThrow({ where: { id: image.id } });
     expect((await del(H, `/admin/media/${image.id}?force=true`)).statusCode).toBe(204);
@@ -867,7 +878,7 @@ describe("DELETE /admin/media/{id} — refused while it is used, forced with a r
     expectError(await del(GARBAGE, `/admin/media/${image.id}`), 401);
     expectError(await del(await otherAdmin(), `/admin/media/${image.id}`), 403);
     await expectPersisted("asset", { id: image.id }, { kind: "IMAGE" });
-    expect(objects.size).toBe(5);
+    expect(objects.size, "the original and its seven sizes").toBe(8);
   });
 });
 

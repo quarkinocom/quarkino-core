@@ -129,7 +129,9 @@ export const assetComponentSchema = {
     variants: {
       type: "object",
       additionalProperties: assetVariantSchema,
-      description: "Named image renditions (webp/thumb/card/full); empty for videos.",
+      description:
+        "The sizes the upload policy names, by name; empty for videos. As shipped: `webp` (full " +
+        "width), `thumb` 200, `small` 400, `card` 600, `medium` 800, `large` 1200, `full` 1600.",
     },
     // ⚠️ `fast-json-stringify` strips any property the response schema does not
     // model, so omitting this here would silently delete the focal point from

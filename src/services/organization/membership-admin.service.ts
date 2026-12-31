@@ -26,6 +26,7 @@ import {
   resolveActorLevelIn,
   type OrganizationActor,
 } from "../authz/guards.js";
+import { roleDescriptionLabel, roleLabel } from "../authz/role-label.js";
 import { ROOT_ORGANIZATION_ID } from "./constants.js";
 import {
   countOrganizationAdmins,
@@ -439,6 +440,9 @@ export interface AssignableRole {
   key: string;
   name: string;
   description: string | null;
+  label: string;
+  labelKey: string | null;
+  localizedDescription: string | null;
   level: number;
   isSystem: boolean;
 }
@@ -474,7 +478,11 @@ export async function listAssignableRoles(
   return {
     roles: offered
       .slice(start, start + query.pageSize)
-      .map(({ capabilities: _capabilities, ...role }): AssignableRole => role),
+      .map(({ capabilities: _capabilities, ...role }): AssignableRole => ({
+        ...role,
+        ...roleLabel(role),
+        localizedDescription: roleDescriptionLabel(role),
+      })),
     total: offered.length,
     page: query.page,
     pageSize: query.pageSize,

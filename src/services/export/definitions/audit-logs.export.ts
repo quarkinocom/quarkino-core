@@ -101,8 +101,8 @@ export const auditLogsExport = defineExporter({
   label: "Audit log",
   labelKey: "kernel_transfer.export.system_audit_logs.label",
   description:
-    "The audit trail, one row per entry, oldest first, narrowed like the list: by action, target " +
-    "type, actor and date. The actor, the acting operator and the metadata are the personal columns.",
+    "The audit trail, one row per entry, oldest first, narrowed like the list: by action, the " +
+    "record it was done to, actor and date. The actor, the acting operator and the metadata are the personal columns.",
   descriptionKey: "kernel_transfer.export.system_audit_logs.description",
   permission: "audit.export",
   personalColumnPermission: "users.personal.export",
@@ -122,6 +122,13 @@ export const auditLogsExport = defineExporter({
         labelKey: "kernel_transfer.filter.target_type.label",
         description: "What kind of record the action was done to.",
         descriptionKey: "kernel_transfer.filter.target_type.description",
+      },
+      targetId: {
+        type: "string",
+        label: "Target id",
+        labelKey: "kernel_transfer.filter.target_id.label",
+        description: "Only what was done to this one record. Give its kind too.",
+        descriptionKey: "kernel_transfer.filter.target_id.description",
       },
       actorId: {
         type: "string",
@@ -196,6 +203,7 @@ function auditWhere(context: {
     ...(speaksForTheInstance(scope) ? {} : { organizationId: scope.organizationId }),
     ...(text("action") ? { action: text("action") } : {}),
     ...(text("targetType") ? { targetType: text("targetType") } : {}),
+    ...(text("targetId") ? { targetId: text("targetId") } : {}),
     ...(text("actorId") ? { actorId: text("actorId") } : {}),
     ...(from || to
       ? {

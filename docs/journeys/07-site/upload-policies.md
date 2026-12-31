@@ -24,7 +24,7 @@ flowchart TD
   edit["Change"] --> up
   edit -.->|"old files are not judged again"| old["Files already there"]
   edit --> reg["Rebuild sizes"]
-  reg --> job["Worker: pictures whose sizes differ, by name, size or encoding"]
+  reg --> job["Worker: pictures whose sizes differ, by name, size, encoding or quality"]
   job --> mail["Message to the operators at the end"]
   use --> del{"Delete?"}
   del -->|"a system one"| no1["409"]
@@ -108,9 +108,11 @@ audited. **Order and time.** None. **Can it be taken back.** Nothing to take bac
 | `default` is made private, or without pictures | 200, unless the place its files would go to is public (422 `upload_policy.private_on_public_target`) | The whole library and every editor feel it | Ask twice in the screen     |
 | Files already there are larger                 | 200                                                                                                  | They stay                                  |                             |
 | A grant is open                                | 200                                                                                                  | The confirm is judged by the **new** rule  | The uploader may be refused |
-| Sizes added                                    | 200                                                                                                  | Old pictures do not have them              | J5                          |
+| Sizes added, or a size's `quality` changed     | 200                                                                                                  | Old pictures do not have them              | J5                          |
 
-**Result.** The next upload is judged by it. **What else changes.** Audit with the limits before and after;
+**Result.** The next upload is judged by it, and a storefront finds a new size in every public picture's
+`variants` with no change of its own. As shipped a public picture has seven: `webp` at full width, and `thumb` 200, `small`
+400, `card` 600, `medium` 800, `large` 1200 and `full` 1600; a private one has `webp`, `thumb`, `card` and `full`. **What else changes.** Audit with the limits before and after;
 other fields are not in it. **Order and time.** Last writer wins. **Can it be taken back.** By hand, from
 the audit row.
 
@@ -118,8 +120,8 @@ the audit row.
 
 1. "Rebuild" → `POST /admin/upload-policies/{id}/regenerate` → 202 `{policyId, assetCount}`. The audit log keeps who asked
    (`upload_policy.regenerate`, with the policy's key and `assetCount`).
-2. The worker goes through the pictures of the policy, 50 at a time, one job at a time: leaves those whose
-   sizes are already right (the names, the encoding, and the width and height that were cut), makes the
+2. The worker goes through the pictures of the policy, four at once, one job at a time: leaves those whose
+   sizes are already right (the names, the encoding, the quality, and the width and height that were cut), makes the
    rest in the location each picture is in, and removes the objects of sizes no longer named or now stored
    under another key [src/services/media/regeneration.service.ts `variantsMatch`]. A size kept under its
    name but made in another encoding than the policy now declares is out of date: it is made again, and

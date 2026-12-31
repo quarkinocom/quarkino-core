@@ -69,6 +69,15 @@ const renditionSetSchema = {
           "The encoding. `webp` is the default, and what every rendition was before this was " +
           "settable. Not allowed with `fromVideoAtSec`.",
       },
+      quality: {
+        type: "integer",
+        minimum: 1,
+        maximum: 100,
+        description:
+          "How hard it is compressed; lower is lighter. Absent, the encoding's own: 75 for `webp`, " +
+          "55 for `avif`, 82 for `jpeg`. Not allowed with `png`, which keeps every pixel, nor with " +
+          "`fromVideoAtSec`.",
+      },
       fromVideoAtSec: { type: "integer", minimum: 0, maximum: 3600 },
     },
   }),

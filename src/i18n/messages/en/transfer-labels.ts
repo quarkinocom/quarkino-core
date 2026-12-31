@@ -7,7 +7,7 @@ export const enKernelTransferLabels: Readonly<Record<string, string>> = {
     "Who dealt with this organisation, one row each: how and since when, and the figures you may read. The name, email and phone are the ones this organisation's own records hold, and need the additional personal-data permission.",
   "kernel_transfer.export.people_of_organization.label": "People of the organisation",
   "kernel_transfer.export.system_audit_logs.description":
-    "The audit trail, one row per entry, oldest first, narrowed like the list: by action, target type, actor and date. The actor, the acting operator and the metadata are the personal columns.",
+    "The audit trail, one row per entry, oldest first, narrowed like the list: by action, the record it was done to, actor and date. The actor, the acting operator and the metadata are the personal columns.",
   "kernel_transfer.export.system_audit_logs.label": "Audit log",
   "kernel_transfer.field.acting_operator_id": "Acting operator id",
   "kernel_transfer.field.action": "Action",
@@ -44,6 +44,9 @@ export const enKernelTransferLabels: Readonly<Record<string, string>> = {
   "kernel_transfer.filter.recorded_to.label": "Recorded before",
   "kernel_transfer.filter.search.description": "Only the people the list's own search finds.",
   "kernel_transfer.filter.search.label": "Search",
+  "kernel_transfer.filter.target_id.description":
+    "Only what was done to this one record. Give its kind too.",
+  "kernel_transfer.filter.target_id.label": "Target id",
   "kernel_transfer.filter.target_type.description": "What kind of record the action was done to.",
   "kernel_transfer.filter.target_type.label": "Target type",
 };

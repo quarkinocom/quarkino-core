@@ -243,7 +243,7 @@ role there. An organisation's `key` and `status` are changed by a platform admin
 `status`, `expiresAt` and `roleId` of a member are written together or not at all. Giving a member a role,
 or inviting into one, is also 403 `role.cannot_grant_capability_you_lack` when the role carries a capability
 the operator does not hold where they are acting (`params.capabilities` names them): fill the role picker from
-`GET /admin/organizations/{id}/assignable-roles`, read with the same `X-Organization` as the change (#249, #302, #349).
+`GET /admin/organizations/{id}/assignable-roles`, read with the same `X-Organization` as the change (#249, #302, #349); show `label`.
 Removing, suspending, demoting or dating the organisation's last **undated** administrator is 409
 `organization.would_leave_no_administrator`, even while another holds the role until a date: an administrator
 with an end date does not count (#250). Say so beside an end date set on an administrator. The same key answers
@@ -402,7 +402,8 @@ takes `config.pattern` (at most 200 characters); one that does not compile is 42
 **Nav** `system.upload_policies`. Types, sizes, privacy and renditions per use; each row says how many files it accepted (`assetCount`). `simulate` tries a description of a file;
 `regenerate` rebuilds renditions, and is audited (`upload_policy.regenerate`); the single read's `regeneration` says how the last rebuild stands (`queued`, `running`,
 `done` with `counts`, `failed`; null when none is remembered): show it beside the button and read again while it runs. A rendition takes `fit` (`cover`, the default, or `contain`) and
-`format` (`webp`, the default, `avif`, `jpeg`, `png`; not with `fromVideoAtSec`). A private policy whose
+`format` (`webp`, the default, `avif`, `jpeg`, `png`; not with `fromVideoAtSec`), and `quality` (1 to 100; empty is the encoding's
+own: 75, 55 or 82; not with `png`). The field `renditionSet` is replaced whole: send every size. After a change of it, offer the rebuild. A private policy whose
 files would land on a public location, the default one included, is refused
 (`upload_policy.private_on_public_target`): see [storage](#storage).
 
@@ -1618,5 +1619,5 @@ the translated one where the operator prepares a file.
 operator of a support visit). `targetId` answers what was done to one record: link it from every record's page.
 Show a row's `actionLabel`, its action named in the request's language (`actionLabelKey`, null for an action no
 unit declares any more); filter by `action`, the code (#20 D14), from `GET /admin/audit-logs/actions`, which lists
-the actions, by name in `actionLabels`, and the kinds of record. An act of a support visit has the same `actionLabel`. The file is the export `system.audit_logs` (`POST /admin/exports/`): the actor,
+the actions, by name in `actionLabels`, and the kinds of record. An act of a support visit has the same `actionLabel`. The file is the export `system.audit_logs` (`POST /admin/exports/`), with the list's filters, `targetId` included: the actor,
 acting operator and metadata are its personal columns, and it reaches what the list does.
