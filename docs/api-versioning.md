@@ -12292,7 +12292,7 @@ there get the new sizes and quality from a rebuild (`regenerate`), which nothing
 
 ### The AI providers in the panel's menu
 
-| Operation                                     | Change    | Detail                                                                                                             |
-| --------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------ |
-| `GET /admin/navigation/`                      | additive  | The item `system.assistant` (`/system/assistant`), for an operator with `settings.list` who acts for the instance. |
-| `POST /admin/upload-policies/{id}/regenerate` | behaviour | As many pictures at once as the worker has processors, four at most.                                               |
+| Operation                                     | Change    | Detail                                                                                                                                                             |
+| --------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /admin/navigation/`                      | additive  | The item `system.assistant` (`/system/assistant`), for an operator with `settings.list` who acts for the instance. With the content module, whose routes it opens. |
+| `POST /admin/upload-policies/{id}/regenerate` | behaviour | As many pictures at once as the worker has processors, four at most.                                                                                               |

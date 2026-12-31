@@ -1,4 +1,4 @@
-import { defineNavGroup } from "./define.js";
+import { defineNavGroup, defineNavItem } from "./define.js";
 
 /**
  * Content's section of the sidebar (M21 T21.1), contributed by content's
@@ -123,4 +123,25 @@ export const contentNavGroup = defineNavGroup({
       order: 100,
     },
   ],
+});
+
+/**
+ * The model vendors translation, suggestions and image descriptions work
+ * through. Among the system's screens, and content's own, as its routes are:
+ * an instance without content has neither.
+ */
+export const aiProvidersNavItem = defineNavItem({
+  group: "system",
+  item: {
+    key: "system.assistant",
+    label: "AI providers",
+    labelKey: "content_nav.item.system_assistant",
+    icon: "sparkles",
+    path: "/system/assistant",
+    changes: "POST /admin/automation/providers",
+    capability: null,
+    permission: "settings.list",
+    instanceOnly: "settings.list",
+    order: 15,
+  },
 });

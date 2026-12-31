@@ -1,6 +1,7 @@
 /** Persian catalog — the sidebar's labels (#1465 A2). */
 export const faContentNav: Readonly<Record<string, string>> = {
   "content_nav.group.content": "محتوا",
+  "content_nav.item.system_assistant": "ارائه‌دهنده‌های هوش مصنوعی",
   "content_nav.item.content_entries": "نوشته‌ها",
   "content_nav.item.content_types": "انواع محتوا",
   "content_nav.item.content_taxonomy": "طبقه‌بندی",

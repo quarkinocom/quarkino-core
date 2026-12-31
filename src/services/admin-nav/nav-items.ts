@@ -241,19 +241,6 @@ export const kernelNavGroups: NavGroupDefinition[] = [
         permission: "currencies.list",
         order: 14,
       },
-      // The model vendors translation, suggestions and image descriptions work through.
-      {
-        key: "system.assistant",
-        label: "AI providers",
-        labelKey: "nav.item.system_assistant",
-        icon: "sparkles",
-        path: "/system/assistant",
-        changes: "POST /admin/automation/providers",
-        capability: null,
-        permission: "settings.list",
-        instanceOnly: "settings.list",
-        order: 15,
-      },
       {
         key: "system.divisions",
         label: "Countries and provinces",

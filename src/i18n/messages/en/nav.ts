@@ -21,7 +21,6 @@ export const enNav: Readonly<Record<string, string>> = {
   "nav.item.system_audit": "Audit log",
   "nav.item.system_features": "Features",
   "nav.item.system_currencies": "Currencies",
-  "nav.item.system_assistant": "AI providers",
   "nav.item.system_divisions": "Countries and provinces",
   "nav.item.system_upload_policies": "Upload policies",
   "nav.item.system_storage": "Storage",
