@@ -767,7 +767,7 @@ export async function deleteMedia(
   // every reader of it will trip over; this order leaves an unreferenced object
   // instead, which costs money and nothing else.
   const variants = (asset.variants ?? {}) as unknown as Record<string, ImageVariant>;
-  await deleteAsset(id);
+  await deleteAsset(id, { onNoPage: options.cause === "purge" });
 
   // Another asset may share these BYTES, and every variant key is derived from
   // the checksum — so deleting this asset's objects would strip that one's

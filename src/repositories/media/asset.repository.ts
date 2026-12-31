@@ -420,10 +420,14 @@ export async function updateAssetAt(
   });
 }
 
-export function deleteAsset(id: string): Promise<Asset> {
+/** `onNoPage`: nothing used the file, so no storefront keeps a page that shows it. */
+export function deleteAsset(
+  id: string,
+  { onNoPage = false }: { onNoPage?: boolean } = {},
+): Promise<Asset> {
   return prisma.$transaction(async (tx) => {
     const asset = await tx.asset.delete({ where: { id } });
-    await stateAssetChanged(tx, asset, "deleted");
+    if (!onNoPage) await stateAssetChanged(tx, asset, "deleted");
     return asset;
   });
 }
