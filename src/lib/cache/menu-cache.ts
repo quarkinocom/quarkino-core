@@ -3,7 +3,7 @@ import { createRedisConnection } from "../queue/connection.js";
 
 /**
  * A tiny Redis-backed cache for assembled public menus, over the same Redis the
- * queues use. Keyed `menu:v2:<slug>` with a TTL safety net; every admin write to
+ * queues use. Keyed `menu:v3:<slug>` with a TTL safety net; every admin write to
  * a menu (or its items) busts that key via `bustMenu`. The cache is a pure
  * optimization — every operation degrades gracefully to a no-op if Redis is
  * unavailable, so a Redis outage just means each read rebuilds from the DB.
@@ -17,8 +17,8 @@ import { createRedisConnection } from "../queue/connection.js";
 
 // `v2` since the reverse index (#1319): a menu cached before it existed is
 // filed under nothing, so an asset's bust could not find it. The old keys are
-// never read again and expire within the hour.
-const KEY_PREFIX = "menu:v2:";
+// never read again and expire within the hour. `v3` since an icon came in every size.
+const KEY_PREFIX = "menu:v3:";
 /** Where an input's menus are filed: `menudep:v1:<kind>:<id>` → the slugs that rendered it. */
 const DEP_PREFIX = "menudep:v1:";
 const TTL_SECONDS = 3600; // safety net; writes bust explicitly

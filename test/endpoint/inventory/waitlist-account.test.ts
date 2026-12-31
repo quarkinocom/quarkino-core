@@ -22,7 +22,7 @@ const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { asUser } = await import("../../helpers/actors.js");
 const { countQueries } = await import("../../helpers/count-queries.js");
-const { anAssetIn } = await import("../../helpers/assets.js");
+const { aPictureIn, pictureAnswer } = await import("../../helpers/assets.js");
 const { expectError } = await import("../../helpers/contract.js");
 const { getEventDefinition } =
   await import("../../../src/services/notifications/events/registry.js");
@@ -256,7 +256,7 @@ describe("GET /me/waitlist and DELETE /me/waitlist/{productUnitId}", () => {
       where: { key: "product" },
       data: { config: { pathPattern: "/product/{slug}" } },
     });
-    const asset = await anAssetIn(ROOT_ORGANIZATION_ID);
+    const asset = await aPictureIn(ROOT_ORGANIZATION_ID);
     const { slug } = await prisma.entry
       .updateManyAndReturn({
         where: { translationGroupId: u.translationGroupId },
@@ -265,7 +265,7 @@ describe("GET /me/waitlist and DELETE /me/waitlist/{productUnitId}", () => {
       .then(([row]) => row!);
     const [row] = (await mine(me.cookie)).json().items;
     expect(row.path).toBe(`/product/${slug}`);
-    expect(row.image.url).toContain(`/media/${asset}/`);
+    expect(row.image).toEqual(pictureAnswer(asset));
     const cards = await app.inject({
       method: "GET",
       url: `/catalog/products?ids=${row.productId}`,

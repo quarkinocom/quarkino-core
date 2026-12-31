@@ -38,6 +38,9 @@ export async function aPictureIn(organizationId: string, isPrivate = false): Pro
       isPrivate,
       width: 800,
       height: 600,
+      // Set, so an answer that reads the row by SQL is held to the same version.
+      focalX: 0.3,
+      focalY: 0.12345678,
       variants: { card: { key: `media/${id}/card.webp`, url: "", width: 600, height: 450 } },
     },
   });

@@ -1,4 +1,8 @@
-import { productCardSchema, productCurrencyQuerySchema } from "./catalog-public.schemas.js";
+import {
+  productCardSchema,
+  productCurrencyQuerySchema,
+  productImageSchema,
+} from "./catalog-public.schemas.js";
 import { publicEntrySchema } from "../content/content-public.schemas.js";
 import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
 
@@ -25,12 +29,6 @@ export const pagingWithCurrencyQuerySchema = {
   },
 } as const;
 
-const imageSchema = {
-  type: ["object", "null"],
-  required: ["url"],
-  properties: { url: { type: "string" }, alt: { type: "string" } },
-} as const;
-
 const collectionCardSchema = {
   type: "object",
   required: ["id", "slug", "title", "cover", "excerpt", "parentId"],
@@ -41,7 +39,7 @@ const collectionCardSchema = {
     },
     slug: { type: "string" },
     title: { type: "string" },
-    cover: imageSchema,
+    cover: productImageSchema,
     excerpt: { type: ["string", "null"] },
     parentId: {
       type: ["string", "null"],
@@ -62,7 +60,7 @@ const brandCardSchema = {
     },
     slug: { type: "string" },
     title: { type: "string" },
-    logo: imageSchema,
+    logo: productImageSchema,
   },
 } as const;
 

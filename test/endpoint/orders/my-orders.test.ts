@@ -28,6 +28,7 @@ vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../../helpers/db.js");
+const { aPictureIn, pictureAnswer } = await import("../../helpers/assets.js");
 const { expectError, expectValidationError, expectNoPii } =
   await import("../../helpers/contract.js");
 const { makeCustomer, makeOrder } = await import("./_fixtures.js");
@@ -633,6 +634,13 @@ describe("GET /me/orders/ and /{id} — what an order page reads without another
       slug: "wool-scarf",
       image: { url: "https://cdn.test/s.jpg", alt: "A scarf" },
     });
+
+    const assetId = await aPictureIn(ROOT_ORGANIZATION_ID);
+    await prisma.entry.update({
+      where: { id: entry.id },
+      data: { data: { featured_image: { assetId } } },
+    });
+    expect(viewOf(await read(customer, order.id)).lines[0]!.image).toEqual(pictureAnswer(assetId));
 
     // An agreed price is what the line is charged.
     await prisma.orderLine.updateMany({

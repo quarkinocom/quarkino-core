@@ -28,7 +28,7 @@ key `bustMenu` would clear — the row is loaded before the write, so it would b
 the one the cache holds. All true, and all unreachable. The run corrected it.
 
 What is worth keeping is why the immutability matters here specifically. The public cache is keyed
-`menu:v2:<slug>`, so a mutable slug would let the key drift from the row: one write, two keys, and the
+`menu:v3:<slug>`, so a mutable slug would let the key drift from the row: one write, two keys, and the
 old one serving a menu that no longer answers at that address until its TTL. Making the slug immutable
 removes the whole class rather than handling it, which is why `bustMenu(menu.slug)` needs no care about
 ordering at all.

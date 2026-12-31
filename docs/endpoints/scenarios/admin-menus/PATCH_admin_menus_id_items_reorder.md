@@ -61,7 +61,7 @@ agree. It is a caller of the shared guard now.
 
 The criterion asks that the reorder be atomic within its parent and that the public read reflect it.
 The second half is a cache question, so S2 reads the public menu **before** the reorder to warm
-`menu:v2:<slug>`, then again afterwards. Without the warming read the assertion would pass against a
+`menu:v3:<slug>`, then again afterwards. Without the warming read the assertion would pass against a
 `bustMenu` that never ran.
 
 ## Not applicable

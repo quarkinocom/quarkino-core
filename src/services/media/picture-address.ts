@@ -35,8 +35,8 @@ export function cutVersion(asset: FocalColumns, cut: ImageVariant): string {
   return createHash("sha256").update(parts.join("|")).digest("hex").slice(0, 16);
 }
 
-/** Characters of the name an address carries: percent-encoded, it stays under the router's 512. */
-const MAX_NAME = 50;
+/** Bytes of the name an address carries: percent-encoded (three for one), it stays under the router's 512. */
+const MAX_NAME_BYTES = 120;
 
 const FILE_EXTENSION = /\.[A-Za-z0-9]{1,5}$/;
 
@@ -48,7 +48,14 @@ function readable(text: string): string {
     .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
     .replace(/^-/, "");
   // By character, never by code unit: half a surrogate pair cannot be encoded.
-  return [...words].slice(0, MAX_NAME).join("").replace(/-$/, "");
+  let name = "";
+  let bytes = 0;
+  for (const character of words) {
+    bytes += Buffer.byteLength(character);
+    if (bytes > MAX_NAME_BYTES) break;
+    name += character;
+  }
+  return name.replace(/-$/, "");
 }
 
 /**

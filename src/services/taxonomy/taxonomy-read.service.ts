@@ -23,6 +23,7 @@ import {
 // 🔒 Both reads here are asked for a guest (#336): they take no session, and one
 // cached answer serves everybody, so an entry only a member may open is neither
 // listed nor counted. A member finds it in the type's own list (`?terms=`).
+import { dependencyToken } from "../../lib/cache/content-page-cache.js";
 import { findPicturesByIds } from "../../repositories/media/asset.repository.js";
 import { GUEST_GATE } from "../content/content-read.service.js";
 import { loadEntityTranslations } from "../i18n/translation-store.js";
@@ -50,6 +51,9 @@ async function picturesOf(terms: readonly { imageAssetId: string | null }[]) {
   const ids = new Set(terms.flatMap((term) => (term.imageAssetId ? [term.imageAssetId] : [])));
   return new Map((await findPicturesByIds([...ids])).map((asset) => [asset.id, asset] as const));
 }
+
+const filedUnder = (pictures: ReadonlyMap<string, unknown>) =>
+  [...pictures.keys()].map((id) => dependencyToken("asset", id));
 
 export interface PublicTermPage {
   taxonomyKey: string;
@@ -97,14 +101,15 @@ export async function getPublicTaxonomy(
     locale,
     defaultLocale,
   );
+  const pictures = await picturesOf(terms);
   const result = toPublicTaxonomy(
     localizedTaxonomy,
     await hydrateTerms(terms, locale),
     baseUrl,
     counts,
-    await picturesOf(terms),
+    pictures,
   );
-  await setCachedTaxonomyTree(key, variant, JSON.stringify(result));
+  await setCachedTaxonomyTree(key, variant, JSON.stringify(result), filedUnder(pictures));
   return result;
 }
 
@@ -201,6 +206,6 @@ export async function getPublicTermPage(
     page,
     pageSize,
   };
-  await setCachedTermPage(key, suffix, JSON.stringify(result));
+  await setCachedTermPage(key, suffix, JSON.stringify(result), filedUnder(pictures));
   return result;
 }

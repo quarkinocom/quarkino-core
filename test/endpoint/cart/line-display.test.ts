@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
+import type { ImageVariant } from "../../../src/services/media/image-pipeline.js";
 
 const mockQueues = vi.hoisted(() => ({
   transactionalEmailQueue: { add: vi.fn() },
@@ -145,6 +146,13 @@ describe("GET /cart/ — a line's picture, address and option words", () => {
       null,
       { url: "https://cdn.example.com/bowl.jpg" },
     ]);
+    // The version the basket's own read computed is the one the file is served under.
+    const { cutVersion } = await import("../../../src/services/media/picture-address.js");
+    const asset = await prisma.asset.findUniqueOrThrow({ where: { id: assetId } });
+    const cut = (asset.variants as unknown as Record<string, ImageVariant>).card!;
+    const card = (lines[0]!.image as unknown as { variants: { card: { url: string } } }).variants
+      .card.url;
+    expect(card).toContain(`-${cutVersion(asset, cut)}.webp`);
     const cards = (
       (await app.inject({ method: "GET", url: "/catalog/products" })).json() as {
         products: { id: string; image: unknown }[];

@@ -52,7 +52,7 @@ stateDiagram-v2
    never the order's latest payment; a refund the gateway refused is not listed, and nothing the
    gateway or an operator wrote about it is). `lastPayment` is money that came in, never a return. Each line carries `lineTotalCents` (the agreed price where there is one,
    else the unit price, times the quantity), `variant` (the unit and its option values, null for a
-   product without variants), and `slug` and `image` as the product is today, null once it is gone
+   product without variants), and `slug` and `image` (with an address for each size in `variants`) as the product is today, null once it is gone
    or unpublished. `invoiceNumber` says whether the invoice can be opened: it is set exactly when
    `GET /me/orders/{id}/invoice` answers 200 (paid, and the invoice issued) and null until then, so a
    page shows the invoice's link by it and not by the order's state, whose issuing move is the shop's

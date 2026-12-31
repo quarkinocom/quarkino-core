@@ -124,7 +124,8 @@ entity tag they ask again and get 304 while it is unchanged.
    slug as key and the tree as value.
 2. Or for one → `GET /menus/{slug}` → the tree.
 3. Only active menus and active items; an item under an inactive parent is not there. An icon comes as
-   `{url}` or `{slug}`. A heading has no address.
+   `{slug}`, or as a picture: `{url, width, height, variants}`, `url` its full-size WebP and `variants` each
+   size with its own address. A heading has no address.
 
 **Result.** The visitor sees the navigation.
 

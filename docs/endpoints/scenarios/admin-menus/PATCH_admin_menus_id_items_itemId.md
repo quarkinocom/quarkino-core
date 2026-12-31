@@ -52,7 +52,7 @@ keeps the deleted asset's URL for up to its 3600-second TTL. And the delete is n
 icon is not an `Attachment` row and is not counted by the delete guard, though the orphan report
 _does_ count it — two guards, one question, two answers.
 
-That was **#935**, fixed in wave 8: the delete guard asks the orphan report's own question now — every declared relation, not just `Attachment` rows — and `deleteMedia` busts `menu:v1:<slug>` for every menu that rendered the icon. S7 asserts both halves. Since M76 T76.2 (#1319) the key is `menu:v2:<slug>`, and the menus are found through the index each one files the assets it rendered in while it assembles, rather than by asking the menu tables before the asset's row goes.
+That was **#935**, fixed in wave 8: the delete guard asks the orphan report's own question now — every declared relation, not just `Attachment` rows — and `deleteMedia` busts `menu:v1:<slug>` for every menu that rendered the icon. S7 asserts both halves. Since M76 T76.2 (#1319) the key is `menu:v3:<slug>`, and the menus are found through the index each one files the assets it rendered in while it assembles, rather than by asking the menu tables before the asset's row goes.
 
 ## Reparent depth is measured on the moved SUBTREE
 

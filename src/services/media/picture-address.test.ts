@@ -16,14 +16,11 @@ describe("pictureName", () => {
   });
 
   it("is cut by character, so an address can always be written, within the router's bound", () => {
-    const name = named("𠮷".repeat(200));
-    expect([...name]).toHaveLength(50);
-    for (const long of [name, named("漢".repeat(200))]) {
-      expect(() => encodeURIComponent(long)).not.toThrow();
+    for (const letter of ["a", "گ", "漢", "𠮷"]) {
+      const name = named(letter.repeat(400));
+      expect(name.length).toBeGreaterThan(20);
+      expect(`${encodeURIComponent(name)}-0123456789abcdef.webp`.length).toBeLessThan(512);
     }
-    expect(
-      `${encodeURIComponent(named("漢".repeat(200)))}-0123456789abcdef.webp`.length,
-    ).toBeLessThan(512);
   });
 });
 
