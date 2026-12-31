@@ -476,6 +476,16 @@ endpoints:
     dependsOn:
       - GET /media/{assetId}
     settings: []
+  - id: GET /media/{assetId}/{variant}/{name}
+    method: GET
+    path: /media/{assetId}/{variant}/{name}
+    tier: 1
+    area: media
+    auth: public
+    featureFlag: —
+    dependsOn:
+      - GET /media/{assetId}/{variant}
+    settings: []
   - id: GET /media/private/{token}
     method: GET
     path: /media/private/{token}

@@ -71,7 +71,7 @@ theirs; an erasure deals with it by the personal-data map.
 
 **Where they are.** A review or a comment on the site, signed in or not.
 
-1. From a review, the name → `GET /profiles/{handle}` → handle, name, lines, picture, posts (kind, rating,
+1. From a review, the name → `GET /profiles/{handle}` → handle, name, lines, picture (`avatarUrl`: its `card` size, never the file as it was sent, which may say where it was taken), posts (kind, rating,
    title, body as HTML, the page it is on, the date), total, page.
 2. They page through the posts, at most a hundred at a time.
 

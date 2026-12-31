@@ -40,7 +40,7 @@ a reader actually experiences and the first is the one that survives a rendering
   because storing a translation for a language nothing serves is a silent no-op waiting to be
   discovered. `assertEnabledLocale` is the same gate the entry translation endpoints use.
 
-The cache is keyed per locale (`taxonomy:v1:<key>:<locale>`), so the write busts the whole family —
+The cache is keyed per locale (`taxonomy:v2:<key>:<locale>`), so the write busts the whole family —
 otherwise the Persian tree would be correct and the English one stale, or the other way round, and
 only one of them would be looked at.
 

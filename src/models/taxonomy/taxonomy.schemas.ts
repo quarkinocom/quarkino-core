@@ -4,6 +4,7 @@ import { openResponse, paginationMetaProperties } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { paginationQueryProperties } from "../common.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { pictureProperties } from "../media/media.schemas.js";
 import { namedSchema } from "../named-schema.js";
 
 /** What the taxonomies list can be sorted and bounded by (#544 T544.4). */
@@ -373,7 +374,7 @@ export const publicTermNodeSchema = {
     description: { type: ["string", "null"] },
     icon: {
       type: ["object", "null"],
-      properties: { slug: { type: "string" }, url: { type: "string" } },
+      properties: { slug: { type: "string" }, url: { type: "string" }, ...pictureProperties },
     },
     metadata: termMetadataSchema,
     count: { type: "integer" },

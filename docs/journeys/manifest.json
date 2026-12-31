@@ -498,6 +498,7 @@
       "POST /media/uploads/local",
       "GET /media/{assetId}",
       "GET /media/{assetId}/{variant}",
+      "GET /media/{assetId}/{variant}/{name}",
       "GET /menus/",
       "GET /menus/{slug}",
       "GET /s/{key}",

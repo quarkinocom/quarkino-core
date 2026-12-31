@@ -60,7 +60,7 @@ describe("site JSON-LD (T8.3)", () => {
       name: "Quarkino Demo",
       legalName: "Demo Company SRL",
       url: "http://localhost:3000",
-      logo: `http://localhost:4000/media/${logo.id}/webp`,
+      logo: expect.stringContaining(`http://localhost:4000/media/${logo.id}`),
       sameAs: ["https://instagram.com/example"],
     });
     expect(org.contactPoint[0]).toMatchObject({

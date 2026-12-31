@@ -49,6 +49,8 @@ export interface ImageVariant {
   height: number;
   /** The encoding (#145). Absent on a variant made before it was settable: webp. */
   format?: RenditionFormat;
+  /** A digest of the bytes, which the address of the cut is versioned by. Absent on an older one. */
+  digest?: string;
 }
 
 /** The file extension a format is stored under, and the quality it is encoded at. */
@@ -353,7 +355,8 @@ async function renderVariant(
   const url = storage.publicUrl(
     await storage.put({ body: data, contentType: `image/${format}`, key }),
   );
-  return { key, url, width: info.width, height: info.height, format };
+  const digest = sha256Hex(data).slice(0, 16);
+  return { key, url, width: info.width, height: info.height, format, digest };
 }
 
 /**

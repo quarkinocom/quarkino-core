@@ -1,7 +1,7 @@
-import { createHash } from "node:crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { findAssetById } from "../../repositories/media/asset.repository.js";
 import type { ImageVariant } from "../../services/media/image-pipeline.js";
+import { cutVersion, versionIn } from "../../services/media/picture-address.js";
 import { storageForTarget } from "../../lib/storage/s3-storage.js";
 import { IMMUTABLE_CACHE_CONTROL } from "../../lib/storage/media-storage.js";
 import { isPubliclyServable } from "../../services/media/scan/resolution.js";
@@ -17,10 +17,10 @@ import { attachmentDisposition } from "../../utils/http-encoding.js";
  * are immutable and safe to cache for a year.
  */
 export async function streamAsset(
-  request: FastifyRequest<{ Params: { assetId: string; variant?: string } }>,
+  request: FastifyRequest<{ Params: { assetId: string; variant?: string; name?: string } }>,
   reply: FastifyReply,
 ) {
-  const { assetId, variant } = request.params;
+  const { assetId, variant, name } = request.params;
 
   const asset = await findAssetById(assetId);
   // A private asset (e.g. a case document) is never served here — it is only
@@ -53,13 +53,19 @@ export async function streamAsset(
   // focal point or a rebuild writes a different cut to the same address (F-410),
   // so it is revalidated, and the validator names the cut and the point it was
   // made with — a conditional request that still matches costs no object read.
-  const isOriginal = !variant || variant === "original";
-  const etag = isOriginal || !cut ? null : variantEtag(asset, cut);
+  // An address that names the current cut (`picture-address.ts`) is of those bytes alone, and is
+  // kept like the original; one that names another gets today's, and asks again.
+  const version = cut ? cutVersion(asset, cut) : null;
+  const etag = version === null ? null : `"${version}"`;
+  const cacheControl =
+    version === null || versionIn(name) === version
+      ? IMMUTABLE_CACHE_CONTROL
+      : REVALIDATE_CACHE_CONTROL;
   if (etag && request.headers["if-none-match"]?.split(",").some((t) => t.trim() === etag)) {
     return (
       reply
         .code(304)
-        .header("Cache-Control", REVALIDATE_CACHE_CONTROL)
+        .header("Cache-Control", cacheControl)
         .header("ETag", etag)
         // On the 304 too: its headers replace the stored response's.
         .header(...EMBEDDABLE_ANYWHERE)
@@ -72,8 +78,8 @@ export async function streamAsset(
   const object = await storageForTarget(asset.storageTarget).getObject(key);
   const resolvedType = object.contentType ?? contentType;
 
-  if (etag) reply.header("Cache-Control", REVALIDATE_CACHE_CONTROL).header("ETag", etag);
-  else reply.header("Cache-Control", IMMUTABLE_CACHE_CONTROL);
+  reply.header("Cache-Control", cacheControl);
+  if (etag) reply.header("ETag", etag);
   reply.header(...EMBEDDABLE_ANYWHERE);
   hardenFileResponse(reply, asset, resolvedType);
   return reply.type(resolvedType).send(object.body);
@@ -168,25 +174,8 @@ export async function streamPrivateAsset(
   return reply.type(resolvedType).send(object.body);
 }
 
-/** A variant is asked about again every time; the answer is usually "unchanged" (F-410). */
+/** A variant asked for without its version is asked about again every time (F-410). */
 const REVALIDATE_CACHE_CONTROL = "public, max-age=0, must-revalidate";
-
-/**
- * The validator of one cut: its key and size and the focal point the asset holds. A new point or a rebuild moves it, so a visitor's
- * cache stops holding the old crop.
- */
-function variantEtag(
-  asset: { focalX: { toString(): string } | null; focalY: { toString(): string } | null },
-  cut: ImageVariant,
-): string {
-  const tag = createHash("sha256")
-    .update(
-      `${cut.key}|${cut.width}x${cut.height}|${asset.focalX?.toString() ?? ""}|${asset.focalY?.toString() ?? ""}`,
-    )
-    .digest("hex")
-    .slice(0, 32);
-  return `"${tag}"`;
-}
 
 /** Sanitize a filename for a Content-Disposition header (strip quotes/controls). */
 export function safeFilename(name: string): string {

@@ -4,6 +4,13 @@ import { resolveRequestLocale } from "../i18n/request-locale.js";
 import { appendVary } from "../utils/vary.js";
 import { setRequestLocale } from "../lib/request-context.js";
 
+declare module "fastify" {
+  interface FastifyContextConfig {
+    /** The answer is one file for every reader: it names no language and varies by none. */
+    sharedFile?: boolean;
+  }
+}
+
 /**
  * Locale plugin (M27 T27.2). Resolves the request's language once (lazily, so
  * it sees the authenticated principal set by the route's auth guard) and, on the
@@ -27,6 +34,10 @@ export default fp(function localePlugin(fastify: FastifyInstance) {
   fastify.addHook(
     "onSend",
     async (request: FastifyRequest, reply: FastifyReply, payload: unknown) => {
+      // A picture's bytes are the same in every language, and a shared cache would
+      // keep one copy per `Accept-Language`. Its refusal is text, and still varies.
+      if (request.routeOptions.config?.sharedFile === true && reply.statusCode < 400)
+        return payload;
       try {
         const locale = await resolveRequestLocale(request);
         reply.header("content-language", locale);

@@ -21,6 +21,8 @@ vi.mock("../../../src/lib/queue/queues.js", () => queues);
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
+const { aPictureIn, pictureAnswer } = await import("../../helpers/assets.js");
+const { ROOT_ORGANIZATION_ID } = await import("../../../src/services/organization/constants.js");
 const { asUser } = await import("../../helpers/actors.js");
 const { expectError, expectValidationError, expectNoPii } =
   await import("../../helpers/contract.js");
@@ -946,6 +948,44 @@ describe("GET /catalog/collections — the edits", () => {
   });
 });
 
+describe("GET /catalog/collections and /catalog/brands — the picture", () => {
+  it("200 — a cover and a logo come in every size, and null where there is none", async () => {
+    const [cover, logo] = [
+      await aPictureIn(ROOT_ORGANIZATION_ID),
+      await aPictureIn(ROOT_ORGANIZATION_ID),
+    ];
+    for (const [contentTypeId, key] of [
+      [ids.collectionTypeId, "cover"],
+      [ids.brandTypeId, "logo"],
+    ] as const) {
+      const field = await prisma.contentTypeField.findFirst({
+        where: { contentTypeId, field: { key } },
+      });
+      expect(field, `the ${key} field of the shipped type`).not.toBeNull();
+    }
+    const edit = await publishedCollection(ids, "spring-edit");
+    await publishedCollection(ids, "bare");
+    await prisma.entry.update({
+      where: { id: edit.id },
+      data: { data: { cover: { assetId: cover } } },
+    });
+    await prisma.entry.update({
+      where: { id: ids.brandId },
+      data: { data: { logo: { assetId: logo } } },
+    });
+    const { collections } = (await get("/catalog/collections")).json() as {
+      collections: { slug: string; cover: unknown }[];
+    };
+    const covers = Object.fromEntries(collections.map((one) => [one.slug, one.cover]));
+    expect(covers["spring-edit"]).toMatchObject(pictureAnswer(cover));
+    expect(covers.bare).toBeNull();
+    const { brands } = (await get("/catalog/brands")).json() as {
+      brands: { id: string; logo: unknown }[];
+    };
+    expect(brands.find((one) => one.id === ids.brandId)!.logo).toMatchObject(pictureAnswer(logo));
+  });
+});
+
 describe("GET /catalog/collections — the tree", () => {
   it("S27b 200 — `parentId` is the collection it is filed under, null at the root and under a draft", async () => {
     const root = await publishedCollection(ids, "nuts");
@@ -1011,8 +1051,6 @@ describe("the facets and the brand and collection pages are read as the grid is 
       await import("../../../src/services/membership/plan.service.js");
     const { activate } = await import("../../../src/services/membership/subscription.service.js");
     const { bustEntitlements } = await import("../../../src/lib/cache/entitlement-cache.js");
-    const { ROOT_ORGANIZATION_ID } =
-      await import("../../../src/services/organization/constants.js");
     await bustEntitlements();
     const actor = {
       id: "admin_1",

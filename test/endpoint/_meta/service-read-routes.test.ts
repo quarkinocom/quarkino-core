@@ -55,8 +55,6 @@ const SERVICE_READ_ROUTES = [
   "/content/{typeKey}/{slug}/ugc-form",
   "/documents/{key}",
   "/forms/{slug}",
-  "/media/{assetId}",
-  "/media/{assetId}/{variant}",
   "/membership/plans",
   "/menus/",
   "/menus/{slug}",

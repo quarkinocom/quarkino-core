@@ -17,6 +17,8 @@ const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../../
 const { seedShop, guestCartWith, setSetting, ADDRESS } = await import("../checkout/_fixtures.js");
 const { setFeature, setSaleRule } = await import("./_fixtures.js");
 const { asAdmin } = await import("../../helpers/actors.js");
+const { aPictureIn, pictureAnswer } = await import("../../helpers/assets.js");
+const { ROOT_ORGANIZATION_ID } = await import("../../../src/services/organization/constants.js");
 const { lockPlacedOrder, rewriteOrderMoney } =
   await import("../../../src/services/order/order-recompose.js");
 const { findOrderById } = await import("../../../src/repositories/order/order.repository.js");
@@ -105,6 +107,17 @@ describe("POST /cart/gift — gift packaging options, from the basket to the ord
     ]);
     expect(cart.giftPackagingOption).toBeNull();
     expect(cart.money.chargesMinor).toBe(0);
+
+    const imageAssetId = await aPictureIn(ROOT_ORGANIZATION_ID);
+    await prisma.giftPackagingOption.updateMany({
+      where: { key: "box" },
+      data: { imageAssetId },
+    });
+    expect((await read(cookie)).giftPackagingOptions[0]!.image).toEqual(
+      pictureAnswer(imageAssetId),
+    );
+    const shown = (await read(cookie)).giftPackagingOptions[0]!.image as { url: string };
+    expect(shown.url, "an address of its own, as a line's picture is").toMatch(/^https?:/);
   });
 
   it("S2 200 / 422 — 🔴 choosing the box charges it; one not offered in euros is refused; null takes it off", async () => {

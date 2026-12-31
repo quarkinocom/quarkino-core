@@ -26,6 +26,7 @@ import {
   PHONE_PROOF_ORDER_LINE_FIELDS,
   pickFields,
 } from "./customer-order.fields.js";
+import { productImageSchema } from "../catalog/catalog-public.schemas.js";
 import { namedSchema } from "../named-schema.js";
 
 /**
@@ -49,11 +50,7 @@ export const orderLineViewProperties = {
   /** The product's slug today, for a link to its page; null once it is gone or unpublished. */
   slug: { type: ["string", "null"] },
   /** The picture its card shows today; null without one, or once the product is gone. */
-  image: {
-    type: ["object", "null"],
-    required: ["url"],
-    properties: { url: { type: "string" }, alt: { type: "string" } },
-  },
+  image: productImageSchema,
 } as const;
 
 /**

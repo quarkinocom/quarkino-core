@@ -128,8 +128,9 @@ describe("GET /admin/media/{id} — U1, the url of a private asset", () => {
     const row = await anAsset({ isPrivate: false });
     const asset = await read(row.id);
     expect(asset.isPrivate).toBe(false);
-    expect(asset.url).toBe(`http://localhost:4000/media/${row.id}/webp`);
-    expect(asset.variants.thumb.url).toBe(`http://localhost:4000/media/${row.id}/thumb`);
+    expect(asset.url).toContain(`http://localhost:4000/media/${row.id}/webp`);
+    expect(asset.url).toBe(asset.variants.webp.url);
+    expect(asset.variants.thumb.url).toContain(`http://localhost:4000/media/${row.id}/thumb`);
   });
 });
 
@@ -151,7 +152,7 @@ describe("GET /admin/media/{id} — U2, a poster", () => {
     expect(asset.url).toBe(`http://localhost:4000/media/${video.id}`);
     expect(asset.poster).toMatchObject({
       isPrivate: false,
-      url: `http://localhost:4000/media/${poster.id}/webp`,
+      url: expect.stringContaining(`http://localhost:4000/media/${poster.id}/webp`),
     });
   });
 });

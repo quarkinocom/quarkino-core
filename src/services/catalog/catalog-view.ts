@@ -1,14 +1,28 @@
 import type { ProductRow } from "../../repositories/catalog/product-query.repository.js";
 import type { ResolvedPrice } from "./price-resolver.js";
 import type { toPublicPrice } from "./price.service.js";
+import type { PictureDto } from "../../models/media/media-view.js";
 
 /**
  * The compact product **card** the storefront listing consumes. Derived from a
  * product entry's `data`; the full product detail comes from the M1 public read.
  */
-export interface ProductImage {
+export interface ProductImage extends Partial<Omit<PictureDto, "url">> {
   url: string;
   alt?: string;
+}
+
+/** The picture of a resolved media value, without the rest of its file; null when it holds none. */
+export function pictureOf(value: unknown): ProductImage | null {
+  if (!value || typeof value !== "object" || typeof (value as ProductImage).url !== "string") {
+    return null;
+  }
+  const { url, alt, width, height, variants } = value as ProductImage;
+  return {
+    url,
+    ...(alt !== undefined ? { alt } : {}),
+    ...(variants !== undefined ? { width: width ?? null, height: height ?? null, variants } : {}),
+  };
 }
 
 /** A price on the wire: the amount, and the currency it is denominated in. */
@@ -109,12 +123,7 @@ export function firstImage(media: unknown): ProductImage | null {
   const preferred = items.find((m) => m.role === "product") ?? items[0];
   if (!preferred) return null;
   const img = preferred.image;
-  if (img && typeof img === "object" && typeof (img as ProductImage).url === "string") {
-    const { url, alt } = img as ProductImage;
-    return alt !== undefined ? { url, alt } : { url };
-  }
-  if (typeof img === "string") return { url: img };
-  return null;
+  return typeof img === "string" ? { url: img } : pictureOf(img);
 }
 
 /** The resolved price as the card exposes it. */

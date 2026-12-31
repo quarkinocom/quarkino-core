@@ -50,7 +50,7 @@ describe("public menu cache (T12.7)", () => {
   it("serves a second read from cache (stale until busted)", async () => {
     const first = await getHeader();
     expect(first.json().items[0].label).toBe("Shop");
-    expect(fakeRedis.store.has("menu:v2:header")).toBe(true);
+    expect(fakeRedis.store.has("menu:v3:header")).toBe(true);
 
     // Mutate directly in the DB, bypassing the admin path → no bust.
     await prisma.menuItem.update({ where: { id: itemId }, data: { label: "Changed" } });
@@ -61,7 +61,7 @@ describe("public menu cache (T12.7)", () => {
 
   it("invalidates the cache on an admin write (fresh nav immediately)", async () => {
     await getHeader(); // populate
-    expect(fakeRedis.store.has("menu:v2:header")).toBe(true);
+    expect(fakeRedis.store.has("menu:v3:header")).toBe(true);
 
     const patch = await app.inject({
       method: "PATCH",
@@ -70,7 +70,7 @@ describe("public menu cache (T12.7)", () => {
       payload: { label: "Boutique" },
     });
     expect(patch.statusCode).toBe(200);
-    expect(fakeRedis.store.has("menu:v2:header")).toBe(false); // busted
+    expect(fakeRedis.store.has("menu:v3:header")).toBe(false); // busted
 
     expect((await getHeader()).json().items[0].label).toBe("Boutique");
   });

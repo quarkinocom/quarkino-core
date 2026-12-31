@@ -1,4 +1,5 @@
 import { findMenuBySlug, listItems } from "../../repositories/menu/menu.repository.js";
+import { findPicturesByIds } from "../../repositories/media/asset.repository.js";
 import { toPublicMenu, type PublicMenu } from "../../models/menu/menu.mappers.js";
 import { getCachedMenu, setCachedMenu } from "../../lib/cache/menu-cache.js";
 import { dependencyToken } from "../../lib/cache/content-page-cache.js";
@@ -22,7 +23,11 @@ async function assemblePublicMenu(
   if (!menu || !menu.isActive) return null;
   const items = await listItems(menu.id);
   const assets = new Set<string>();
-  const assembled = toPublicMenu(menu, items, baseUrl, (assetId) => assets.add(assetId));
+  const icons = new Set(items.flatMap((item) => (item.iconAssetId ? [item.iconAssetId] : [])));
+  const pictures = new Map(
+    (await findPicturesByIds([...icons])).map((asset) => [asset.id, asset] as const),
+  );
+  const assembled = toPublicMenu(menu, items, baseUrl, pictures, (assetId) => assets.add(assetId));
   return {
     menu: assembled,
     dependencies: [...assets].map((assetId) => dependencyToken("asset", assetId)),

@@ -206,7 +206,7 @@ describe("M3 full flow (T3.9)", () => {
     const read = await app.inject({ method: "GET", url: "/content/lookbook/spring" });
     expect(read.statusCode).toBe(200);
     const url = read.json().fields.featured_image.url as string;
-    expect(url).toBe(`http://localhost:4000/media/${assetId}/webp`);
+    expect(url).toContain(`http://localhost:4000/media/${assetId}/webp/`);
 
     // 4) the /media proxy streams the actual bytes revalidated: a variant's bytes can change behind its address (F-410)
     const streamed = await app.inject({ method: "GET", url: `/media/${assetId}/webp` });

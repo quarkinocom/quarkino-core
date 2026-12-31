@@ -8,6 +8,7 @@ import {
   meteredReasonFor,
   perMinute,
   type EffectiveLimit,
+  type RateLimitTier,
   type RateLimitTierName,
 } from "../../src/config/rate-limit-tiers.js";
 
@@ -496,6 +497,14 @@ function limitText(limit: EffectiveLimit): string {
   return `${limit.max} / ${limit.timeWindow}`;
 }
 
+/** A tier's own limit as the report words it. */
+function tierLimitText(tier: RateLimitTier): string {
+  if (tier.followsDeploymentCeiling === "when-higher") {
+    return `${limitText(tier)}, or \`RATE_LIMIT_MAX\` where higher`;
+  }
+  return tier.followsDeploymentCeiling ? CEILING_LABEL : limitText(tier);
+}
+
 /**
  * `docs/endpoints/RATE-LIMITS.md` — every endpoint, its tier, its key and its
  * effective limit (#26 AC1, AC6, AC8; M49 T49.8).
@@ -573,7 +582,7 @@ instance's quota from a handful of addresses.
 | --- | --- | --- | --- | --- |
 ${TIER_NAMES.map((name) => {
   const tier = RATE_LIMIT_TIERS[name];
-  const limit = tier.followsDeploymentCeiling ? CEILING_LABEL : limitText(tier);
+  const limit = tierLimitText(tier);
   return `| \`${name}\` | ${limit} | ${tier.keyBy} | ${(byTier.get(name) ?? []).length} | ${tier.reason} |`;
 }).join("\n")}
 
@@ -657,11 +666,7 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
       const name = row.rateLimitTier as RateLimitTierName;
       const tier = RATE_LIMIT_TIERS[name] as
         (typeof RATE_LIMIT_TIERS)[RateLimitTierName] | undefined;
-      const tierLimit = !tier
-        ? "—"
-        : tier.followsDeploymentCeiling
-          ? CEILING_LABEL
-          : limitText(tier);
+      const tierLimit = !tier ? "—" : tierLimitText(tier);
       // The stricter of the two, shown as the tier's unless a bespoke number
       // beats it. `RATE_LIMIT_MAX` is unknown here by design, so a bespoke
       // number is shown as winning only when it beats the tier's DEFAULT — the

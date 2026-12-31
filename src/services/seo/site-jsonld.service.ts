@@ -1,6 +1,6 @@
 import { resolveSettingValues, type OrganizationContext } from "../settings/setting-resolution.js";
 import { findAssetById } from "../../repositories/media/asset.repository.js";
-import { mediaPath } from "../../lib/storage/keys.js";
+import { pictureUrl } from "../../models/media/media-view.js";
 import { NEUTRAL_SITE_NAME } from "../settings/site-identity.js";
 
 /**
@@ -63,7 +63,7 @@ export async function buildSiteJsonLd(ctx: SiteJsonLdContext): Promise<Record<st
   const logoId = str(values.get("logo"));
   if (logoId) {
     const asset = await findAssetById(logoId);
-    if (asset && asset.kind === "IMAGE") logoUrl = ctx.mediaBaseUrl + mediaPath(asset.id, "webp");
+    if (asset && asset.kind === "IMAGE") logoUrl = pictureUrl(asset, ctx.mediaBaseUrl);
   }
 
   const sameAs = [ig, tt, pin].map((s) => str(s)).filter((v): v is string => v !== null);

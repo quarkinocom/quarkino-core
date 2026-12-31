@@ -27,9 +27,18 @@ declare module "fastify" {
  * surface that acts as somebody. The back office acts as `X-Organization`, and
  * an account (`/me`, `/auth`) is a person's across every shop. Neither reads the
  * key, and neither refuses a wrong one: a storefront that sends its key on
- * every call must not break its own sign-in.
+ * every call must not break its own sign-in. A public file (`/media`) is one file
+ * whichever shop's page shows it.
  */
-const NOT_A_STOREFRONT = ["/admin", "/me", "/auth", "/webhooks", "/health", "/docs"] as const;
+const NOT_A_STOREFRONT = [
+  "/admin",
+  "/me",
+  "/auth",
+  "/webhooks",
+  "/health",
+  "/docs",
+  "/media",
+] as const;
 
 /**
  * The few `/me` reads that DO name a shop (F-445): running a kept search lists

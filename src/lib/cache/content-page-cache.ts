@@ -2,6 +2,7 @@ import { logger } from "../logger.js";
 import type { Redis } from "ioredis";
 import { createRedisConnection } from "../queue/connection.js";
 import { bustMenusByDependency } from "./menu-cache.js";
+import { bustTaxonomiesByDependency } from "./taxonomy-cache.js";
 
 /**
  * A tiny Redis-backed cache for assembled public content *pages* (M14 T14.5) —
@@ -376,7 +377,7 @@ export async function bustDependency(
 /**
  * A write to an input the kernel owns (M76 T76.2, #1319): every page that
  * embedded it, in the mode {@link KERNEL_PAGE_DEPENDENCY_KINDS} declares, and
- * every cached menu that rendered it.
+ * every cached menu and taxonomy that rendered it.
  *
  * The menus file what they rendered while they assemble, in their own index
  * (`menu-cache.ts`), for the reason the pages do: the code that reads an input
@@ -390,6 +391,7 @@ export async function bustDependency(
 export async function bustKernelInput(kind: KernelPageDependencyKind, id: string): Promise<number> {
   const pages = await bustDependency(kind, id, KERNEL_PAGE_DEPENDENCY_KINDS[kind].invalidation);
   await bustMenusByDependency(dependencyToken(kind, id));
+  await bustTaxonomiesByDependency(dependencyToken(kind, id));
   return pages;
 }
 

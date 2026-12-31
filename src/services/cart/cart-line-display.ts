@@ -1,3 +1,5 @@
+import { findPicturesByIds } from "../../repositories/media/asset.repository.js";
+import { toPictureDto, type PictureDto } from "../../models/media/media-view.js";
 import { findProductsForDisplay } from "../../repositories/catalog/product-display.repository.js";
 import { findContentTypeByKey } from "../../modules/content/public/content-types.js";
 import { picturedIn, PRODUCT_TYPE_KEY, productImagesOf } from "../catalog/catalog-read.service.js";
@@ -63,5 +65,22 @@ export async function displayCartLines(
           },
         }
       : {}),
+  }));
+}
+
+/** The packaging a basket is offered, each with its picture where it has one. */
+export async function displayGiftPackaging<T extends { imageAssetId: string | null }>(
+  options: readonly T[],
+  baseUrl: string,
+): Promise<(Omit<T, "imageAssetId"> & { image: PictureDto | null })[]> {
+  const ids = new Set(options.flatMap(({ imageAssetId }) => (imageAssetId ? [imageAssetId] : [])));
+  const pictures = new Map(
+    (await findPicturesByIds([...ids])).map(
+      (asset) => [asset.id, toPictureDto(asset, baseUrl)] as const,
+    ),
+  );
+  return options.map(({ imageAssetId, ...option }) => ({
+    ...option,
+    image: pictures.get(imageAssetId ?? "") ?? null,
   }));
 }

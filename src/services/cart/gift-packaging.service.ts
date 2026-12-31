@@ -1,4 +1,3 @@
-import { mediaPath } from "../../lib/storage/keys.js";
 import { resolveMessage } from "../../i18n/message-catalog.js";
 import { listCurrencies } from "../../repositories/currency/currency.repository.js";
 import {
@@ -266,7 +265,7 @@ export interface OfferedGiftPackaging {
   optionId: string;
   key: string;
   name: string;
-  image: { url: string } | null;
+  imageAssetId: string | null;
   priceMinor: number;
 }
 
@@ -281,7 +280,7 @@ export async function offeredGiftPackaging(
     optionId: row.id,
     key: row.key,
     name: row.nameKey ? resolveMessage(row.nameKey, locale, { fallback: row.name }) : row.name,
-    image: row.imageAssetId ? { url: mediaPath(row.imageAssetId, "webp") } : null,
+    imageAssetId: row.imageAssetId,
     priceMinor: row.prices[0]!.amountMinor,
   }));
 }

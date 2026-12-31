@@ -8,7 +8,7 @@ import type { FastifyInstance } from "fastify";
  * Three things shape this file.
  *
  * **The cache has to be hot before the write.** Every invalidation scenario
- * reads `GET /menus/{slug}` FIRST, to populate `menu:v2:<slug>`, and only then
+ * reads `GET /menus/{slug}` FIRST, to populate `menu:v3:<slug>`, and only then
  * makes the admin write. Without that warming read the assertion afterwards
  * passes against a `bustMenu` that never ran, because a cold cache produces the
  * right answer for the wrong reason. That is the whole trick of testing an
@@ -1122,7 +1122,7 @@ describe("PATCH /admin/menus/{id}/items/{itemId} — editing and reparenting", (
     // Fixed in W8.4. Both halves, because the issue reports both: the delete
     // guard now asks the orphan report's own question — every DECLARED relation,
     // not just `Attachment` rows and a text scan of entry JSON — so an icon is a
-    // use here exactly as it is there; and `deleteMedia` busts `menu:v2:<slug>`
+    // use here exactly as it is there; and `deleteMedia` busts `menu:v3:<slug>`
     // for every menu that rendered it, which it never did (through the index
     // each menu files what it rendered in, since #1319).
     const { cookie } = await asAdmin(app);

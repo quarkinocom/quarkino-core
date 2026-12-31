@@ -15,6 +15,9 @@ vi.mock("../../src/lib/queue/connection.js", () => ({
 
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase } = await import("../helpers/db.js");
+const { aPictureIn } = await import("../helpers/assets.js");
+const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
+const { bustKernelInput } = await import("../../src/lib/cache/content-page-cache.js");
 
 // T13.7 — public taxonomy read caching (Redis) + ETag/304 + bust on admin write.
 
@@ -52,7 +55,7 @@ describe("public taxonomy cache (T13.7)", () => {
 
   it("serves a second tree read from cache (stale until busted)", async () => {
     expect((await getTree()).json().terms[0].name).toBe("Guides");
-    expect(fakeRedis.store.has("taxonomy:v1:blog_category:en")).toBe(true);
+    expect(fakeRedis.store.has("taxonomy:v2:blog_category:en")).toBe(true);
 
     // Mutate directly in the DB (bypasses the admin bust path) → still stale.
     await prisma.term.update({ where: { id: termId }, data: { name: "Changed" } });
@@ -66,8 +69,8 @@ describe("public taxonomy cache (T13.7)", () => {
       method: "GET",
       url: "/taxonomies/blog_category/terms/guides?includeSubtree=true",
     });
-    expect(fakeRedis.store.has("taxonomy:v1:blog_category:en")).toBe(true);
-    expect([...fakeRedis.store.keys()].some((k) => k.startsWith("term:v1:blog_category:"))).toBe(
+    expect(fakeRedis.store.has("taxonomy:v2:blog_category:en")).toBe(true);
+    expect([...fakeRedis.store.keys()].some((k) => k.startsWith("term:v2:blog_category:"))).toBe(
       true,
     );
 
@@ -82,6 +85,23 @@ describe("public taxonomy cache (T13.7)", () => {
     // The whole taxonomy family (tree + all term pages) is gone.
     expect([...fakeRedis.store.keys()].filter((k) => k.includes("blog_category"))).toEqual([]);
     expect((await getTree()).json().terms[0].name).toBe("Handbooks");
+  });
+
+  it("🔴 a change of a term's picture reaches the tree and the page that hold its address", async () => {
+    const assetId = await aPictureIn(ROOT_ORGANIZATION_ID);
+    await prisma.term.update({ where: { id: termId }, data: { imageAssetId: assetId } });
+    const page = () => app.inject({ method: "GET", url: "/taxonomies/blog_category/terms/guides" });
+    const cards = async () => [
+      (await getTree()).json().terms[0].icon.variants.card.url as string,
+      (await page()).json().term.icon.variants.card.url as string,
+    ];
+    const before = await cards();
+    await prisma.asset.update({ where: { id: assetId }, data: { focalX: 0.9, focalY: 0.9 } });
+    expect(await cards(), "both are cached").toEqual(before);
+    await bustKernelInput("asset", assetId);
+    const after = await cards();
+    expect(after[0]).toBe(after[1]);
+    expect(after[0]).not.toBe(before[0]);
   });
 
   it("supports ETag / 304, and the ETag changes when the taxonomy changes", async () => {

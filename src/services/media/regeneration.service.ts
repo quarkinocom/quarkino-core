@@ -12,6 +12,7 @@ import {
 } from "./image-pipeline.js";
 import { resolvePolicy, type RenditionSet } from "./upload-policy.js";
 import { NotFoundError } from "../../utils/app-error.js";
+import { bustKernelInput } from "../../lib/cache/content-page-cache.js";
 import { notify } from "../notifications/notify.js";
 
 /**
@@ -251,7 +252,12 @@ export async function regeneratePolicyRenditions(
             where: { id: current.id, storageTarget: current.storageTarget },
             data: { variants: processed.variants as unknown as Prisma.InputJsonValue },
           });
-          if (landed.count === 1) break;
+          if (landed.count === 1) {
+            // The pages that show it hold the addresses of the old cuts, whose
+            // version is not today's, and a size the policy dropped is gone.
+            await bustKernelInput("asset", current.id);
+            break;
+          }
           const moved = await prisma.asset.findUnique({ where: { id: current.id } });
           if (!moved || attempt === 1)
             throw new Error("the asset moved while its renditions were rebuilt");

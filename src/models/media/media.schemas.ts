@@ -7,14 +7,17 @@ import { namedSchema } from "../named-schema.js";
  * shapes mirror {@link import("./media-view.js").AssetDto}.
  */
 
-const assetVariantSchema = {
+const assetVariantSchema = namedSchema("PictureSize", {
   type: "object",
   required: ["url", "width", "height"],
   properties: {
     url: {
       type: ["string", "null"],
-      examples: ["https://api.example.com/media/clx.../card"],
-      description: "Null when the asset is private: a variant is opened through a signed link.",
+      examples: ["https://api.example.com/media/clx.../card/blue-vase-3f9a1c0b7d2e4f68.webp"],
+      description:
+        "Use it as it is. Its last part ends in the size's version, so the answer is kept for a " +
+        "year, and a new cut has a new address. Null when the asset is private: a variant is opened through a " +
+        "signed link.",
     },
     width: { type: "integer" },
     height: { type: "integer" },
@@ -24,6 +27,18 @@ const assetVariantSchema = {
       description:
         "The encoding the bytes at `url` are in; absent on a variant made before it was settable, which is webp.",
     },
+  },
+} as const);
+
+/** The sizes of a picture inside another answer, as `Asset.variants` gives them. */
+export const pictureProperties = {
+  width: { type: ["integer", "null"], description: "The original's, in pixels." },
+  height: { type: ["integer", "null"], description: "The original's, in pixels." },
+  variants: {
+    type: "object",
+    additionalProperties: assetVariantSchema,
+    description:
+      "Its sizes by name, as on `Asset`. Absent for a picture that is an address somewhere else.",
   },
 } as const;
 
@@ -399,6 +414,33 @@ export const mediaProxyParamsSchema = {
   additionalProperties: false,
 } as const;
 
+export const mediaVariantParamsSchema = {
+  type: "object",
+  required: ["assetId", "variant"],
+  properties: {
+    assetId: { type: "string" },
+    variant: { type: "string", examples: ["webp", "thumb", "card", "full", "original"] },
+  },
+  additionalProperties: false,
+} as const;
+
+/** A size's address with the picture's name at its end, for people and search engines. */
+export const mediaNamedVariantParamsSchema = {
+  type: "object",
+  required: ["assetId", "variant", "name"],
+  properties: {
+    ...mediaVariantParamsSchema.properties,
+    name: {
+      type: "string",
+      examples: ["blue-vase-3f9a1c0b7d2e4f68.webp"],
+      description:
+        "The picture's name and the size's version. Any other text answers the same bytes, and is " +
+        "asked about again each time.",
+    },
+  },
+  additionalProperties: false,
+} as const;
+
 /** `GET /media/private/{token}` (#158 E): the signed link is the whole credential. */
 export const privateLinkParamsSchema = {
   type: "object",
@@ -435,16 +477,6 @@ export const privateLinkResponseSchema = {
     expiresAt: { type: "string", format: "date-time" },
     expiresInSeconds: { type: "integer" },
     variant: { type: "string" },
-  },
-  additionalProperties: false,
-} as const;
-
-export const mediaVariantParamsSchema = {
-  type: "object",
-  required: ["assetId", "variant"],
-  properties: {
-    assetId: { type: "string" },
-    variant: { type: "string", examples: ["webp", "thumb", "card", "full", "original"] },
   },
   additionalProperties: false,
 } as const;

@@ -29,6 +29,40 @@ export async function anAssetIn(
   return row.id;
 }
 
+/** A picture with one size, `card`: what an answer's `variants` is made of. */
+export async function aPictureIn(organizationId: string, isPrivate = false): Promise<string> {
+  const id = await anAssetIn(organizationId);
+  await prisma.asset.update({
+    where: { id },
+    data: {
+      isPrivate,
+      width: 800,
+      height: 600,
+      // Set, so an answer that reads the row by SQL is held to the same version.
+      focalX: 0.3,
+      focalY: 0.12345678,
+      variants: { card: { key: `media/${id}/card.webp`, url: "", width: 600, height: 450 } },
+    },
+  });
+  return id;
+}
+
+/** How a public answer gives the picture {@link aPictureIn} made: its address, and each size's. */
+export const pictureAnswer = (id: string) => ({
+  url: expect.stringContaining(`/media/${id}`) as string,
+  width: 800,
+  height: 600,
+  variants: {
+    card: {
+      url: expect.stringMatching(
+        new RegExp(`/media/${id}/card/[^/]+-[0-9a-f]{16}\\.webp$`),
+      ) as string,
+      width: 600,
+      height: 450,
+    },
+  },
+});
+
 /**
  * The media layer's audit entry for a deletion the system made (a redaction,
  * a purge, an erasure, a person taking their own file back): it says why and

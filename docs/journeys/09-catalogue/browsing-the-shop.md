@@ -48,7 +48,7 @@ flowchart TD
 shows more than one, and a grid.
 
 1. The page opens → `GET /catalog/products` with `page=1` and the instance's page size (24 unless asked, 100 at
-   most) and `currency` if the visitor once chose one. Back come cards: title, slug, brand, price, picture,
+   most) and `currency` if the visitor once chose one. Back come cards: title, slug, brand, price, picture (each size with its own address, in `image.variants`),
    availability, the `featured` and `bestSeller` marks, and `total`. The grid draws from a card alone; no second
    call is needed per product.
 2. Beside it → `GET /catalog/facets` with the same filters. Back come three families: `brand`, `availability` and
@@ -268,7 +268,7 @@ it costs what J2 costs.
 
 **Where they are.** An edit chosen by the shop: "For the summer".
 
-1. `GET /catalog/collections` → a page of `{id, slug, title, cover, excerpt, parentId}`; `parentId` is the `id` of
+1. `GET /catalog/collections` → a page of `{id, slug, title, cover, excerpt, parentId}`, `cover` in every size; `parentId` is the `id` of
    the collection it is filed under, null at the root or where visitors may not read the parent. A shop that keeps its
    tree in a field of its own reads that field on the collection instead.
 2. `GET /catalog/collections/{slug}`, with `currency` if chosen → the collection's entry and a page of its products.

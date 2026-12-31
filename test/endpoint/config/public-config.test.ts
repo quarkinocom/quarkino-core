@@ -361,7 +361,7 @@ describe("GET /settings/ — the curated public subset (T30.8 AC 4)", () => {
     // is the addressing scheme, and an earlier version of this test asserted the
     // id must not appear at all, which would have been asserting the URL scheme
     // is broken.
-    expect(logo).toBe(`${app.config.PUBLIC_APP_URL}/media/${asset.id}/webp`);
+    expect(logo).toContain(`${app.config.PUBLIC_APP_URL}/media/${asset.id}`);
     expect(logo).not.toBe(asset.id);
   });
 

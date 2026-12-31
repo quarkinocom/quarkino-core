@@ -178,11 +178,27 @@ export function findAssetsByIds(ids: string[]) {
   return prisma.asset.findMany({ where: { id: { in: ids } } });
 }
 
-/** Which of these assets still exist: for a card, whose picture's address is made of the id alone (#334). */
-export async function findPresentAssetIds(ids: string[]): Promise<Set<string>> {
-  if (ids.length === 0) return new Set();
-  const rows = await prisma.asset.findMany({ where: { id: { in: ids } }, select: { id: true } });
-  return new Set(rows.map((row) => row.id));
+/** The columns a picture's addresses are made of (`PicturedAsset`). */
+export const PICTURE_SELECT = {
+  id: true,
+  kind: true,
+  isPrivate: true,
+  variants: true,
+  originalName: true,
+  title: true,
+  width: true,
+  height: true,
+  focalX: true,
+  focalY: true,
+} as const;
+
+/** Of these assets, what a picture's addresses are made of (`PicturedAsset`): a card shows no more. */
+export function findPicturesByIds(ids: string[]) {
+  if (ids.length === 0) return Promise.resolve([]);
+  return prisma.asset.findMany({
+    where: { id: { in: ids } },
+    select: PICTURE_SELECT,
+  });
 }
 
 /** Full asset rows for a set of ids, those the named organisation owns (F-222). */

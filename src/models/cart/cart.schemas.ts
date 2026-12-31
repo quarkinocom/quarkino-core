@@ -1,4 +1,5 @@
 import { openResponse } from "../common.schemas.js";
+import { pictureProperties } from "../media/media.schemas.js";
 import { productCardSchema, productImageSchema } from "../catalog/catalog-public.schemas.js";
 
 /** How many a basket's suggestions show when the client does not say. */
@@ -194,7 +195,7 @@ export const cartComponentSchema = {
           image: {
             type: ["object", "null"],
             required: ["url"],
-            properties: { url: { type: "string" } },
+            properties: { url: { type: "string" }, ...pictureProperties },
           },
           priceMinor: { type: "integer" },
         },

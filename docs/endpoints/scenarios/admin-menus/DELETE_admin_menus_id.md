@@ -21,7 +21,7 @@ notes: "AC4: cascades the items and busts the cache, so the public route stops s
 The criterion asks that deleting a menu remove its items **and** not leave the public route serving a
 stale cached copy. The first half is a database cascade and is easy to assert. The second is a Redis
 key, and the failure mode is invisible for an hour: the row is gone, the read is served from
-`menu:v2:<slug>`, and every assertion made against the database passes.
+`menu:v3:<slug>`, and every assertion made against the database passes.
 
 So S2 warms the cache deliberately before the delete — a read that populates it — and asserts the 404
 afterwards. Without the warming read the scenario would pass against a `bustMenu` that never ran,

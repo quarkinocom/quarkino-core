@@ -199,10 +199,6 @@ const SILENT_WRITES: Readonly<Record<string, string>> = {
     "an import of many rows busts nothing by decision, and the facets' own header says so: the counts are bounded by their 60 s TTL",
   "src/services/media/placeholder-assets.ts::ensurePlaceholderAsset":
     "a menu's cached body holds an icon as the asset's id in a URL, and nothing else of the row; a new placeholder is in no menu yet, and an old one keeps its id",
-  "src/services/media/regeneration.service.ts::regeneratePolicyRenditions":
-    "rewrites an asset's `variants`; a menu's cached icon is the asset's id in a URL, which the media route resolves on each read",
-  "src/services/media/regeneration.service.ts::runRegenerationJob":
-    "the job around `regeneratePolicyRenditions`, and silent for its reason",
   "src/services/media/svg-reclean.service.ts::recordBytes":
     "writes the size and checksum of an SVG cleaned in its place; a menu's cached icon is the asset's id in a URL, and its bytes are read from storage by the media route",
   "src/services/media/scan/scan.service.ts::recordVerdict":

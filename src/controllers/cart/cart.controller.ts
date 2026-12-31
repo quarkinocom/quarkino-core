@@ -10,7 +10,7 @@ import {
   swapLineUnit,
   type CartView,
 } from "../../services/cart/cart.service.js";
-import { displayCartLines } from "../../services/cart/cart-line-display.js";
+import { displayCartLines, displayGiftPackaging } from "../../services/cart/cart-line-display.js";
 import { resolveCartForRequest as resolveCart } from "../../services/cart/cart-session.js";
 import { suggestionsForCart } from "../../services/cart/cart-suggestions.service.js";
 import { CART_SUGGESTIONS_DEFAULT } from "../../models/cart/cart.schemas.js";
@@ -57,17 +57,18 @@ export async function cartPayload(request: FastifyRequest, view: CartView) {
         }),
       }
     : null;
+  const baseUrl = request.server.config.PUBLIC_APP_URL;
   // One pass over the basket and the saved lines, so the reads do not double.
-  const displayed = await displayCartLines(
-    [...view.lines, ...view.saved],
-    locale,
-    request.server.config.PUBLIC_APP_URL,
-  );
+  const [displayed, giftPackagingOptions] = await Promise.all([
+    displayCartLines([...view.lines, ...view.saved], locale, baseUrl),
+    displayGiftPackaging(view.giftPackagingOptions, baseUrl),
+  ]);
   return {
     ...view,
     lines: displayed.slice(0, view.lines.length),
     saved: displayed.slice(view.lines.length),
     couponsDropped,
+    giftPackagingOptions,
     giftPackagingDropped,
   };
 }

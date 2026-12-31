@@ -26,7 +26,7 @@ import {
 import { findAssetsByIds } from "../../repositories/media/asset.repository.js";
 import { findAssetNameableBy } from "../organization/instance-references.js";
 import { ROOT_ORGANIZATION_ID } from "../organization/constants.js";
-import { mediaPath } from "../../lib/storage/keys.js";
+import { pictureUrl } from "../../models/media/media-view.js";
 import { toSettingDTO, withOverride } from "../../models/settings/setting.mappers.js";
 import { isOverridable } from "./setting-overrides.js";
 import { isPubliclyReadable, publiclyReadableKeys } from "./public-settings.js";
@@ -902,14 +902,14 @@ export async function getPublicSettings(
     .filter((r) => r.type === "IMAGE" && typeof r.value === "string")
     .map((r) => r.value as string);
   const assets = imageIds.length ? await findAssetsByIds([...new Set(imageIds)]) : [];
-  const known = new Set(assets.map((a) => a.id));
+  const urls = new Map(assets.map((asset) => [asset.id, pictureUrl(asset, baseUrl)]));
 
   const out: Record<string, Record<string, SettingValue>> = {};
   for (const r of rows) {
     const group = (out[r.group] ??= {});
     if (r.type === "IMAGE") {
       const id = typeof r.value === "string" ? r.value : null;
-      group[r.key] = id && known.has(id) ? baseUrl + mediaPath(id, "webp") : null;
+      group[r.key] = (id && urls.get(id)) || null;
     } else {
       group[r.key] = (r.value ?? null) as SettingValue;
     }

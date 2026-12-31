@@ -222,19 +222,13 @@ const NOT_NARROWED: Record<string, Row> = {
     reason: "one post, by id, reported to its own organisation's moderators.",
   },
 
-  "GET /media/private/:token": {
-    control: "addressed-by-secret",
-    reason:
-      "a signed link to one private file, whose token names the asset; a person's own link " +
-      "also reads the records using the file, to refuse one attached to somebody else's (#178).",
-  },
-  "GET /media/:assetId": {
+  "GET /menus": {
     control: "one-named-row",
-    reason: "one asset by its id, which a published page embeds; it lists nothing.",
+    reason: "a menu is the instance's; the assets read are the icons its own items name.",
   },
-  "GET /media/:assetId/:variant": {
+  "GET /menus/:slug": {
     control: "one-named-row",
-    reason: "one rendition of one asset by its id, as above.",
+    reason: "the icons one menu's items name, as above.",
   },
   "GET /seo/site": {
     control: "one-named-row",
