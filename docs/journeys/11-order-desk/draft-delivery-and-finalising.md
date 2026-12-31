@@ -160,7 +160,7 @@ flowchart TD
 6. **Fixed (F-511):** `finaliseDraftOrder` asks `assertTransitionAllowed` (the move exists, the operator may make it, every guard passes) before the transaction that writes the number, the slot and the codes, so a refused move leaves none of them (src/services/order/order-desk.service.ts; src/services/order/workflow/transition.service.ts). A guard that changes its mind between the question and the move is the residue.
 7. **Fixed (F-116):** a finalised line carries the price it was composed with.
 8. **Fixed (F-117):** a code the desk takes off is named with its reason, and finalising stops instead of going on at a higher total.
-9. The consent's version is free text and is not compared with any published terms. A list of the terms in force, and a channel list, would make it evidence.
+9. The order's page reads the consent back (`consentChannel`, `consentDocVersion`, when, and who recorded it). The consent's version is free text and is not compared with any published terms. A list of the terms in force, and a channel list, would make it evidence.
 10. Nobody writes to the customer at finalising. If they are to pay by link, the operator's copy and paste is the only message. Decide: an "order made for you" mail with the link in it.
 11. The draft read does not give the chosen method, slot, date or list of codes; after a reload the form cannot show what was chosen.
 12. The address body takes an optional `divisionId`, stored with it, so a shipping zone made of divisions matches at the desk as at the checkout (F-499, src/models/order/order.schemas.ts). An address sent without one resolves to no division, as a saved address with a stale id does at the checkout.

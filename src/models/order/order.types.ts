@@ -169,6 +169,14 @@ export interface AdminOrderDTO extends Omit<OrderDTO, "events"> {
   handedOverByUserId: string | null;
   /** The customer's account, so the desk can link to it; null for a guest (#130). */
   customerUserId: string | null;
+  /** When consent was given or recorded; null on an unfinished draft. */
+  consentAcceptedAt: string | null;
+  /** The version of the text agreed to, as the checkout or the operator gave it. */
+  consentDocVersion: string | null;
+  /** Through which channel an operator took it; null when the customer agreed themselves. */
+  consentChannel: string | null;
+  /** The operator who recorded it; null when the customer agreed themselves. */
+  consentRecordedByUserId: string | null;
   /**
    * Whether the gateway that took this payment can give it back (#736).
    *
