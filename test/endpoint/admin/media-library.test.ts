@@ -692,6 +692,9 @@ describe("GET /admin/media/{id} — one asset", () => {
     expect(Object.keys(detail.json().asset.variants).sort()).toEqual([
       "card",
       "full",
+      "large",
+      "medium",
+      "small",
       "thumb",
       "webp",
     ]);
