@@ -751,6 +751,27 @@ export const adminOrderComponentSchema = {
     handedOverByUserId: { type: ["string", "null"] },
     /** The customer's account id, so the desk links to it; null for a guest (#130). */
     customerUserId: { type: ["string", "null"] },
+    consentAcceptedAt: {
+      type: ["string", "null"],
+      description: "When consent was given or recorded. Null on an unfinished draft.",
+    },
+    consentDocVersion: {
+      type: ["string", "null"],
+      description:
+        "The version of the text agreed to. On an order an operator finalised, the " +
+        "`consent.docVersion` they gave: free text, not a published version's id.",
+    },
+    consentChannel: {
+      type: ["string", "null"],
+      description:
+        "The `consent.channel` an operator gave when finalising. Null when the customer agreed " +
+        "themselves.",
+    },
+    consentRecordedByUserId: {
+      type: ["string", "null"],
+      description:
+        "The operator who recorded the consent. Null when the customer agreed themselves.",
+    },
     /**
      * Whether the gateway that took this payment can reverse it (#736).
      *

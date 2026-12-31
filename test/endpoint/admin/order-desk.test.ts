@@ -994,6 +994,36 @@ describe("POST /admin/orders/drafts/{id}/finalise — committing the order", () 
     expect(after.stateKey).not.toBe(before.stateKey);
   });
 
+  it("the order's page reads back the consent the operator recorded", async () => {
+    const draft = await ready();
+    const read = async () =>
+      (await request("GET", `/admin/orders/${draft.id}`, undefined, H())).json().order;
+    expect(await read()).toMatchObject({
+      consentAcceptedAt: null,
+      consentDocVersion: null,
+      consentChannel: null,
+      consentRecordedByUserId: null,
+    });
+
+    const res = await request(
+      "POST",
+      `/admin/orders/drafts/${draft.id}/finalise`,
+      CONSENT,
+      await M(draft.id),
+    );
+    expect([res.statusCode, res.body]).toEqual([200, res.body]);
+
+    const row = await orderRow(draft.id);
+    expect(row.consentRecordedByUserId).toBeTruthy();
+    expect(await read()).toMatchObject({
+      consentMethod: "operator_recorded",
+      consentAcceptedAt: row.consentAcceptedAt!.toISOString(),
+      consentDocVersion: CONSENT.consent.docVersion,
+      consentChannel: CONSENT.consent.channel,
+      consentRecordedByUserId: row.consentRecordedByUserId,
+    });
+  });
+
   it("🔴 an order with nothing to pay is paid as it is finalised, its piece sold and its invoice issued", async () => {
     await seedSellerIdentity();
     await makeCoupon({

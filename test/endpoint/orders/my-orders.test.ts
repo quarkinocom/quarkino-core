@@ -353,6 +353,37 @@ describe("GET /me/orders/{id} — one of the customer's own orders", () => {
     expect(res.json().order).not.toHaveProperty("handedOverTo");
     expect(res.body).not.toContain("Babbage");
   });
+
+  it("200 — who recorded the consent, and how, is the operator's to read", async () => {
+    const customer = await makeCustomer(app);
+    const order = await makeOrder({
+      userId: customer.id,
+      email: customer.email,
+      stateKey: "delivered",
+      paid: true,
+    });
+    await prisma.order.update({
+      where: { id: order.id },
+      data: {
+        consentAcceptedAt: new Date(),
+        consentDocVersion: "terms-read-out",
+        consentMethod: "operator_recorded",
+        consentChannel: "phone",
+        consentRecordedByUserId: "the-operator",
+      },
+    });
+
+    const res = await read(customer, order.id);
+    expect(res.json().order.consentMethod).toBe("operator_recorded");
+    for (const field of [
+      "consentAcceptedAt",
+      "consentDocVersion",
+      "consentChannel",
+      "consentRecordedByUserId",
+    ]) {
+      expect(res.json().order).not.toHaveProperty(field);
+    }
+  });
 });
 
 describe("GET /me/orders/ and /{id} — what an order page reads without another call", () => {

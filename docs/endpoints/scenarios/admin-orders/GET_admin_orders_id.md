@@ -84,6 +84,13 @@ The detail carries `customerUserId`, the id of the account that placed the order
 the panel links the order to its customer's account, wallet and other orders without matching on the e-mail.
 It is on the operator's shape only (`AdminOrder`); the customer's own order does not carry it.
 
+## The consent it was placed under
+
+`consentAcceptedAt`, `consentDocVersion`, `consentChannel` and `consentRecordedByUserId` read back what the
+order keeps beside `consentMethod`. On an order an operator finalised, the version and the channel are the
+`consent.docVersion` and `consent.channel` they gave. Where the customer agreed at the checkout, the channel
+and the operator are null. All four are null on an unfinished draft. Operator's shape only.
+
 ## What a line comes to (#222)
 
 Every line of an operator's order or draft carries `lineTotalCents`: the agreed price where an operator

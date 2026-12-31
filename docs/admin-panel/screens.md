@@ -966,7 +966,8 @@ until it is 0, and prefill the return with it.
   from the order's state: render the move buttons from it, none on a closed order. `payment` is the
   paid attempt, else the latest. `customerUserId` (null for a guest) links the customer, and
   `agreedTerms` (`key`, `version`, `versionId`, or null) opens the terms it was placed under
-  ([documents](#documents)). `refundedCents` can pass `totalCents`: a refund gives back the whole charge, an overpayment left by an edit
+  ([documents](#documents)). An order finalised at the desk has no `agreedTerms`: show `consentDocVersion` and
+  `consentChannel` (what the operator gave), `consentAcceptedAt` and `consentRecordedByUserId`. `refundedCents` can pass `totalCents`: a refund gives back the whole charge, an overpayment left by an edit
   included (#79). `refundSupported: false` means the gateway cannot give the money back:
   offer no gateway refund, but "Record a return".
   An order paid again after an edit has two payments at the gateway, and a refund makes one entry in `refunds` for each. Where
