@@ -79,11 +79,11 @@ Audit `media.poster_set`, without the file's name (#331). **Order and time.** La
 ### J3. The visitor sees it
 
 1. The page uses the `url` an answer gives: `GET /media/{assetId}` for a file, and for a size
-   `GET /media/{assetId}/{variant}/{name}?v=…` → the bytes, with "do not guess the type". `v` is the size's
-   version, made of its key, its dimensions, the focus and a digest of its bytes. With the current one the
+   `GET /media/{assetId}/{variant}/{name}` → the bytes, with "do not guess the type". `name` is
+   the picture's name and the size's version (`blue-vase-3f9a1c0b7d2e4f68.webp`), which is made of its key, its dimensions, the focus and a digest of its bytes. With the current one the
    answer says "keep for a year, will never change", as the original's does; a new cut is a new address.
-   `name` (the picture's title in the first of its languages by code, else its file's name) is for people and
-   search engines: any name answers the same bytes. `GET /media/{assetId}/{variant}`, without a version or with
+   The words (the picture's title in the first of its languages by code, else its file's name) are for people
+   and search engines: any others answer the same bytes. `GET /media/{assetId}/{variant}`, without a version or with
    an older one, still answers today's cut, with `public, max-age=0, must-revalidate`. The `ETag` is the
    version, and a repeat with it gets `304` without reading the object. `original` is the file itself
    [src/controllers/media/media.controller.ts `streamAsset`; src/services/media/picture-address.ts].

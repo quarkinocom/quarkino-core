@@ -243,13 +243,15 @@ describe("GET /taxonomies/{key} — the vocabulary and its active tree", () => {
     await prisma.term.update({ where: { id: s.bravo.id }, data: { imageAssetId: hidden } });
 
     const tree = (await get(`/taxonomies/${s.key}`)).json() as { terms: TermNode[] };
-    const page = (await get(`/taxonomies/${s.key}/${s.root.slug}`)).json() as {
+    const page = (await get(`/taxonomies/${s.key}/terms/${s.root.slug}`)).json() as {
       children: TermNode[];
     };
     for (const nodes of [tree.terms[0]!.children, page.children]) {
       expect(nodes.map((node) => node.icon)).toEqual([pictureAnswer(shown), null]);
     }
-    const own = (await get(`/taxonomies/${s.key}/${s.alpha.slug}`)).json() as { term: TermNode };
+    const own = (await get(`/taxonomies/${s.key}/terms/${s.alpha.slug}`)).json() as {
+      term: TermNode;
+    };
     expect(own.term.icon).toEqual(pictureAnswer(shown));
   });
 

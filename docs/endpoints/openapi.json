@@ -1869,9 +1869,9 @@
                       "type": "integer"
                     },
                     "url": {
-                      "description": "Use it as it is. `v` names the bytes, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
+                      "description": "Use it as it is. Its last part ends in the size's version, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
                       "examples": [
-                        "https://api.example.com/media/clx.../card/blue-vase.webp?v=3f9a1c0b7d2e4f68"
+                        "https://api.example.com/media/clx.../card/blue-vase-3f9a1c0b7d2e4f68.webp"
                       ],
                       "type": [
                         "string",
@@ -1975,9 +1975,9 @@
                   "type": "integer"
                 },
                 "url": {
-                  "description": "Use it as it is. `v` names the bytes, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
+                  "description": "Use it as it is. Its last part ends in the size's version, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
                   "examples": [
-                    "https://api.example.com/media/clx.../card/blue-vase.webp?v=3f9a1c0b7d2e4f68"
+                    "https://api.example.com/media/clx.../card/blue-vase-3f9a1c0b7d2e4f68.webp"
                   ],
                   "type": [
                     "string",
@@ -2813,9 +2813,9 @@
                             "type": "integer"
                           },
                           "url": {
-                            "description": "Use it as it is. `v` names the bytes, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
+                            "description": "Use it as it is. Its last part ends in the size's version, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
                             "examples": [
-                              "https://api.example.com/media/clx.../card/blue-vase.webp?v=3f9a1c0b7d2e4f68"
+                              "https://api.example.com/media/clx.../card/blue-vase-3f9a1c0b7d2e4f68.webp"
                             ],
                             "type": [
                               "string",
@@ -2921,9 +2921,9 @@
                             "type": "integer"
                           },
                           "url": {
-                            "description": "Use it as it is. `v` names the bytes, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
+                            "description": "Use it as it is. Its last part ends in the size's version, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
                             "examples": [
-                              "https://api.example.com/media/clx.../card/blue-vase.webp?v=3f9a1c0b7d2e4f68"
+                              "https://api.example.com/media/clx.../card/blue-vase-3f9a1c0b7d2e4f68.webp"
                             ],
                             "type": [
                               "string",
@@ -3243,9 +3243,9 @@
                             "type": "integer"
                           },
                           "url": {
-                            "description": "Use it as it is. `v` names the bytes, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
+                            "description": "Use it as it is. Its last part ends in the size's version, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
                             "examples": [
-                              "https://api.example.com/media/clx.../card/blue-vase.webp?v=3f9a1c0b7d2e4f68"
+                              "https://api.example.com/media/clx.../card/blue-vase-3f9a1c0b7d2e4f68.webp"
                             ],
                             "type": [
                               "string",
@@ -5200,9 +5200,9 @@
                       "type": "integer"
                     },
                     "url": {
-                      "description": "Use it as it is. `v` names the bytes, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
+                      "description": "Use it as it is. Its last part ends in the size's version, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
                       "examples": [
-                        "https://api.example.com/media/clx.../card/blue-vase.webp?v=3f9a1c0b7d2e4f68"
+                        "https://api.example.com/media/clx.../card/blue-vase-3f9a1c0b7d2e4f68.webp"
                       ],
                       "type": [
                         "string",
@@ -12040,9 +12040,9 @@
                       "type": "integer"
                     },
                     "url": {
-                      "description": "Use it as it is. `v` names the bytes, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
+                      "description": "Use it as it is. Its last part ends in the size's version, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
                       "examples": [
-                        "https://api.example.com/media/clx.../card/blue-vase.webp?v=3f9a1c0b7d2e4f68"
+                        "https://api.example.com/media/clx.../card/blue-vase-3f9a1c0b7d2e4f68.webp"
                       ],
                       "type": [
                         "string",
@@ -12784,9 +12784,9 @@
                             "type": "integer"
                           },
                           "url": {
-                            "description": "Use it as it is. `v` names the bytes, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
+                            "description": "Use it as it is. Its last part ends in the size's version, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
                             "examples": [
-                              "https://api.example.com/media/clx.../card/blue-vase.webp?v=3f9a1c0b7d2e4f68"
+                              "https://api.example.com/media/clx.../card/blue-vase-3f9a1c0b7d2e4f68.webp"
                             ],
                             "type": [
                               "string",
@@ -13084,9 +13084,9 @@
                       "type": "integer"
                     },
                     "url": {
-                      "description": "Use it as it is. `v` names the bytes, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
+                      "description": "Use it as it is. Its last part ends in the size's version, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
                       "examples": [
-                        "https://api.example.com/media/clx.../card/blue-vase.webp?v=3f9a1c0b7d2e4f68"
+                        "https://api.example.com/media/clx.../card/blue-vase-3f9a1c0b7d2e4f68.webp"
                       ],
                       "type": [
                         "string",
@@ -14077,9 +14077,9 @@
                       "type": "integer"
                     },
                     "url": {
-                      "description": "Use it as it is. `v` names the bytes, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
+                      "description": "Use it as it is. Its last part ends in the size's version, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
                       "examples": [
-                        "https://api.example.com/media/clx.../card/blue-vase.webp?v=3f9a1c0b7d2e4f68"
+                        "https://api.example.com/media/clx.../card/blue-vase-3f9a1c0b7d2e4f68.webp"
                       ],
                       "type": [
                         "string",
@@ -14193,9 +14193,9 @@
                       "type": "integer"
                     },
                     "url": {
-                      "description": "Use it as it is. `v` names the bytes, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
+                      "description": "Use it as it is. Its last part ends in the size's version, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
                       "examples": [
-                        "https://api.example.com/media/clx.../card/blue-vase.webp?v=3f9a1c0b7d2e4f68"
+                        "https://api.example.com/media/clx.../card/blue-vase-3f9a1c0b7d2e4f68.webp"
                       ],
                       "type": [
                         "string",
@@ -182719,9 +182719,9 @@
                                       "type": "integer"
                                     },
                                     "url": {
-                                      "description": "Use it as it is. `v` names the bytes, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
+                                      "description": "Use it as it is. Its last part ends in the size's version, so the answer is kept for a year, and a new cut has a new address. Null when the asset is private: a variant is opened through a signed link.",
                                       "examples": [
-                                        "https://api.example.com/media/clx.../card/blue-vase.webp?v=3f9a1c0b7d2e4f68"
+                                        "https://api.example.com/media/clx.../card/blue-vase-3f9a1c0b7d2e4f68.webp"
                                       ],
                                       "type": [
                                         "string",
@@ -184874,7 +184874,7 @@
     },
     "/media/{assetId}": {
       "get": {
-        "description": "Variant is one of webp/thumb/card/full (images) or omitted / `original` for the raw file. The original is kept for a year; a size is too when `v` is its current version.",
+        "description": "Variant is one of webp/thumb/card/full (images) or omitted / `original` for the raw file. The original is kept for a year; a size is asked about again, unless its address names its version.",
         "operationId": "streamMedia",
         "parameters": [
           {
@@ -184927,18 +184927,9 @@
     },
     "/media/{assetId}/{variant}": {
       "get": {
-        "description": "Variant is one of webp/thumb/card/full (images) or omitted / `original` for the raw file. The original is kept for a year; a size is too when `v` is its current version.",
+        "description": "Variant is one of webp/thumb/card/full (images) or omitted / `original` for the raw file. The original is kept for a year; a size is asked about again, unless its address names its version.",
         "operationId": "streamMediaVariant",
         "parameters": [
-          {
-            "description": "The version the size's `url` carries. With the current one the answer is kept for a year (`immutable`); without it, or with an older one, it is today's bytes and asks again.",
-            "in": "query",
-            "name": "v",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
           {
             "in": "path",
             "name": "assetId",
@@ -185014,18 +185005,9 @@
     },
     "/media/{assetId}/{variant}/{name}": {
       "get": {
-        "description": "What `variants.<size>.url` is. `name` is for people and search engines, and any name answers the same bytes; `v` is the size's version, and with it the answer is kept for a year.",
+        "description": "What `variants.<size>.url` is. `name` ends in the size's version, and with the current one the answer is kept for a year; the rest of it is for people and search engines.",
         "operationId": "streamNamedMediaVariant",
         "parameters": [
-          {
-            "description": "The version the size's `url` carries. With the current one the answer is kept for a year (`immutable`); without it, or with an older one, it is today's bytes and asks again.",
-            "in": "query",
-            "name": "v",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
           {
             "in": "path",
             "name": "assetId",
@@ -185060,8 +185042,8 @@
             }
           },
           {
-            "description": "Read by nobody: any name answers the same bytes.",
-            "example": "blue-vase.webp",
+            "description": "The picture's name and the size's version. Any other text answers the same bytes, and is asked about again each time.",
+            "example": "blue-vase-3f9a1c0b7d2e4f68.webp",
             "in": "path",
             "name": "name",
             "required": true,

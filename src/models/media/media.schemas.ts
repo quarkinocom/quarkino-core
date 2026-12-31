@@ -13,10 +13,10 @@ const assetVariantSchema = {
   properties: {
     url: {
       type: ["string", "null"],
-      examples: ["https://api.example.com/media/clx.../card/blue-vase.webp?v=3f9a1c0b7d2e4f68"],
+      examples: ["https://api.example.com/media/clx.../card/blue-vase-3f9a1c0b7d2e4f68.webp"],
       description:
-        "Use it as it is. `v` names the bytes, so the answer is kept for a year, and a new cut " +
-        "has a new address. Null when the asset is private: a variant is opened through a " +
+        "Use it as it is. Its last part ends in the size's version, so the answer is kept for a " +
+        "year, and a new cut has a new address. Null when the asset is private: a variant is opened through a " +
         "signed link.",
     },
     width: { type: "integer" },
@@ -432,24 +432,13 @@ export const mediaNamedVariantParamsSchema = {
     ...mediaVariantParamsSchema.properties,
     name: {
       type: "string",
-      examples: ["blue-vase.webp"],
-      description: "Read by nobody: any name answers the same bytes.",
+      examples: ["blue-vase-3f9a1c0b7d2e4f68.webp"],
+      description:
+        "The picture's name and the size's version. Any other text answers the same bytes, and is " +
+        "asked about again each time.",
     },
   },
   additionalProperties: false,
-} as const;
-
-/** The version an address of a size carries. Any other value is a page's older copy. */
-export const mediaVersionQuerySchema = {
-  type: "object",
-  properties: {
-    v: {
-      type: "string",
-      description:
-        "The version the size's `url` carries. With the current one the answer is kept for a year " +
-        "(`immutable`); without it, or with an older one, it is today's bytes and asks again.",
-    },
-  },
 } as const;
 
 /** `GET /media/private/{token}` (#158 E): the signed link is the whole credential. */

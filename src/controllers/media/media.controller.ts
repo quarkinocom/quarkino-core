@@ -1,7 +1,7 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { findAssetById } from "../../repositories/media/asset.repository.js";
 import type { ImageVariant } from "../../services/media/image-pipeline.js";
-import { cutVersion } from "../../services/media/picture-address.js";
+import { cutVersion, versionIn } from "../../services/media/picture-address.js";
 import { storageForTarget } from "../../lib/storage/s3-storage.js";
 import { IMMUTABLE_CACHE_CONTROL } from "../../lib/storage/media-storage.js";
 import { isPubliclyServable } from "../../services/media/scan/resolution.js";
@@ -17,14 +17,10 @@ import { attachmentDisposition } from "../../utils/http-encoding.js";
  * are immutable and safe to cache for a year.
  */
 export async function streamAsset(
-  request: FastifyRequest<{
-    Params: { assetId: string; variant?: string; name?: string };
-    Querystring: { v?: string };
-  }>,
+  request: FastifyRequest<{ Params: { assetId: string; variant?: string; name?: string } }>,
   reply: FastifyReply,
 ) {
-  // `name` is read by nobody here: it is in the address for people (`picture-address.ts`).
-  const { assetId, variant } = request.params;
+  const { assetId, variant, name } = request.params;
 
   const asset = await findAssetById(assetId);
   // A private asset (e.g. a case document) is never served here — it is only
@@ -57,12 +53,12 @@ export async function streamAsset(
   // focal point or a rebuild writes a different cut to the same address (F-410),
   // so it is revalidated, and the validator names the cut and the point it was
   // made with — a conditional request that still matches costs no object read.
-  // An address that names the current cut in `v` is of those bytes alone, and is
+  // An address that names the current cut (`picture-address.ts`) is of those bytes alone, and is
   // kept like the original; one that names another gets today's, and asks again.
   const version = cut ? cutVersion(asset, cut) : null;
   const etag = version === null ? null : `"${version}"`;
   const cacheControl =
-    version === null || request.query.v === version
+    version === null || versionIn(name) === version
       ? IMMUTABLE_CACHE_CONTROL
       : REVALIDATE_CACHE_CONTROL;
   if (etag && request.headers["if-none-match"]?.split(",").some((t) => t.trim() === etag)) {

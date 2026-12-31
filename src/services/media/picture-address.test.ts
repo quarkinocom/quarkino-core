@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cutPath, cutVersion, pictureName } from "./picture-address.js";
+import { cutPath, cutVersion, pictureName, versionIn } from "./picture-address.js";
 
 const cut = { key: "media/a/card.webp", url: "", width: 600, height: 400 };
 const centred = { focalX: null, focalY: null };
@@ -21,7 +21,9 @@ describe("pictureName", () => {
     for (const long of [name, named("漢".repeat(200))]) {
       expect(() => encodeURIComponent(long)).not.toThrow();
     }
-    expect(`${encodeURIComponent(named("漢".repeat(200)))}.webp`.length).toBeLessThan(512);
+    expect(
+      `${encodeURIComponent(named("漢".repeat(200)))}-0123456789abcdef.webp`.length,
+    ).toBeLessThan(512);
   });
 });
 
@@ -38,10 +40,24 @@ describe("cutVersion and cutPath", () => {
     expect(cutVersion(centred, { ...cut, url: "elsewhere" })).toBe(versions[0]);
   });
 
+  it("reads the version back from what it wrote, and none from any other text", () => {
+    for (const name of ["blue-vase", "", "گل"]) {
+      const file = decodeURIComponent(
+        cutPath({ id: "a1", ...centred }, "card", cut, name)
+          .split("/")
+          .at(-1)!,
+      );
+      expect(versionIn(file)).toBe(cutVersion(centred, cut));
+    }
+    for (const other of [undefined, "", "blue-vase.webp", "x0123456789abcdef.webp"]) {
+      expect(versionIn(other)).toBeNull();
+    }
+  });
+
   it("writes the name encoded, with the cut's own extension, and leaves an empty one out", () => {
     const at = (name: string, format?: "jpeg") =>
       cutPath({ id: "a1", ...centred }, "card", { ...cut, ...(format ? { format } : {}) }, name);
-    expect(at("گل", "jpeg")).toMatch(/^\/media\/a1\/card\/%DA%AF%D9%84\.jpg\?v=[0-9a-f]{16}$/);
-    expect(at("")).toMatch(/^\/media\/a1\/card\?v=[0-9a-f]{16}$/);
+    expect(at("گل", "jpeg")).toMatch(/^\/media\/a1\/card\/%DA%AF%D9%84-[0-9a-f]{16}\.jpg$/);
+    expect(at("")).toMatch(/^\/media\/a1\/card\/[0-9a-f]{16}\.webp$/);
   });
 });

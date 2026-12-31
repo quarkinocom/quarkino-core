@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { firstImage, pictureOf } from "./catalog-view.js";
 
-const sizes = { card: { url: "/media/a/card/a.webp?v=1", width: 600, height: 400 } };
+const sizes = { card: { url: "/media/a/card/a-1.webp", width: 600, height: 400 } };
 
 describe("pictureOf — the picture a collection's cover and a brand's logo are answered with", () => {
   it("keeps the address and every size, and nothing else of the file", () => {

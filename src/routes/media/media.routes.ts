@@ -5,7 +5,6 @@ import {
   mediaNamedVariantParamsSchema,
   mediaProxyParamsSchema,
   mediaVariantParamsSchema,
-  mediaVersionQuerySchema,
   privateLinkParamsSchema,
 } from "../../models/media/media.schemas.js";
 import { ANY_MEDIA, errorRef, fileResponse } from "../../models/common.schemas.js";
@@ -18,7 +17,6 @@ const SHARED_FILE = { sharedFile: true } as const;
 
 type SizeRequest = {
   Params: { assetId: string; variant?: string; name?: string };
-  Querystring: { v?: string };
 };
 
 /**
@@ -32,7 +30,7 @@ export default function mediaRoutes(fastify: FastifyInstance) {
     summary: "Stream a media asset or one of its variants",
     description:
       "Variant is one of webp/thumb/card/full (images) or omitted / `original` for the raw file. " +
-      "The original is kept for a year; a size is too when `v` is its current version.",
+      "The original is kept for a year; a size is asked about again, unless its address names its version.",
     params: mediaProxyParamsSchema,
     response: {
       200: fileResponse(ANY_MEDIA, "The asset's bytes, under its own type."),
@@ -62,7 +60,6 @@ export default function mediaRoutes(fastify: FastifyInstance) {
         ...schema,
         operationId: "streamMediaVariant",
         params: mediaVariantParamsSchema,
-        querystring: mediaVersionQuerySchema,
         // 304: a variant revalidates by its ETag.
         response: { ...schema.response, 304: { type: "null" } },
       },
@@ -81,10 +78,9 @@ export default function mediaRoutes(fastify: FastifyInstance) {
         summary: "Stream a size of a picture, under an address that names it",
         operationId: "streamNamedMediaVariant",
         description:
-          "What `variants.<size>.url` is. `name` is for people and search engines, and any name " +
-          "answers the same bytes; `v` is the size's version, and with it the answer is kept for a year.",
+          "What `variants.<size>.url` is. `name` ends in the size's version, and with the current one " +
+          "the answer is kept for a year; the rest of it is for people and search engines.",
         params: mediaNamedVariantParamsSchema,
-        querystring: mediaVersionQuerySchema,
         response: { ...schema.response, 304: { type: "null" } },
       },
     },

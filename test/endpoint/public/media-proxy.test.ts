@@ -378,9 +378,7 @@ describe("GET /media/{assetId}/{variant} — F-410: a cut that can change is not
     const asset = await upload("My Blue Vase.PNG", "image/png", await png(800, 600));
     const pathOf = (url: string) => url.replace(/^https?:\/\/[^/]+/, "");
     const card = pathOf(asset.variants.card!.url);
-    expect(card).toMatch(
-      new RegExp(`^/media/${asset.id}/card/my-blue-vase\\.webp\\?v=[0-9a-f]{16}$`),
-    );
+    expect(card).toMatch(new RegExp(`^/media/${asset.id}/card/my-blue-vase-[0-9a-f]{16}\\.webp$`));
 
     const versioned = await get(card);
     expect(versioned.statusCode).toBe(200);
@@ -388,9 +386,9 @@ describe("GET /media/{assetId}/{variant} — F-410: a cut that can change is not
     const plain = await get(`/media/${asset.id}/card`);
     expect(versioned.rawPayload.equals(plain.rawPayload)).toBe(true);
     // The name is for people: another one, or none, is the same file.
-    const v = card.split("?")[1]!;
-    for (const url of [`/media/${asset.id}/card/anything?${v}`, `/media/${asset.id}/card?${v}`]) {
-      const res = await get(url);
+    const file = card.slice(card.lastIndexOf("-") + 1);
+    for (const name of [`anything-${file}`, file]) {
+      const res = await get(`/media/${asset.id}/card/${name}`);
       expect([res.statusCode, res.headers["cache-control"]]).toEqual([200, IMMUTABLE]);
     }
     const kept = await app.inject({

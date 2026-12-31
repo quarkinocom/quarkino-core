@@ -195,7 +195,7 @@ describe("GET /menus/{slug} — one assembled tree", () => {
       height: 300,
       variants: {
         thumb: {
-          url: expect.stringContaining(`/media/${icon.id}/thumb/cart.webp?v=`),
+          url: expect.stringContaining(`/media/${icon.id}/thumb/cart-`),
           width: 200,
           height: 67,
         },

@@ -52,7 +52,7 @@ export const pictureAnswer = (id: string) => ({
   variants: {
     card: {
       url: expect.stringMatching(
-        new RegExp(`/media/${id}/card/[^/]+\\.webp\\?v=[0-9a-f]{16}$`),
+        new RegExp(`/media/${id}/card/[^/]+-[0-9a-f]{16}\\.webp$`),
       ) as string,
       width: 600,
       height: 450,

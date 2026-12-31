@@ -3,11 +3,15 @@ import { mediaPath } from "../../lib/storage/keys.js";
 import type { ImageVariant } from "./image-pipeline.js";
 
 /**
- * The address a cut of a picture is given out under: `/media/{id}/{cut}/{name}.webp?v=…`.
+ * The address a cut of a picture is given out under: `/media/{id}/{cut}/{name}-{version}.webp`.
  *
- * `v` names the bytes, so an address that carries the current one may be kept for
- * a year, and a new cut (a moved focal point, a rebuild) is a new address
- * (F-410). `name` is for people and search engines: nothing is looked up by it.
+ * The version names the bytes, so an address that carries the current one may be
+ * kept for a year, and a new cut (a moved focal point, a rebuild) is a new address
+ * (F-410). The name is for people and search engines: nothing is looked up by it.
+ *
+ * In the path and not in a query: a CDN may be told to ignore a query, which would
+ * keep an old cut for the year, and Next's image loader refuses an address with one
+ * under the pattern its own documentation gives.
  */
 
 /** The focal point as an `Asset` row or a raw read holds it. */
@@ -64,6 +68,13 @@ export function pictureName(asset: { title: unknown; originalName: string }): st
 
 const EXTENSION: Record<string, string> = { jpeg: "jpg" };
 
+const VERSIONED = /(?:^|-)([0-9a-f]{16})\.[a-z0-9]+$/;
+
+/** The version an address's last segment carries; null when it carries none. */
+export function versionIn(file: string | undefined): string | null {
+  return VERSIONED.exec(file ?? "")?.[1] ?? null;
+}
+
 /** The path of one cut, with its name and its version. */
 export function cutPath(
   asset: FocalColumns & { id: string },
@@ -72,6 +83,6 @@ export function cutPath(
   name: string,
 ): string {
   const format = cut.format ?? "webp";
-  const file = name ? `/${encodeURIComponent(name)}.${EXTENSION[format] ?? format}` : "";
-  return `${mediaPath(asset.id, variant)}${file}?v=${cutVersion(asset, cut)}`;
+  const file = `${name ? `${name}-` : ""}${cutVersion(asset, cut)}.${EXTENSION[format] ?? format}`;
+  return `${mediaPath(asset.id, variant)}/${encodeURIComponent(file)}`;
 }
